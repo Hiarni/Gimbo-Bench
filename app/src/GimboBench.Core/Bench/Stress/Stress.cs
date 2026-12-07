@@ -329,3 +329,100 @@ public static unsafe class MemStress
         return e;
     }
 }
+
+/// <summary>
+/// Laufwerk-Dauertest: schreibt eine Testdatei mit wechselnden Mustern ohne Windows-Cache, liest sie zurück und vergleicht.
+/// Findet Lese- und Schreibfehler, Wackelkontakte und Abbrüche unter Dauerlast (Hitze, gedrosselte SSDs).
+/// Schreibt viel: belastet die Lebensdauer einer SSD etwas.
+/// </summary>
+public static unsafe class DiskStress
+{
+    private const int Block = 16 << 20;
+    private const long Segment = 1L << 30;
+
+    /// <summary>Größe der Testdatei: 10 % des freien Platzes, mindestens 1 GB, höchstens 16 GB.</summary>
+    public static long SizeFor(string drive)
+    {
+        var free = new DriveInfo(Path.GetPathRoot(Disk.DiskBench.TestFolder(drive))!).AvailableFreeSpace;
+        long size = Math.Clamp(free / 10, 1L << 30, 16L << 30);
+        if (free < size + (2L << 30)) throw new InvalidOperationException(Util.L.T($"Zu wenig freier Platz auf {drive}.", $"Not enough free space on {drive}."));
+        return size / Block * Block;
+    }
+
+    public static void Run(string drive, StressState state, CancellationToken ct)
+    {
+        const FileOptions NoBuffering = (FileOptions)0x20000000;
+        var dir = Disk.DiskBench.TestFolder(drive);
+        Directory.CreateDirectory(dir);
+        var file = Path.Combine(dir, $"gimbo-bench-stress-{Guid.NewGuid():N}.tmp");
+        long size = SizeFor(drive);
+        using var handle = File.OpenHandle(file, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None,
+            NoBuffering | FileOptions.WriteThrough | FileOptions.DeleteOnClose, size);
+        using var buf = new Disk.AlignedBuffer(Block);
+        using var check = new Disk.AlignedBuffer(Block);
+        ulong pass = 0;
+        while (!ct.IsCancellationRequested)
+        {
+            ulong key = (pass + 1) * 0x9E3779B97F4A7C15UL;
+            int kind = (int)(pass % 3);
+            // abschnittsweise (1 GB): schreiben, dann zurücklesen; so gibt es schon nach Sekunden geprüfte Daten
+            for (long seg = 0; seg < size && !ct.IsCancellationRequested; seg += Segment)
+            {
+                long end = Math.Min(size, seg + Segment);
+                for (long pos = seg; pos < end && !ct.IsCancellationRequested; pos += Block)
+                {
+                    Fill(buf.Span, pos, key, kind);
+                    RandomAccess.Write(handle, buf.Span, pos);
+                }
+                for (long pos = seg; pos < end && !ct.IsCancellationRequested; pos += Block)
+                {
+                    int n = RandomAccess.Read(handle, check.Span, pos);
+                    Fill(buf.Span, pos, key, kind);
+                    long wrong = n < Block ? Block / 8 : Compare(buf.Span, check.Span);
+                    if (wrong > 0)
+                        state.DiskError(wrong, Util.L.T($"{wrong} falsche Werte beim Zurücklesen ab {Util.Fmt.Bytes(pos)} (Durchgang {pass + 1})",
+                                                        $"{wrong} wrong values when reading back at {Util.Fmt.Bytes(pos)} (pass {pass + 1})"));
+                    state.DiskChecked(Block);
+                }
+            }
+            pass++;
+        }
+    }
+
+    private static void Fill(Span<byte> span, long pos, ulong key, int kind)
+    {
+        var u = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, ulong>(span);
+        ulong start = (ulong)pos / 8;
+        for (int i = 0; i < u.Length; i++)
+        {
+            ulong x = start + (ulong)i;
+            u[i] = kind switch
+            {
+                0 => Mix(x ^ key),               // Zufall (nicht komprimierbar)
+                1 => ~(x * 0x9E3779B97F4A7C15UL), // adressabhängig, invertiert
+                _ => (x & 1) == 0 ? 0xAAAAAAAAAAAAAAAAUL ^ key : 0x5555555555555555UL ^ key, // Wechselbits
+            };
+        }
+    }
+
+    private static long Compare(ReadOnlySpan<byte> a, ReadOnlySpan<byte> b)
+    {
+        if (a.SequenceEqual(b)) return 0;
+        var ua = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, ulong>(a);
+        var ub = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, ulong>(b);
+        long e = 0;
+        for (int i = 0; i < ua.Length; i++)
+            if (ua[i] != ub[i]) e++;
+        return e;
+    }
+
+    private static ulong Mix(ulong x)
+    {
+        x ^= x >> 33;
+        x *= 0xff51afd7ed558ccdUL;
+        x ^= x >> 33;
+        x *= 0xc4ceb9fe1a85ec53UL;
+        x ^= x >> 33;
+        return x;
+    }
+}

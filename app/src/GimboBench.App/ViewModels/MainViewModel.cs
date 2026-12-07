@@ -445,6 +445,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         SettingsApplied?.Invoke();
         OnPropertyChanged(nameof(IsReferencePreset));
         OnPropertyChanged(nameof(PresetHint));
+        OnPropertyChanged(nameof(StressPreset));
     }
 
     public int LanguageIndex

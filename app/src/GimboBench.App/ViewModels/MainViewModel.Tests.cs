@@ -530,149 +530,6 @@ public sealed partial class MainViewModel
 
     /// <summary>Komplett-Test fertig (für Ton und Hinweis im Infobereich).</summary>
     public event Action<BenchRun>? RunFinished;
-
-    // ------------------------------------------------------------------ Stabilitätstest
-
-    [ObservableProperty] private bool _stressCpu = true;
-    [ObservableProperty] private bool _stressMem = true;
-    [ObservableProperty] private bool _stressGpu = true;
-    [ObservableProperty] private string _stressElapsed = "00:00:00";
-    [ObservableProperty] private string _stressRemaining = "";
-    [ObservableProperty] private long _stressCpuErrors;
-    [ObservableProperty] private long _stressMemErrors;
-    [ObservableProperty] private long _stressGpuErrors;
-    [ObservableProperty] private string _stressCpuRounds = "–";
-    [ObservableProperty] private string _stressMemRounds = "–";
-    [ObservableProperty] private string _stressGpuRounds = "–";
-    [ObservableProperty] private string _stressVerdict = "";
-    [ObservableProperty] private int _stressVerdictTone; // 0 neutral, 1 gut, 2 Warnung, 3 Fehler
-    [ObservableProperty] private string _stressDetail = "";
-
-    private StressState? _stress;
-    private DateTime _stressStart;
-    private TimeSpan _stressLength;
-    private CancellationTokenSource? _stressCts;
-
-    public bool StressRunning => BusyKind == "stress";
-
-    partial void OnBusyKindChanged(string value) => OnPropertyChanged(nameof(StressRunning));
-
-    [RelayCommand]
-    private Task RunStress() => Guard("stress", L.T("Stabilitätstest", "Stability test"), async ct =>
-    {
-        if (!StressCpu && !StressMem && !StressGpu)
-        {
-            Notice = L.T("Bitte mindestens einen Bereich wählen.", "Please pick at least one area.");
-            return;
-        }
-        var state = new StressState();
-        _stress = state;
-        _stressStart = DateTime.Now;
-        _stressLength = TimeSpan.FromMinutes(Settings.StressMinutes);
-        StressCpuErrors = StressMemErrors = StressGpuErrors = 0;
-        StressVerdict = L.T("Läuft …", "Running …");
-        StressVerdictTone = 0;
-        StressDetail = "";
-        using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        _stressCts = linked;
-        var token = linked.Token;
-        int threads = Environment.ProcessorCount;
-        var tasks = new List<Task>();
-        if (StressMem)
-        {
-            // Anteil des freien Arbeitsspeichers (ohne Sensoren: Anteil der Hälfte des gesamten)
-            double freeGb = !double.IsNaN(Latest.RamTotalGb) && Latest.RamTotalGb > 0 ? Latest.RamTotalGb - Latest.RamUsedGb
-                : GC.GetGCMemoryInfo().TotalAvailableMemoryBytes / 2.0 / 1073741824.0;
-            long bytes = (long)(freeGb * 1073741824.0 * (Settings.StressMemPercent / 100.0));
-            int memThreads = StressCpu ? Math.Max(2, threads / 4) : threads;
-            tasks.Add(Task.Factory.StartNew(() => MemStress.Run(bytes, memThreads, state, null, token), token, TaskCreationOptions.LongRunning, TaskScheduler.Default));
-            if (StressCpu) threads -= memThreads;
-        }
-        if (StressCpu)
-        {
-            int cpuThreads = Math.Max(1, threads);
-            tasks.Add(Task.Factory.StartNew(() => CpuStress.Run(cpuThreads, state, token), token, TaskCreationOptions.LongRunning, TaskScheduler.Default));
-        }
-        if (StressGpu)
-        {
-            int adapter = AdapterIndex;
-            tasks.Add(Task.Factory.StartNew(() =>
-            {
-                using var gc = new GpuCompute(adapter);
-                gc.ScanLoop(state, 0.5, token);
-            }, token, TaskCreationOptions.LongRunning, TaskScheduler.Default));
-        }
-        BusyStatus = L.T("Volle Last auf den gewählten Bereichen", "Full load on the selected areas");
-        try
-        {
-            var all = Task.WhenAll(tasks);
-            var timeout = Task.Delay(_stressLength, token);
-            await Task.WhenAny(all, timeout);
-            linked.Cancel();
-            try { await all; } catch (OperationCanceledException) { }
-        }
-        finally
-        {
-            _stressCts = null;
-            StressTick(Latest);
-        }
-        bool userStop = ct.IsCancellationRequested;
-        var ran = DateTime.Now - _stressStart;
-        if (state.Errors > 0)
-        {
-            StressVerdict = L.T($"Fehler gefunden ({state.Errors:N0})", $"Errors found ({state.Errors:N0})");
-            StressVerdictTone = 3;
-            StressDetail = state.FirstError ?? "";
-        }
-        else if (_stressAbortReason.Length > 0)
-        {
-            StressVerdict = L.T("Zum Schutz beendet", "Stopped for protection");
-            StressVerdictTone = 2;
-            StressDetail = _stressAbortReason;
-        }
-        else
-        {
-            StressVerdict = userStop
-                ? L.T($"Keine Fehler in {Fmt.Duration(ran)} (vorzeitig beendet)", $"No errors in {Fmt.Duration(ran)} (stopped early)")
-                : L.T($"Stabil: keine Fehler in {Fmt.Duration(ran)}", $"Stable: no errors in {Fmt.Duration(ran)}");
-            StressVerdictTone = userStop ? 0 : 1;
-        }
-        _stressAbortReason = "";
-        if (userStop) throw new OperationCanceledException();
-    });
-
-    private string _stressAbortReason = "";
-
-    /// <summary>Jede Sekunde (vom Sensortakt): Zähler, Restzeit, Schutzgrenzen, Abbruch bei Fehler.</summary>
-    private void StressTick(SensorSnapshot s)
-    {
-        var st = _stress;
-        if (st == null || BusyKind != "stress") return;
-        var ran = DateTime.Now - _stressStart;
-        StressElapsed = ran.ToString(@"hh\:mm\:ss");
-        var rest = _stressLength - ran;
-        StressRemaining = rest > TimeSpan.Zero ? L.T("noch ", "") + rest.ToString(@"hh\:mm\:ss") + L.T("", " left") : "";
-        BusyProgress = Math.Clamp(ran / _stressLength, 0, 1);
-        StressCpuErrors = st.CpuErrors;
-        StressMemErrors = st.MemErrors;
-        StressGpuErrors = st.GpuErrors;
-        StressCpuRounds = StressCpu ? Fmt.N0(st.CpuRounds) : "–";
-        StressMemRounds = StressMem ? Fmt.N0(st.MemRounds) : "–";
-        StressGpuRounds = StressGpu ? Fmt.N0(st.GpuRounds) : "–";
-        if (st.Errors > 0)
-        {
-            StressVerdict = L.T($"Fehler gefunden ({st.Errors:N0})", $"Errors found ({st.Errors:N0})");
-            StressVerdictTone = 3;
-            StressDetail = st.FirstError ?? "";
-            if (Settings.StressStopOnError) _stressCts?.Cancel();
-        }
-        if (StressGpu && !double.IsNaN(s.GpuTemp) && s.GpuTemp >= Settings.StressGpuTempLimit)
-        {
-            _stressAbortReason = L.T($"Grafikkarte erreichte {s.GpuTemp:0} °C (Grenze {Settings.StressGpuTempLimit} °C).",
-                                     $"Graphics card reached {s.GpuTemp:0} °C (limit {Settings.StressGpuTempLimit} °C).");
-            _stressCts?.Cancel();
-        }
-    }
 }
 
 public sealed partial class MainViewModel
@@ -709,9 +566,11 @@ public sealed partial class MainViewModel
         LiveRateText = L.German ? "6,82" : "6.82";
         StressElapsed = "00:42:17";
         StressRemaining = L.T("noch 00:17:43", "00:17:43 left");
+        StressVram = true;
         StressCpuRounds = Fmt.N0(184_212);
         StressMemRounds = Fmt.N0(1_906);
         StressGpuRounds = Fmt.N0(12_480);
+        StressVramRounds = Fmt.N0(1_560);
         StressVerdict = L.T("Läuft: bisher keine Fehler", "Running: no errors so far");
         StressVerdictTone = 1;
     }

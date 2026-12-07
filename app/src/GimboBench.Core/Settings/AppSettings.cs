@@ -85,7 +85,11 @@ public sealed class AppSettings
     public bool DiskWrite { get; set; } = true;
 
     // Stabilität
+    /// <summary>Dauer des Stabilitätstests in Minuten; 0 = bis man ihn beendet.</summary>
     public int StressMinutes { get; set; } = 15;
+
+    /// <summary>Prozessorlast: 0 Hitze (Vektor), 1 gemischt, 2 Kern für Kern (Boost).</summary>
+    public int StressCpuMode { get; set; }
     public bool StressStopOnError { get; set; } = true;
     public int StressMemPercent { get; set; } = 70;
     public int StressGpuTempLimit { get; set; } = 90;
@@ -131,7 +135,8 @@ public sealed class AppSettings
         MemSizeMb = Math.Clamp(MemSizeMb, 256, 16384);
         DiskSizeMb = Math.Clamp(DiskSizeMb, 64, 65536);
         DiskSeconds = Math.Clamp(DiskSeconds, 2, 60);
-        StressMinutes = Math.Clamp(StressMinutes, 1, 24 * 60);
+        StressMinutes = Math.Clamp(StressMinutes, 0, 24 * 60);
+        StressCpuMode = Math.Clamp(StressCpuMode, 0, 2);
         StressMemPercent = Math.Clamp(StressMemPercent, 10, 90);
         StressGpuTempLimit = Math.Clamp(StressGpuTempLimit, 60, 105);
         HistoryKeep = Math.Clamp(HistoryKeep, 10, 5000);

@@ -1,0 +1,241 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using GimboBench.Core.Bench.Stress;
+using GimboBench.Core.Sensors;
+using GimboBench.Core.Util;
+using GimboBench.Gpu;
+
+namespace GimboBench.App.ViewModels;
+
+/// <summary>
+/// Stabilitätstest: jedes Bauteil einzeln oder zusammen unter Dauerlast, mit Fehlerprüfung.
+/// Prozessor (drei Lastarten), Arbeitsspeicher, Grafik-Rechenkern, Grafikspeicher, Laufwerk.
+/// </summary>
+public sealed partial class MainViewModel
+{
+    [ObservableProperty] private bool _stressCpu = true;
+    [ObservableProperty] private bool _stressMem = true;
+    [ObservableProperty] private bool _stressGpu = true;
+    [ObservableProperty] private bool _stressVram;
+    [ObservableProperty] private bool _stressDisk;
+    [ObservableProperty] private string _stressElapsed = "00:00:00";
+    [ObservableProperty] private string _stressRemaining = "";
+    [ObservableProperty] private long _stressCpuErrors;
+    [ObservableProperty] private long _stressMemErrors;
+    [ObservableProperty] private long _stressGpuErrors;
+    [ObservableProperty] private long _stressVramErrors;
+    [ObservableProperty] private long _stressDiskErrors;
+    [ObservableProperty] private string _stressCpuRounds = "–";
+    [ObservableProperty] private string _stressMemRounds = "–";
+    [ObservableProperty] private string _stressGpuRounds = "–";
+    [ObservableProperty] private string _stressVramRounds = "–";
+    [ObservableProperty] private string _stressDiskRounds = "–";
+    [ObservableProperty] private string _stressCpuWhere = "";
+    [ObservableProperty] private string _stressVerdict = "";
+    [ObservableProperty] private int _stressVerdictTone; // 0 neutral, 1 gut, 2 Warnung, 3 Fehler
+    [ObservableProperty] private string _stressDetail = "";
+
+    private StressState? _stress;
+    private DateTime _stressStart;
+    private TimeSpan _stressLength;
+    private CancellationTokenSource? _stressCts;
+    private string _stressAbortReason = "";
+
+    public bool StressRunning => BusyKind == "stress";
+
+    partial void OnBusyKindChanged(string value) => OnPropertyChanged(nameof(StressRunning));
+
+    partial void OnStressCpuChanged(bool value) => OnPropertyChanged(nameof(StressPreset));
+    partial void OnStressMemChanged(bool value) => OnPropertyChanged(nameof(StressPreset));
+    partial void OnStressGpuChanged(bool value) => OnPropertyChanged(nameof(StressPreset));
+    partial void OnStressVramChanged(bool value) => OnPropertyChanged(nameof(StressPreset));
+    partial void OnStressDiskChanged(bool value) => OnPropertyChanged(nameof(StressPreset));
+
+    /// <summary>Welche Vorgabe der aktuellen Auswahl entspricht (für die Knöpfe oben), sonst „custom“.</summary>
+    public string StressPreset => (StressCpu, StressMem, StressGpu, StressVram, StressDisk) switch
+    {
+        (true, true, true, true, false) => Settings.StressMinutes == 480 ? "burnin" : "system",
+        (true, false, false, false, false) => "cpu",
+        (false, true, false, false, false) => "mem",
+        (false, false, true, false, false) => "gpu",
+        (false, false, false, true, false) => "vram",
+        (false, false, false, false, true) => "disk",
+        _ => "custom",
+    };
+
+    [RelayCommand]
+    private void ApplyStressPreset(string key)
+    {
+        StressCpu = key is "system" or "burnin" or "cpu";
+        StressMem = key is "system" or "burnin" or "mem";
+        StressGpu = key is "system" or "burnin" or "gpu";
+        StressVram = key is "system" or "burnin" or "vram";
+        StressDisk = key is "disk";
+        if (key == "burnin") Settings.StressMinutes = 480;
+        else if (Settings.StressMinutes == 480) Settings.StressMinutes = 60;
+        Settings.Save();
+        OnPropertyChanged(nameof(Settings));
+        OnPropertyChanged(nameof(StressPreset));
+    }
+
+    [RelayCommand]
+    private Task RunStress() => Guard("stress", L.T("Stabilitätstest", "Stability test"), async ct =>
+    {
+        if (!StressCpu && !StressMem && !StressGpu && !StressVram && !StressDisk)
+        {
+            Notice = L.T("Bitte mindestens ein Bauteil wählen.", "Please pick at least one component.");
+            return;
+        }
+        string? drive = null;
+        if (StressDisk)
+        {
+            drive = DriveIndex >= 0 && DriveIndex < _driveRoots.Count ? _driveRoots[DriveIndex] : Path.GetPathRoot(Environment.SystemDirectory)!;
+            DiskStress.SizeFor(drive); // zu wenig Platz: gleich melden, nicht erst im Lauf
+        }
+        var mode = (CpuStressMode)Settings.StressCpuMode;
+        var state = new StressState();
+        _stress = state;
+        _stressStart = DateTime.Now;
+        _stressLength = Settings.StressMinutes > 0 ? TimeSpan.FromMinutes(Settings.StressMinutes) : Timeout.InfiniteTimeSpan;
+        _stressAbortReason = "";
+        StressCpuErrors = StressMemErrors = StressGpuErrors = StressVramErrors = StressDiskErrors = 0;
+        StressCpuWhere = "";
+        StressVerdict = L.T("Läuft …", "Running …");
+        StressVerdictTone = 0;
+        StressDetail = "";
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        _stressCts = linked;
+        var token = linked.Token;
+        int threads = Environment.ProcessorCount;
+        var tasks = new List<Task>();
+        Task Long(Action a) => Task.Factory.StartNew(a, token, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+
+        if (StressMem)
+        {
+            // Anteil des freien Arbeitsspeichers (ohne Sensoren: Anteil der Hälfte des gesamten)
+            double freeGb = !double.IsNaN(Latest.RamTotalGb) && Latest.RamTotalGb > 0 ? Latest.RamTotalGb - Latest.RamUsedGb
+                : GC.GetGCMemoryInfo().TotalAvailableMemoryBytes / 2.0 / 1073741824.0;
+            long bytes = (long)(freeGb * 1073741824.0 * (Settings.StressMemPercent / 100.0));
+            int memThreads = !StressCpu ? threads : mode == CpuStressMode.SingleCore ? Math.Max(2, threads - 2) : Math.Max(2, threads / 4);
+            tasks.Add(Long(() => MemStress.Run(bytes, memThreads, state, null, token)));
+            if (StressCpu) threads -= memThreads;
+        }
+        if (StressCpu)
+        {
+            int cpuThreads = Math.Max(1, threads);
+            tasks.Add(Long(() => CpuStress.Run(cpuThreads, state, token, mode)));
+        }
+        if (StressGpu || StressVram)
+        {
+            int adapter = AdapterIndex;
+            bool core = StressGpu;
+            double vram = StressVram ? (StressGpu ? 0.5 : 0.85) : 0;
+            tasks.Add(Long(() =>
+            {
+                using var gc = new GpuCompute(adapter);
+                gc.ScanLoop(state, vram, token, core);
+            }));
+        }
+        if (drive != null) tasks.Add(Long(() => DiskStress.Run(drive, state, token)));
+
+        BusyStatus = L.T("Volle Last auf den gewählten Bauteilen", "Full load on the selected components");
+        string failure = "";
+        try
+        {
+            var timeout = Task.Delay(_stressLength, token);
+            var pending = tasks.ToList();
+            while (pending.Count > 0)
+            {
+                var done = await Task.WhenAny(pending.Append(timeout));
+                if (done == timeout) break;
+                if (done.IsFaulted && !token.IsCancellationRequested)
+                {
+                    // ein Teil ist ausgestiegen (Lesefehler, Grafiktreiber, kein Grafikspeicher frei …): alles beenden
+                    failure = done.Exception?.InnerException?.Message ?? done.Exception?.Message ?? "";
+                    break;
+                }
+                pending.Remove(done);
+            }
+            linked.Cancel();
+            try { await Task.WhenAll(tasks); } catch { }
+        }
+        finally
+        {
+            _stressCts = null;
+            StressTick(Latest);
+        }
+        bool userStop = ct.IsCancellationRequested;
+        var ran = DateTime.Now - _stressStart;
+        if (state.Errors > 0)
+        {
+            StressVerdict = L.T($"Fehler gefunden ({state.Errors:N0})", $"Errors found ({state.Errors:N0})");
+            StressVerdictTone = 3;
+            StressDetail = state.FirstError ?? "";
+        }
+        else if (failure.Length > 0)
+        {
+            StressVerdict = L.T("Test abgebrochen", "Test aborted");
+            StressVerdictTone = 3;
+            StressDetail = failure;
+        }
+        else if (_stressAbortReason.Length > 0)
+        {
+            StressVerdict = L.T("Zum Schutz beendet", "Stopped for protection");
+            StressVerdictTone = 2;
+            StressDetail = _stressAbortReason;
+        }
+        else
+        {
+            StressVerdict = userStop
+                ? L.T($"Keine Fehler in {Fmt.Duration(ran)} (vorzeitig beendet)", $"No errors in {Fmt.Duration(ran)} (stopped early)")
+                : L.T($"Stabil: keine Fehler in {Fmt.Duration(ran)}", $"Stable: no errors in {Fmt.Duration(ran)}");
+            StressVerdictTone = userStop && Settings.StressMinutes > 0 ? 0 : 1;
+        }
+        _stressAbortReason = "";
+        if (userStop) throw new OperationCanceledException();
+    });
+
+    /// <summary>Jede Sekunde (vom Sensortakt): Zähler, Restzeit, Schutzgrenzen, Abbruch bei Fehler.</summary>
+    private void StressTick(SensorSnapshot s)
+    {
+        var st = _stress;
+        if (st == null || BusyKind != "stress") return;
+        var ran = DateTime.Now - _stressStart;
+        StressElapsed = $"{(int)ran.TotalHours:00}:{ran.Minutes:00}:{ran.Seconds:00}";
+        if (_stressLength == Timeout.InfiniteTimeSpan)
+        {
+            StressRemaining = L.T("läuft, bis du ihn beendest", "runs until you stop it");
+            BusyProgress = 0;
+        }
+        else
+        {
+            var rest = _stressLength - ran;
+            StressRemaining = rest > TimeSpan.Zero ? L.T("noch ", "") + rest.ToString(@"hh\:mm\:ss") + L.T("", " left") : "";
+            BusyProgress = Math.Clamp(ran / _stressLength, 0, 1);
+        }
+        StressCpuErrors = st.CpuErrors;
+        StressMemErrors = st.MemErrors;
+        StressGpuErrors = st.GpuErrors;
+        StressVramErrors = st.VramErrors;
+        StressDiskErrors = st.DiskErrors;
+        StressCpuRounds = StressCpu ? Fmt.N0(st.CpuRounds) : "–";
+        StressMemRounds = StressMem ? Fmt.N0(st.MemRounds) : "–";
+        StressGpuRounds = StressGpu ? Fmt.N0(st.GpuRounds) : "–";
+        StressVramRounds = StressVram ? Fmt.N0(st.VramRounds) : "–";
+        StressDiskRounds = StressDisk ? Fmt.Bytes(st.DiskBytes) : "–";
+        StressCpuWhere = st.CpuWhere;
+        if (st.Errors > 0)
+        {
+            StressVerdict = L.T($"Fehler gefunden ({st.Errors:N0})", $"Errors found ({st.Errors:N0})");
+            StressVerdictTone = 3;
+            StressDetail = st.FirstError ?? "";
+            if (Settings.StressStopOnError) _stressCts?.Cancel();
+        }
+        if ((StressGpu || StressVram) && !double.IsNaN(s.GpuTemp) && s.GpuTemp >= Settings.StressGpuTempLimit)
+        {
+            _stressAbortReason = L.T($"Grafikkarte erreichte {s.GpuTemp:0} °C (Grenze {Settings.StressGpuTempLimit} °C).",
+                                     $"Graphics card reached {s.GpuTemp:0} °C (limit {Settings.StressGpuTempLimit} °C).");
+            _stressCts?.Cancel();
+        }
+    }
+}

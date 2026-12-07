@@ -5,6 +5,37 @@
     xmlns:local="clr-namespace:GimboBench.App"
     xmlns:c="clr-namespace:GimboBench.App.Controls"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+    <UserControl.Resources>
+        <Style x:Key="PresetTile" TargetType="RadioButton">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Margin" Value="0,0,12,0" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Grid>
+                            <Border x:Name="Glow" CornerRadius="14" Background="{StaticResource AccentGradDiag}" Opacity="0" />
+                            <Border x:Name="Bd" Margin="1.5" Padding="14,12" CornerRadius="12.5" Background="{StaticResource Bg1}">
+                                <ContentPresenter />
+                            </Border>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource Bg2}" />
+                                <Setter TargetName="Glow" Property="Opacity" Value="0.35" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Glow" Property="Opacity" Value="1" />
+                                <Setter TargetName="Bd" Property="Background" Value="#F0151A26" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.5" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
     <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
         <StackPanel MaxWidth="{StaticResource PageMedium}" Margin="40,12,40,48">
             <DockPanel Margin="0,0,0,22">
@@ -12,7 +43,7 @@
                     <Button Command="{Binding RunStressCommand}" IsEnabled="{Binding CanStart}" Style="{StaticResource GoButton}" Visibility="{Binding StressRunning, Converter={StaticResource NotVis}}">
                         <StackPanel Orientation="Horizontal">
                             <ui:SymbolIcon Margin="0,0,8,0" FontSize="18" Symbol="Play24" Filled="True" />
-                            <TextBlock Text="{local:T 'Dauertest starten', 'Start endurance test'}" />
+                            <TextBlock Text="{local:T 'Test starten', 'Start test'}" />
                         </StackPanel>
                     </Button>
                     <Button Height="44" Padding="22,0" Command="{Binding CancelCommand}" Style="{StaticResource StopButton}" Visibility="{Binding StressRunning, Converter={StaticResource Vis}}">
@@ -24,10 +55,46 @@
                 </Grid>
                 <StackPanel>
                     <TextBlock Style="{StaticResource Caps}" Foreground="{StaticResource OkBrush}" Text="{local:T 'STABILITÄT', 'STABILITY'}" />
-                    <TextBlock Style="{StaticResource PageTitle}" Text="{local:T 'Dauerlast mit Fehlerprüfung', 'Sustained load with error checking'}" />
-                    <TextBlock Margin="0,4,0,0" Style="{StaticResource Muted}" TextWrapping="Wrap" Text="{local:T 'Jede Rechnung wird doppelt geprüft: Ein einziger falscher Wert zeigt, dass Takt, Spannung, Kühlung oder Speicher nicht stabil sind.', 'Every computation is checked twice: a single wrong value shows that clock, voltage, cooling or memory are not stable.'}" />
+                    <TextBlock Style="{StaticResource PageTitle}" Text="{local:T 'Stresstest und Burn-in', 'Stress test and burn-in'}" />
+                    <TextBlock Margin="0,4,0,0" Style="{StaticResource Muted}" TextWrapping="Wrap" Text="{local:T 'Jedes Bauteil einzeln oder alle zusammen unter Dauerlast. Jede Rechnung wird geprüft: Ein einziger falscher Wert zeigt, dass Takt, Spannung, Kühlung oder Speicher nicht stabil sind.', 'Each component on its own or all together under sustained load. Every result is checked: a single wrong value shows that clock, voltage, cooling or memory are not stable.'}" />
                 </StackPanel>
             </DockPanel>
+
+            <!-- Vorgaben -->
+            <UniformGrid Margin="0,0,-12,20" Rows="1" IsEnabled="{Binding StressRunning, Converter={StaticResource Not}}">
+                <UniformGrid.Resources>
+                    <Style TargetType="TextBlock" x:Key="TileTitle" BasedOn="{StaticResource Body}">
+                        <Setter Property="Margin" Value="0,10,0,2" />
+                        <Setter Property="FontWeight" Value="SemiBold" />
+                    </Style>
+                    <Style TargetType="TextBlock" x:Key="TileText" BasedOn="{StaticResource Muted}">
+                        <Setter Property="FontSize" Value="11.5" />
+                        <Setter Property="TextWrapping" Value="Wrap" />
+                        <Setter Property="TextTrimming" Value="None" />
+                    </Style>
+                </UniformGrid.Resources>
+                <RadioButton GroupName="preset" Style="{StaticResource PresetTile}" Command="{Binding ApplyStressPresetCommand}" CommandParameter="system" IsChecked="{Binding StressPreset, Mode=OneWay, Converter={StaticResource Eq}, ConverterParameter=system}">
+                    <StackPanel><ui:SymbolIcon HorizontalAlignment="Left" FontSize="22" Foreground="{StaticResource OkBrush}" Symbol="Desktop24" /><TextBlock Style="{StaticResource TileTitle}" Text="{local:T 'Ganzes System', 'Whole system'}" /><TextBlock Style="{StaticResource TileText}" Text="{local:T 'Prozessor, RAM, Grafik und VRAM zusammen', 'CPU, RAM, graphics and VRAM together'}" /></StackPanel>
+                </RadioButton>
+                <RadioButton GroupName="preset" Style="{StaticResource PresetTile}" Command="{Binding ApplyStressPresetCommand}" CommandParameter="burnin" IsChecked="{Binding StressPreset, Mode=OneWay, Converter={StaticResource Eq}, ConverterParameter=burnin}">
+                    <StackPanel><ui:SymbolIcon HorizontalAlignment="Left" FontSize="22" Foreground="{StaticResource ErrBrush}" Symbol="Fire24" /><TextBlock Style="{StaticResource TileTitle}" Text="Burn-in" /><TextBlock Style="{StaticResource TileText}" Text="{local:T '8 Stunden Volllast für neue oder umgebaute PCs', '8 hours of full load for new or rebuilt PCs'}" /></StackPanel>
+                </RadioButton>
+                <RadioButton GroupName="preset" Style="{StaticResource PresetTile}" Command="{Binding ApplyStressPresetCommand}" CommandParameter="cpu" IsChecked="{Binding StressPreset, Mode=OneWay, Converter={StaticResource Eq}, ConverterParameter=cpu}">
+                    <StackPanel><ui:SymbolIcon HorizontalAlignment="Left" FontSize="22" Foreground="{StaticResource CpuBrush}" Symbol="DeveloperBoard24" /><TextBlock Style="{StaticResource TileTitle}" Text="{local:T 'Prozessor', 'Processor'}" /><TextBlock Style="{StaticResource TileText}" Text="{local:T 'Hitze, gemischt oder Kern für Kern', 'Heat, mixed or core by core'}" /></StackPanel>
+                </RadioButton>
+                <RadioButton GroupName="preset" Style="{StaticResource PresetTile}" Command="{Binding ApplyStressPresetCommand}" CommandParameter="mem" IsChecked="{Binding StressPreset, Mode=OneWay, Converter={StaticResource Eq}, ConverterParameter=mem}">
+                    <StackPanel><ui:SymbolIcon HorizontalAlignment="Left" FontSize="22" Foreground="{StaticResource MemBrush}" Symbol="Ram20" /><TextBlock Style="{StaticResource TileTitle}" Text="{local:T 'Arbeitsspeicher', 'Memory'}" /><TextBlock Style="{StaticResource TileText}" Text="{local:T 'Muster schreiben und prüfen, für RAM-Takt und Timings', 'Write and check patterns, for RAM speed and timings'}" /></StackPanel>
+                </RadioButton>
+                <RadioButton GroupName="preset" Style="{StaticResource PresetTile}" Command="{Binding ApplyStressPresetCommand}" CommandParameter="gpu" IsChecked="{Binding StressPreset, Mode=OneWay, Converter={StaticResource Eq}, ConverterParameter=gpu}">
+                    <StackPanel><ui:SymbolIcon HorizontalAlignment="Left" FontSize="22" Foreground="{StaticResource GpuBrush}" Symbol="Cube24" /><TextBlock Style="{StaticResource TileTitle}" Text="{local:T 'Grafik-Rechenkern', 'GPU core'}" /><TextBlock Style="{StaticResource TileText}" Text="{local:T 'Rechenfehler bei Übertaktung und Hitze', 'Calculation errors from overclocking and heat'}" /></StackPanel>
+                </RadioButton>
+                <RadioButton GroupName="preset" Style="{StaticResource PresetTile}" Command="{Binding ApplyStressPresetCommand}" CommandParameter="vram" IsChecked="{Binding StressPreset, Mode=OneWay, Converter={StaticResource Eq}, ConverterParameter=vram}">
+                    <StackPanel><ui:SymbolIcon HorizontalAlignment="Left" FontSize="22" Foreground="{StaticResource GpuBrush}" Symbol="Grid24" /><TextBlock Style="{StaticResource TileTitle}" Text="{local:T 'Grafikspeicher', 'Video memory'}" /><TextBlock Style="{StaticResource TileText}" Text="{local:T 'Bis zu 85 % des VRAMs mit Mustern prüfen', 'Check up to 85 % of VRAM with patterns'}" /></StackPanel>
+                </RadioButton>
+                <RadioButton GroupName="preset" Style="{StaticResource PresetTile}" Command="{Binding ApplyStressPresetCommand}" CommandParameter="disk" IsChecked="{Binding StressPreset, Mode=OneWay, Converter={StaticResource Eq}, ConverterParameter=disk}">
+                    <StackPanel><ui:SymbolIcon HorizontalAlignment="Left" FontSize="22" Foreground="{StaticResource DiskBrush}" Symbol="HardDrive20" /><TextBlock Style="{StaticResource TileTitle}" Text="{local:T 'Laufwerk', 'Drive'}" /><TextBlock Style="{StaticResource TileText}" Text="{local:T 'Dauernd schreiben, zurücklesen, vergleichen', 'Write, read back and compare continuously'}" /></StackPanel>
+                </RadioButton>
+            </UniformGrid>
 
             <Grid>
                 <Grid.ColumnDefinitions>
@@ -53,17 +120,32 @@
                     <!-- Auswahl -->
                     <Border Margin="0,20,0,0" Style="{StaticResource Card}">
                         <StackPanel IsEnabled="{Binding StressRunning, Converter={StaticResource Not}}">
-                            <TextBlock Style="{StaticResource H2}" Text="{local:T 'Belasten', 'Load'}" />
+                            <TextBlock Style="{StaticResource H2}" Text="{local:T 'Bauteile', 'Components'}" />
                             <ui:ToggleSwitch Margin="0,14,0,0" Content="{local:T 'Prozessor', 'Processor'}" IsChecked="{Binding StressCpu}" />
-                            <ui:ToggleSwitch Margin="0,10,0,0" Content="{local:T 'Arbeitsspeicher', 'Memory'}" IsChecked="{Binding StressMem}" />
-                            <ui:ToggleSwitch Margin="0,10,0,0" Content="{local:T 'Grafikkarte und VRAM', 'Graphics card and VRAM'}" IsChecked="{Binding StressGpu}" />
-                            <TextBlock Margin="0,18,0,6" Style="{StaticResource Caps}" Text="{local:T 'DAUER', 'DURATION'}" />
+                            <WrapPanel Margin="0,8,0,0" Visibility="{Binding StressCpu, Converter={StaticResource Vis}}">
+                                <RadioButton Content="{local:T 'Hitze', 'Heat'}" Style="{StaticResource Segment}" GroupName="cm" ToolTip="{local:T 'Vektor-Rechnungen auf allen Threads: höchste Leistungsaufnahme und Temperatur', 'Vector math on all threads: highest power draw and temperature'}" IsChecked="{Binding Settings.StressCpuMode, Converter={StaticResource Eq}, ConverterParameter=0}" />
+                                <RadioButton Content="{local:T 'Gemischt', 'Mixed'}" Style="{StaticResource Segment}" GroupName="cm" ToolTip="{local:T 'Fließkomma, Ganzzahl und Kompression im Wechsel: trifft mehr Teile des Kerns und den Cache', 'Floating point, integer and compression in turn: hits more parts of the core and the cache'}" IsChecked="{Binding Settings.StressCpuMode, Converter={StaticResource Eq}, ConverterParameter=1}" />
+                                <RadioButton Content="{local:T 'Kern für Kern', 'Core by core'}" Style="{StaticResource Segment}" GroupName="cm" ToolTip="{local:T 'Ein Thread wandert alle 20 Sekunden zum nächsten Kern: prüft den höchsten Boost-Takt jedes Kerns (Kurvenoptimierung, Untervolten)', 'One thread moves to the next core every 20 seconds: checks the highest boost clock of every core (curve optimizer, undervolting)'}" IsChecked="{Binding Settings.StressCpuMode, Converter={StaticResource Eq}, ConverterParameter=2}" />
+                            </WrapPanel>
+                            <ui:ToggleSwitch Margin="0,12,0,0" Content="{local:T 'Arbeitsspeicher', 'Memory'}" IsChecked="{Binding StressMem}" />
+                            <ui:ToggleSwitch Margin="0,12,0,0" Content="{local:T 'Grafik-Rechenkern', 'GPU core'}" IsChecked="{Binding StressGpu}" />
+                            <ui:ToggleSwitch Margin="0,12,0,0" Content="{local:T 'Grafikspeicher (VRAM)', 'Video memory (VRAM)'}" IsChecked="{Binding StressVram}" />
+                            <ui:ToggleSwitch Margin="0,12,0,0" Content="{local:T 'Laufwerk', 'Drive'}" IsChecked="{Binding StressDisk}" />
+                            <StackPanel Visibility="{Binding StressDisk, Converter={StaticResource Vis}}">
+                                <ComboBox Margin="0,8,0,0" DisplayMemberPath="Name" ItemsSource="{Binding DriveChoices}" SelectedIndex="{Binding DriveIndex}" />
+                                <TextBlock Margin="0,6,0,0" Style="{StaticResource Muted}" FontSize="12" Foreground="{StaticResource WarnBrush}" TextWrapping="Wrap" TextTrimming="None"
+                                           Text="{local:T 'Schreibt dauernd bis zu 16 GB neu. Bei SSDs kostet das etwas Lebensdauer.', 'Rewrites up to 16 GB continuously. On SSDs this costs some lifetime.'}" />
+                            </StackPanel>
+
+                            <TextBlock Margin="0,20,0,6" Style="{StaticResource Caps}" Text="{local:T 'DAUER', 'DURATION'}" />
                             <WrapPanel>
                                 <RadioButton Content="5 min" Style="{StaticResource Segment}" GroupName="sm" IsChecked="{Binding Settings.StressMinutes, Converter={StaticResource Eq}, ConverterParameter=5}" />
                                 <RadioButton Content="15 min" Style="{StaticResource Segment}" GroupName="sm" IsChecked="{Binding Settings.StressMinutes, Converter={StaticResource Eq}, ConverterParameter=15}" />
+                                <RadioButton Content="30 min" Style="{StaticResource Segment}" GroupName="sm" IsChecked="{Binding Settings.StressMinutes, Converter={StaticResource Eq}, ConverterParameter=30}" />
                                 <RadioButton Content="1 h" Style="{StaticResource Segment}" GroupName="sm" IsChecked="{Binding Settings.StressMinutes, Converter={StaticResource Eq}, ConverterParameter=60}" />
-                                <RadioButton Content="4 h" Style="{StaticResource Segment}" GroupName="sm" IsChecked="{Binding Settings.StressMinutes, Converter={StaticResource Eq}, ConverterParameter=240}" />
-                                <RadioButton Content="12 h" Style="{StaticResource Segment}" GroupName="sm" IsChecked="{Binding Settings.StressMinutes, Converter={StaticResource Eq}, ConverterParameter=720}" />
+                                <RadioButton Content="3 h" Style="{StaticResource Segment}" GroupName="sm" IsChecked="{Binding Settings.StressMinutes, Converter={StaticResource Eq}, ConverterParameter=180}" />
+                                <RadioButton Content="8 h" Style="{StaticResource Segment}" GroupName="sm" IsChecked="{Binding Settings.StressMinutes, Converter={StaticResource Eq}, ConverterParameter=480}" />
+                                <RadioButton Content="{local:T 'Endlos', 'Endless'}" Style="{StaticResource Segment}" GroupName="sm" IsChecked="{Binding Settings.StressMinutes, Converter={StaticResource Eq}, ConverterParameter=0}" />
                             </WrapPanel>
                             <ui:ToggleSwitch Margin="0,16,0,0" Content="{local:T 'Beim ersten Fehler anhalten', 'Stop at the first error'}" IsChecked="{Binding Settings.StressStopOnError}" />
                             <TextBlock Margin="0,12,0,0" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" TextTrimming="None" Text="{local:T 'Schutz: Der Test endet von selbst, wenn die Grafikkarte die Temperaturgrenze aus den Einstellungen erreicht.', 'Protection: the test ends by itself when the graphics card reaches the temperature limit from the settings.'}" />
@@ -72,30 +154,47 @@
                 </StackPanel>
 
                 <StackPanel Grid.Column="2">
-                    <!-- Zähler je Bereich -->
-                    <UniformGrid Columns="3">
-                        <Border Margin="0,0,14,0" Style="{StaticResource Card}">
+                    <!-- Zähler je Bauteil (nur die gewählten) -->
+                    <UniformGrid Margin="0,0,-14,0" Rows="1">
+                        <Border Margin="0,0,14,0" Style="{StaticResource Card}" Visibility="{Binding StressCpu, Converter={StaticResource Vis}}">
                             <StackPanel>
                                 <StackPanel Orientation="Horizontal"><Ellipse Width="7" Height="7" Margin="0,0,8,0" Fill="{StaticResource CpuBrush}" /><TextBlock Style="{StaticResource Caps}" Text="{local:T 'PROZESSOR', 'PROCESSOR'}" /></StackPanel>
                                 <TextBlock Margin="0,10,0,0" Style="{StaticResource Num}" FontSize="34" Text="{Binding StressCpuErrors}" />
                                 <TextBlock Style="{StaticResource Muted}" Text="{local:T 'Fehler', 'errors'}" />
-                                <TextBlock Margin="0,8,0,0" Style="{StaticResource Caps}" Text="{Binding StressCpuRounds, StringFormat={}{0} ✓}" />
+                                <TextBlock Margin="0,8,0,0" Style="{StaticResource Caps}" Text="{Binding StressCpuRounds, StringFormat={}{0} ✓}" ToolTip="{local:T 'Geprüfte Rechenrunden', 'Checked calculation rounds'}" />
+                                <TextBlock Margin="0,4,0,0" Style="{StaticResource Muted}" FontSize="12" Text="{Binding StressCpuWhere}" Visibility="{Binding StressCpuWhere, Converter={StaticResource Vis}}" />
                             </StackPanel>
                         </Border>
-                        <Border Margin="0,0,14,0" Style="{StaticResource Card}">
+                        <Border Margin="0,0,14,0" Style="{StaticResource Card}" Visibility="{Binding StressMem, Converter={StaticResource Vis}}">
                             <StackPanel>
                                 <StackPanel Orientation="Horizontal"><Ellipse Width="7" Height="7" Margin="0,0,8,0" Fill="{StaticResource MemBrush}" /><TextBlock Style="{StaticResource Caps}" Text="{local:T 'ARBEITSSPEICHER', 'MEMORY'}" /></StackPanel>
                                 <TextBlock Margin="0,10,0,0" Style="{StaticResource Num}" FontSize="34" Text="{Binding StressMemErrors}" />
                                 <TextBlock Style="{StaticResource Muted}" Text="{local:T 'Fehler', 'errors'}" />
-                                <TextBlock Margin="0,8,0,0" Style="{StaticResource Caps}" Text="{Binding StressMemRounds, StringFormat={}{0} ✓}" />
+                                <TextBlock Margin="0,8,0,0" Style="{StaticResource Caps}" Text="{Binding StressMemRounds, StringFormat={}{0} ✓}" ToolTip="{local:T 'Geprüfte Durchgänge durch den belegten Speicher', 'Checked passes over the allocated memory'}" />
                             </StackPanel>
                         </Border>
-                        <Border Style="{StaticResource Card}">
+                        <Border Margin="0,0,14,0" Style="{StaticResource Card}" Visibility="{Binding StressGpu, Converter={StaticResource Vis}}">
                             <StackPanel>
-                                <StackPanel Orientation="Horizontal"><Ellipse Width="7" Height="7" Margin="0,0,8,0" Fill="{StaticResource GpuBrush}" /><TextBlock Style="{StaticResource Caps}" Text="{local:T 'GRAFIKKARTE', 'GRAPHICS'}" /></StackPanel>
+                                <StackPanel Orientation="Horizontal"><Ellipse Width="7" Height="7" Margin="0,0,8,0" Fill="{StaticResource GpuBrush}" /><TextBlock Style="{StaticResource Caps}" Text="{local:T 'GRAFIK-KERN', 'GPU CORE'}" /></StackPanel>
                                 <TextBlock Margin="0,10,0,0" Style="{StaticResource Num}" FontSize="34" Text="{Binding StressGpuErrors}" />
                                 <TextBlock Style="{StaticResource Muted}" Text="{local:T 'Fehler', 'errors'}" />
-                                <TextBlock Margin="0,8,0,0" Style="{StaticResource Caps}" Text="{Binding StressGpuRounds, StringFormat={}{0} ✓}" />
+                                <TextBlock Margin="0,8,0,0" Style="{StaticResource Caps}" Text="{Binding StressGpuRounds, StringFormat={}{0} ✓}" ToolTip="{local:T 'Geprüfte Rechenrunden', 'Checked calculation rounds'}" />
+                            </StackPanel>
+                        </Border>
+                        <Border Margin="0,0,14,0" Style="{StaticResource Card}" Visibility="{Binding StressVram, Converter={StaticResource Vis}}">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal"><Ellipse Width="7" Height="7" Margin="0,0,8,0" Fill="{StaticResource GpuBrush}" /><TextBlock Style="{StaticResource Caps}" Text="{local:T 'GRAFIKSPEICHER', 'VIDEO MEMORY'}" /></StackPanel>
+                                <TextBlock Margin="0,10,0,0" Style="{StaticResource Num}" FontSize="34" Text="{Binding StressVramErrors}" />
+                                <TextBlock Style="{StaticResource Muted}" Text="{local:T 'Fehler', 'errors'}" />
+                                <TextBlock Margin="0,8,0,0" Style="{StaticResource Caps}" Text="{Binding StressVramRounds, StringFormat={}{0} ✓}" ToolTip="{local:T 'Geprüfte Durchgänge durch den Grafikspeicher', 'Checked passes over video memory'}" />
+                            </StackPanel>
+                        </Border>
+                        <Border Margin="0,0,14,0" Style="{StaticResource Card}" Visibility="{Binding StressDisk, Converter={StaticResource Vis}}">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal"><Ellipse Width="7" Height="7" Margin="0,0,8,0" Fill="{StaticResource DiskBrush}" /><TextBlock Style="{StaticResource Caps}" Text="{local:T 'LAUFWERK', 'DRIVE'}" /></StackPanel>
+                                <TextBlock Margin="0,10,0,0" Style="{StaticResource Num}" FontSize="34" Text="{Binding StressDiskErrors}" />
+                                <TextBlock Style="{StaticResource Muted}" Text="{local:T 'Fehler', 'errors'}" />
+                                <TextBlock Margin="0,8,0,0" Style="{StaticResource Caps}" Text="{Binding StressDiskRounds, StringFormat={}{0} ✓}" ToolTip="{local:T 'Geschrieben und wieder geprüft', 'Written and checked again'}" />
                             </StackPanel>
                         </Border>
                     </UniformGrid>

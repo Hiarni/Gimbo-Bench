@@ -156,7 +156,8 @@ public sealed class GpuCompute : IDisposable
     /// Fehler-Scan, bis abgebrochen wird: Jede Runde rechnet die Grafikkarte 4 Mio. Ketten zweimal und vergleicht,
     /// dazu rechnet der Prozessor Stichproben nach. Alle 8 Runden zusätzlich ein Grafikspeicher-Durchgang mit wechselnden Mustern.
     /// </summary>
-    public void ScanLoop(StressState state, double vramFraction, CancellationToken ct)
+    /// <param name="core">Rechenkern prüfen; ohne nur Grafikspeicher-Durchgänge (jede Runde).</param>
+    public void ScanLoop(StressState state, double vramFraction, CancellationToken ct, bool core = true)
     {
         const uint count = 4 * 1024 * 1024, rounds = 64;
         using var a = Structured(count, 4, true, true);
@@ -191,6 +192,8 @@ public sealed class GpuCompute : IDisposable
             while (!ct.IsCancellationRequested)
             {
                 seed = seed * 1664525 + 1013904223;
+                if (core)
+                {
                 // 1. Ketten in A rechnen, 2. in B rechnen, 3. vergleichen
                 _c.ClearUnorderedAccessView(eUav, new Vortice.Mathematics.Int4(0, 0, 0, 0));
                 Set(count, rounds, seed);
@@ -217,11 +220,12 @@ public sealed class GpuCompute : IDisposable
                         if (data[i] != Chain(i, seed, rounds)) wrong++;
                     if (wrong > 0) state.GpuError(wrong, Core.Util.L.T("Grafikkarte rechnet anders als der Prozessor (Stichprobe)", "Graphics card calculates differently than the processor (sample)"));
                 }
+                }
 
                 // Grafikspeicher-Durchgang
-                if (round % 8 == 0 && blocks.Count > 0)
+                if ((!core || round % 8 == 0) && blocks.Count > 0)
                 {
-                    uint pattern = (uint)(round / 8);
+                    uint pattern = (uint)(core ? round / 8 : round);
                     _c.ClearUnorderedAccessView(eUav, new Vortice.Mathematics.Int4(0, 0, 0, 0));
                     _c.CSSetUnorderedAccessView(3, eUav);
                     foreach (var (_, uav) in blocks)
@@ -240,9 +244,14 @@ public sealed class GpuCompute : IDisposable
                     }
                     _c.CSSetUnorderedAccessView(2, null!);
                     var ve = ReadBack(errors, 1)[0];
-                    if (ve > 0) state.GpuError(ve, Core.Util.L.T($"{ve} Fehler im Grafikspeicher", $"{ve} errors in graphics memory"));
+                    if (ve > 0) state.VramError(ve, Core.Util.L.T($"{ve} Fehler im Grafikspeicher (Muster {pattern % 4 + 1})", $"{ve} errors in graphics memory (pattern {pattern % 4 + 1})"));
+                    state.VramRound();
                 }
-                state.GpuRound();
+                else if (!core)
+                {
+                    throw new InvalidOperationException(Core.Util.L.T("Kein Grafikspeicher für den Test frei.", "No graphics memory free for the test."));
+                }
+                if (core) state.GpuRound();
                 round++;
             }
         }
