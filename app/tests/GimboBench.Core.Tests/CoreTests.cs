@@ -100,11 +100,12 @@ public class SettingsTests
     [Fact]
     public void ClampFixesOutOfRange()
     {
-        var s = new AppSettings { CpuSeconds = 0, GpuScaling = 500, StressMinutes = -3, StressGpuTempLimit = 200 };
+        var s = new AppSettings { CpuSeconds = 0, GpuScaling = 500, StressMinutes = -3, StressGpuTempLimit = 200, StressCpuMode = 7 };
         s.Clamp();
         Assert.Equal(3, s.CpuSeconds);
         Assert.Equal(100, s.GpuScaling);
-        Assert.Equal(1, s.StressMinutes);
+        Assert.Equal(0, s.StressMinutes); // 0 = endlos
+        Assert.Equal(2, s.StressCpuMode);
         Assert.Equal(105, s.StressGpuTempLimit);
     }
 }
