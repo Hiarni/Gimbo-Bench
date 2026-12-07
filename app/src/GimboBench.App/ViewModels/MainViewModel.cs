@@ -1,0 +1,491 @@
+using System.Collections.ObjectModel;
+using System.Diagnostics;
+using System.Reflection;
+using System.Windows;
+using System.Windows.Media;
+using System.Windows.Threading;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using GimboBench.Core.Bench;
+using GimboBench.Core.Results;
+using GimboBench.Core.Sensors;
+using GimboBench.Core.Settings;
+using GimboBench.Core.SystemInfo;
+using GimboBench.Core.Util;
+
+namespace GimboBench.App.ViewModels;
+
+/// <summary>
+/// Steuerung der ganzen App: Seiten, laufender Test (immer nur einer), Live-Werte, Sensoren, Verlauf, Einstellungen.
+/// Die Tests selbst laufen auf eigenen Threads; alles, was die Oberfläche betrifft, geht über den UI-Dispatcher.
+/// </summary>
+public sealed partial class MainViewModel : ObservableObject, IDisposable
+{
+    public static string AppVersion =>
+        (Assembly.GetEntryAssembly()?.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "1.0.0").Split('+')[0];
+
+    private readonly Dispatcher _ui;
+    private CancellationTokenSource? _cts;
+
+    public MainViewModel(AppSettings settings, ResultStore store, bool demo)
+    {
+        _ui = Application.Current.Dispatcher;
+        Settings = settings;
+        Store = store;
+        Demo = demo;
+        _page = string.IsNullOrEmpty(settings.LastPage) ? "home" : settings.LastPage;
+        // Einstellungen öffnen nach einem Neustart immer bei „Allgemein“ (wie in den anderen Gimbo-Programmen)
+        settings.LastSettingsTab = 0;
+        Categories =
+        [
+            new CategoryCard(BenchCategory.Cpu, L.T("Prozessor", "Processor"), "Fluent.Developer24", Res("CpuBrush")),
+            new CategoryCard(BenchCategory.Gpu, L.T("Grafik", "Graphics"), "Fluent.Cube24", Res("GpuBrush")),
+            new CategoryCard(BenchCategory.Memory, L.T("Arbeitsspeicher", "Memory"), "Fluent.Ram20", Res("MemBrush")),
+            new CategoryCard(BenchCategory.Disk, L.T("Laufwerk", "Storage"), "Fluent.HardDrive20", Res("DiskBrush")),
+        ];
+        BuildTestRows();
+        LoadHistory();
+        Store.Changed += () => _ui.BeginInvoke(LoadHistory);
+    }
+
+    public AppSettings Settings { get; }
+    public ResultStore Store { get; }
+    public SensorHub? Sensors { get; private set; }
+    public bool Demo { get; }
+    public string Version => AppVersion;
+
+    internal static Brush Res(string key) => Application.Current.Resources[key] as Brush ?? Brushes.White;
+
+    /// <summary>Hardware lesen und Sensoren starten (dauert einen Moment, deshalb nach dem ersten Bild).</summary>
+    public async Task StartAsync()
+    {
+        var m = await Task.Run(() => Machine.Current);
+        foreach (var g in m.Groups()) SystemGroups.Add(g);
+        CpuName = m.CpuName;
+        GpuName = m.GpuSummary;
+        RamName = m.RamSummary;
+        Categories[0].Hardware = m.CpuName;
+        Categories[1].Hardware = m.GpuSummary;
+        Categories[2].Hardware = m.RamSummary;
+        LoadDrives();
+        LoadGpuAdapters();
+        LoadWorlds();
+        if (!Demo)
+        {
+            Sensors = await Task.Run(() => new SensorHub(m.BaseMhz, TimeSpan.FromSeconds(1)));
+            Sensors.Updated += s => _ui.BeginInvoke(() => OnSensors(s));
+        }
+        RefreshOverview();
+    }
+
+    // ------------------------------------------------------------------ Seiten
+
+    [ObservableProperty] private string _page;
+
+    partial void OnPageChanged(string value)
+    {
+        Settings.LastPage = value;
+        if (value == "results" && SelectedRun == null && History.Count > 0) SelectedRun = History[0];
+    }
+
+    [RelayCommand]
+    private void Navigate(string page) => Page = page;
+
+    // ------------------------------------------------------------------ laufender Test
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanStart))]
+    private bool _isBusy;
+
+    [ObservableProperty] private string _busyKind = "";
+    [ObservableProperty] private string _busyTitle = "";
+    [ObservableProperty] private string _busyStatus = "";
+    [ObservableProperty] private double _busyProgress;
+    [ObservableProperty] private string _notice = "";
+    [ObservableProperty] private bool _noticeIsError;
+
+    public bool CanStart => !IsBusy;
+
+    /// <summary>Für den Infobereich: kurzer Zustand.</summary>
+    public event Action? BusyChanged;
+
+    partial void OnIsBusyChanged(bool value) => BusyChanged?.Invoke();
+
+    [RelayCommand]
+    private void Cancel()
+    {
+        try { _cts?.Cancel(); } catch { }
+        BusyStatus = L.T("Wird abgebrochen …", "Cancelling …");
+    }
+
+    /// <summary>Einen Test ausführen: nur einer gleichzeitig, höhere Priorität, Abbruch und Fehler sauber melden.</summary>
+    private async Task Guard(string kind, string title, Func<CancellationToken, Task> work)
+    {
+        if (IsBusy) return;
+        IsBusy = true;
+        BusyKind = kind;
+        BusyTitle = title;
+        BusyStatus = L.T("Vorbereiten …", "Preparing …");
+        BusyProgress = 0;
+        Notice = "";
+        _cts = new CancellationTokenSource();
+        var proc = Process.GetCurrentProcess();
+        var prio = proc.PriorityClass;
+        if (Settings.HighPriority)
+        {
+            try { proc.PriorityClass = ProcessPriorityClass.High; } catch { }
+        }
+        try
+        {
+            await work(_cts.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            Notice = L.T("Test abgebrochen.", "Test cancelled.");
+            NoticeIsError = false;
+        }
+        catch (Exception ex)
+        {
+            Notice = L.T("Test fehlgeschlagen: ", "Test failed: ") + ex.Message;
+            NoticeIsError = true;
+        }
+        finally
+        {
+            try { proc.PriorityClass = prio; } catch { }
+            _cts.Dispose();
+            _cts = null;
+            IsBusy = false;
+            BusyKind = "";
+            BusyProgress = 0;
+            StopTracerView();
+        }
+    }
+
+    /// <summary>Messkontext eines Abschnitts: Fortschritt von <paramref name="from"/> bis <paramref name="to"/> des Gesamtlaufs.</summary>
+    private BenchContext Ctx(CancellationToken ct, double from, double to) => new(ct)
+    {
+        OnStatus = s => _ui.BeginInvoke(() => BusyStatus = s),
+        OnProgress = p => _ui.BeginInvoke(() => BusyProgress = from + (to - from) * p),
+        OnLive = s => _ui.BeginInvoke(() => OnLive(s)),
+        OnResult = r => _ui.BeginInvoke(() => ApplyResult(r)),
+    };
+
+    /// <summary>Lauf in den Verlauf schreiben und die Übersicht auffrischen.</summary>
+    private BenchRun SaveRun(string kind, List<TestResult> results)
+    {
+        var m = Machine.Current;
+        var run = new BenchRun
+        {
+            Kind = kind,
+            AppVersion = AppVersion,
+            Cpu = m.CpuName,
+            Gpu = m.GpuSummary,
+            Ram = m.RamSummary,
+            Os = m.Os,
+            Tests = results,
+        };
+        if (results.Count > 0 && !Demo) Store.Add(run, Settings.HistoryKeep);
+        return run;
+    }
+
+    // ------------------------------------------------------------------ Übersicht
+
+    public ObservableCollection<CategoryCard> Categories { get; }
+
+    [ObservableProperty] private double _totalScore;
+    [ObservableProperty] private double _totalPrevious;
+    [ObservableProperty] private string _totalWhen = "";
+    [ObservableProperty] private string _cpuName = "";
+    [ObservableProperty] private string _gpuName = "";
+    [ObservableProperty] private string _ramName = "";
+
+    public string TotalText => Fmt.Score(TotalScore);
+    public double TotalFraction => Math.Clamp(TotalScore / (Scoring.Base * 2), 0, 1);
+
+    public string TierText => Scoring.Tier(TotalScore) switch
+    {
+        0 => L.T("Noch kein Ergebnis", "No result yet"),
+        1 => L.T("Einstieg", "Entry level"),
+        2 => L.T("Solide", "Solid"),
+        3 => L.T("Stark", "Strong"),
+        4 => L.T("Sehr stark", "Very strong"),
+        _ => L.T("Spitzenklasse", "Top class"),
+    };
+
+    public string TotalHint => TotalScore > 0
+        ? L.T($"{TotalScore / Scoring.Base * 100:0} % des Bezugs-PCs · {TotalWhen}", $"{TotalScore / Scoring.Base * 100:0} % of the reference PC · {TotalWhen}")
+        : L.T("Starte den Komplett-Test, er dauert rund vier Minuten.", "Start the full benchmark, it takes about four minutes.");
+
+    partial void OnTotalScoreChanged(double value)
+    {
+        OnPropertyChanged(nameof(TotalText));
+        OnPropertyChanged(nameof(TotalFraction));
+        OnPropertyChanged(nameof(TierText));
+        OnPropertyChanged(nameof(TotalHint));
+    }
+
+    partial void OnTotalWhenChanged(string value) => OnPropertyChanged(nameof(TotalHint));
+
+    /// <summary>Je Kategorie der neueste Wert aus dem Verlauf; der Gesamtwert ist deren gewichtetes Mittel.</summary>
+    private void RefreshOverview()
+    {
+        double sum = 0, w = 0;
+        DateTime newest = default;
+        foreach (var c in Categories)
+        {
+            var runs = Store.Runs.Where(r => r.CategoryScore(c.Category) > 0).Take(2).ToList();
+            c.Score = runs.Count > 0 ? runs[0].CategoryScore(c.Category) : 0;
+            c.Previous = runs.Count > 1 ? runs[1].CategoryScore(c.Category) : 0;
+            c.When = runs.Count > 0 ? runs[0].When.ToString(L.T("dd.MM.yyyy", "dd MMM yyyy"), L.Culture) : "";
+            if (c.Score > 0)
+            {
+                sum += Scoring.Weight(c.Category) * Math.Log(c.Score);
+                w += Scoring.Weight(c.Category);
+                if (runs[0].When > newest) newest = runs[0].When;
+            }
+        }
+        TotalWhen = newest == default ? "" : newest.ToString(L.T("dd.MM.yyyy · HH:mm", "dd MMM yyyy · HH:mm"), L.Culture);
+        // der Gesamtwert zählt erst, wenn alle vier Bereiche gemessen sind (sonst wäre er nicht vergleichbar)
+        TotalScore = Categories.All(c => c.Score > 0) ? Math.Exp(sum / w) : 0;
+        var full = Store.Runs.Where(r => r.Kind == "all").Skip(1).FirstOrDefault();
+        TotalPrevious = full?.Total ?? 0;
+        OnPropertyChanged(nameof(MissingText));
+    }
+
+    /// <summary>Welche Bereiche für den Gesamtwert noch fehlen.</summary>
+    public string MissingText
+    {
+        get
+        {
+            var missing = Categories.Where(c => c.Score <= 0).Select(c => c.Name).ToList();
+            if (missing.Count == 0 || missing.Count == Categories.Count) return "";
+            return L.T("Für den Gesamtwert fehlt noch: ", "Still missing for the total: ") + string.Join(", ", missing);
+        }
+    }
+
+    // ------------------------------------------------------------------ Sensoren
+
+    [ObservableProperty] private string _sensorCpu = "–";
+    [ObservableProperty] private string _sensorCpuClock = "";
+    [ObservableProperty] private string _sensorGpu = "–";
+    [ObservableProperty] private string _sensorGpuTemp = "";
+    [ObservableProperty] private string _sensorRam = "–";
+    [ObservableProperty] private string _sensorPower = "";
+    [ObservableProperty] private double _cpuLoadValue;
+    [ObservableProperty] private double _gpuLoadValue;
+    [ObservableProperty] private double _ramLoadValue;
+    [ObservableProperty] private IReadOnlyList<double>? _historyCpu;
+    [ObservableProperty] private IReadOnlyList<double>? _historyGpu;
+    [ObservableProperty] private IReadOnlyList<double>? _historyGpuTemp;
+    [ObservableProperty] private IReadOnlyList<double>? _historyGpuPower;
+    [ObservableProperty] private IReadOnlyList<double>? _historyCpuClock;
+    [ObservableProperty] private SensorSnapshot _latest = SensorSnapshot.Empty;
+
+    public bool HasGpuTemp => Sensors?.HasGpuTemp == true;
+
+    private void OnSensors(SensorSnapshot s)
+    {
+        Latest = s;
+        SensorCpu = double.IsNaN(s.CpuLoad) ? "–" : $"{s.CpuLoad:0} %";
+        SensorCpuClock = double.IsNaN(s.CpuMhz) ? "" : $"{s.CpuMhz / 1000:0.00} GHz".Replace('.', L.Culture.NumberFormat.NumberDecimalSeparator[0]);
+        SensorGpu = double.IsNaN(s.GpuLoad) ? "–" : $"{s.GpuLoad:0} %";
+        SensorGpuTemp = double.IsNaN(s.GpuTemp) ? "" : $"{s.GpuTemp:0} °C";
+        SensorPower = double.IsNaN(s.GpuPower) ? "" : $"{s.GpuPower:0} W";
+        SensorRam = double.IsNaN(s.RamUsedGb) ? "–" : $"{Fmt.N1(s.RamUsedGb)} / {s.RamTotalGb:0} GB";
+        CpuLoadValue = double.IsNaN(s.CpuLoad) ? 0 : s.CpuLoad;
+        GpuLoadValue = double.IsNaN(s.GpuLoad) ? 0 : s.GpuLoad;
+        RamLoadValue = double.IsNaN(s.RamUsedGb) || s.RamTotalGb <= 0 ? 0 : s.RamUsedGb / s.RamTotalGb * 100;
+        if (Sensors != null)
+        {
+            var h = Sensors.History();
+            HistoryCpu = h.Select(x => double.IsNaN(x.CpuLoad) ? 0 : x.CpuLoad).ToArray();
+            HistoryCpuClock = h.Select(x => double.IsNaN(x.CpuMhz) ? 0 : x.CpuMhz / 1000).ToArray();
+            HistoryGpu = h.Select(x => double.IsNaN(x.GpuLoad) ? 0 : x.GpuLoad).ToArray();
+            HistoryGpuTemp = h.Select(x => double.IsNaN(x.GpuTemp) ? 0 : x.GpuTemp).ToArray();
+            HistoryGpuPower = h.Select(x => double.IsNaN(x.GpuPower) ? 0 : x.GpuPower).ToArray();
+        }
+        OnPropertyChanged(nameof(HasGpuTemp));
+        StressTick(s);
+    }
+
+    // ------------------------------------------------------------------ Verlauf
+
+    public ObservableCollection<RunItem> History { get; } = [];
+    public ObservableCollection<TestRow> SelectedTests { get; } = [];
+
+    [ObservableProperty] private RunItem? _selectedRun;
+
+    partial void OnSelectedRunChanged(RunItem? value)
+    {
+        SelectedTests.Clear();
+        if (value == null) return;
+        foreach (var t in value.Run.Tests.OrderBy(t => t.Category))
+        {
+            var row = new TestRow(t.Id, t.Name, t.Metrics.FirstOrDefault()?.Unit ?? "", CategoryBrush(t.Category));
+            row.Apply(t);
+            SelectedTests.Add(row);
+        }
+    }
+
+    internal static Brush CategoryBrush(BenchCategory c) => c switch
+    {
+        BenchCategory.Cpu => Res("CpuBrush"),
+        BenchCategory.Gpu => Res("GpuBrush"),
+        BenchCategory.Memory => Res("MemBrush"),
+        _ => Res("DiskBrush"),
+    };
+
+    private void LoadHistory()
+    {
+        var keep = SelectedRun?.Run.Id;
+        History.Clear();
+        foreach (var r in Store.Runs) History.Add(new RunItem(r));
+        SelectedRun = History.FirstOrDefault(h => h.Run.Id == keep) ?? History.FirstOrDefault();
+        OnPropertyChanged(nameof(HasHistory));
+        OnPropertyChanged(nameof(RecentRuns));
+        RefreshOverview();
+        RefreshPrevious();
+    }
+
+    public bool HasHistory => History.Count > 0;
+
+    public IEnumerable<RunItem> RecentRuns => History.Take(5).ToList();
+
+    [RelayCommand]
+    private void DeleteRun(RunItem? item)
+    {
+        item ??= SelectedRun;
+        if (item == null) return;
+        if (!Dialog.Ask(L.T("Dieses Ergebnis löschen?", "Delete this result?"))) return;
+        Store.Remove(item.Run);
+    }
+
+    [RelayCommand]
+    private void ClearHistory()
+    {
+        if (History.Count == 0) return;
+        if (!Dialog.Ask(L.T($"Alle {History.Count} Ergebnisse löschen? Das lässt sich nicht rückgängig machen.",
+                            $"Delete all {History.Count} results? This cannot be undone."))) return;
+        Store.Clear();
+    }
+
+    [RelayCommand]
+    private void ExportRun(RunItem? item)
+    {
+        item ??= SelectedRun;
+        if (item == null) return;
+        var dlg = new Microsoft.Win32.SaveFileDialog
+        {
+            FileName = $"Gimbo Bench {item.Run.When:yyyy-MM-dd HH-mm}.json",
+            Filter = "JSON|*.json",
+        };
+        if (dlg.ShowDialog() != true) return;
+        try
+        {
+            File.WriteAllText(dlg.FileName, ResultStore.Export(item.Run));
+        }
+        catch (Exception ex)
+        {
+            Dialog.Error(ex.Message);
+        }
+    }
+
+    // ------------------------------------------------------------------ System
+
+    public ObservableCollection<InfoGroup> SystemGroups { get; } = [];
+
+    [RelayCommand]
+    private void CopySystem()
+    {
+        var sb = new System.Text.StringBuilder();
+        foreach (var g in SystemGroups)
+        {
+            sb.AppendLine($"{g.Title}: {g.Headline}");
+            foreach (var r in g.Rows) sb.AppendLine($"  {r.Name}: {r.Value}");
+        }
+        try { Clipboard.SetText(sb.ToString()); } catch { }
+        Notice = L.T("Systemangaben in die Zwischenablage kopiert.", "System details copied to the clipboard.");
+        NoticeIsError = false;
+    }
+
+    // ------------------------------------------------------------------ Update (Ablauf in App.xaml.cs)
+
+    [ObservableProperty] private string _updateStatus = "";
+    [ObservableProperty] private bool _updateAvailable;
+    [ObservableProperty] private bool _updateBusy;
+
+    public Func<bool, Task>? CheckUpdateHandler { get; set; }
+    public Func<Task>? InstallUpdateHandler { get; set; }
+
+    [RelayCommand]
+    private async Task CheckUpdate()
+    {
+        if (CheckUpdateHandler != null) await CheckUpdateHandler(true);
+    }
+
+    [RelayCommand]
+    private async Task InstallUpdate()
+    {
+        if (InstallUpdateHandler != null) await InstallUpdateHandler();
+    }
+
+    // ------------------------------------------------------------------ Einstellungen
+
+    /// <summary>Nach jeder Änderung einer Einstellung (sofort gesichert).</summary>
+    public event Action? SettingsApplied;
+
+    public void SettingsChanged()
+    {
+        Settings.Clamp();
+        Settings.Save();
+        SettingsApplied?.Invoke();
+        OnPropertyChanged(nameof(IsReferencePreset));
+        OnPropertyChanged(nameof(PresetHint));
+    }
+
+    public int LanguageIndex
+    {
+        get => (int)Settings.Language;
+        set
+        {
+            if ((int)Settings.Language == value) return;
+            Settings.Language = (UiLanguage)value;
+            SettingsChanged();
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(RestartNeeded));
+        }
+    }
+
+    private readonly UiLanguage _startLanguage = L.German ? UiLanguage.German : UiLanguage.English;
+
+    public bool RestartNeeded => Settings.Language != UiLanguage.Auto && Settings.Language != _startLanguage;
+
+    [RelayCommand]
+    private void ResetWindow()
+    {
+        Settings.Window = null;
+        Settings.Save();
+        WindowResetRequested?.Invoke();
+    }
+
+    public event Action? WindowResetRequested;
+
+    [RelayCommand]
+    private void OpenDataFolder()
+    {
+        try { Process.Start(new ProcessStartInfo(AppSettings.Folder) { UseShellExecute = true }); } catch { }
+    }
+
+    [RelayCommand]
+    private void OpenRepo()
+    {
+        try { Process.Start(new ProcessStartInfo($"https://github.com/{AppUpdate.Repo}") { UseShellExecute = true }); } catch { }
+    }
+
+    public void Dispose()
+    {
+        try { _cts?.Cancel(); } catch { }
+        Sensors?.Dispose();
+        _tracerTimer?.Stop();
+    }
+}

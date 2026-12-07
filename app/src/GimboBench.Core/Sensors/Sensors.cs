@@ -1,0 +1,339 @@
+using System.Runtime.InteropServices;
+using System.Text;
+
+namespace GimboBench.Core.Sensors;
+
+/// <summary>Ein Messpunkt aller Sensoren. NaN = nicht verfügbar.</summary>
+public readonly record struct SensorSnapshot(
+    DateTime Time,
+    double CpuLoad,
+    double CpuMhz,
+    double RamUsedGb,
+    double RamTotalGb,
+    double GpuLoad,
+    double GpuTemp,
+    double GpuMhz,
+    double GpuMemMhz,
+    double GpuPower,
+    double GpuFan,
+    double VramUsedGb,
+    double VramTotalGb)
+{
+    public static SensorSnapshot Empty => new(DateTime.Now, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN);
+}
+
+/// <summary>
+/// Liest Last, Takt und Temperaturen ohne eigenen Treiber: CPU über die Leistungsindikatoren von Windows,
+/// NVIDIA-Grafik über die NVML-Bibliothek des Treibers, andere Grafikkarten über die GPU-Indikatoren von Windows
+/// (Last und Grafikspeicher, keine Temperatur). Läuft auf eigenem Takt, Werte stehen in <see cref="Latest"/> und im Verlauf.
+/// </summary>
+public sealed class SensorHub : IDisposable
+{
+    public const int HistoryLength = 240;
+
+    private readonly Timer _timer;
+    private readonly Pdh _pdh = new();
+    private readonly Nvml? _nvml;
+    private ulong _lastIdle, _lastTotal;
+    private readonly object _gate = new();
+    private readonly Queue<SensorSnapshot> _history = new();
+    private readonly int _baseMhz;
+
+    public SensorHub(int baseMhz, TimeSpan interval)
+    {
+        _baseMhz = baseMhz;
+        _nvml = Nvml.TryOpen();
+        _pdh.Add("perf", @"\Processor Information(_Total)\% Processor Performance");
+        _pdh.Add("gpu3d", @"\GPU Engine(*engtype_3D)\Utilization Percentage", wildcardSum: true);
+        _pdh.Add("vram", @"\GPU Adapter Memory(*)\Dedicated Usage", wildcardSum: true, max: true);
+        _pdh.Collect();
+        Sample();
+        _timer = new Timer(_ => Tick(), null, interval, interval);
+    }
+
+    public string? GpuName => _nvml?.Name;
+
+    public bool HasGpuTemp => _nvml != null;
+
+    public SensorSnapshot Latest { get; private set; } = SensorSnapshot.Empty;
+
+    public event Action<SensorSnapshot>? Updated;
+
+    public SensorSnapshot[] History()
+    {
+        lock (_gate) return [.. _history];
+    }
+
+    private int _busy;
+
+    private void Tick()
+    {
+        if (Interlocked.Exchange(ref _busy, 1) == 1) return;
+        try
+        {
+            var s = Sample();
+            lock (_gate)
+            {
+                _history.Enqueue(s);
+                while (_history.Count > HistoryLength) _history.Dequeue();
+            }
+            Updated?.Invoke(s);
+        }
+        catch
+        {
+        }
+        finally
+        {
+            Volatile.Write(ref _busy, 0);
+        }
+    }
+
+    private SensorSnapshot Sample()
+    {
+        double load = double.NaN;
+        if (GetSystemTimes(out var idle, out var kernel, out var user))
+        {
+            ulong total = kernel + user; // Kernzeit enthält Leerlauf
+            if (_lastTotal > 0 && total > _lastTotal) load = 100.0 * (1 - (idle - _lastIdle) / (double)(total - _lastTotal));
+            _lastIdle = idle;
+            _lastTotal = total;
+        }
+        _pdh.Collect();
+        double perf = _pdh.Value("perf");
+        double mhz = double.IsNaN(perf) || _baseMhz <= 0 ? double.NaN : _baseMhz * perf / 100;
+
+        var mem = new MemoryStatusEx { Length = (uint)Marshal.SizeOf<MemoryStatusEx>() };
+        double used = double.NaN, totalGb = double.NaN;
+        if (GlobalMemoryStatusEx(ref mem))
+        {
+            totalGb = mem.TotalPhys / 1073741824.0;
+            used = (mem.TotalPhys - mem.AvailPhys) / 1073741824.0;
+        }
+
+        double gLoad = _pdh.Value("gpu3d"), gTemp = double.NaN, gMhz = double.NaN, gMem = double.NaN, gPow = double.NaN, gFan = double.NaN;
+        double vUsed = _pdh.Value("vram") / 1073741824.0, vTotal = double.NaN;
+        if (_nvml is { } n)
+        {
+            var v = n.Read();
+            gLoad = v.Load;
+            gTemp = v.Temp;
+            gMhz = v.Mhz;
+            gMem = v.MemMhz;
+            gPow = v.Power;
+            gFan = v.Fan;
+            if (!double.IsNaN(v.VramUsed)) vUsed = v.VramUsed;
+            vTotal = v.VramTotal;
+        }
+        if (!double.IsNaN(gLoad)) gLoad = Math.Min(100, gLoad);
+        var s = new SensorSnapshot(DateTime.Now, Math.Clamp(load, 0, 100), mhz, used, totalGb, gLoad, gTemp, gMhz, gMem, gPow, gFan, vUsed, vTotal);
+        if (double.IsNaN(load)) s = s with { CpuLoad = double.NaN };
+        Latest = s;
+        return s;
+    }
+
+    public void Dispose()
+    {
+        _timer.Dispose();
+        _pdh.Dispose();
+        _nvml?.Dispose();
+    }
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool GetSystemTimes(out ulong idle, out ulong kernel, out ulong user);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MemoryStatusEx
+    {
+        public uint Length;
+        public uint MemoryLoad;
+        public ulong TotalPhys;
+        public ulong AvailPhys;
+        public ulong TotalPageFile;
+        public ulong AvailPageFile;
+        public ulong TotalVirtual;
+        public ulong AvailVirtual;
+        public ulong AvailExtendedVirtual;
+    }
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool GlobalMemoryStatusEx(ref MemoryStatusEx m);
+}
+
+/// <summary>Windows-Leistungsindikatoren (PDH), englische Namen, damit es in jeder Sprache von Windows geht.</summary>
+internal sealed class Pdh : IDisposable
+{
+    private nint _query;
+    private readonly Dictionary<string, (nint Counter, bool Sum, bool Max)> _counters = [];
+
+    public Pdh()
+    {
+        if (PdhOpenQuery(null, 0, out _query) != 0) _query = 0;
+    }
+
+    public void Add(string key, string path, bool wildcardSum = false, bool max = false)
+    {
+        if (_query == 0) return;
+        if (PdhAddEnglishCounter(_query, path, 0, out var c) == 0) _counters[key] = (c, wildcardSum, max);
+    }
+
+    public void Collect()
+    {
+        if (_query != 0) PdhCollectQueryData(_query);
+    }
+
+    public unsafe double Value(string key)
+    {
+        if (!_counters.TryGetValue(key, out var c)) return double.NaN;
+        if (!c.Sum)
+        {
+            return PdhGetFormattedCounterValue(c.Counter, 0x200 /* DOUBLE */, out _, out var v) == 0 && v.Status == 0 ? v.Value : double.NaN;
+        }
+        uint size = 0, count = 0;
+        int r = PdhGetFormattedCounterArray(c.Counter, 0x200 | 0x8000 /* NOCAP100 */, ref size, ref count, 0);
+        if (size == 0) return double.NaN;
+        var buf = Marshal.AllocHGlobal((int)size);
+        try
+        {
+            if (PdhGetFormattedCounterArray(c.Counter, 0x200 | 0x8000, ref size, ref count, buf) != 0) return double.NaN;
+            double sum = 0, best = 0;
+            var items = (PdhItem*)buf;
+            // GPU-Last: Summe je Adapter (über alle Prozesse), davon der größte Adapter
+            var perAdapter = new Dictionary<string, double>();
+            for (int i = 0; i < count; i++)
+            {
+                if (items[i].Value.Status != 0) continue;
+                var name = Marshal.PtrToStringUni(items[i].Name) ?? "";
+                var luid = name.Contains("luid_") ? name[name.IndexOf("luid_", StringComparison.Ordinal)..] : name;
+                if (luid.Contains("_phys")) luid = luid[..luid.IndexOf("_phys", StringComparison.Ordinal)];
+                perAdapter[luid] = perAdapter.GetValueOrDefault(luid) + items[i].Value.Value;
+                sum += items[i].Value.Value;
+            }
+            foreach (var v in perAdapter.Values) best = Math.Max(best, v);
+            return c.Max || perAdapter.Count > 0 ? best : sum;
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(buf);
+        }
+    }
+
+    public void Dispose()
+    {
+        if (_query != 0) PdhCloseQuery(_query);
+        _query = 0;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct PdhValue
+    {
+        public uint Status;
+        public double Value;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct PdhItem
+    {
+        public nint Name;
+        public PdhValue Value;
+    }
+
+    [DllImport("pdh.dll", CharSet = CharSet.Unicode)]
+    private static extern int PdhOpenQuery(string? source, nint user, out nint query);
+
+    [DllImport("pdh.dll", CharSet = CharSet.Unicode)]
+    private static extern int PdhAddEnglishCounter(nint query, string path, nint user, out nint counter);
+
+    [DllImport("pdh.dll")]
+    private static extern int PdhCollectQueryData(nint query);
+
+    [DllImport("pdh.dll")]
+    private static extern int PdhGetFormattedCounterValue(nint counter, uint format, out uint type, out PdhValue value);
+
+    [DllImport("pdh.dll", CharSet = CharSet.Unicode)]
+    private static extern int PdhGetFormattedCounterArray(nint counter, uint format, ref uint size, ref uint count, nint items);
+
+    [DllImport("pdh.dll")]
+    private static extern int PdhCloseQuery(nint query);
+}
+
+/// <summary>NVIDIA Management Library (liegt jedem NVIDIA-Treiber bei): Temperatur, Takt, Leistungsaufnahme, Lüfter.</summary>
+internal sealed class Nvml : IDisposable
+{
+    private readonly nint _lib;
+    private readonly nint _dev;
+    private readonly unsafe delegate* unmanaged<nint, int, uint*, int> _temp;
+    private readonly unsafe delegate* unmanaged<nint, int, uint*, int> _clock;
+    private readonly unsafe delegate* unmanaged<nint, uint*, int> _power;
+    private readonly unsafe delegate* unmanaged<nint, uint*, int> _util;
+    private readonly unsafe delegate* unmanaged<nint, uint*, int> _fan;
+    private readonly unsafe delegate* unmanaged<nint, ulong*, int> _mem;
+    private readonly unsafe delegate* unmanaged<int> _shutdown;
+
+    public string Name { get; } = "";
+
+    public readonly record struct Values(double Load, double Temp, double Mhz, double MemMhz, double Power, double Fan, double VramUsed, double VramTotal);
+
+    private unsafe Nvml(nint lib)
+    {
+        _lib = lib;
+        var init = (delegate* unmanaged<int>)NativeLibrary.GetExport(lib, "nvmlInit_v2");
+        if (init() != 0) throw new InvalidOperationException();
+        var byIndex = (delegate* unmanaged<uint, nint*, int>)NativeLibrary.GetExport(lib, "nvmlDeviceGetHandleByIndex_v2");
+        nint dev;
+        if (byIndex(0, &dev) != 0) throw new InvalidOperationException();
+        _dev = dev;
+        var name = (delegate* unmanaged<nint, byte*, uint, int>)NativeLibrary.GetExport(lib, "nvmlDeviceGetName");
+        var buf = stackalloc byte[96];
+        if (name(dev, buf, 96) == 0) Name = Encoding.UTF8.GetString(buf, new ReadOnlySpan<byte>(buf, 96).IndexOf((byte)0));
+        _temp = (delegate* unmanaged<nint, int, uint*, int>)NativeLibrary.GetExport(lib, "nvmlDeviceGetTemperature");
+        _clock = (delegate* unmanaged<nint, int, uint*, int>)NativeLibrary.GetExport(lib, "nvmlDeviceGetClockInfo");
+        _power = (delegate* unmanaged<nint, uint*, int>)NativeLibrary.GetExport(lib, "nvmlDeviceGetPowerUsage");
+        _util = (delegate* unmanaged<nint, uint*, int>)NativeLibrary.GetExport(lib, "nvmlDeviceGetUtilizationRates");
+        _fan = (delegate* unmanaged<nint, uint*, int>)NativeLibrary.GetExport(lib, "nvmlDeviceGetFanSpeed");
+        _mem = (delegate* unmanaged<nint, ulong*, int>)NativeLibrary.GetExport(lib, "nvmlDeviceGetMemoryInfo");
+        _shutdown = (delegate* unmanaged<int>)NativeLibrary.GetExport(lib, "nvmlShutdown");
+    }
+
+    public static Nvml? TryOpen()
+    {
+        foreach (var path in new[] { "nvml.dll", Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), @"NVIDIA Corporation\NVSMI\nvml.dll") })
+        {
+            if (!NativeLibrary.TryLoad(path, out var lib)) continue;
+            try
+            {
+                return new Nvml(lib);
+            }
+            catch
+            {
+                NativeLibrary.Free(lib);
+            }
+        }
+        return null;
+    }
+
+    public unsafe Values Read()
+    {
+        uint t = 0, c = 0, m = 0, p = 0, f = 0;
+        uint* u = stackalloc uint[2];
+        ulong* mem = stackalloc ulong[3];
+        double temp = _temp(_dev, 0, &t) == 0 ? t : double.NaN;
+        double mhz = _clock(_dev, 0, &c) == 0 ? c : double.NaN;
+        double memMhz = _clock(_dev, 2, &m) == 0 ? m : double.NaN;
+        double power = _power(_dev, &p) == 0 ? p / 1000.0 : double.NaN;
+        double load = _util(_dev, u) == 0 ? u[0] : double.NaN;
+        double fan = _fan(_dev, &f) == 0 ? f : double.NaN;
+        double used = double.NaN, total = double.NaN;
+        if (_mem(_dev, mem) == 0)
+        {
+            total = mem[0] / 1073741824.0;
+            used = mem[2] / 1073741824.0;
+        }
+        return new Values(load, temp, mhz, memMhz, power, fan, used, total);
+    }
+
+    public unsafe void Dispose()
+    {
+        try { _shutdown(); } catch { }
+        NativeLibrary.Free(_lib);
+    }
+}

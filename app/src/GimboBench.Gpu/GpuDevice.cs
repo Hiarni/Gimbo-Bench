@@ -1,0 +1,107 @@
+using System.Reflection;
+using System.Security.Cryptography;
+using System.Text;
+using Vortice.D3DCompiler;
+using Vortice.Direct3D;
+using Vortice.Direct3D11;
+using Vortice.DXGI;
+
+namespace GimboBench.Gpu;
+
+public sealed record GpuAdapter(int Index, string Name, long VramBytes, uint VendorId, bool Software)
+{
+    public string Vendor => VendorId switch
+    {
+        0x10DE => "NVIDIA",
+        0x1002 or 0x1022 => "AMD",
+        0x8086 => "Intel",
+        0x5143 => "Qualcomm",
+        _ => "",
+    };
+}
+
+/// <summary>Grafikkarten finden und ein Direct3D-11-Gerät darauf anlegen (mit Direct2D-Unterstützung für die Anzeige im Bild).</summary>
+public static class GpuDevice
+{
+    public static List<GpuAdapter> Adapters()
+    {
+        var list = new List<GpuAdapter>();
+        using var f = DXGI.CreateDXGIFactory1<IDXGIFactory1>();
+        for (uint i = 0; f.EnumAdapters1(i, out var a).Success; i++)
+        {
+            using (a)
+            {
+                var d = a.Description1;
+                bool sw = (d.Flags & AdapterFlags.Software) != 0;
+                list.Add(new GpuAdapter((int)i, d.Description.Trim(), (long)(ulong)(nuint)d.DedicatedVideoMemory, d.VendorId, sw));
+            }
+        }
+        return list;
+    }
+
+    /// <summary>Die stärkste Grafikkarte: die mit dem meisten eigenen Grafikspeicher (keine Software-Grafik).</summary>
+    public static int Best(List<GpuAdapter> list) =>
+        list.Where(a => !a.Software).OrderByDescending(a => a.VramBytes).Select(a => a.Index).DefaultIfEmpty(0).First();
+
+    public static (ID3D11Device Device, ID3D11DeviceContext Context, IDXGIAdapter1 Adapter, IDXGIFactory2 Factory) Create(int adapterIndex)
+    {
+        var factory = DXGI.CreateDXGIFactory1<IDXGIFactory2>();
+        var list = Adapters();
+        if (adapterIndex < 0 || adapterIndex >= list.Count) adapterIndex = Best(list);
+        factory.EnumAdapters1((uint)adapterIndex, out var adapter).CheckError();
+        FeatureLevel[] levels = [FeatureLevel.Level_11_1, FeatureLevel.Level_11_0];
+        D3D11.D3D11CreateDevice(adapter, DriverType.Unknown, DeviceCreationFlags.BgraSupport, levels, out ID3D11Device device, out ID3D11DeviceContext context).CheckError();
+        return (device, context, adapter, factory);
+    }
+}
+
+/// <summary>
+/// HLSL-Quellen liegen in der DLL; übersetzt wird beim ersten Gebrauch und das Ergebnis unter
+/// %LOCALAPPDATA%\Gimbo Bench\shader zwischengespeichert (ein zweiter Start lädt in Millisekunden).
+/// </summary>
+public static class Shaders
+{
+    private static readonly string CacheDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Gimbo Bench", "shader");
+
+    public static string Source(string name)
+    {
+        using var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("Shaders." + name + ".hlsl")
+                      ?? throw new FileNotFoundException("Shader fehlt: " + name);
+        using var r = new StreamReader(s, Encoding.UTF8);
+        return r.ReadToEnd();
+    }
+
+    public static ReadOnlyMemory<byte> Compile(string name, string entry, string profile, params (string Name, string Value)[] defines)
+    {
+        var src = Source(name);
+        var keyText = src + "|" + entry + "|" + profile + "|" + string.Join(",", defines.Select(d => d.Name + "=" + d.Value));
+        var key = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(keyText)))[..24];
+        var file = Path.Combine(CacheDir, $"{name}-{entry}-{key}.cso");
+        try
+        {
+            if (File.Exists(file)) return File.ReadAllBytes(file);
+        }
+        catch
+        {
+        }
+        var macros = defines.Select(d => new ShaderMacro(d.Name, d.Value)).ToArray();
+        ReadOnlyMemory<byte> code;
+        try
+        {
+            code = Compiler.Compile(src, macros, entry, name + ".hlsl", profile, ShaderFlags.OptimizationLevel3);
+        }
+        catch (Exception ex)
+        {
+            throw new InvalidOperationException($"Shader {name}/{entry}: {ex.Message}", ex);
+        }
+        try
+        {
+            Directory.CreateDirectory(CacheDir);
+            File.WriteAllBytes(file, code.ToArray());
+        }
+        catch
+        {
+        }
+        return code;
+    }
+}

@@ -1,0 +1,207 @@
+<UserControl
+    x:Class="GimboBench.App.Views.SettingsView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="clr-namespace:GimboBench.App"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+    <UserControl.Resources>
+        <!-- eine Einstellung: Text links, Schalter oder Auswahl rechts -->
+        <Style x:Key="SetRow" TargetType="Border">
+            <Setter Property="Padding" Value="0,12" />
+            <Setter Property="BorderBrush" Value="{StaticResource Stroke}" />
+            <Setter Property="BorderThickness" Value="0,0,0,1" />
+        </Style>
+        <Style x:Key="Group" TargetType="TextBlock" BasedOn="{StaticResource Caps}">
+            <Setter Property="Margin" Value="0,26,0,4" />
+            <Setter Property="Foreground" Value="{StaticResource Text2}" />
+        </Style>
+    </UserControl.Resources>
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <StackPanel MaxWidth="{StaticResource PageNarrow}" Margin="40,12,40,48">
+            <TextBlock Style="{StaticResource Caps}" Text="GIMBO BENCH" />
+            <TextBlock Margin="0,0,0,18" Style="{StaticResource PageTitle}" Text="{local:T 'Einstellungen', 'Settings'}" />
+
+            <!-- Reiter -->
+            <Grid Margin="0,0,0,8">
+                <Border Height="1" VerticalAlignment="Bottom" Background="{StaticResource Stroke}" />
+                <StackPanel Orientation="Horizontal">
+                    <RadioButton x:Name="TabGeneral" Content="{local:T 'Allgemein', 'General'}" GroupName="tabs" Style="{StaticResource PageTab}" IsChecked="{Binding Settings.LastSettingsTab, Converter={StaticResource Eq}, ConverterParameter=0}" />
+                    <RadioButton x:Name="TabTests" Content="Tests" GroupName="tabs" Style="{StaticResource PageTab}" IsChecked="{Binding Settings.LastSettingsTab, Converter={StaticResource Eq}, ConverterParameter=1}" />
+                    <RadioButton x:Name="TabUpdate" Content="Update" GroupName="tabs" Style="{StaticResource PageTab}" IsChecked="{Binding Settings.LastSettingsTab, Converter={StaticResource Eq}, ConverterParameter=2}" />
+                    <RadioButton x:Name="TabAbout" Content="{local:T 'Über', 'About'}" GroupName="tabs" Style="{StaticResource PageTab}" IsChecked="{Binding Settings.LastSettingsTab, Converter={StaticResource Eq}, ConverterParameter=3}" />
+                </StackPanel>
+            </Grid>
+
+            <!-- ============================== Allgemein -->
+            <StackPanel Visibility="{Binding IsChecked, ElementName=TabGeneral, Converter={StaticResource Vis}}">
+                <TextBlock Style="{StaticResource Group}" Text="{local:T 'START', 'STARTUP'}" />
+                <Border Style="{StaticResource SetRow}">
+                    <DockPanel>
+                        <ui:ToggleSwitch DockPanel.Dock="Right" IsChecked="{Binding Settings.StartWithWindows}" />
+                        <StackPanel><TextBlock Style="{StaticResource Body}" Text="{local:T 'Mit Windows starten', 'Start with Windows'}" /><TextBlock Style="{StaticResource Muted}" Text="{local:T 'Für Sensoren im Infobereich und Hinweise auf neue Versionen', 'For sensors in the notification area and notes on new versions'}" /></StackPanel>
+                    </DockPanel>
+                </Border>
+                <Border Style="{StaticResource SetRow}">
+                    <DockPanel>
+                        <ui:ToggleSwitch DockPanel.Dock="Right" IsChecked="{Binding Settings.StartMinimized}" />
+                        <StackPanel><TextBlock Style="{StaticResource Body}" Text="{local:T 'Beim Windows-Start nur im Infobereich', 'Only in the notification area at Windows start'}" /><TextBlock Style="{StaticResource Muted}" Text="{local:T 'Das Fenster öffnet sich erst mit einem Klick auf das Symbol', 'The window opens only when you click the icon'}" /></StackPanel>
+                    </DockPanel>
+                </Border>
+                <TextBlock Style="{StaticResource Group}" Text="{local:T 'FENSTER', 'WINDOW'}" />
+                <Border Style="{StaticResource SetRow}">
+                    <DockPanel>
+                        <ui:ToggleSwitch DockPanel.Dock="Right" IsChecked="{Binding Settings.ShowTrayIcon}" />
+                        <TextBlock Style="{StaticResource Body}" Text="{local:T 'Symbol im Infobereich zeigen', 'Show icon in the notification area'}" />
+                    </DockPanel>
+                </Border>
+                <Border Style="{StaticResource SetRow}">
+                    <DockPanel>
+                        <ui:ToggleSwitch DockPanel.Dock="Right" IsChecked="{Binding Settings.CloseToTray}" />
+                        <StackPanel><TextBlock Style="{StaticResource Body}" Text="{local:T 'Schließen legt in den Infobereich', 'Closing moves to the notification area'}" /><TextBlock Style="{StaticResource Muted}" Text="{local:T 'Beenden dann über das Symbol', 'Exit via the icon then'}" /></StackPanel>
+                    </DockPanel>
+                </Border>
+                <Border Style="{StaticResource SetRow}">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Command="{Binding ResetWindowCommand}" Content="{local:T 'Zurücksetzen', 'Reset'}" Style="{StaticResource Ghost}" />
+                        <StackPanel><TextBlock Style="{StaticResource Body}" Text="{local:T 'Fenstergröße und -position', 'Window size and position'}" /><TextBlock Style="{StaticResource Muted}" Text="{local:T 'Werden gemerkt; hier auf die Vorgabe zurück', 'Are remembered; back to the default here'}" /></StackPanel>
+                    </DockPanel>
+                </Border>
+                <TextBlock Style="{StaticResource Group}" Text="{local:T 'SPRACHE UND SONSTIGES', 'LANGUAGE AND MORE'}" />
+                <Border Style="{StaticResource SetRow}">
+                    <DockPanel>
+                        <ComboBox DockPanel.Dock="Right" Width="200" SelectedIndex="{Binding LanguageIndex}">
+                            <ComboBoxItem Content="{local:T 'Wie Windows', 'Like Windows'}" />
+                            <ComboBoxItem Content="Deutsch" />
+                            <ComboBoxItem Content="English" />
+                        </ComboBox>
+                        <StackPanel><TextBlock Style="{StaticResource Body}" Text="{local:T 'Sprache', 'Language'}" /><TextBlock Style="{StaticResource Muted}" Foreground="{StaticResource WarnBrush}" Text="{local:T 'Gilt nach einem Neustart des Programms', 'Applies after restarting the program'}" Visibility="{Binding RestartNeeded, Converter={StaticResource Vis}}" /></StackPanel>
+                    </DockPanel>
+                </Border>
+                <Border Style="{StaticResource SetRow}">
+                    <DockPanel>
+                        <ui:ToggleSwitch DockPanel.Dock="Right" IsChecked="{Binding Settings.PlaySound}" />
+                        <TextBlock Style="{StaticResource Body}" Text="{local:T 'Ton, wenn ein langer Test fertig ist', 'Sound when a long test finishes'}" />
+                    </DockPanel>
+                </Border>
+                <Border Style="{StaticResource SetRow}">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Command="{Binding OpenDataFolderCommand}" Content="{local:T 'Ordner öffnen', 'Open folder'}" Style="{StaticResource Ghost}" />
+                        <StackPanel><TextBlock Style="{StaticResource Body}" Text="{local:T 'Daten', 'Data'}" /><TextBlock Style="{StaticResource Muted}" Text="{local:T 'Einstellungen und Ergebnisse liegen in %APPDATA%\Gimbo Bench', 'Settings and results are stored in %APPDATA%\Gimbo Bench'}" /></StackPanel>
+                    </DockPanel>
+                </Border>
+            </StackPanel>
+
+            <!-- ============================== Tests -->
+            <StackPanel Visibility="{Binding IsChecked, ElementName=TabTests, Converter={StaticResource Vis}}">
+                <TextBlock Style="{StaticResource Group}" Text="{local:T 'MESSEN', 'MEASURING'}" />
+                <Border Style="{StaticResource SetRow}">
+                    <DockPanel>
+                        <ui:ToggleSwitch DockPanel.Dock="Right" IsChecked="{Binding Settings.HighPriority}" />
+                        <StackPanel><TextBlock Style="{StaticResource Body}" Text="{local:T 'Hohe Priorität während der Tests', 'High priority during tests'}" /><TextBlock Style="{StaticResource Muted}" Text="{local:T 'Weniger Störung durch andere Programme, genauere Werte', 'Less interference from other programs, more exact values'}" /></StackPanel>
+                    </DockPanel>
+                </Border>
+                <Border Style="{StaticResource SetRow}">
+                    <DockPanel>
+                        <ComboBox DockPanel.Dock="Right" Width="200" SelectedValue="{Binding Settings.MemSizeMb}" SelectedValuePath="Tag">
+                            <ComboBoxItem Content="512 MB" Tag="512" />
+                            <ComboBoxItem Content="1 GB" Tag="1024" />
+                            <ComboBoxItem Content="2 GB" Tag="2048" />
+                            <ComboBoxItem Content="4 GB" Tag="4096" />
+                        </ComboBox>
+                        <StackPanel><TextBlock Style="{StaticResource Body}" Text="{local:T 'Datenmenge im Speichertest', 'Data size in the memory test'}" /><TextBlock Style="{StaticResource Muted}" Text="{local:T 'Größer als jeder Cache, damit wirklich der RAM gemessen wird', 'Larger than any cache, so the RAM itself is measured'}" /></StackPanel>
+                    </DockPanel>
+                </Border>
+                <TextBlock Style="{StaticResource Group}" Text="{local:T 'STABILITÄTSTEST', 'STABILITY TEST'}" />
+                <Border Style="{StaticResource SetRow}">
+                    <DockPanel>
+                        <ComboBox DockPanel.Dock="Right" Width="200" SelectedValue="{Binding Settings.StressMemPercent}" SelectedValuePath="Tag">
+                            <ComboBoxItem Content="50 %" Tag="50" />
+                            <ComboBoxItem Content="70 %" Tag="70" />
+                            <ComboBoxItem Content="85 %" Tag="85" />
+                        </ComboBox>
+                        <StackPanel><TextBlock Style="{StaticResource Body}" Text="{local:T 'Anteil des freien Arbeitsspeichers', 'Share of free memory'}" /><TextBlock Style="{StaticResource Muted}" Text="{local:T 'So viel RAM wird beschrieben und geprüft', 'This much RAM is written and checked'}" /></StackPanel>
+                    </DockPanel>
+                </Border>
+                <Border Style="{StaticResource SetRow}">
+                    <DockPanel>
+                        <ComboBox DockPanel.Dock="Right" Width="200" SelectedValue="{Binding Settings.StressGpuTempLimit}" SelectedValuePath="Tag">
+                            <ComboBoxItem Content="80 °C" Tag="80" />
+                            <ComboBoxItem Content="85 °C" Tag="85" />
+                            <ComboBoxItem Content="90 °C" Tag="90" />
+                            <ComboBoxItem Content="95 °C" Tag="95" />
+                        </ComboBox>
+                        <StackPanel><TextBlock Style="{StaticResource Body}" Text="{local:T 'Temperaturgrenze der Grafikkarte', 'Graphics card temperature limit'}" /><TextBlock Style="{StaticResource Muted}" Text="{local:T 'Wird sie erreicht, endet der Test zum Schutz', 'When reached, the test ends for protection'}" /></StackPanel>
+                    </DockPanel>
+                </Border>
+                <TextBlock Style="{StaticResource Group}" Text="{local:T 'VERLAUF', 'HISTORY'}" />
+                <Border Style="{StaticResource SetRow}">
+                    <DockPanel>
+                        <ComboBox DockPanel.Dock="Right" Width="200" SelectedValue="{Binding Settings.HistoryKeep}" SelectedValuePath="Tag">
+                            <ComboBoxItem Content="50" Tag="50" />
+                            <ComboBoxItem Content="200" Tag="200" />
+                            <ComboBoxItem Content="1000" Tag="1000" />
+                        </ComboBox>
+                        <TextBlock Style="{StaticResource Body}" Text="{local:T 'Ergebnisse aufheben', 'Results to keep'}" />
+                    </DockPanel>
+                </Border>
+            </StackPanel>
+
+            <!-- ============================== Update -->
+            <StackPanel Visibility="{Binding IsChecked, ElementName=TabUpdate, Converter={StaticResource Vis}}">
+                <TextBlock Style="{StaticResource Group}" Text="{local:T 'NEUE VERSIONEN', 'NEW VERSIONS'}" />
+                <Border Style="{StaticResource SetRow}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource Body}" Text="{local:T 'Updates', 'Updates'}" />
+                        <StackPanel Margin="0,10,0,0" Orientation="Horizontal">
+                            <RadioButton Content="{local:T 'Automatisch installieren', 'Install automatically'}" GroupName="up" Style="{StaticResource Segment}" IsChecked="{Binding Settings.Updates, Converter={StaticResource Eq}, ConverterParameter=Automatic}" />
+                            <RadioButton Content="{local:T 'Nur Bescheid geben', 'Notify only'}" GroupName="up" Style="{StaticResource Segment}" IsChecked="{Binding Settings.Updates, Converter={StaticResource Eq}, ConverterParameter=Notify}" />
+                            <RadioButton Content="{local:T 'Nur von Hand', 'Manual only'}" GroupName="up" Style="{StaticResource Segment}" IsChecked="{Binding Settings.Updates, Converter={StaticResource Eq}, ConverterParameter=Manual}" />
+                        </StackPanel>
+                        <TextBlock Margin="0,8,0,0" Style="{StaticResource Muted}" TextWrapping="Wrap" TextTrimming="None" Text="{local:T 'Automatisch: Eine neue Version wird geladen, geprüft und beim nächsten Start ohne Rückfrage eingespielt, nie während eines Tests.', 'Automatic: a new version is downloaded, verified and applied at the next start without asking, never during a test.'}" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource SetRow}">
+                    <DockPanel>
+                        <ui:ToggleSwitch DockPanel.Dock="Right" IsChecked="{Binding Settings.IncludePrerelease}" />
+                        <StackPanel><TextBlock Style="{StaticResource Body}" Text="{local:T 'Vorabversionen anbieten', 'Offer pre-releases'}" /><TextBlock Style="{StaticResource Muted}" Text="{local:T 'Neue Funktionen früher, dafür noch nicht ganz fertig', 'New features earlier, but not quite finished yet'}" /></StackPanel>
+                    </DockPanel>
+                </Border>
+                <Border Style="{StaticResource SetRow}">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                            <Button Command="{Binding InstallUpdateCommand}" Content="{local:T 'Jetzt aktualisieren', 'Update now'}" Style="{StaticResource GoButton}" Height="34" Visibility="{Binding UpdateAvailable, Converter={StaticResource Vis}}" />
+                            <Button Margin="8,0,0,0" Command="{Binding CheckUpdateCommand}" Content="{local:T 'Jetzt suchen', 'Check now'}" Style="{StaticResource Ghost}" />
+                        </StackPanel>
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Body}">
+                                <Run Text="{local:T 'Installiert: Version ', 'Installed: version '}" /><Run Text="{Binding Version, Mode=OneWay}" />
+                            </TextBlock>
+                            <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" TextTrimming="None" Text="{Binding UpdateStatus}" />
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+            </StackPanel>
+
+            <!-- ============================== Über -->
+            <StackPanel Visibility="{Binding IsChecked, ElementName=TabAbout, Converter={StaticResource Vis}}">
+                <Border Margin="0,22,0,0" Style="{StaticResource Card}">
+                    <DockPanel>
+                        <Image DockPanel.Dock="Left" Width="72" Height="72" Margin="0,0,20,0" Source="/Assets/icon-256.png" RenderOptions.BitmapScalingMode="HighQuality" />
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Style="{StaticResource H1}" Text="Gimbo Bench" />
+                            <TextBlock Style="{StaticResource Muted}"><Run Text="{local:T 'Version ', 'Version '}" /><Run Text="{Binding Version, Mode=OneWay}" /><Run Text=" · MIT · © 2026 Hiarni" /></TextBlock>
+                            <TextBlock Margin="0,8,0,0" Style="{StaticResource Muted}" TextWrapping="Wrap" TextTrimming="None" Text="{local:T 'Leistungs- und Stabilitätstests für Prozessor, Grafik, Arbeitsspeicher und Laufwerke.', 'Performance and stability tests for processor, graphics, memory and storage.'}" />
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+                <StackPanel Margin="0,14,0,0" Orientation="Horizontal">
+                    <Button Command="{Binding OpenRepoCommand}" Style="{StaticResource Ghost}">
+                        <StackPanel Orientation="Horizontal"><ui:SymbolIcon Margin="0,0,6,0" FontSize="14" Symbol="Open24" /><TextBlock Text="GitHub" /></StackPanel>
+                    </Button>
+                    <Button Margin="8,0,0,0" Click="Licenses_Click" Content="{local:T 'Lizenzen', 'Licenses'}" Style="{StaticResource Ghost}" />
+                </StackPanel>
+                <TextBox x:Name="LicenseText" Margin="0,14,0,0" Height="360" IsReadOnly="True" TextWrapping="Wrap" FontFamily="Cascadia Mono, Consolas" FontSize="12" VerticalScrollBarVisibility="Auto" Visibility="Collapsed" />
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

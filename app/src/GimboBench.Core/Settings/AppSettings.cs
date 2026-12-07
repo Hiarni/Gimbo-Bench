@@ -1,0 +1,157 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using GimboBench.Core.Util;
+
+namespace GimboBench.Core.Settings;
+
+public enum UpdateMode
+{
+    /// <summary>Nicht von selbst suchen (nur per Knopf).</summary>
+    Manual,
+    /// <summary>Beim Start suchen und Bescheid geben.</summary>
+    Notify,
+    /// <summary>Beim Start suchen, herunterladen und beim nächsten Beenden bzw. sofort (wenn kein Test läuft) einspielen.</summary>
+    Automatic,
+}
+
+public enum GpuQuality
+{
+    Medium,
+    High,
+    Ultra,
+    Extreme,
+}
+
+public sealed class WindowPlace
+{
+    public double Left { get; set; } = double.NaN;
+    public double Top { get; set; } = double.NaN;
+    public double Width { get; set; }
+    public double Height { get; set; }
+    public bool Maximized { get; set; }
+}
+
+/// <summary>Alle Einstellungen, als JSON unter %APPDATA%\Gimbo Bench\settings.json.</summary>
+public sealed class AppSettings
+{
+    public static string Folder { get; set; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Gimbo Bench");
+
+    public static string FilePath => Path.Combine(Folder, "settings.json");
+
+    // Allgemein
+    public UiLanguage Language { get; set; } = UiLanguage.Auto;
+    public bool StartWithWindows { get; set; }
+    public bool StartMinimized { get; set; } = true;
+    public bool ShowTrayIcon { get; set; } = true;
+    public bool CloseToTray { get; set; }
+    public bool HighPriority { get; set; } = true;
+    public bool PlaySound { get; set; } = true;
+    public bool Animations { get; set; } = true;
+    public string LastPage { get; set; } = "home";
+    public int LastSettingsTab { get; set; }
+    public WindowPlace? Window { get; set; }
+
+    // Update
+    public UpdateMode Updates { get; set; } = UpdateMode.Notify;
+    public bool IncludePrerelease { get; set; }
+    public DateTime LastUpdateCheck { get; set; }
+
+    // CPU
+    public int CpuSeconds { get; set; } = 10;
+    public int CpuThreads { get; set; } // 0 = alle logischen Prozessoren
+    public bool CpuSingle { get; set; } = true;
+    public bool CpuMulti { get; set; } = true;
+
+    // GPU
+    public int GpuAdapter { get; set; } = -1; // -1 = schnellste
+    public int GpuWidth { get; set; } = 2560;
+    public int GpuHeight { get; set; } = 1440;
+    public bool GpuFullscreen { get; set; }
+    public GpuQuality GpuQuality { get; set; } = GpuQuality.Ultra;
+    public int GpuSeconds { get; set; } = 60;
+    public bool GpuShowHud { get; set; } = true;
+    public int GpuScaling { get; set; } = 100; // Renderauflösung in Prozent (Hochskalierung)
+    public int GpuUpscaler { get; set; } // 0 = eingebaut (temporal), 1 = DLSS
+    public bool GpuRayTracing { get; set; } = true;
+    public string SkippedVersion { get; set; } = "";
+
+    // Arbeitsspeicher
+    public int MemSizeMb { get; set; } = 1024;
+
+    // Datenträger
+    public string DiskDrive { get; set; } = "";
+    public int DiskSizeMb { get; set; } = 1024;
+    public int DiskSeconds { get; set; } = 5;
+    public bool DiskWrite { get; set; } = true;
+
+    // Stabilität
+    public int StressMinutes { get; set; } = 15;
+    public bool StressStopOnError { get; set; } = true;
+    public int StressMemPercent { get; set; } = 70;
+    public int StressGpuTempLimit { get; set; } = 90;
+
+    // Ergebnisse
+    public int HistoryKeep { get; set; } = 200;
+
+    [JsonIgnore]
+    public bool LoadFailed { get; private set; }
+
+    private static readonly JsonSerializerOptions Json = new()
+    {
+        WriteIndented = true,
+        Converters = { new JsonStringEnumConverter() },
+        NumberHandling = JsonNumberHandling.AllowNamedFloatingPointLiterals,
+    };
+
+    public static AppSettings Load()
+    {
+        try
+        {
+            if (!File.Exists(FilePath)) return new AppSettings();
+            var s = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(FilePath), Json) ?? new AppSettings();
+            s.Clamp();
+            return s;
+        }
+        catch
+        {
+            return new AppSettings { LoadFailed = true };
+        }
+    }
+
+    /// <summary>Werte aus einer von Hand geänderten oder alten Datei auf gültige Bereiche bringen.</summary>
+    public void Clamp()
+    {
+        CpuSeconds = Math.Clamp(CpuSeconds, 3, 120);
+        CpuThreads = Math.Clamp(CpuThreads, 0, 1024);
+        GpuSeconds = Math.Clamp(GpuSeconds, 10, 600);
+        GpuWidth = Math.Clamp(GpuWidth, 640, 7680);
+        GpuHeight = Math.Clamp(GpuHeight, 360, 4320);
+        GpuScaling = Math.Clamp(GpuScaling, 33, 100);
+        GpuUpscaler = Math.Clamp(GpuUpscaler, 0, 1);
+        MemSizeMb = Math.Clamp(MemSizeMb, 256, 16384);
+        DiskSizeMb = Math.Clamp(DiskSizeMb, 64, 65536);
+        DiskSeconds = Math.Clamp(DiskSeconds, 2, 60);
+        StressMinutes = Math.Clamp(StressMinutes, 1, 24 * 60);
+        StressMemPercent = Math.Clamp(StressMemPercent, 10, 90);
+        StressGpuTempLimit = Math.Clamp(StressGpuTempLimit, 60, 105);
+        HistoryKeep = Math.Clamp(HistoryKeep, 10, 5000);
+    }
+
+    public void Save()
+    {
+        if (LoadFailed) return; // unlesbare Datei nicht mit Standardwerten überschreiben
+        try
+        {
+            Directory.CreateDirectory(Folder);
+            var tmp = FilePath + ".tmp";
+            File.WriteAllText(tmp, JsonSerializer.Serialize(this, Json));
+            File.Move(tmp, FilePath, true);
+        }
+        catch
+        {
+        }
+    }
+
+    /// <summary>Neu anfangen, obwohl die alte Datei unlesbar war (z. B. nach Klick auf „Zurücksetzen“).</summary>
+    public void ForgetLoadError() => LoadFailed = false;
+}

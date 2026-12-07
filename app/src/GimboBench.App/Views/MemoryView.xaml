@@ -1,0 +1,60 @@
+<UserControl
+    x:Class="GimboBench.App.Views.MemoryView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="clr-namespace:GimboBench.App"
+    xmlns:c="clr-namespace:GimboBench.App.Controls"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <StackPanel MaxWidth="{StaticResource PageMedium}" Margin="40,12,40,48">
+            <DockPanel Margin="0,0,0,22">
+                <Button DockPanel.Dock="Right" VerticalAlignment="Center" Command="{Binding RunMemoryCommand}" IsEnabled="{Binding CanStart}" Style="{StaticResource GoButton}">
+                    <StackPanel Orientation="Horizontal">
+                        <ui:SymbolIcon Margin="0,0,8,0" FontSize="18" Symbol="Play24" Filled="True" />
+                        <TextBlock Text="{local:T 'Speicher testen', 'Test memory'}" />
+                    </StackPanel>
+                </Button>
+                <StackPanel>
+                    <TextBlock Style="{StaticResource Caps}" Foreground="{StaticResource MemBrush}" Text="{local:T 'ARBEITSSPEICHER', 'MEMORY'}" />
+                    <TextBlock Style="{StaticResource PageTitle}" Text="{Binding RamName}" />
+                    <TextBlock Margin="0,4,0,0" Style="{StaticResource Muted}" Text="{local:T 'Durchsatz mit allen Kernen und die Wartezeit bis zum ersten Byte, vom L1-Cache bis zum RAM.', 'Throughput with all cores and the wait until the first byte, from L1 cache to RAM.'}" />
+                </StackPanel>
+            </DockPanel>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="20" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource H2}" Text="{local:T 'Durchsatz und Latenz', 'Throughput and latency'}" />
+                        <TextBlock Margin="0,2,0,14" Style="{StaticResource Muted}" Text="{local:T 'Lesen, Schreiben und Kopieren an großen Blöcken, Latenz über zufällige Sprünge', 'Read, write and copy on large blocks, latency via random jumps'}" />
+                        <ItemsControl ItemTemplate="{StaticResource TestRowTemplate}" ItemsSource="{Binding MemRows}" />
+                        <Border Margin="0,14,0,0" Style="{StaticResource Inset}">
+                            <DockPanel>
+                                <StackPanel DockPanel.Dock="Left" Width="140">
+                                    <TextBlock Style="{StaticResource Caps}" Text="LIVE" />
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Style="{StaticResource Num}" Text="{Binding LiveRateText}" />
+                                        <TextBlock Margin="5,0,0,4" VerticalAlignment="Bottom" Style="{StaticResource Caps}" Text="GB/s" />
+                                    </StackPanel>
+                                </StackPanel>
+                                <c:LineChart Height="64" Values="{Binding LiveRate}" Stroke="{StaticResource MemBrush}" />
+                            </DockPanel>
+                        </Border>
+                    </StackPanel>
+                </Border>
+                <Border Grid.Column="2" Style="{StaticResource Card}">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Top">
+                            <TextBlock Style="{StaticResource H2}" Text="{local:T 'Cache-Stufen', 'Cache levels'}" />
+                            <TextBlock Margin="0,2,0,14" Style="{StaticResource Muted}" Text="{local:T 'Latenz je Datenmenge: jede Stufe ist ein Sprung in der Kurve', 'Latency per data size: every level is a step in the curve'}" />
+                        </StackPanel>
+                        <c:CacheChart MinHeight="300" Sizes="{Binding CacheSizes}" Latency="{Binding CacheLatency}" />
+                    </DockPanel>
+                </Border>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

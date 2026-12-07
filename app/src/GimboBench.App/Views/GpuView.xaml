@@ -1,0 +1,185 @@
+<UserControl
+    x:Class="GimboBench.App.Views.GpuView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="clr-namespace:GimboBench.App"
+    xmlns:c="clr-namespace:GimboBench.App.Controls"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <StackPanel MaxWidth="{StaticResource PageWide}" Margin="40,12,40,48">
+            <DockPanel Margin="0,0,0,22">
+                <Button DockPanel.Dock="Right" VerticalAlignment="Center" Command="{Binding RunGpuCommand}" IsEnabled="{Binding CanStart}" Style="{StaticResource GoButton}">
+                    <StackPanel Orientation="Horizontal">
+                        <ui:SymbolIcon Margin="0,0,8,0" FontSize="18" Symbol="Play24" Filled="True" />
+                        <TextBlock Text="{local:T 'Alle Grafiktests', 'All graphics tests'}" />
+                    </StackPanel>
+                </Button>
+                <StackPanel>
+                    <TextBlock Style="{StaticResource Caps}" Foreground="{StaticResource GpuBrush}" Text="{local:T 'GRAFIK', 'GRAPHICS'}" />
+                    <TextBlock Style="{StaticResource PageTitle}" Text="{Binding GpuName}" />
+                    <TextBlock Margin="0,4,0,0" Style="{StaticResource Muted}" Text="{local:T 'Echtzeit-Welten mit Raytracing, globaler Beleuchtung und Geometrie in Filmqualität, dazu reine Rechentests.', 'Real-time worlds with ray tracing, global illumination and film-quality geometry, plus pure compute tests.'}" />
+                </StackPanel>
+            </DockPanel>
+
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="20" />
+                    <ColumnDefinition Width="380" />
+                </Grid.ColumnDefinitions>
+
+                <!-- ============================== Welten -->
+                <StackPanel>
+                    <Border Style="{StaticResource Card}" Padding="40,48" Visibility="{Binding HasWorlds, Converter={StaticResource NotVis}}">
+                        <StackPanel HorizontalAlignment="Center">
+                            <ui:SymbolIcon HorizontalAlignment="Center" FontSize="48" Foreground="{StaticResource GpuBrush}" Symbol="Cube24" />
+                            <TextBlock Margin="0,14,0,0" HorizontalAlignment="Center" Style="{StaticResource H2}" FontSize="18" Text="{local:T 'Noch keine 3D-Welt installiert', 'No 3D world installed yet'}" />
+                            <TextBlock Margin="0,6,0,0" MaxWidth="520" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Style="{StaticResource Muted}" Text="{local:T 'Die Welten sind groß und werden einzeln geladen. Die Rechentests rechts laufen auch ohne sie.', 'The worlds are large and are loaded one by one. The compute tests on the right run without them too.'}" />
+                        </StackPanel>
+                    </Border>
+                    <ItemsControl ItemsSource="{Binding Worlds}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <UniformGrid Columns="2" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Margin="0,0,16,16" Style="{StaticResource Card}" Padding="0" ClipToBounds="True">
+                                    <StackPanel>
+                                        <Grid Height="230">
+                                            <Rectangle Fill="{StaticResource Bg3}" />
+                                            <Image Source="{Binding Preview}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality" />
+                                            <Rectangle>
+                                                <Rectangle.Fill>
+                                                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                                        <GradientStop Offset="0.45" Color="#0012151E" />
+                                                        <GradientStop Offset="1" Color="#FF12151E" />
+                                                    </LinearGradientBrush>
+                                                </Rectangle.Fill>
+                                            </Rectangle>
+                                            <StackPanel Margin="20,0,20,10" VerticalAlignment="Bottom">
+                                                <TextBlock Style="{StaticResource H1}" FontSize="26" Text="{Binding Name}" />
+                                                <ItemsControl Margin="0,8,0,0" ItemsSource="{Binding Tech}">
+                                                    <ItemsControl.ItemsPanel>
+                                                        <ItemsPanelTemplate>
+                                                            <WrapPanel />
+                                                        </ItemsPanelTemplate>
+                                                    </ItemsControl.ItemsPanel>
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <Border Style="{StaticResource Chip}" Background="#30000000">
+                                                                <TextBlock Style="{StaticResource Caps}" Foreground="{StaticResource Text1}" Text="{Binding}" />
+                                                            </Border>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </StackPanel>
+                                        </Grid>
+                                        <Grid Margin="20,4,20,18">
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto" />
+                                                <RowDefinition Height="Auto" />
+                                            </Grid.RowDefinitions>
+                                            <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" TextTrimming="None" Text="{Binding Description}" />
+                                            <DockPanel Grid.Row="1" Margin="0,14,0,0">
+                                                <Button DockPanel.Dock="Right" VerticalAlignment="Bottom" Height="36"
+                                                        Command="{Binding DataContext.RunWorldCommand, RelativeSource={RelativeSource AncestorType=ItemsControl, AncestorLevel=2}}"
+                                                        CommandParameter="{Binding}"
+                                                        IsEnabled="{Binding DataContext.CanStart, RelativeSource={RelativeSource AncestorType=ItemsControl, AncestorLevel=2}}"
+                                                        Style="{StaticResource GoButton}">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <ui:SymbolIcon Margin="0,0,6,0" FontSize="15" Symbol="Play24" Filled="True" />
+                                                        <TextBlock Text="{local:T 'Starten', 'Start'}" />
+                                                    </StackPanel>
+                                                </Button>
+                                                <StackPanel Orientation="Horizontal">
+                                                    <StackPanel>
+                                                        <TextBlock Style="{StaticResource Caps}" Text="FPS" />
+                                                        <TextBlock Style="{StaticResource Num}" FontSize="28" Text="{Binding FpsText}" />
+                                                    </StackPanel>
+                                                    <StackPanel Margin="24,0,0,0">
+                                                        <TextBlock Style="{StaticResource Caps}" Text="{local:T '1 % TIEF', '1% LOW'}" />
+                                                        <TextBlock Style="{StaticResource Num}" FontSize="28" Foreground="{StaticResource Text2}" Text="{Binding Low1Text}" />
+                                                    </StackPanel>
+                                                    <StackPanel Margin="24,0,0,0">
+                                                        <TextBlock Style="{StaticResource Caps}" Text="{local:T 'PUNKTE', 'POINTS'}" />
+                                                        <TextBlock Style="{StaticResource Num}" FontSize="28" Foreground="{StaticResource GpuBrush}" Text="{Binding ScoreText}" />
+                                                    </StackPanel>
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <!-- ============================== Rechentests -->
+                    <Border Margin="0,0,16,0" Style="{StaticResource Card}">
+                        <StackPanel>
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Command="{Binding RunComputeCommand}" IsEnabled="{Binding CanStart}" Style="{StaticResource Ghost}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <ui:SymbolIcon Margin="0,0,6,0" FontSize="14" Symbol="Play24" />
+                                        <TextBlock Text="{local:T 'Nur Rechentests', 'Compute only'}" />
+                                    </StackPanel>
+                                </Button>
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource H2}" Text="{local:T 'Rechenleistung', 'Compute'}" />
+                                    <TextBlock Margin="0,2,0,14" Style="{StaticResource Muted}" Text="{local:T 'Rohe Rechenkraft und Bandbreite des Grafikspeichers (DirectX 11 Compute)', 'Raw compute power and video memory bandwidth (DirectX 11 compute)'}" />
+                                </StackPanel>
+                            </DockPanel>
+                            <ItemsControl ItemTemplate="{StaticResource TestRowTemplate}" ItemsSource="{Binding ComputeRows}" />
+                            <c:LineChart Height="60" Margin="0,10,0,0" Values="{Binding LiveRate}" Stroke="{StaticResource GpuBrush}" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- ============================== Einstellungen -->
+                <Border Grid.Column="2" VerticalAlignment="Top" Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource H2}" Text="{local:T 'Bildeinstellungen', 'Image settings'}" />
+                        <TextBlock Margin="0,16,0,6" Style="{StaticResource Caps}" Text="{local:T 'AUFLÖSUNG', 'RESOLUTION'}" />
+                        <WrapPanel>
+                            <RadioButton Content="1080p" Style="{StaticResource Segment}" GroupName="res" IsChecked="{Binding GpuResolution, Converter={StaticResource Eq}, ConverterParameter=1920x1080}" />
+                            <RadioButton Content="1440p" Style="{StaticResource Segment}" GroupName="res" IsChecked="{Binding GpuResolution, Converter={StaticResource Eq}, ConverterParameter=2560x1440}" />
+                            <RadioButton Content="4K" Style="{StaticResource Segment}" GroupName="res" IsChecked="{Binding GpuResolution, Converter={StaticResource Eq}, ConverterParameter=3840x2160}" />
+                            <RadioButton Content="8K" Style="{StaticResource Segment}" GroupName="res" IsChecked="{Binding GpuResolution, Converter={StaticResource Eq}, ConverterParameter=7680x4320}" />
+                        </WrapPanel>
+                        <TextBlock Margin="0,16,0,6" Style="{StaticResource Caps}" Text="{local:T 'QUALITÄT', 'QUALITY'}" />
+                        <WrapPanel>
+                            <RadioButton Content="{local:T 'Mittel', 'Medium'}" Style="{StaticResource Segment}" GroupName="q" IsChecked="{Binding Settings.GpuQuality, Converter={StaticResource Eq}, ConverterParameter=Medium}" />
+                            <RadioButton Content="{local:T 'Hoch', 'High'}" Style="{StaticResource Segment}" GroupName="q" IsChecked="{Binding Settings.GpuQuality, Converter={StaticResource Eq}, ConverterParameter=High}" />
+                            <RadioButton Content="Ultra" Style="{StaticResource Segment}" GroupName="q" IsChecked="{Binding Settings.GpuQuality, Converter={StaticResource Eq}, ConverterParameter=Ultra}" />
+                            <RadioButton Content="{local:T 'Extrem', 'Extreme'}" Style="{StaticResource Segment}" GroupName="q" IsChecked="{Binding Settings.GpuQuality, Converter={StaticResource Eq}, ConverterParameter=Extreme}" />
+                        </WrapPanel>
+                        <TextBlock Margin="0,16,0,6" Style="{StaticResource Caps}" Text="{local:T 'HOCHSKALIERUNG', 'UPSCALING'}" />
+                        <WrapPanel>
+                            <RadioButton Content="{local:T 'Nativ', 'Native'}" Style="{StaticResource Segment}" GroupName="s" IsChecked="{Binding Settings.GpuScaling, Converter={StaticResource Eq}, ConverterParameter=100}" />
+                            <RadioButton Content="{local:T 'Qualität', 'Quality'}" Style="{StaticResource Segment}" GroupName="s" IsChecked="{Binding Settings.GpuScaling, Converter={StaticResource Eq}, ConverterParameter=67}" />
+                            <RadioButton Content="{local:T 'Ausgewogen', 'Balanced'}" Style="{StaticResource Segment}" GroupName="s" IsChecked="{Binding Settings.GpuScaling, Converter={StaticResource Eq}, ConverterParameter=58}" />
+                            <RadioButton Content="{local:T 'Leistung', 'Performance'}" Style="{StaticResource Segment}" GroupName="s" IsChecked="{Binding Settings.GpuScaling, Converter={StaticResource Eq}, ConverterParameter=50}" />
+                        </WrapPanel>
+                        <WrapPanel Margin="0,8,0,0">
+                            <RadioButton Content="{local:T 'Temporal (eingebaut)', 'Temporal (built in)'}" Style="{StaticResource Segment}" GroupName="u" IsChecked="{Binding Settings.GpuUpscaler, Converter={StaticResource Eq}, ConverterParameter=0}" />
+                            <RadioButton Content="DLSS" Style="{StaticResource Segment}" GroupName="u" IsChecked="{Binding Settings.GpuUpscaler, Converter={StaticResource Eq}, ConverterParameter=1}" />
+                        </WrapPanel>
+                        <TextBlock Margin="0,18,0,8" Style="{StaticResource Caps}" Text="{local:T 'DARSTELLUNG', 'DISPLAY'}" />
+                        <ui:ToggleSwitch Content="{local:T 'Raytracing (Hardware)', 'Ray tracing (hardware)'}" IsChecked="{Binding Settings.GpuRayTracing}" />
+                        <ui:ToggleSwitch Margin="0,10,0,0" Content="{local:T 'Vollbild', 'Fullscreen'}" IsChecked="{Binding Settings.GpuFullscreen}" />
+                        <ui:ToggleSwitch Margin="0,10,0,0" Content="{local:T 'Messwerte im Bild', 'Overlay with live values'}" IsChecked="{Binding Settings.GpuShowHud}" />
+                        <TextBlock Margin="0,18,0,6" Style="{StaticResource Caps}" Text="{local:T 'GRAFIKKARTE', 'GRAPHICS CARD'}" />
+                        <ComboBox DisplayMemberPath="Name" ItemsSource="{Binding GpuChoices}" SelectedValue="{Binding GpuAdapterValue}" SelectedValuePath="Value" />
+                        <Border Margin="0,18,0,0" Style="{StaticResource Inset}">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" TextTrimming="None" Text="{Binding PresetHint}" />
+                                <Button Margin="0,10,0,0" HorizontalAlignment="Left" Height="30" Command="{Binding UseReferencePresetCommand}" Content="{local:T 'Bezugseinstellung wählen', 'Use reference settings'}" Style="{StaticResource Ghost}" Visibility="{Binding IsReferencePreset, Converter={StaticResource NotVis}}" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

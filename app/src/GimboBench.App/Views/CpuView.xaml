@@ -1,0 +1,109 @@
+<UserControl
+    x:Class="GimboBench.App.Views.CpuView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="clr-namespace:GimboBench.App"
+    xmlns:c="clr-namespace:GimboBench.App.Controls"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <StackPanel MaxWidth="{StaticResource PageMedium}" Margin="40,12,40,48">
+            <DockPanel Margin="0,0,0,22">
+                <Button DockPanel.Dock="Right" VerticalAlignment="Center" Command="{Binding RunCpuCommand}" IsEnabled="{Binding CanStart}" Style="{StaticResource GoButton}">
+                    <StackPanel Orientation="Horizontal">
+                        <ui:SymbolIcon Margin="0,0,8,0" FontSize="18" Symbol="Play24" Filled="True" />
+                        <TextBlock Text="{local:T 'Prozessor testen', 'Test processor'}" />
+                    </StackPanel>
+                </Button>
+                <StackPanel>
+                    <TextBlock Style="{StaticResource Caps}" Foreground="{StaticResource CpuBrush}" Text="{local:T 'PROZESSOR', 'PROCESSOR'}" />
+                    <TextBlock Style="{StaticResource PageTitle}" Text="{Binding CpuName}" />
+                    <TextBlock Margin="0,4,0,0" Style="{StaticResource Muted}" Text="{local:T 'Vier echte Arbeitslasten, je mit einem Kern und mit allen Kernen. Jedes Ergebnis wird geprüft.', 'Four real workloads, each on one core and on all cores. Every result is verified.'}" />
+                </StackPanel>
+            </DockPanel>
+
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="20" />
+                    <ColumnDefinition Width="340" />
+                </Grid.ColumnDefinitions>
+                <!-- Live-Bild der Pfadverfolgung -->
+                <Border Style="{StaticResource Card}" Padding="0" ClipToBounds="True">
+                    <Grid>
+                        <Viewbox Stretch="Uniform">
+                            <Grid Width="960" Height="540">
+                                <Rectangle>
+                                    <Rectangle.Fill>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                            <GradientStop Offset="0" Color="#0D1220" />
+                                            <GradientStop Offset="1" Color="#07080C" />
+                                        </LinearGradientBrush>
+                                    </Rectangle.Fill>
+                                </Rectangle>
+                                <Image Source="{Binding RenderImage}" RenderOptions.BitmapScalingMode="HighQuality" />
+                                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding RenderImage, Converter={StaticResource NotVis}}">
+                                    <ui:SymbolIcon HorizontalAlignment="Center" FontSize="44" Foreground="{StaticResource Text3}" Symbol="Lightbulb24" />
+                                    <TextBlock Margin="0,10,0,0" HorizontalAlignment="Center" Style="{StaticResource Muted}" FontSize="16" Text="{local:T 'Hier entsteht beim Test live ein Bild aus Licht, Glas und Metall.', 'During the test an image of light, glass and metal appears here live.'}" />
+                                </StackPanel>
+                            </Grid>
+                        </Viewbox>
+                        <Border Margin="14" Padding="10,5" HorizontalAlignment="Left" VerticalAlignment="Top" Background="#B007080C" CornerRadius="8" Visibility="{Binding RenderInfo, Converter={StaticResource Vis}}">
+                            <StackPanel Orientation="Horizontal">
+                                <Ellipse Width="7" Height="7" Margin="0,0,8,0" Fill="{StaticResource ErrBrush}" Visibility="{Binding RenderActive, Converter={StaticResource Vis}}" />
+                                <TextBlock Style="{StaticResource Caps}" Foreground="{StaticResource Text1}" Text="{local:T 'PFADVERFOLGUNG', 'PATH TRACING'}" />
+                                <TextBlock Margin="10,0,0,0" Style="{StaticResource Caps}" Text="{Binding RenderInfo}" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Border>
+                <!-- Einstellungen des Tests -->
+                <Border Grid.Column="2" Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource H2}" Text="{local:T 'Ablauf', 'Run'}" />
+                        <TextBlock Margin="0,16,0,6" Style="{StaticResource Caps}" Text="{local:T 'MESSZEIT JE TEST', 'MEASURE TIME PER TEST'}" />
+                        <StackPanel Orientation="Horizontal">
+                            <RadioButton Content="5 s" Style="{StaticResource Segment}" IsChecked="{Binding Settings.CpuSeconds, Converter={StaticResource Eq}, ConverterParameter=5}" />
+                            <RadioButton Content="10 s" Style="{StaticResource Segment}" IsChecked="{Binding Settings.CpuSeconds, Converter={StaticResource Eq}, ConverterParameter=10}" />
+                            <RadioButton Content="30 s" Style="{StaticResource Segment}" IsChecked="{Binding Settings.CpuSeconds, Converter={StaticResource Eq}, ConverterParameter=30}" />
+                            <RadioButton Content="60 s" Style="{StaticResource Segment}" IsChecked="{Binding Settings.CpuSeconds, Converter={StaticResource Eq}, ConverterParameter=60}" />
+                        </StackPanel>
+                        <TextBlock Margin="0,18,0,6" Style="{StaticResource Caps}" Text="{local:T 'MODUS', 'MODE'}" />
+                        <CheckBox Content="{local:T 'Ein Kern', 'Single core'}" IsChecked="{Binding Settings.CpuSingle}" />
+                        <CheckBox Margin="0,4,0,0" Content="{local:T 'Alle Kerne', 'All cores'}" IsChecked="{Binding Settings.CpuMulti}" />
+                        <Border Margin="0,20,0,0" Style="{StaticResource Inset}">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource Caps}" Text="{local:T 'LIVE', 'LIVE'}" />
+                                <StackPanel Margin="0,4,0,0" Orientation="Horizontal">
+                                    <TextBlock Style="{StaticResource Num}" Text="{Binding LiveRateText}" />
+                                </StackPanel>
+                                <c:LineChart Height="70" Margin="0,8,0,0" Values="{Binding LiveRate}" Stroke="{StaticResource CpuBrush}" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <Grid Margin="0,20,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="20" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource H2}" Text="{local:T 'Ein Kern', 'Single core'}" />
+                        <TextBlock Margin="0,2,0,14" Style="{StaticResource Muted}" Text="{local:T 'Wie flott sich der PC im Alltag anfühlt', 'How snappy the PC feels day to day'}" />
+                        <ItemsControl ItemTemplate="{StaticResource TestRowTemplate}" ItemsSource="{Binding CpuSingleRows}" />
+                    </StackPanel>
+                </Border>
+                <Border Grid.Column="2" Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource H2}" Text="{local:T 'Alle Kerne', 'All cores'}" />
+                        <TextBlock Margin="0,2,0,14" Style="{StaticResource Muted}" Text="{local:T 'Rendern, Packen, Rechnen unter Volllast', 'Rendering, packing, computing under full load'}" />
+                        <ItemsControl ItemTemplate="{StaticResource TestRowTemplate}" ItemsSource="{Binding CpuMultiRows}" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

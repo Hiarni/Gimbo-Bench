@@ -1,0 +1,224 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using GimboBench.Core.Util;
+
+namespace GimboBench.Core.Bench.Worlds;
+
+/// <summary>
+/// Eine 3D-Welt für den Grafiktest. Jede Welt ist ein eigenes, fertig gebautes Programm in einem Unterordner von
+/// <c>worlds</c> (neben der EXE oder in %LOCALAPPDATA%\Gimbo Bench\worlds) mit einer <c>world.json</c>, die beschreibt,
+/// wie sie gestartet wird. So bleibt Gimbo Bench selbst klein, die großen Welten kommen nur bei Bedarf dazu.
+/// </summary>
+public sealed class WorldInfo
+{
+    public string Id { get; set; } = "";
+    public string De { get; set; } = "";
+    public string En { get; set; } = "";
+    public string DescDe { get; set; } = "";
+    public string DescEn { get; set; } = "";
+
+    /// <summary>Eingesetzte Technik (für die Kärtchen), z. B. „Lumen“, „Nanite“, „Raytracing“.</summary>
+    public List<string> Tech { get; set; } = [];
+
+    /// <summary>Startdatei relativ zum Ordner der Welt.</summary>
+    public string Exe { get; set; } = "";
+
+    /// <summary>Vorschaubild relativ zum Ordner der Welt.</summary>
+    public string Preview { get; set; } = "preview.jpg";
+
+    /// <summary>Länge des Kameraflugs in Sekunden.</summary>
+    public double Seconds { get; set; } = 60;
+
+    /// <summary>Bilder/s des Bezugs-PCs bei 2560 × 1440, Stufe Ultra, ohne Hochskalierung (= 10 000 Punkte).</summary>
+    public double ReferenceFps { get; set; } = 60;
+
+    public string Version { get; set; } = "1.0.0";
+
+    /// <summary>Größe des Downloads in Bytes (nur zur Anzeige).</summary>
+    public long DownloadBytes { get; set; }
+
+    /// <summary>Wird die Welt auf Wunsch geladen: Adresse des Pakets (ZIP) und dessen SHA-256.</summary>
+    public string? DownloadUrl { get; set; }
+    public string? Sha256 { get; set; }
+
+    [JsonIgnore] public string Folder { get; set; } = "";
+    [JsonIgnore] public string Name => L.T(De, En);
+    [JsonIgnore] public string Description => L.T(DescDe, DescEn);
+    [JsonIgnore] public string ExePath => Folder.Length == 0 ? "" : Path.Combine(Folder, Exe);
+    [JsonIgnore] public string PreviewPath => Folder.Length == 0 ? "" : Path.Combine(Folder, Preview);
+    [JsonIgnore] public bool Installed => Exe.Length > 0 && File.Exists(ExePath);
+    [JsonIgnore] public string TestId => "gpu.world." + Id;
+}
+
+public static class WorldCatalog
+{
+    public static readonly JsonSerializerOptions Json = new() { PropertyNameCaseInsensitive = true, ReadCommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true };
+
+    /// <summary>Ordner, in denen nach Welten gesucht wird: neben der EXE, dann im Benutzerordner (dorthin wird geladen).</summary>
+    public static IEnumerable<string> Roots()
+    {
+        yield return Path.Combine(AppContext.BaseDirectory, "worlds");
+        yield return UserRoot;
+    }
+
+    public static string UserRoot => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Gimbo Bench", "worlds");
+
+    /// <summary>Alle gefundenen Welten (erste Fundstelle je Id gewinnt).</summary>
+    public static List<WorldInfo> Load()
+    {
+        var found = new Dictionary<string, WorldInfo>(StringComparer.OrdinalIgnoreCase);
+        foreach (var root in Roots())
+        {
+            if (!Directory.Exists(root)) continue;
+            foreach (var dir in Directory.EnumerateDirectories(root))
+            {
+                var file = Path.Combine(dir, "world.json");
+                if (!File.Exists(file)) continue;
+                try
+                {
+                    var w = JsonSerializer.Deserialize<WorldInfo>(File.ReadAllText(file), Json);
+                    if (w is null || w.Id.Length == 0 || found.ContainsKey(w.Id)) continue;
+                    w.Folder = dir;
+                    found[w.Id] = w;
+                }
+                catch
+                {
+                    // kaputte Beschreibung: Welt überspringen
+                }
+            }
+        }
+        return [.. found.Values.OrderBy(w => w.Id, StringComparer.Ordinal)];
+    }
+}
+
+/// <summary>Einstellungen eines Laufs in einer Welt.</summary>
+public sealed class WorldRunOptions
+{
+    public int Width { get; init; } = 2560;
+    public int Height { get; init; } = 1440;
+    public bool Fullscreen { get; init; }
+
+    /// <summary>0 = Mittel, 1 = Hoch, 2 = Ultra, 3 = Extrem.</summary>
+    public int Quality { get; init; } = 2;
+
+    /// <summary>Auflösung, in der gerechnet wird, in Prozent (100 = nativ, darunter wird hochskaliert).</summary>
+    public int Scaling { get; init; } = 100;
+
+    /// <summary>Hochskalierung: 0 = eingebaut (temporal), 1 = DLSS (falls vorhanden).</summary>
+    public int Upscaler { get; init; }
+
+    public bool RayTracing { get; init; } = true;
+    public bool Hud { get; init; } = true;
+    public bool German { get; init; } = true;
+
+    /// <summary>Ohne Ende fliegen (Dauerlast für den Stabilitätstest).</summary>
+    public bool Loop { get; init; }
+}
+
+/// <summary>Ergebnis eines Laufs: Bildzeiten in Millisekunden aus der Messphase.</summary>
+public sealed class WorldRunResult
+{
+    public List<double> FrameMs { get; set; } = [];
+    public double Seconds { get; set; }
+    public string Adapter { get; set; } = "";
+    public string Rhi { get; set; } = "";
+    public bool Aborted { get; set; }
+    public string? Error { get; set; }
+
+    public double AvgFps => FrameMs.Count == 0 || Seconds <= 0 ? 0 : FrameMs.Count / Seconds;
+
+    /// <summary>1 % Tiefstwert: Durchschnitt der langsamsten 1 % der Bilder, als Bilder/s.</summary>
+    public double Low1Fps
+    {
+        get
+        {
+            if (FrameMs.Count < 20) return 0;
+            var sorted = FrameMs.OrderByDescending(x => x).ToList();
+            int n = Math.Max(1, sorted.Count / 100);
+            return 1000.0 / sorted.Take(n).Average();
+        }
+    }
+
+    public double P99Ms => FrameMs.Count == 0 ? 0 : FrameMs.OrderBy(x => x).ElementAt((int)Math.Min(FrameMs.Count - 1, Math.Ceiling(FrameMs.Count * 0.99) - 1));
+}
+
+/// <summary>
+/// Startet eine Welt und liest ihr Ergebnis. Schnittstelle zur Welt (Befehlszeile):
+/// <c>-GimboOut="datei.json" -GimboSeconds=60 -GimboQuality=2 -GimboScaling=100 -GimboUpscaler=0 -GimboRT=1 -GimboHud=1 -GimboLang=de
+/// -ResX=2560 -ResY=1440 -windowed|-fullscreen</c>. Die Welt schreibt am Ende <c>{ "frameMs": [...], "seconds": .., "adapter": "..", "rhi": ".." }</c>.
+/// Esc in der Welt bricht ab (dann fehlt die Datei oder sie trägt "aborted": true).
+/// </summary>
+public static class WorldRunner
+{
+    public static async Task<WorldRunResult> RunAsync(WorldInfo world, WorldRunOptions o, CancellationToken ct)
+    {
+        if (!world.Installed) throw new FileNotFoundException(L.T("Die Welt ist nicht installiert.", "The world is not installed."), world.ExePath);
+        var outFile = Path.Combine(Path.GetTempPath(), "Gimbo Bench", $"world-{world.Id}-{Guid.NewGuid():N}.json");
+        Directory.CreateDirectory(Path.GetDirectoryName(outFile)!);
+        var inv = CultureInfo.InvariantCulture;
+        var args = new List<string>
+        {
+            $"-GimboOut=\"{outFile}\"",
+            "-GimboSeconds=" + world.Seconds.ToString(inv),
+            "-GimboQuality=" + o.Quality.ToString(inv),
+            "-GimboScaling=" + o.Scaling.ToString(inv),
+            "-GimboUpscaler=" + o.Upscaler.ToString(inv),
+            "-GimboRT=" + (o.RayTracing ? "1" : "0"),
+            "-GimboHud=" + (o.Hud ? "1" : "0"),
+            "-GimboLoop=" + (o.Loop ? "1" : "0"),
+            "-GimboLang=" + (o.German ? "de" : "en"),
+            $"-ResX={o.Width}",
+            $"-ResY={o.Height}",
+            o.Fullscreen ? "-fullscreen" : "-windowed",
+            "-nosplash",
+            "-NoVerifyGC",
+            "-unattended",
+        };
+        var psi = new ProcessStartInfo(world.ExePath, string.Join(' ', args))
+        {
+            UseShellExecute = false,
+            WorkingDirectory = world.Folder,
+        };
+        using var p = Process.Start(psi) ?? throw new InvalidOperationException("Start failed");
+        try
+        {
+            await p.WaitForExitAsync(ct).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            try { p.Kill(true); } catch { }
+            return new WorldRunResult { Aborted = true };
+        }
+        try
+        {
+            if (!File.Exists(outFile)) return new WorldRunResult { Aborted = true };
+            var r = JsonSerializer.Deserialize<WorldRunResult>(File.ReadAllText(outFile), WorldCatalog.Json) ?? new WorldRunResult { Aborted = true };
+            if (r.FrameMs.Count == 0 && r.Error is null) r.Aborted = true;
+            return r;
+        }
+        finally
+        {
+            try { File.Delete(outFile); } catch { }
+        }
+    }
+
+    public static bool IsReference(WorldRunOptions o) => o.Width == 2560 && o.Height == 1440 && o.Quality == 2 && o.Scaling == 100;
+
+    /// <summary>Ergebnis eines Laufs als Testergebnis mit Punkten.</summary>
+    public static TestResult ToResult(WorldInfo world, WorldRunResult r, WorldRunOptions o)
+    {
+        var t = new TestResult { Id = world.TestId, Category = BenchCategory.Gpu, De = world.De, En = world.En, Seconds = r.Seconds };
+        if (r.Error is not null) t.Error = r.Error;
+        else if (r.Aborted) t.Error = L.T("abgebrochen", "aborted");
+        t.Metrics.Add(Metric.Of("fps", "Durchschnitt", "Average", r.AvgFps, "FPS"));
+        t.Metrics.Add(Metric.Of("low1", "1 % Tiefstwert", "1% low", r.Low1Fps, "FPS"));
+        t.Metrics.Add(Metric.Of("p99", "99. Perzentil", "99th percentile", r.P99Ms, "ms", false));
+        // Punkte gibt es nur in der Bezugseinstellung (2560 × 1440, Ultra, nativ), sonst wären sie nicht vergleichbar.
+        // Eigene Einstellungen zeigen Bilder/s, aber keine Punkte.
+        t.Score = t.Error is null && IsReference(o) ? Scoring.PointsFor(world.ReferenceFps, r.AvgFps) : 0;
+        t.Series = [.. r.FrameMs];
+        return t;
+    }
+}

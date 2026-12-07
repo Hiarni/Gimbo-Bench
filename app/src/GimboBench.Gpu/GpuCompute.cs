@@ -1,0 +1,300 @@
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using GimboBench.Core.Bench.Stress;
+using Vortice.Direct3D11;
+using Vortice.DXGI;
+
+namespace GimboBench.Gpu;
+
+/// <summary>
+/// Rechentests auf der Grafikkarte ohne Fenster: Rechenleistung (TFLOPS, FP32), Grafikspeicher-Durchsatz (GB/s),
+/// Fehler-Scan (prüfbare Rechenketten, doppelt gerechnet und verglichen, Stichproben vom Prozessor nachgerechnet)
+/// und Grafikspeicher-Test (Muster schreiben und prüfen).
+/// </summary>
+public sealed class GpuCompute : IDisposable
+{
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Params
+    {
+        public uint Count, Rounds, Seed, Pattern;
+    }
+
+    private readonly ID3D11Device _d;
+    private readonly ID3D11DeviceContext _c;
+    private readonly IDXGIAdapter1 _adapter;
+    private readonly IDXGIFactory2 _factory;
+    private readonly ID3D11Buffer _cb;
+    private readonly ID3D11ComputeShader _flops, _copy, _chain, _compare, _fill, _verify;
+
+    public string AdapterName { get; }
+    public long VramBytes { get; }
+
+    public GpuCompute(int adapter)
+    {
+        (_d, _c, _adapter, _factory) = GpuDevice.Create(adapter);
+        var desc = _adapter.Description1;
+        AdapterName = desc.Description.Trim();
+        VramBytes = (long)(ulong)(nuint)desc.DedicatedVideoMemory;
+        _cb = Gfx.Constants<Params>(_d);
+        ID3D11ComputeShader Cs(string entry) => _d.CreateComputeShader(Shaders.Compile("compute", entry, "cs_5_0").Span);
+        _flops = Cs("CSFlops");
+        _copy = Cs("CSCopy");
+        _chain = Cs("CSChain");
+        _compare = Cs("CSCompare");
+        _fill = Cs("CSFill");
+        _verify = Cs("CSVerify");
+    }
+
+    private void Set(uint count, uint rounds, uint seed = 0, uint pattern = 0)
+    {
+        Gfx.Upload(_c, _cb, new Params { Count = count, Rounds = rounds, Seed = seed, Pattern = pattern });
+        _c.CSSetConstantBuffer(0, _cb);
+    }
+
+    private ID3D11Buffer Structured(uint elements, uint stride, bool uav, bool srv) =>
+        _d.CreateBuffer(new BufferDescription(elements * stride, (uav ? BindFlags.UnorderedAccess : 0) | (srv ? BindFlags.ShaderResource : 0),
+            ResourceUsage.Default, CpuAccessFlags.None, ResourceOptionFlags.BufferStructured, stride));
+
+    /// <summary>Wartet, bis die Grafikkarte alles bisher Aufgetragene erledigt hat (über eine kleine Rücklese-Kopie).</summary>
+    private void Finish(ID3D11Buffer any)
+    {
+        using var staging = _d.CreateBuffer(new BufferDescription(16, BindFlags.None, ResourceUsage.Staging, CpuAccessFlags.Read));
+        _c.CopySubresourceRegion(staging, 0, 0, 0, 0, any, 0, new Vortice.Mathematics.Box(0, 0, 0, 16, 1, 1));
+        _c.Map(staging, 0, MapMode.Read, Vortice.Direct3D11.MapFlags.None);
+        _c.Unmap(staging, 0);
+    }
+
+    private uint[] ReadBack(ID3D11Buffer buffer, uint count)
+    {
+        using var staging = _d.CreateBuffer(new BufferDescription(count * 4, BindFlags.None, ResourceUsage.Staging, CpuAccessFlags.Read));
+        _c.CopyResource(staging, buffer);
+        var map = _c.Map(staging, 0, MapMode.Read, Vortice.Direct3D11.MapFlags.None);
+        var data = new uint[count];
+        Marshal.Copy(map.DataPointer, (int[])(object)data, 0, (int)count);
+        _c.Unmap(staging, 0);
+        return data;
+    }
+
+    /// <summary>FP32-Rechenleistung in TFLOPS.</summary>
+    public double MeasureFlops(TimeSpan time, CancellationToken ct, Action<double>? live = null)
+    {
+        const uint groups = 8192, threads = groups * 256;
+        using var outBuf = Structured(1024, 16, true, false);
+        using var uav = _d.CreateUnorderedAccessView(outBuf);
+        _c.CSSetShader(_flops);
+        _c.CSSetUnorderedAccessView(0, uav);
+        // Schleifenzahl so wählen, dass ein Auftrag ~40 ms dauert (kein Treiber-Zeitlimit, genaue Messung)
+        uint rounds = 16;
+        while (true)
+        {
+            Set(threads, rounds);
+            var sw = Stopwatch.StartNew();
+            _c.Dispatch(groups, 1, 1);
+            Finish(outBuf);
+            if (sw.Elapsed.TotalMilliseconds > 25 || rounds >= 1 << 16) break;
+            rounds *= 2;
+        }
+        Set(threads, rounds);
+        double flopPerDispatch = (double)threads * rounds * 16 * 8 * 4 * 2;
+        long dispatches = 0;
+        var total = Stopwatch.StartNew();
+        var last = total.Elapsed;
+        long lastN = 0;
+        while (total.Elapsed < time && !ct.IsCancellationRequested)
+        {
+            for (int k = 0; k < 4; k++) _c.Dispatch(groups, 1, 1);
+            Finish(outBuf);
+            dispatches += 4;
+            if (live != null && (total.Elapsed - last).TotalSeconds > 0.25)
+            {
+                live((dispatches - lastN) * flopPerDispatch / (total.Elapsed - last).TotalSeconds / 1e12);
+                last = total.Elapsed;
+                lastN = dispatches;
+            }
+        }
+        _c.CSSetUnorderedAccessView(0, null!);
+        return dispatches * flopPerDispatch / total.Elapsed.TotalSeconds / 1e12;
+    }
+
+    /// <summary>Grafikspeicher-Durchsatz beim Kopieren (gelesen + geschrieben) in GB/s.</summary>
+    public double MeasureBandwidth(TimeSpan time, CancellationToken ct, Action<double>? live = null)
+    {
+        const uint count = 16 * 1024 * 1024; // je 256 MB
+        using var src = Structured(count, 16, false, true);
+        using var dst = Structured(count, 16, true, false);
+        using var srv = _d.CreateShaderResourceView(src);
+        using var uav = _d.CreateUnorderedAccessView(dst);
+        _c.CSSetShader(_copy);
+        _c.CSSetShaderResource(0, srv);
+        _c.CSSetUnorderedAccessView(1, uav);
+        Set(count, 1);
+        uint groups = count / 4 / 256;
+        for (int i = 0; i < 4; i++) _c.Dispatch(groups, 1, 1);
+        Finish(dst);
+        double bytes = 2.0 * count * 16;
+        long n = 0, lastN = 0;
+        var sw = Stopwatch.StartNew();
+        var last = sw.Elapsed;
+        while (sw.Elapsed < time && !ct.IsCancellationRequested)
+        {
+            for (int k = 0; k < 8; k++) _c.Dispatch(groups, 1, 1);
+            Finish(dst);
+            n += 8;
+            if (live != null && (sw.Elapsed - last).TotalSeconds > 0.25)
+            {
+                live((n - lastN) * bytes / (sw.Elapsed - last).TotalSeconds / 1e9);
+                last = sw.Elapsed;
+                lastN = n;
+            }
+        }
+        _c.CSSetShaderResource(0, null!);
+        _c.CSSetUnorderedAccessView(1, null!);
+        return n * bytes / sw.Elapsed.TotalSeconds / 1e9;
+    }
+
+    /// <summary>
+    /// Fehler-Scan, bis abgebrochen wird: Jede Runde rechnet die Grafikkarte 4 Mio. Ketten zweimal und vergleicht,
+    /// dazu rechnet der Prozessor Stichproben nach. Alle 8 Runden zusätzlich ein Grafikspeicher-Durchgang mit wechselnden Mustern.
+    /// </summary>
+    public void ScanLoop(StressState state, double vramFraction, CancellationToken ct)
+    {
+        const uint count = 4 * 1024 * 1024, rounds = 64;
+        using var a = Structured(count, 4, true, true);
+        using var b = Structured(count, 4, true, false);
+        using var errors = Structured(1, 4, true, false);
+        using var aUav = _d.CreateUnorderedAccessView(a);
+        using var aSrv = _d.CreateShaderResourceView(a);
+        using var bUav = _d.CreateUnorderedAccessView(b);
+        using var eUav = _d.CreateUnorderedAccessView(errors);
+
+        // Grafikspeicher-Blöcke (je 64 MB), bis zum gewünschten Anteil des freien Grafikspeichers
+        var blocks = new List<(ID3D11Buffer Buf, ID3D11UnorderedAccessView Uav)>();
+        const uint blockCount = 16_000_000;
+        long want = (long)(VramBytes * Math.Clamp(vramFraction, 0, 0.85));
+        try
+        {
+            for (long have = 0; have + blockCount * 4L <= want; have += blockCount * 4L)
+            {
+                var buf = Structured(blockCount, 4, true, false);
+                blocks.Add((buf, _d.CreateUnorderedAccessView(buf)));
+            }
+        }
+        catch
+        {
+            // weniger Grafikspeicher frei als gedacht: mit dem testen, was da ist
+        }
+
+        uint seed = 1;
+        int round = 0;
+        try
+        {
+            while (!ct.IsCancellationRequested)
+            {
+                seed = seed * 1664525 + 1013904223;
+                // 1. Ketten in A rechnen, 2. in B rechnen, 3. vergleichen
+                _c.ClearUnorderedAccessView(eUav, new Vortice.Mathematics.Int4(0, 0, 0, 0));
+                Set(count, rounds, seed);
+                _c.CSSetShader(_chain);
+                _c.CSSetUnorderedAccessView(2, aUav);
+                _c.Dispatch(count / 256, 1, 1);
+                _c.CSSetUnorderedAccessView(2, bUav);
+                _c.Dispatch(count / 256, 1, 1);
+                _c.CSSetShader(_compare);
+                _c.CSSetShaderResource(1, aSrv);
+                _c.CSSetUnorderedAccessView(3, eUav);
+                _c.Dispatch(count / 256, 1, 1);
+                _c.CSSetShaderResource(1, null!);
+                _c.CSSetUnorderedAccessView(2, null!);
+                var e = ReadBack(errors, 1)[0];
+                if (e > 0) state.GpuError(e, Core.Util.L.T($"{e} falsche Rechenergebnisse auf der Grafikkarte", $"{e} wrong results on the graphics card"));
+
+                // Stichprobe vom Prozessor nachrechnen
+                if (round % 4 == 0)
+                {
+                    var data = ReadBack(a, count);
+                    long wrong = 0;
+                    for (uint i = (uint)(round % 997); i < count; i += 4099)
+                        if (data[i] != Chain(i, seed, rounds)) wrong++;
+                    if (wrong > 0) state.GpuError(wrong, Core.Util.L.T("Grafikkarte rechnet anders als der Prozessor (Stichprobe)", "Graphics card calculates differently than the processor (sample)"));
+                }
+
+                // Grafikspeicher-Durchgang
+                if (round % 8 == 0 && blocks.Count > 0)
+                {
+                    uint pattern = (uint)(round / 8);
+                    _c.ClearUnorderedAccessView(eUav, new Vortice.Mathematics.Int4(0, 0, 0, 0));
+                    _c.CSSetUnorderedAccessView(3, eUav);
+                    foreach (var (_, uav) in blocks)
+                    {
+                        Set(blockCount, 0, seed, pattern);
+                        _c.CSSetUnorderedAccessView(2, uav);
+                        _c.CSSetShader(_fill);
+                        _c.Dispatch((blockCount + 255) / 256, 1, 1);
+                    }
+                    foreach (var (_, uav) in blocks)
+                    {
+                        Set(blockCount, 0, seed, pattern);
+                        _c.CSSetUnorderedAccessView(2, uav);
+                        _c.CSSetShader(_verify);
+                        _c.Dispatch((blockCount + 255) / 256, 1, 1);
+                    }
+                    _c.CSSetUnorderedAccessView(2, null!);
+                    var ve = ReadBack(errors, 1)[0];
+                    if (ve > 0) state.GpuError(ve, Core.Util.L.T($"{ve} Fehler im Grafikspeicher", $"{ve} errors in graphics memory"));
+                }
+                state.GpuRound();
+                round++;
+            }
+        }
+        finally
+        {
+            _c.CSSetUnorderedAccessView(2, null!);
+            _c.CSSetUnorderedAccessView(3, null!);
+            foreach (var (buf, uav) in blocks)
+            {
+                uav.Dispose();
+                buf.Dispose();
+            }
+        }
+    }
+
+    /// <summary>Wie viel Grafikspeicher der Scan belegt (für die Anzeige).</summary>
+    public static double ScanVramGb(long vram, double fraction) => Math.Floor(vram * Math.Clamp(fraction, 0, 0.85) / (16_000_000 * 4.0)) * 16_000_000 * 4.0 / 1073741824.0;
+
+    private static uint Rotl(uint x, int r) => (x << r) | (x >> (32 - r));
+
+    /// <summary>Dieselbe Kette wie im Shader (CSChain), zum Nachrechnen.</summary>
+    internal static uint Chain(uint i, uint seed, uint rounds)
+    {
+        uint a = unchecked(i * 0x9E3779B9u) ^ seed;
+        uint b = unchecked(Rotl(a, 7) + 0x7F4A7C15u);
+        uint c = a ^ 0x85EBCA6Bu;
+        unchecked
+        {
+            for (uint r = 0; r < rounds; r++)
+            {
+                a += b; c ^= a; c = Rotl(c, 16);
+                b += c * 0x27D4EB2Fu; a ^= b; a = Rotl(a, 12);
+                c += a; b ^= c; b = Rotl(b, 8);
+                a = a * 0x165667B1u + c; c ^= a >> 15;
+            }
+        }
+        return a ^ b ^ c;
+    }
+
+    public void Dispose()
+    {
+        _flops.Dispose();
+        _copy.Dispose();
+        _chain.Dispose();
+        _compare.Dispose();
+        _fill.Dispose();
+        _verify.Dispose();
+        _cb.Dispose();
+        _c.ClearState();
+        _c.Dispose();
+        _d.Dispose();
+        _adapter.Dispose();
+        _factory.Dispose();
+    }
+}

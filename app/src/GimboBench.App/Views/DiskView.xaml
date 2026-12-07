@@ -1,0 +1,85 @@
+<UserControl
+    x:Class="GimboBench.App.Views.DiskView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="clr-namespace:GimboBench.App"
+    xmlns:c="clr-namespace:GimboBench.App.Controls"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <StackPanel MaxWidth="{StaticResource PageMedium}" Margin="40,12,40,48">
+            <DockPanel Margin="0,0,0,22">
+                <Button DockPanel.Dock="Right" VerticalAlignment="Center" Command="{Binding RunDiskCommand}" IsEnabled="{Binding CanStart}" Style="{StaticResource GoButton}">
+                    <StackPanel Orientation="Horizontal">
+                        <ui:SymbolIcon Margin="0,0,8,0" FontSize="18" Symbol="Play24" Filled="True" />
+                        <TextBlock Text="{local:T 'Laufwerk testen', 'Test drive'}" />
+                    </StackPanel>
+                </Button>
+                <StackPanel>
+                    <TextBlock Style="{StaticResource Caps}" Foreground="{StaticResource DiskBrush}" Text="{local:T 'LAUFWERK', 'STORAGE'}" />
+                    <TextBlock Style="{StaticResource PageTitle}" Text="{Binding DriveDevice}" />
+                    <TextBlock Margin="0,4,0,0" Style="{StaticResource Muted}" Text="{local:T 'Direkt am Datenträger vorbei am Windows-Zwischenspeicher, mit nicht komprimierbaren Daten. Die Testdatei wird danach gelöscht.', 'Straight to the drive past the Windows cache, with incompressible data. The test file is deleted afterwards.'}" />
+                </StackPanel>
+            </DockPanel>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="20" />
+                    <ColumnDefinition Width="340" />
+                </Grid.ColumnDefinitions>
+                <Border Style="{StaticResource Card}">
+                    <ItemsControl ItemsSource="{Binding DiskRows}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Margin="0,0,0,14">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="150" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Margin="0,6,0,0">
+                                        <TextBlock Style="{StaticResource Num}" FontSize="18" Text="{Binding Label}" />
+                                        <TextBlock Margin="0,2,12,0" Style="{StaticResource Muted}" FontSize="11.5" TextWrapping="Wrap" TextTrimming="None" Text="{Binding Hint}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1">
+                                        <ContentControl Content="{Binding Read}" ContentTemplate="{StaticResource TestRowTemplate}" />
+                                        <ContentControl Content="{Binding Write}" ContentTemplate="{StaticResource TestRowTemplate}" />
+                                    </StackPanel>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Border>
+                <Border Grid.Column="2" VerticalAlignment="Top" Style="{StaticResource Card}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource H2}" Text="{local:T 'Laufwerk', 'Drive'}" />
+                        <ComboBox Margin="0,12,0,0" DisplayMemberPath="Name" ItemsSource="{Binding DriveChoices}" SelectedIndex="{Binding DriveIndex}" IsEnabled="{Binding CanStart}" />
+                        <TextBlock Margin="0,18,0,6" Style="{StaticResource Caps}" Text="{local:T 'TESTDATEI', 'TEST FILE'}" />
+                        <WrapPanel>
+                            <RadioButton Content="256 MB" Style="{StaticResource Segment}" GroupName="ds" IsChecked="{Binding Settings.DiskSizeMb, Converter={StaticResource Eq}, ConverterParameter=256}" />
+                            <RadioButton Content="1 GB" Style="{StaticResource Segment}" GroupName="ds" IsChecked="{Binding Settings.DiskSizeMb, Converter={StaticResource Eq}, ConverterParameter=1024}" />
+                            <RadioButton Content="4 GB" Style="{StaticResource Segment}" GroupName="ds" IsChecked="{Binding Settings.DiskSizeMb, Converter={StaticResource Eq}, ConverterParameter=4096}" />
+                            <RadioButton Content="16 GB" Style="{StaticResource Segment}" GroupName="ds" IsChecked="{Binding Settings.DiskSizeMb, Converter={StaticResource Eq}, ConverterParameter=16384}" />
+                        </WrapPanel>
+                        <TextBlock Margin="0,16,0,6" Style="{StaticResource Caps}" Text="{local:T 'MESSZEIT JE TEST', 'MEASURE TIME PER TEST'}" />
+                        <WrapPanel>
+                            <RadioButton Content="3 s" Style="{StaticResource Segment}" GroupName="dt" IsChecked="{Binding Settings.DiskSeconds, Converter={StaticResource Eq}, ConverterParameter=3}" />
+                            <RadioButton Content="5 s" Style="{StaticResource Segment}" GroupName="dt" IsChecked="{Binding Settings.DiskSeconds, Converter={StaticResource Eq}, ConverterParameter=5}" />
+                            <RadioButton Content="10 s" Style="{StaticResource Segment}" GroupName="dt" IsChecked="{Binding Settings.DiskSeconds, Converter={StaticResource Eq}, ConverterParameter=10}" />
+                            <RadioButton Content="30 s" Style="{StaticResource Segment}" GroupName="dt" IsChecked="{Binding Settings.DiskSeconds, Converter={StaticResource Eq}, ConverterParameter=30}" />
+                        </WrapPanel>
+                        <ui:ToggleSwitch Margin="0,18,0,0" Content="{local:T 'Schreiben mitmessen', 'Measure writing too'}" IsChecked="{Binding Settings.DiskWrite}" />
+                        <Border Margin="0,18,0,0" Style="{StaticResource Inset}">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource Caps}" Text="LIVE" />
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Style="{StaticResource Num}" Text="{Binding LiveRateText}" />
+                                    <TextBlock Margin="5,0,0,4" VerticalAlignment="Bottom" Style="{StaticResource Caps}" Text="MB/s" />
+                                </StackPanel>
+                                <c:LineChart Height="80" Margin="0,8,0,0" Values="{Binding LiveRate}" Stroke="{StaticResource DiskBrush}" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

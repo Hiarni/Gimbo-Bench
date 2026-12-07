@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <RootNamespace>GimboBench.Gpu</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Vortice.Direct3D11" Version="3.8.3" />
+    <PackageReference Include="Vortice.DXGI" Version="3.8.3" />
+    <PackageReference Include="Vortice.D3DCompiler" Version="3.8.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="System.IO" />
+  </ItemGroup>
+
+  <!-- Shader als Text in der DLL; kompiliert wird beim ersten Start (und dann zwischengespeichert) -->
+  <ItemGroup>
+    <EmbeddedResource Include="Shaders\*.hlsl" LogicalName="Shaders.%(Filename).hlsl" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\GimboBench.Core\GimboBench.Core.csproj" />
+  </ItemGroup>
+
+</Project>

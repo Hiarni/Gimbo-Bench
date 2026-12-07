@@ -1,0 +1,104 @@
+using System.Text.Json.Serialization;
+using GimboBench.Core.Util;
+
+namespace GimboBench.Core.Bench;
+
+public enum BenchCategory
+{
+    Cpu,
+    Gpu,
+    Memory,
+    Disk,
+}
+
+/// <summary>Ein Messwert eines Tests, z. B. „Lesen 7 012 MB/s“.</summary>
+public sealed class Metric
+{
+    public string Key { get; set; } = "";
+    public string De { get; set; } = "";
+    public string En { get; set; } = "";
+    public double Value { get; set; }
+    public string Unit { get; set; } = "";
+    public bool HigherIsBetter { get; set; } = true;
+
+    [JsonIgnore]
+    public string Name => L.T(De, En);
+
+    [JsonIgnore]
+    public string Text => Fmt.Sig(Value) + (Unit.Length > 0 ? " " + Unit : "");
+
+    public static Metric Of(string key, string de, string en, double value, string unit, bool higherIsBetter = true) =>
+        new() { Key = key, De = de, En = en, Value = value, Unit = unit, HigherIsBetter = higherIsBetter };
+}
+
+/// <summary>Ergebnis eines einzelnen Tests (z. B. „CPU Rendern, alle Kerne“).</summary>
+public sealed class TestResult
+{
+    public string Id { get; set; } = "";
+    public BenchCategory Category { get; set; }
+    public string De { get; set; } = "";
+    public string En { get; set; } = "";
+    public double Score { get; set; }
+    public List<Metric> Metrics { get; set; } = [];
+    public double Seconds { get; set; }
+    public string? Error { get; set; }
+
+    /// <summary>Verlaufsdaten für Diagramme: Bildzeiten (ms), Latenz je Blockgröße usw.</summary>
+    public List<double>? Series { get; set; }
+
+    /// <summary>Beschriftung der Werte in <see cref="Series"/> (z. B. Blockgrößen in Byte).</summary>
+    public List<double>? SeriesX { get; set; }
+
+    [JsonIgnore]
+    public string Name => L.T(De, En);
+
+    [JsonIgnore]
+    public bool Ok => Error is null && Score > 0;
+}
+
+/// <summary>Ein Durchlauf (Komplett-Test oder einzelne Kategorie) mit allen Tests und Punktzahlen.</summary>
+public sealed class BenchRun
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public DateTime When { get; set; } = DateTime.Now;
+    public string Kind { get; set; } = "";
+    public string AppVersion { get; set; } = "";
+    public string Cpu { get; set; } = "";
+    public string Gpu { get; set; } = "";
+    public string Ram { get; set; } = "";
+    public string Os { get; set; } = "";
+    public string Note { get; set; } = "";
+    public List<TestResult> Tests { get; set; } = [];
+
+    public double CategoryScore(BenchCategory c) => Scoring.Category(Tests.Where(t => t.Category == c));
+
+    [JsonIgnore]
+    public double Total => Scoring.Total(this);
+
+    [JsonIgnore]
+    public IEnumerable<BenchCategory> Categories => Tests.Select(t => t.Category).Distinct().OrderBy(c => c);
+}
+
+/// <summary>Ein Live-Wert während eines Tests (für Kurven und Anzeigen).</summary>
+public readonly record struct LiveSample(string Key, double Value);
+
+/// <summary>Was ein laufender Test nach außen meldet. Alles darf von beliebigen Threads kommen.</summary>
+public sealed class BenchContext
+{
+    public BenchContext(CancellationToken token) => Token = token;
+
+    public CancellationToken Token { get; }
+
+    public Action<string>? OnStatus { get; init; }
+    public Action<double>? OnProgress { get; init; }
+    public Action<LiveSample>? OnLive { get; init; }
+    public Action<TestResult>? OnResult { get; init; }
+
+    public void Status(string text) => OnStatus?.Invoke(text);
+
+    public void Progress(double fraction) => OnProgress?.Invoke(Math.Clamp(fraction, 0, 1));
+
+    public void Live(string key, double value) => OnLive?.Invoke(new LiveSample(key, value));
+
+    public void Result(TestResult r) => OnResult?.Invoke(r);
+}

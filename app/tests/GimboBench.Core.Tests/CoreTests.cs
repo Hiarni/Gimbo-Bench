@@ -1,0 +1,110 @@
+using GimboBench.Core.Bench;
+using GimboBench.Core.Bench.Cpu;
+using GimboBench.Core.Bench.Worlds;
+using GimboBench.Core.Settings;
+
+namespace GimboBench.Core.Tests;
+
+public class LzTests
+{
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(4096)]
+    [InlineData(256 * 1024)]
+    public void RoundTrip(int size)
+    {
+        var src = TestData.MakeText(Math.Max(size, 1))[..size];
+        var dst = new byte[size + size / 8 + 64];
+        var head = new int[1 << 16];
+        var prev = new int[256 * 1024];
+        int n = LzWorker.Compress(src, dst, head, prev);
+        var back = new byte[size];
+        int m = LzWorker.Decompress(dst.AsSpan(0, n), back);
+        Assert.Equal(size, m);
+        Assert.True(src.AsSpan().SequenceEqual(back));
+    }
+
+    [Fact]
+    public void TextCompresses()
+    {
+        var src = TestData.MakeText(256 * 1024);
+        var dst = new byte[src.Length + src.Length / 8 + 64];
+        int n = LzWorker.Compress(src, dst, new int[1 << 16], new int[256 * 1024]);
+        Assert.InRange(n, 1, src.Length * 3 / 4);
+    }
+}
+
+public class ScoringTests
+{
+    [Fact]
+    public void ReferenceGivesBase() => Assert.Equal(Scoring.Base, Scoring.Points("cpu.lz.n", Scoring.Reference["cpu.lz.n"]), 6);
+
+    [Fact]
+    public void LowerIsBetterInverts() => Assert.Equal(Scoring.Base * 2, Scoring.Points("mem.latency", Scoring.Reference["mem.latency"] / 2, false), 6);
+
+    [Fact]
+    public void UnknownOrInvalidGivesZero()
+    {
+        Assert.Equal(0, Scoring.Points("nope", 5));
+        Assert.Equal(0, Scoring.Points("cpu.lz.n", double.NaN));
+        Assert.Equal(0, Scoring.Points("cpu.lz.n", -1));
+    }
+
+    [Fact]
+    public void GeoMeanIgnoresZeros() => Assert.Equal(20, Scoring.GeoMean([10, 40, 0]), 6);
+
+    [Fact]
+    public void FailedTestsDoNotCount()
+    {
+        var run = new BenchRun();
+        run.Tests.Add(new TestResult { Category = BenchCategory.Cpu, Score = 10000 });
+        run.Tests.Add(new TestResult { Category = BenchCategory.Cpu, Score = 1, Error = "x" });
+        Assert.Equal(10000, run.CategoryScore(BenchCategory.Cpu), 6);
+        Assert.Equal(10000, run.Total, 6);
+    }
+}
+
+public class WorldTests
+{
+    [Fact]
+    public void PointsOnlyAtReference()
+    {
+        var w = new WorldInfo { Id = "x", ReferenceFps = 60 };
+        var r = new WorldRunResult { Seconds = 10, FrameMs = Enumerable.Repeat(1000.0 / 60, 600).ToList() };
+        var at = WorldRunner.ToResult(w, r, new WorldRunOptions());
+        Assert.Equal(Scoring.Base, at.Score, 0);
+        var other = WorldRunner.ToResult(w, r, new WorldRunOptions { Width = 1920, Height = 1080 });
+        Assert.Equal(0, other.Score);
+        Assert.Equal(60, other.Metrics[0].Value, 3);
+    }
+
+    [Fact]
+    public void Low1UsesSlowestFrames()
+    {
+        var frames = Enumerable.Repeat(10.0, 990).Concat(Enumerable.Repeat(50.0, 10)).ToList();
+        var r = new WorldRunResult { Seconds = 10.4, FrameMs = frames };
+        Assert.Equal(20, r.Low1Fps, 6);
+    }
+
+    [Fact]
+    public void AbortedGivesNoScore()
+    {
+        var t = WorldRunner.ToResult(new WorldInfo { Id = "x" }, new WorldRunResult { Aborted = true }, new WorldRunOptions());
+        Assert.False(t.Ok);
+    }
+}
+
+public class SettingsTests
+{
+    [Fact]
+    public void ClampFixesOutOfRange()
+    {
+        var s = new AppSettings { CpuSeconds = 0, GpuScaling = 500, StressMinutes = -3, StressGpuTempLimit = 200 };
+        s.Clamp();
+        Assert.Equal(3, s.CpuSeconds);
+        Assert.Equal(100, s.GpuScaling);
+        Assert.Equal(1, s.StressMinutes);
+        Assert.Equal(105, s.StressGpuTempLimit);
+    }
+}
