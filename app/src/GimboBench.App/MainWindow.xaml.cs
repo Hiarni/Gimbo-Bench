@@ -88,6 +88,32 @@ public partial class MainWindow : Window
 
     private void Close_Click(object sender, RoutedEventArgs e) => Close();
 
+    /// <summary>Bildschirmfoto des Fensterinhalts: Zwischenablage und Bilder\Gimbo Bench.</summary>
+    private void Screenshot_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var dpi = VisualTreeHelper.GetDpi(Root);
+            var bmp = new System.Windows.Media.Imaging.RenderTargetBitmap(
+                (int)Math.Ceiling(Root.ActualWidth * dpi.DpiScaleX), (int)Math.Ceiling(Root.ActualHeight * dpi.DpiScaleY),
+                dpi.PixelsPerInchX, dpi.PixelsPerInchY, PixelFormats.Pbgra32);
+            bmp.Render(Root);
+            bmp.Freeze();
+            var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "Gimbo Bench");
+            Directory.CreateDirectory(dir);
+            var file = Path.Combine(dir, $"Gimbo Bench {DateTime.Now:yyyy-MM-dd HH-mm-ss}.png");
+            MainViewModel.SavePng(bmp, file);
+            Clipboard.SetImage(bmp);
+            _vm.Notice = Core.Util.L.T($"Bildschirmfoto kopiert und gespeichert: {file}", $"Screenshot copied and saved: {file}");
+            _vm.NoticeIsError = false;
+        }
+        catch (Exception ex)
+        {
+            _vm.Notice = ex.Message;
+            _vm.NoticeIsError = true;
+        }
+    }
+
     private void CloseNotice_Click(object sender, RoutedEventArgs e) => _vm.Notice = "";
 
     protected override void OnClosing(CancelEventArgs e)

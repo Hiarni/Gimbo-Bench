@@ -3,6 +3,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="clr-namespace:GimboBench.App"
+    xmlns:c="clr-namespace:GimboBench.App.Controls"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
     <Grid MaxWidth="{StaticResource PageMedium}" Margin="40,12,40,32">
         <Grid.RowDefinitions>
@@ -11,11 +12,20 @@
         </Grid.RowDefinitions>
         <DockPanel Margin="0,0,0,22">
             <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center" Orientation="Horizontal">
-                <Button Command="{Binding ExportRunCommand}" Style="{StaticResource Ghost}" IsEnabled="{Binding HasHistory}">
+                <Button Command="{Binding CopyShareImageCommand}" Style="{StaticResource Ghost}" IsEnabled="{Binding HasHistory}" ToolTip="{local:T 'Ergebnis als Bild in die Zwischenablage, zum Einfügen in Chat oder Forum', 'Result as an image on the clipboard, to paste into a chat or forum'}">
+                    <StackPanel Orientation="Horizontal"><ui:SymbolIcon Margin="0,0,6,0" FontSize="14" Symbol="Share24" /><TextBlock Text="{local:T 'Bild kopieren', 'Copy image'}" /></StackPanel>
+                </Button>
+                <Button Margin="8,0,0,0" Command="{Binding SaveShareImageCommand}" Style="{StaticResource Ghost}" IsEnabled="{Binding HasHistory}">
+                    <StackPanel Orientation="Horizontal"><ui:SymbolIcon Margin="0,0,6,0" FontSize="14" Symbol="Image24" /><TextBlock Text="{local:T 'Bild speichern', 'Save image'}" /></StackPanel>
+                </Button>
+                <Button Margin="8,0,0,0" Command="{Binding ExportRunCommand}" Style="{StaticResource Ghost}" IsEnabled="{Binding HasHistory}" ToolTip="{local:T 'Ergebnisdatei mit allen Werten und dem System-Setup, zum Vergleichen auf einem anderen PC', 'Result file with all values and the system setup, for comparing on another PC'}">
                     <StackPanel Orientation="Horizontal"><ui:SymbolIcon Margin="0,0,6,0" FontSize="14" Symbol="ArrowExportUp24" /><TextBlock Text="{local:T 'Exportieren', 'Export'}" /></StackPanel>
                 </Button>
-                <Button Margin="8,0,0,0" Command="{Binding DeleteRunCommand}" Style="{StaticResource Ghost}" IsEnabled="{Binding HasHistory}">
-                    <StackPanel Orientation="Horizontal"><ui:SymbolIcon Margin="0,0,6,0" FontSize="14" Symbol="Delete24" /><TextBlock Text="{local:T 'Löschen', 'Delete'}" /></StackPanel>
+                <Button Margin="8,0,0,0" Command="{Binding ImportRunsCommand}" Style="{StaticResource Ghost}" ToolTip="{local:T 'Ergebnisdatei eines anderen PCs einlesen und vergleichen', 'Import a result file from another PC and compare'}">
+                    <StackPanel Orientation="Horizontal"><ui:SymbolIcon Margin="0,0,6,0" FontSize="14" Symbol="ArrowImport24" /><TextBlock Text="{local:T 'Importieren', 'Import'}" /></StackPanel>
+                </Button>
+                <Button Margin="8,0,0,0" Command="{Binding DeleteRunCommand}" Style="{StaticResource Ghost}" IsEnabled="{Binding HasHistory}" ToolTip="{local:T 'Gewähltes Ergebnis löschen', 'Delete the selected result'}">
+                    <ui:SymbolIcon FontSize="14" Symbol="Delete24" />
                 </Button>
                 <Button Margin="8,0,0,0" Command="{Binding ClearHistoryCommand}" Content="{local:T 'Alle löschen', 'Delete all'}" Style="{StaticResource Ghost}" IsEnabled="{Binding HasHistory}" />
             </StackPanel>
@@ -66,8 +76,13 @@
                                     </Grid.ColumnDefinitions>
                                     <Border CornerRadius="2" Background="{Binding KindColor}" />
                                     <StackPanel Grid.Column="1" Margin="12,0,0,0">
-                                        <TextBlock Style="{StaticResource Body}" FontWeight="SemiBold" Text="{Binding KindName}" />
-                                        <TextBlock Style="{StaticResource Muted}" FontSize="12" Text="{Binding When}" />
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Style="{StaticResource Body}" FontWeight="SemiBold" Text="{Binding KindName}" />
+                                            <Border Margin="8,1,0,0" Padding="6,1" VerticalAlignment="Center" CornerRadius="4" Background="#264F8BEF" Visibility="{Binding IsImported, Converter={StaticResource Vis}}">
+                                                <TextBlock FontSize="10.5" FontWeight="SemiBold" Foreground="#8FB4FF" Text="{local:T 'ANDERER PC', 'OTHER PC'}" />
+                                            </Border>
+                                        </StackPanel>
+                                        <TextBlock Style="{StaticResource Muted}" FontSize="12" Text="{Binding Sub}" />
                                     </StackPanel>
                                     <TextBlock Grid.Column="2" VerticalAlignment="Center" Style="{StaticResource Num}" FontSize="20" Text="{Binding Total}" />
                                 </Grid>
@@ -78,16 +93,163 @@
             </Border>
             <Border Grid.Column="2" Style="{StaticResource Card}" Visibility="{Binding SelectedRun, Converter={StaticResource Vis}}">
                 <DockPanel>
-                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,16">
+                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,14">
                         <TextBlock Style="{StaticResource H2}" FontSize="20" Text="{Binding SelectedRun.KindName}" />
                         <TextBlock Style="{StaticResource Muted}" Text="{Binding SelectedRun.When}" />
                         <TextBlock Margin="0,8,0,0" Style="{StaticResource Muted}" FontSize="12" Foreground="{StaticResource Text3}" TextWrapping="Wrap" TextTrimming="None">
                             <Run Text="{Binding SelectedRun.Run.Cpu, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding SelectedRun.Run.Gpu, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding SelectedRun.Run.Ram, Mode=OneWay}" />
                         </TextBlock>
+                        <StackPanel Margin="0,18,0,0" Orientation="Horizontal">
+                            <RadioButton Content="Tests" GroupName="detail" Style="{StaticResource PageTab}" IsChecked="{Binding DetailTab, Converter={StaticResource Eq}, ConverterParameter=0}" />
+                            <RadioButton Content="{local:T 'System-Setup', 'System setup'}" GroupName="detail" Style="{StaticResource PageTab}" IsChecked="{Binding DetailTab, Converter={StaticResource Eq}, ConverterParameter=1}" />
+                            <RadioButton Content="{local:T 'Vergleich', 'Comparison'}" GroupName="detail" Style="{StaticResource PageTab}" IsEnabled="{Binding CanCompare}" IsChecked="{Binding DetailTab, Converter={StaticResource Eq}, ConverterParameter=2}" />
+                        </StackPanel>
+                        <Rectangle Height="1" Fill="{StaticResource Stroke}" />
                     </StackPanel>
-                    <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-                        <ItemsControl ItemTemplate="{StaticResource TestRowTemplate}" ItemsSource="{Binding SelectedTests}" />
-                    </ScrollViewer>
+                    <Grid>
+                        <!-- Tests -->
+                        <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" Visibility="{Binding DetailTab, Converter={StaticResource EqVis}, ConverterParameter=0}">
+                            <ItemsControl ItemTemplate="{StaticResource TestRowTemplate}" ItemsSource="{Binding SelectedTests}" />
+                        </ScrollViewer>
+
+                        <!-- System-Setup dieses Ergebnisses -->
+                        <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" Visibility="{Binding DetailTab, Converter={StaticResource EqVis}, ConverterParameter=1}">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" TextTrimming="None" Visibility="{Binding SelectedHasSetup, Converter={StaticResource NotVis}}"
+                                           Text="{local:T 'Für dieses ältere Ergebnis sind nur die Eckdaten gespeichert (oben).', 'Only the basics (above) were stored for this older result.'}" />
+                                <ItemsControl ItemsSource="{Binding SelectedSetup}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Margin="0,0,0,18">
+                                                <DockPanel Margin="0,0,0,8">
+                                                    <TextBlock Style="{StaticResource Caps}" Text="{Binding Title}" />
+                                                    <TextBlock Margin="12,0,0,0" Style="{StaticResource Muted}" FontSize="12" Text="{Binding Headline}" />
+                                                </DockPanel>
+                                                <ItemsControl ItemsSource="{Binding Rows}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <Grid Margin="0,0,0,5">
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="220" />
+                                                                    <ColumnDefinition Width="*" />
+                                                                </Grid.ColumnDefinitions>
+                                                                <TextBlock Style="{StaticResource Muted}" Text="{Binding Name}" />
+                                                                <TextBlock Grid.Column="1" Style="{StaticResource Body}" TextWrapping="Wrap" TextTrimming="None" Text="{Binding Value}" />
+                                                            </Grid>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <!-- Vergleich A gegen B -->
+                        <DockPanel Visibility="{Binding DetailTab, Converter={StaticResource EqVis}, ConverterParameter=2}">
+                            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+                                <Button DockPanel.Dock="Right" Margin="8,0,0,0" Command="{Binding SwapCompareCommand}" Style="{StaticResource Ghost}" ToolTip="{local:T 'Seiten tauschen', 'Swap sides'}">
+                                    <ui:SymbolIcon FontSize="14" Symbol="ArrowSwap24" />
+                                </Button>
+                                <TextBlock Margin="0,0,10,0" VerticalAlignment="Center" Style="{StaticResource Muted}" Text="{local:T 'Vergleichen mit', 'Compare with'}" />
+                                <ComboBox DisplayMemberPath="Label" ItemsSource="{Binding CompareChoices}" SelectedItem="{Binding CompareRun}" />
+                            </DockPanel>
+                            <Border DockPanel.Dock="Top" Margin="0,0,0,10" Padding="12,8" CornerRadius="8" Background="#1AE0A030" Visibility="{Binding CompareWarning, Converter={StaticResource Vis}}">
+                                <TextBlock Foreground="{StaticResource WarnBrush}" TextWrapping="Wrap" Text="{Binding CompareWarning}" />
+                            </Border>
+                            <Grid DockPanel.Dock="Top" Margin="0,0,16,6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="110" />
+                                    <ColumnDefinition Width="110" />
+                                    <ColumnDefinition Width="80" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="1" HorizontalAlignment="Right" Style="{StaticResource Caps}" Foreground="{StaticResource Text1}" Text="{local:T 'A  GEWÄHLT', 'A  SELECTED'}" />
+                                <TextBlock Grid.Column="2" HorizontalAlignment="Right" Style="{StaticResource Caps}" Text="{local:T 'B  VERGLEICH', 'B  COMPARE'}" />
+                                <TextBlock Grid.Column="3" HorizontalAlignment="Right" Style="{StaticResource Caps}" Text="A : B" />
+                            </Grid>
+                            <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                                <StackPanel Margin="0,0,16,0">
+                                    <ItemsControl ItemsSource="{Binding CompareRows}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid x:Name="Row" Margin="0,0,0,10">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="110" />
+                                                        <ColumnDefinition Width="110" />
+                                                        <ColumnDefinition Width="80" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <Grid.RowDefinitions>
+                                                        <RowDefinition Height="Auto" />
+                                                        <RowDefinition Height="Auto" />
+                                                    </Grid.RowDefinitions>
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <Border Width="4" Height="14" Margin="0,0,10,0" CornerRadius="2" Background="{Binding Color}" />
+                                                        <TextBlock x:Name="Nm" Style="{StaticResource Body}" Text="{Binding Name}" />
+                                                    </StackPanel>
+                                                    <TextBlock x:Name="Va" Grid.Column="1" HorizontalAlignment="Right" Style="{StaticResource Num}" FontSize="16" Text="{Binding AText}" />
+                                                    <TextBlock Grid.Column="2" HorizontalAlignment="Right" Style="{StaticResource Num}" FontSize="16" Foreground="{StaticResource Text2}" Text="{Binding BText}" />
+                                                    <TextBlock x:Name="Dt" Grid.Column="3" HorizontalAlignment="Right" Style="{StaticResource Num}" FontSize="14" Foreground="{StaticResource Text2}" Text="{Binding Delta}" />
+                                                    <StackPanel Grid.Row="1" Margin="14,5,0,0">
+                                                        <c:Meter Height="5" Value="{Binding FracA}" Fill="{Binding Color}" />
+                                                        <c:Meter Height="3" Margin="0,3,0,0" Opacity="0.6" Value="{Binding FracB}" Fill="{StaticResource Text3}" />
+                                                    </StackPanel>
+                                                    <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Margin="0,4,0,0" HorizontalAlignment="Right" Style="{StaticResource Muted}" FontSize="11.5" Text="{Binding Detail}" />
+                                                </Grid>
+                                                <DataTemplate.Triggers>
+                                                    <DataTrigger Binding="{Binding IsHeader}" Value="True">
+                                                        <Setter TargetName="Nm" Property="FontWeight" Value="SemiBold" />
+                                                        <Setter TargetName="Va" Property="FontSize" Value="20" />
+                                                        <Setter TargetName="Row" Property="Margin" Value="0,0,0,14" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding Tone}" Value="1">
+                                                        <Setter TargetName="Dt" Property="Foreground" Value="{StaticResource OkBrush}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding Tone}" Value="-1">
+                                                        <Setter TargetName="Dt" Property="Foreground" Value="{StaticResource ErrBrush}" />
+                                                    </DataTrigger>
+                                                </DataTemplate.Triggers>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+
+                                    <TextBlock Margin="0,18,0,10" Style="{StaticResource Caps}" Text="{local:T 'SYSTEM-SETUP  ·  UNTERSCHIEDE HERVORGEHOBEN', 'SYSTEM SETUP  ·  DIFFERENCES HIGHLIGHTED'}" />
+                                    <ItemsControl ItemsSource="{Binding CompareSetup}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid x:Name="Row" Margin="0,0,0,5">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="190" />
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="16" />
+                                                        <ColumnDefinition Width="*" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock x:Name="Nm" Style="{StaticResource Muted}" Text="{Binding Name}" />
+                                                    <TextBlock x:Name="A" Grid.Column="1" Style="{StaticResource Body}" Foreground="{StaticResource Text2}" TextWrapping="Wrap" TextTrimming="None" Text="{Binding A}" />
+                                                    <TextBlock x:Name="B" Grid.Column="3" Style="{StaticResource Body}" Foreground="{StaticResource Text2}" TextWrapping="Wrap" TextTrimming="None" Text="{Binding B}" />
+                                                </Grid>
+                                                <DataTemplate.Triggers>
+                                                    <DataTrigger Binding="{Binding IsHeader}" Value="True">
+                                                        <Setter TargetName="Row" Property="Margin" Value="0,12,0,6" />
+                                                        <Setter TargetName="Nm" Property="Foreground" Value="{StaticResource Text1}" />
+                                                        <Setter TargetName="Nm" Property="FontWeight" Value="SemiBold" />
+                                                        <Setter TargetName="A" Property="FontWeight" Value="SemiBold" />
+                                                        <Setter TargetName="B" Property="FontWeight" Value="SemiBold" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding Differs}" Value="True">
+                                                        <Setter TargetName="A" Property="Foreground" Value="{StaticResource Text1}" />
+                                                        <Setter TargetName="B" Property="Foreground" Value="#8FB4FF" />
+                                                    </DataTrigger>
+                                                </DataTemplate.Triggers>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </DockPanel>
+                    </Grid>
                 </DockPanel>
             </Border>
         </Grid>

@@ -60,3 +60,12 @@ public sealed class EqualsConverter : IValueConverter
         return p;
     }
 }
+
+/// <summary>Sichtbar, wenn der Wert dem Parameter entspricht (Reiterinhalte).</summary>
+public sealed class EqualsVisConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture) =>
+        value?.ToString() == parameter?.ToString() ? Visibility.Visible : Visibility.Collapsed;
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => Binding.DoNothing;
+}

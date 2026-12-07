@@ -9,6 +9,9 @@ public static class Scoring
 {
     public const double Base = 10_000;
 
+    /// <summary>Stand der Tests und der Bezugswerte. Erhöhen, sobald sich Messung oder Punkte ändern.</summary>
+    public const int TestVersion = 1;
+
     /// <summary>Messwert, bei dem ein Test 10 000 Punkte gibt. Bezugs-PC: Ryzen 7 5700X (8 Kerne, 16 Threads), 2 × 32 GB DDR4-3200,
     /// GeForce RTX 4070 SUPER, NVMe-SSD (PCIe 4.0, ohne DRAM-Cache).</summary>
     public static readonly IReadOnlyDictionary<string, double> Reference = new Dictionary<string, double>

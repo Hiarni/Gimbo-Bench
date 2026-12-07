@@ -145,6 +145,15 @@ public sealed class RunItem
     public BenchRun Run { get; }
     public string When => Run.When.ToString(L.T("dd.MM.yyyy · HH:mm", "dd MMM yyyy · HH:mm"), L.Culture);
     public string Kind => Run.Kind;
+    public bool IsImported => Run.Imported;
+
+    /// <summary>Zweite Zeile in der Liste: Datum, bei eingelesenen Ergebnissen der Prozessor des anderen PCs.</summary>
+    public string Sub => Run.Imported ? $"{When} · {Short(Run.Cpu)}" : When;
+
+    /// <summary>Für die Vergleichsauswahl: Art, Datum, Wert und bei fremden Ergebnissen die Hardware.</summary>
+    public string Label => $"{KindName} · {When} · {Total}" + (Run.Imported ? $" · {Short(Run.Cpu)} / {Short(Run.Gpu)}" : "");
+
+    private static string Short(string s) => s.Replace("(R)", "").Replace("(TM)", "").Replace(" Processor", "").Replace("NVIDIA GeForce ", "").Replace("AMD Radeon ", "Radeon ").Trim();
 
     public string KindName => Run.Kind switch
     {

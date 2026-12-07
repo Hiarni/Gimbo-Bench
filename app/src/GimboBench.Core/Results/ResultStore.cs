@@ -47,7 +47,8 @@ public sealed class ResultStore
         lock (_gate)
         {
             Runs.Insert(0, run);
-            while (Runs.Count > keep) Runs.RemoveAt(Runs.Count - 1);
+            // nur eigene Läufe begrenzen; eingelesene bleiben, bis man sie löscht
+            while (Own.Count() > keep) Runs.Remove(Own.Last());
             Save();
         }
         Changed?.Invoke();
@@ -75,11 +76,11 @@ public sealed class ResultStore
 
     /// <summary>Bester bisheriger Wert eines Tests (für „neue Bestleistung“).</summary>
     public double Best(string testId, Guid except) =>
-        Runs.Where(r => r.Id != except).SelectMany(r => r.Tests).Where(t => t.Id == testId && t.Ok).Select(t => t.Score).DefaultIfEmpty(0).Max();
+        Own.Where(r => r.Id != except).SelectMany(r => r.Tests).Where(t => t.Id == testId && t.Ok).Select(t => t.Score).DefaultIfEmpty(0).Max();
 
     /// <summary>Letzter Wert einer Kategorie vor diesem Lauf (für „besser als letztes Mal“).</summary>
     public double Previous(BenchCategory c, Guid except) =>
-        Runs.Where(r => r.Id != except).Select(r => r.CategoryScore(c)).FirstOrDefault(s => s > 0);
+        Own.Where(r => r.Id != except).Select(r => r.CategoryScore(c)).FirstOrDefault(s => s > 0);
 
     private void Save()
     {
@@ -95,5 +96,91 @@ public sealed class ResultStore
         }
     }
 
+    /// <summary>Eigene Durchläufe (ohne eingelesene Ergebnisse anderer PCs).</summary>
+    public IEnumerable<BenchRun> Own => Runs.Where(r => !r.Imported);
+
     public static string Export(BenchRun run) => JsonSerializer.Serialize(run, new JsonSerializerOptions(Json) { WriteIndented = true });
+
+    /// <summary>
+    /// Ergebnisdatei eines anderen PCs einlesen (eine Messung oder eine Liste). Fremde Dateien sind nicht vertrauenswürdig:
+    /// Werte werden geprüft und gekürzt, Unbrauchbares verworfen. Gibt die neu aufgenommenen Durchläufe zurück.
+    /// </summary>
+    public List<BenchRun> Import(string json)
+    {
+        if (json.Length > 20_000_000) throw new InvalidDataException("file too large");
+        List<BenchRun> found;
+        var t = json.TrimStart();
+        found = t.StartsWith('[')
+            ? JsonSerializer.Deserialize<List<BenchRun>>(t, Json) ?? []
+            : JsonSerializer.Deserialize<BenchRun>(t, Json) is { } one ? [one] : [];
+        var added = new List<BenchRun>();
+        lock (_gate)
+        {
+            foreach (var r in found.Take(200))
+            {
+                if (!Sanitize(r)) continue;
+                if (Runs.Any(x => x.Id == r.Id)) continue;
+                r.Imported = true;
+                Runs.Add(r);
+                added.Add(r);
+            }
+            if (added.Count > 0)
+            {
+                Runs.Sort((a, b) => b.When.CompareTo(a.When));
+                Save();
+            }
+        }
+        if (added.Count > 0) Changed?.Invoke();
+        return added;
+    }
+
+    private static string Cut(string? s, int max) => s is null ? "" : s.Length <= max ? s : s[..max];
+
+    private static bool Fine(double v) => double.IsFinite(v) && v >= 0 && v < 1e12;
+
+    internal static bool Sanitize(BenchRun r)
+    {
+        r.Kind = r.Kind is "all" or "cpu" or "gpu" or "mem" or "disk" ? r.Kind : "all";
+        r.AppVersion = Cut(r.AppVersion, 40);
+        r.Cpu = Cut(r.Cpu, 200);
+        r.Gpu = Cut(r.Gpu, 200);
+        r.Ram = Cut(r.Ram, 200);
+        r.Os = Cut(r.Os, 200);
+        r.Note = Cut(r.Note, 500);
+        r.Tests = (r.Tests ?? []).Take(100).Where(x => x != null && Fine(x.Score) && Enum.IsDefined(x.Category)).ToList();
+        foreach (var x in r.Tests)
+        {
+            x.Id = Cut(x.Id, 80);
+            x.De = Cut(x.De, 120);
+            x.En = Cut(x.En, 120);
+            x.Error = x.Error is null ? null : Cut(x.Error, 300);
+            x.Metrics = (x.Metrics ?? []).Take(20).Where(m => m != null && Fine(m.Value)).ToList();
+            foreach (var m in x.Metrics)
+            {
+                m.Key = Cut(m.Key, 60);
+                m.De = Cut(m.De, 80);
+                m.En = Cut(m.En, 80);
+                m.Unit = Cut(m.Unit, 20);
+            }
+            x.Series = x.Series?.Take(20_000).Where(double.IsFinite).ToList();
+            x.SeriesX = x.SeriesX?.Take(20_000).Where(double.IsFinite).ToList();
+        }
+        r.Setup = (r.Setup ?? []).Take(20).Where(g => g != null).ToList();
+        foreach (var g in r.Setup)
+        {
+            g.Key = Cut(g.Key, 20);
+            g.De = Cut(g.De, 80);
+            g.En = Cut(g.En, 80);
+            g.Headline = Cut(g.Headline, 200);
+            g.Rows = (g.Rows ?? []).Take(60).Where(x => x != null).ToList();
+            foreach (var x in g.Rows)
+            {
+                x.De = Cut(x.De, 80);
+                x.En = Cut(x.En, 80);
+                x.Value = Cut(x.Value, 300);
+            }
+        }
+        if (r.When > DateTime.Now.AddDays(2) || r.When.Year < 2020) r.When = DateTime.Now;
+        return r.Tests.Count > 0;
+    }
 }

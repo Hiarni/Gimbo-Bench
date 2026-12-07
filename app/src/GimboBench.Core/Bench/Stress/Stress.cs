@@ -7,40 +7,83 @@ namespace GimboBench.Core.Bench.Stress;
 /// <summary>Zustand eines Dauertests, von allen Teilen gemeinsam gezählt.</summary>
 public sealed class StressState
 {
-    private long _cpuErrors, _memErrors, _gpuErrors, _cpuRounds, _memRounds, _gpuRounds;
+    private long _cpuErrors, _memErrors, _gpuErrors, _vramErrors, _diskErrors;
+    private long _cpuRounds, _memRounds, _gpuRounds, _vramRounds, _diskBytes;
 
     public long CpuErrors => Interlocked.Read(ref _cpuErrors);
     public long MemErrors => Interlocked.Read(ref _memErrors);
     public long GpuErrors => Interlocked.Read(ref _gpuErrors);
+    public long VramErrors => Interlocked.Read(ref _vramErrors);
+    public long DiskErrors => Interlocked.Read(ref _diskErrors);
     public long CpuRounds => Interlocked.Read(ref _cpuRounds);
     public long MemRounds => Interlocked.Read(ref _memRounds);
     public long GpuRounds => Interlocked.Read(ref _gpuRounds);
-    public long Errors => CpuErrors + MemErrors + GpuErrors;
+    public long VramRounds => Interlocked.Read(ref _vramRounds);
+
+    /// <summary>Geschriebene und wieder geprüfte Bytes auf dem Laufwerk.</summary>
+    public long DiskBytes => Interlocked.Read(ref _diskBytes);
+
+    public long Errors => CpuErrors + MemErrors + GpuErrors + VramErrors + DiskErrors;
 
     /// <summary>Erster Fehler mit Beschreibung (für die Anzeige).</summary>
     public string? FirstError { get; private set; }
 
+    /// <summary>Was der Prozessortest gerade macht (z. B. „Kern 5 von 8“).</summary>
+    public string CpuWhere { get; set; } = "";
+
     public void CpuRound() => Interlocked.Increment(ref _cpuRounds);
     public void MemRound() => Interlocked.Increment(ref _memRounds);
     public void GpuRound() => Interlocked.Increment(ref _gpuRounds);
+    public void VramRound() => Interlocked.Increment(ref _vramRounds);
+    public void DiskChecked(long bytes) => Interlocked.Add(ref _diskBytes, bytes);
+
+    private void First(string text)
+    {
+        lock (this) FirstError ??= text;
+    }
 
     public void CpuError(string text)
     {
         Interlocked.Increment(ref _cpuErrors);
-        FirstError ??= text;
+        First(text);
     }
 
     public void MemError(long count, string text)
     {
         Interlocked.Add(ref _memErrors, count);
-        FirstError ??= text;
+        First(text);
     }
 
     public void GpuError(long count, string text)
     {
         Interlocked.Add(ref _gpuErrors, count);
-        FirstError ??= text;
+        First(text);
     }
+
+    public void VramError(long count, string text)
+    {
+        Interlocked.Add(ref _vramErrors, count);
+        First(text);
+    }
+
+    public void DiskError(long count, string text)
+    {
+        Interlocked.Add(ref _diskErrors, count);
+        First(text);
+    }
+}
+
+/// <summary>Art der Prozessorlast im Dauertest.</summary>
+public enum CpuStressMode
+{
+    /// <summary>Vektor-FMA auf allen Threads: höchste Leistungsaufnahme und Hitze.</summary>
+    Heat,
+
+    /// <summary>Wechsel aus Fließkomma, Ganzzahl und Kompression: trifft mehr Teile des Kerns und den Cache.</summary>
+    Mixed,
+
+    /// <summary>Ein Thread wandert von Kern zu Kern: prüft den höchsten Boost-Takt jedes einzelnen Kerns.</summary>
+    SingleCore,
 }
 
 /// <summary>
@@ -50,8 +93,13 @@ public sealed class StressState
 /// </summary>
 public static class CpuStress
 {
-    public static void Run(int threads, StressState state, CancellationToken ct)
+    public static void Run(int threads, StressState state, CancellationToken ct, CpuStressMode mode = CpuStressMode.Heat)
     {
+        if (mode == CpuStressMode.SingleCore)
+        {
+            RunSingleCore(state, ct);
+            return;
+        }
         var list = new Thread[Math.Max(1, threads)];
         for (int i = 0; i < list.Length; i++)
         {
@@ -62,15 +110,18 @@ public static class CpuStress
                 var r = new Random(id + 1);
                 for (int k = 0; k < seed.Length; k++) seed[k] = 0.5f + r.NextSingle() * 0.25f;
                 var expected = Chain(seed);
+                ulong intExpected = IntChain((ulong)id + 1);
                 var round = 0;
                 while (!ct.IsCancellationRequested)
                 {
                     var got = Chain(seed);
                     if (got != expected) state.CpuError(Util.L.T($"Rechenfehler auf Thread {id + 1} (Runde {round})", $"Calculation error on thread {id + 1} (round {round})"));
+                    if (mode == CpuStressMode.Mixed && IntChain((ulong)id + 1) != intExpected)
+                        state.CpuError(Util.L.T($"Ganzzahl-Rechenfehler auf Thread {id + 1} (Runde {round})", $"Integer calculation error on thread {id + 1} (round {round})"));
                     state.CpuRound();
                     round++;
-                    // ab und zu Ganzzahl-Arbeit mit eigener Prüfung dazwischen (anderer Teil des Kerns)
-                    if (round % 16 == 0)
+                    // Ganzzahl-Arbeit mit eigener Prüfung dazwischen (anderer Teil des Kerns, Cache): gemischt oft, sonst selten
+                    if (round % (mode == CpuStressMode.Mixed ? 2 : 16) == 0)
                     {
                         using var lz = new Cpu.LzWorker(id + round);
                         try { lz.Step(); }
@@ -86,6 +137,76 @@ public static class CpuStress
             list[i].Start();
         }
         foreach (var t in list) t.Join();
+    }
+
+    /// <summary>
+    /// Ein einzelner Thread, je 20 Sekunden fest auf einem Kern: Nur so erreicht jeder Kern seinen höchsten Einzelkern-Takt,
+    /// und gerade dort zeigen sich zu knappe Spannungseinstellungen (Kurvenoptimierung, Untervolten).
+    /// </summary>
+    private static void RunSingleCore(StressState state, CancellationToken ct)
+    {
+        int logical = Math.Min(Environment.ProcessorCount, 64);
+        int physical = Math.Max(1, SystemInfo.Machine.Current.Cores);
+        int step = physical > 0 && logical >= physical * 2 ? 2 : 1; // bei SMT nur ein Thread je Kern
+        int cores = Math.Max(1, logical / step);
+        var t = new Thread(() =>
+        {
+            var seed = new float[Vector<float>.Count * 8];
+            var r = new Random(1);
+            for (int k = 0; k < seed.Length; k++) seed[k] = 0.5f + r.NextSingle() * 0.25f;
+            var expected = Chain(seed);
+            ulong intExpected = IntChain(7);
+            int core = 0;
+            Thread.BeginThreadAffinity();
+            try
+            {
+                while (!ct.IsCancellationRequested)
+                {
+                    int cpu = core * step;
+                    SetThreadAffinityMask(GetCurrentThread(), (nuint)1 << cpu);
+                    state.CpuWhere = Util.L.T($"Kern {core + 1} von {cores}", $"core {core + 1} of {cores}");
+                    var until = Environment.TickCount64 + 20_000;
+                    while (Environment.TickCount64 < until && !ct.IsCancellationRequested)
+                    {
+                        if (Chain(seed) != expected) state.CpuError(Util.L.T($"Rechenfehler auf Kern {core + 1} (Einzelkern-Boost)", $"Calculation error on core {core + 1} (single-core boost)"));
+                        if (IntChain(7) != intExpected) state.CpuError(Util.L.T($"Ganzzahl-Rechenfehler auf Kern {core + 1} (Einzelkern-Boost)", $"Integer error on core {core + 1} (single-core boost)"));
+                        state.CpuRound();
+                    }
+                    core = (core + 1) % cores;
+                }
+            }
+            finally
+            {
+                SetThreadAffinityMask(GetCurrentThread(), (nuint)((1UL << logical) - 1 | (logical == 64 ? ulong.MaxValue : 0)));
+                Thread.EndThreadAffinity();
+            }
+        })
+        {
+            IsBackground = true,
+            Priority = ThreadPriority.AboveNormal,
+            Name = "Gimbo Stress CPU single",
+        };
+        t.Start();
+        t.Join();
+    }
+
+    [DllImport("kernel32.dll")]
+    private static extern nint GetCurrentThread();
+
+    [DllImport("kernel32.dll")]
+    private static extern nuint SetThreadAffinityMask(nint thread, nuint mask);
+
+    /// <summary>Ganzzahl-Kette (Multiplizieren, Verschieben, Rotieren, Teilen): prüft die Ganzzahl-Einheiten.</summary>
+    private static ulong IntChain(ulong x)
+    {
+        ulong a = x * 0x9E3779B97F4A7C15UL + 1, b = x ^ 0xDEADBEEFCAFEBABEUL;
+        for (int i = 0; i < 400_000; i++)
+        {
+            a = BitOperations.RotateLeft(a * 0xff51afd7ed558ccdUL + b, 17);
+            b ^= a >> 7;
+            b += a / ((b | 1) & 0xFFFF | 1);
+        }
+        return a ^ b;
     }
 
     /// <summary>8 unabhängige Vektor-Ketten (füllt die FMA-Einheiten), 200 000 Schritte, Ergebnis als Prüfsumme.</summary>

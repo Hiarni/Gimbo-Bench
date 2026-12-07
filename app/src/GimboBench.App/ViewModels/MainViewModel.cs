@@ -60,7 +60,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public async Task StartAsync()
     {
         var m = await Task.Run(() => Machine.Current);
-        foreach (var g in m.Groups()) SystemGroups.Add(g);
+        foreach (var g in await Task.Run(m.Groups)) SystemGroups.Add(g);
         CpuName = m.CpuName;
         GpuName = m.GpuSummary;
         RamName = m.RamSummary;
@@ -182,6 +182,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             Gpu = m.GpuSummary,
             Ram = m.RamSummary,
             Os = m.Os,
+            TestVersion = Scoring.TestVersion,
+            Setup = SystemDetails.Snapshot(m.Groups()),
             Tests = results,
         };
         if (results.Count > 0 && !Demo) Store.Add(run, Settings.HistoryKeep);
@@ -233,7 +235,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         DateTime newest = default;
         foreach (var c in Categories)
         {
-            var runs = Store.Runs.Where(r => r.CategoryScore(c.Category) > 0).Take(2).ToList();
+            var runs = Store.Own.Where(r => r.CategoryScore(c.Category) > 0).Take(2).ToList();
             c.Score = runs.Count > 0 ? runs[0].CategoryScore(c.Category) : 0;
             c.Previous = runs.Count > 1 ? runs[1].CategoryScore(c.Category) : 0;
             c.When = runs.Count > 0 ? runs[0].When.ToString(L.T("dd.MM.yyyy", "dd MMM yyyy"), L.Culture) : "";
@@ -247,7 +249,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         TotalWhen = newest == default ? "" : newest.ToString(L.T("dd.MM.yyyy · HH:mm", "dd MMM yyyy · HH:mm"), L.Culture);
         // der Gesamtwert zählt erst, wenn alle vier Bereiche gemessen sind (sonst wäre er nicht vergleichbar)
         TotalScore = Categories.All(c => c.Score > 0) ? Math.Exp(sum / w) : 0;
-        var full = Store.Runs.Where(r => r.Kind == "all").Skip(1).FirstOrDefault();
+        var full = Store.Own.Where(r => r.Kind == "all").Skip(1).FirstOrDefault();
         TotalPrevious = full?.Total ?? 0;
         OnPropertyChanged(nameof(MissingText));
     }
@@ -318,13 +320,14 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     partial void OnSelectedRunChanged(RunItem? value)
     {
         SelectedTests.Clear();
-        if (value == null) return;
-        foreach (var t in value.Run.Tests.OrderBy(t => t.Category))
-        {
-            var row = new TestRow(t.Id, t.Name, t.Metrics.FirstOrDefault()?.Unit ?? "", CategoryBrush(t.Category));
-            row.Apply(t);
-            SelectedTests.Add(row);
-        }
+        if (value != null)
+            foreach (var t in value.Run.Tests.OrderBy(t => t.Category))
+            {
+                var row = new TestRow(t.Id, TestTitle(t), t.Metrics.FirstOrDefault()?.Unit ?? "", CategoryBrush(t.Category));
+                row.Apply(t);
+                SelectedTests.Add(row);
+            }
+        RefreshCompareChoices();
     }
 
     internal static Brush CategoryBrush(BenchCategory c) => c switch
@@ -345,6 +348,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(RecentRuns));
         RefreshOverview();
         RefreshPrevious();
+        RefreshCompareChoices();
     }
 
     public bool HasHistory => History.Count > 0;

@@ -85,6 +85,7 @@ public sealed class Machine
 
     public static Machine Demo() => new()
     {
+        _demo = true,
         CpuName = "AMD Ryzen 7 5700X 8-Core Processor",
         Cores = 8,
         Threads = 16,
@@ -231,7 +232,17 @@ public sealed class Machine
         return [.. f];
     }
 
+    private bool _demo;
+    private List<InfoGroup>? _groups;
+
+    /// <summary>Ausführliche Systeminfo (einmal gelesen, dauert einen Moment). Im Demo-Modus nur die Beispielwerte.</summary>
     public List<InfoGroup> Groups()
+    {
+        if (_demo) return BasicGroups();
+        lock (Gate) return _groups ??= SystemDetails.Read(this);
+    }
+
+    private List<InfoGroup> BasicGroups()
     {
         var list = new List<InfoGroup>();
         var cpu = new InfoGroup { Key = "cpu", De = "Prozessor", En = "Processor", Headline = CpuName };

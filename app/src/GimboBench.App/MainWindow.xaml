@@ -191,6 +191,7 @@
                 </StackPanel>
 
                 <StackPanel Grid.Column="2" VerticalAlignment="Top" Orientation="Horizontal">
+                    <Button Click="Screenshot_Click" Content="&#xE722;" FontSize="13" Style="{StaticResource Caption}" ToolTip="{local:T 'Bildschirmfoto dieser Seite: in die Zwischenablage und unter Bilder\Gimbo Bench', 'Screenshot of this page: to the clipboard and Pictures\Gimbo Bench'}" />
                     <Button Click="Minimize_Click" Content="&#xE921;" Style="{StaticResource Caption}" />
                     <Button x:Name="MaxButton" Click="Maximize_Click" Content="&#xE922;" Style="{StaticResource Caption}" />
                     <Button Click="Close_Click" Content="&#xE8BB;" Style="{StaticResource CaptionClose}" />

@@ -257,7 +257,7 @@ internal sealed class Pdh : IDisposable
 }
 
 /// <summary>NVIDIA Management Library (liegt jedem NVIDIA-Treiber bei): Temperatur, Takt, Leistungsaufnahme, Lüfter.</summary>
-internal sealed class Nvml : IDisposable
+public sealed class Nvml : IDisposable
 {
     private readonly nint _lib;
     private readonly nint _dev;
@@ -329,6 +329,38 @@ internal sealed class Nvml : IDisposable
             used = mem[2] / 1073741824.0;
         }
         return new Values(load, temp, mhz, memMhz, power, fan, used, total);
+    }
+
+    /// <summary>Feste Angaben der Grafikkarte für die Systeminfo (Treiber, vBIOS, PCIe, Leistungsgrenze, Höchsttakt, Resizable BAR).</summary>
+    public unsafe List<(string De, string En, string Value)> Details()
+    {
+        var list = new List<(string, string, string)>();
+        var buf = stackalloc byte[96];
+        string Text() => Encoding.ASCII.GetString(buf, new ReadOnlySpan<byte>(buf, 96).IndexOf((byte)0) is var n and >= 0 ? n : 96);
+        if (NativeLibrary.TryGetExport(_lib, "nvmlSystemGetDriverVersion", out var drv) && ((delegate* unmanaged<byte*, uint, int>)drv)(buf, 96) == 0)
+            list.Add(("Treiber", "Driver", Text()));
+        if (NativeLibrary.TryGetExport(_lib, "nvmlDeviceGetVbiosVersion", out var vb) && ((delegate* unmanaged<nint, byte*, uint, int>)vb)(_dev, buf, 96) == 0)
+            list.Add(("vBIOS", "vBIOS", Text()));
+        uint a = 0, b = 0, c = 0, d = 0;
+        if (NativeLibrary.TryGetExport(_lib, "nvmlDeviceGetCurrPcieLinkGeneration", out var g1)
+            && NativeLibrary.TryGetExport(_lib, "nvmlDeviceGetMaxPcieLinkGeneration", out var g2)
+            && NativeLibrary.TryGetExport(_lib, "nvmlDeviceGetCurrPcieLinkWidth", out var w1)
+            && NativeLibrary.TryGetExport(_lib, "nvmlDeviceGetMaxPcieLinkWidth", out var w2)
+            && ((delegate* unmanaged<nint, uint*, int>)g1)(_dev, &a) == 0 && ((delegate* unmanaged<nint, uint*, int>)g2)(_dev, &b) == 0
+            && ((delegate* unmanaged<nint, uint*, int>)w1)(_dev, &c) == 0 && ((delegate* unmanaged<nint, uint*, int>)w2)(_dev, &d) == 0)
+            list.Add(("PCI Express", "PCI Express", Util.L.T($"{b}.0 x{d} (gerade {a}.0 x{c})", $"{b}.0 x{d} (now {a}.0 x{c})")));
+        if (NativeLibrary.TryGetExport(_lib, "nvmlDeviceGetEnforcedPowerLimit", out var pl) && ((delegate* unmanaged<nint, uint*, int>)pl)(_dev, &a) == 0)
+            list.Add(("Leistungsgrenze", "Power limit", $"{a / 1000} W"));
+        if (NativeLibrary.TryGetExport(_lib, "nvmlDeviceGetMaxClockInfo", out var mc))
+        {
+            var f = (delegate* unmanaged<nint, int, uint*, int>)mc;
+            if (f(_dev, 0, &a) == 0 && f(_dev, 2, &b) == 0) list.Add(("Höchsttakt (Grafik / Speicher)", "Max clock (graphics / memory)", $"{a} / {b} MHz"));
+        }
+        ulong* bar = stackalloc ulong[3];
+        ulong* mem = stackalloc ulong[3];
+        if (NativeLibrary.TryGetExport(_lib, "nvmlDeviceGetBAR1MemoryInfo", out var b1) && ((delegate* unmanaged<nint, ulong*, int>)b1)(_dev, bar) == 0 && _mem(_dev, mem) == 0)
+            list.Add(("Resizable BAR", "Resizable BAR", bar[0] >= mem[0] / 2 ? Util.L.T("an", "on") : Util.L.T("aus", "off")));
+        return list;
     }
 
     public unsafe void Dispose()

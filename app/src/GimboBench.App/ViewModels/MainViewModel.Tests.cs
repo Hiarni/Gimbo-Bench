@@ -102,7 +102,7 @@ public sealed partial class MainViewModel
     {
         foreach (var (id, row) in _rows)
         {
-            var scores = Store.Runs.SelectMany(r => r.Tests).Where(t => t.Id == id && t.Ok).ToList();
+            var scores = Store.Own.SelectMany(r => r.Tests).Where(t => t.Id == id && t.Ok).ToList();
             if (row.State == RowState.Waiting && scores.Count > 0 && !IsBusy) row.Apply(scores[0]);
             // Vergleich: der Lauf vor dem, der gerade angezeigt wird
             row.Previous = scores.Count == 0 ? 0
@@ -111,7 +111,7 @@ public sealed partial class MainViewModel
         }
         if (CacheLatency is null)
         {
-            var lat = Store.Runs.SelectMany(r => r.Tests).FirstOrDefault(t => t.Id == "mem.latency" && t.Series is { Count: > 0 });
+            var lat = Store.Own.SelectMany(r => r.Tests).FirstOrDefault(t => t.Id == "mem.latency" && t.Series is { Count: > 0 });
             if (lat?.SeriesX != null)
             {
                 CacheSizes = [.. lat.SeriesX];
@@ -120,7 +120,7 @@ public sealed partial class MainViewModel
         }
         foreach (var w in Worlds)
         {
-            var last = Store.Runs.SelectMany(r => r.Tests).FirstOrDefault(t => t.Id == w.Info.TestId && t.Ok);
+            var last = Store.Own.SelectMany(r => r.Tests).FirstOrDefault(t => t.Id == w.Info.TestId && t.Ok);
             if (last != null && w.Fps <= 0) w.Apply(last);
         }
     }
@@ -130,7 +130,7 @@ public sealed partial class MainViewModel
         foreach (var r in rows)
         {
             r.Reset();
-            r.Previous = Store.Runs.SelectMany(x => x.Tests).FirstOrDefault(t => t.Id == r.Id && t.Ok)?.Score ?? 0;
+            r.Previous = Store.Own.SelectMany(x => x.Tests).FirstOrDefault(t => t.Id == r.Id && t.Ok)?.Score ?? 0;
         }
     }
 

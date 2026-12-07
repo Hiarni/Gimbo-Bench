@@ -68,6 +68,16 @@ public sealed class BenchRun
     public string Ram { get; set; } = "";
     public string Os { get; set; } = "";
     public string Note { get; set; } = "";
+
+    /// <summary>Stand der Tests (<see cref="Scoring.TestVersion"/>). Nur gleiche Stände sind sauber vergleichbar.</summary>
+    public int TestVersion { get; set; }
+
+    /// <summary>Ausführliche Systemangaben zum Zeitpunkt der Messung (ohne Seriennummern und Netzwerk).</summary>
+    public List<SetupGroup> Setup { get; set; } = [];
+
+    /// <summary>Von außen eingelesen (Ergebnis eines anderen PCs): nur zum Vergleichen, zählt nicht in die eigene Übersicht.</summary>
+    public bool Imported { get; set; }
+
     public List<TestResult> Tests { get; set; } = [];
 
     public double CategoryScore(BenchCategory c) => Scoring.Category(Tests.Where(t => t.Category == c));
@@ -77,6 +87,29 @@ public sealed class BenchRun
 
     [JsonIgnore]
     public IEnumerable<BenchCategory> Categories => Tests.Select(t => t.Category).Distinct().OrderBy(c => c);
+}
+
+/// <summary>Eine Gruppe Systemangaben in einem gespeicherten Ergebnis (z. B. „Prozessor“).</summary>
+public sealed class SetupGroup
+{
+    public string Key { get; set; } = "";
+    public string De { get; set; } = "";
+    public string En { get; set; } = "";
+    public string Headline { get; set; } = "";
+    public List<SetupRow> Rows { get; set; } = [];
+
+    [JsonIgnore]
+    public string Title => L.T(De, En);
+}
+
+public sealed class SetupRow
+{
+    public string De { get; set; } = "";
+    public string En { get; set; } = "";
+    public string Value { get; set; } = "";
+
+    [JsonIgnore]
+    public string Name => L.T(De, En);
 }
 
 /// <summary>Ein Live-Wert während eines Tests (für Kurven und Anzeigen).</summary>

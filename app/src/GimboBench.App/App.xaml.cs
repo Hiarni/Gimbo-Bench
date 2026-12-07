@@ -269,9 +269,16 @@ public partial class App : Application
             await _vm!.StartAsync();
             _vm.ApplyDemoLive();
             string suffix = L.German ? "" : "-en";
-            foreach (var page in new[] { "home", "cpu", "gpu", "mem", "disk", "stress", "results", "system", "settings" })
+            foreach (var shot in new[] { "home", "cpu", "gpu", "mem", "disk", "stress", "results", "results-system", "results-compare", "system", "settings" })
             {
+                var page = shot.Split('-')[0];
                 w.ShowPageNow(page);
+                if (page == "results")
+                {
+                    _vm.SelectedRun = _vm.History.FirstOrDefault();
+                    _vm.DetailTab = shot.EndsWith("-system") ? 1 : shot.EndsWith("-compare") ? 2 : 0;
+                    if (_vm.DetailTab == 2) _vm.CompareRun = _vm.CompareChoices.FirstOrDefault(c => c.IsImported) ?? _vm.CompareRun;
+                }
                 await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
                 await Task.Delay(400);
                 await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
@@ -280,9 +287,16 @@ public partial class App : Application
                 bmp.Render(root);
                 var enc = new PngBitmapEncoder();
                 enc.Frames.Add(BitmapFrame.Create(bmp));
-                using var f = File.Create(Path.Combine(dir, page + suffix + ".png"));
+                using var f = File.Create(Path.Combine(dir, shot + suffix + ".png"));
                 enc.Save(f);
             }
+            // Teilen-Bilder: einzeln und als Vergleich
+            var card = new Views.ShareCard();
+            card.Fill(_vm.History[0].Run, null);
+            MainViewModel.SavePng(card.Render(), Path.Combine(dir, "share" + suffix + ".png"));
+            var cmp = new Views.ShareCard();
+            cmp.Fill(_vm.History[0].Run, _vm.History.First(h => h.IsImported).Run);
+            MainViewModel.SavePng(cmp.Render(), Path.Combine(dir, "share-compare" + suffix + ".png"));
         }
         catch (Exception ex)
         {

@@ -341,6 +341,7 @@
             <local:BoolVisConverter x:Key="Vis" />
             <local:BoolVisConverter x:Key="NotVis" Invert="True" />
             <local:NotConverter x:Key="Not" />
+            <local:EqualsVisConverter x:Key="EqVis" />
             <local:EqualsConverter x:Key="Eq" />
 
             <!-- Hintergrund der Inhaltsfläche: feines Punktraster wie auf einem Messgerät -->
