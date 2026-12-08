@@ -28,7 +28,7 @@ public static class SystemDetails
                 De = g.De,
                 En = g.En,
                 Headline = g.Headline,
-                Rows = g.Rows.Where(r => !skipRows.Contains(r.De) && !r.De.StartsWith("Partition ", StringComparison.Ordinal)).Select(r => new SetupRow { De = r.De, En = r.En, Value = r.Value, Advanced = r.Advanced }).ToList(),
+                Rows = g.Rows.Where(r => !skipRows.Contains(r.De) && !r.De.StartsWith("Partition ", StringComparison.Ordinal)).Select(r => new SetupRow { De = r.De, En = r.En, Value = r.Value, Advanced = r.Advanced || g.Advanced, Section = r.Section }).ToList(),
             })
             .Where(g => g.Rows.Count > 0)
             .ToList();
@@ -83,38 +83,39 @@ public static class SystemDetails
         }
         var id = Registry.GetValue(@"HKEY_LOCAL_MACHINE\HARDWARE\DESCRIPTION\System\CentralProcessor\0", "Identifier", "") as string;
         g.Add("Generation", "Generation", Codename(id ?? ""));
-        g.Add("Familie / Modell / Stepping", "Family / model / stepping", id?.Replace("AMD64 ", "").Replace("Intel64 ", "").Replace("Family", L.T("Familie", "Family")), true);
+        var topo = CpuDetails.Topology();
+        g.Add("Aufbau", "Layout", CpuDetails.Layout(topo));
+        if (CpuDetails.PreferredCores(topo) is { Count: > 0 } pref)
+            g.Add("Bevorzugte Kerne", "Preferred cores",
+                L.T($"Kern {string.Join(", ", pref)} (die schnellsten, Windows belegt sie zuerst)", $"core {string.Join(", ", pref)} (the fastest, Windows uses them first)"), true);
+        if (Smbios.Read() is { ExternalClockMhz: > 0 } sm)
+            g.Add("Referenztakt", "Reference clock", L.T($"{sm.ExternalClockMhz} MHz (laut Firmware)", $"{sm.ExternalClockMhz} MHz (as reported by firmware)"), true);
+        var sig = CpuDetails.Signature();
+        if (sig.Signature != 0)
+            g.Add("Familie / Modell / Stepping", "Family / model / stepping", $"{sig.Family:X}h / {sig.Model:X}h / {sig.Stepping:X} · CPUID {sig.Signature:X}", true);
+        else
+            g.Add("Familie / Modell / Stepping", "Family / model / stepping", id?.Replace("AMD64 ", "").Replace("Intel64 ", "").Replace("Family", L.T("Familie", "Family")), true);
         if (Registry.GetValue(@"HKEY_LOCAL_MACHINE\HARDWARE\DESCRIPTION\System\CentralProcessor\0", "Update Revision", null) is byte[] { Length: >= 8 } rev)
             g.Add("Microcode", "Microcode", "0x" + BitConverter.ToUInt32(rev, 4).ToString("X"), true);
         // Caches: Win32_CacheMemory (Level 3 = L1, 4 = L2, 5 = L3), Summe über alle Kerne
         var caches = new Dictionary<int, long>();
         foreach (var o in Query("SELECT Level, InstalledSize FROM Win32_CacheMemory"))
             caches[Int(o["Level"])] = caches.GetValueOrDefault(Int(o["Level"])) + Long(o["InstalledSize"]);
-        if (caches.TryGetValue(3, out var l1)) g.Add("L1-Cache", "L1 cache", Fmt.Bytes(l1 * 1024.0), true);
+        var cpuCaches = CpuDetails.Caches();
+        if (cpuCaches.Count == 0 && caches.TryGetValue(3, out var l1)) g.Add("L1-Cache", "L1 cache", Fmt.Bytes(l1 * 1024.0), true);
         g.Add("L2-Cache", "L2 cache", m.L2Kb > 0 ? Fmt.Bytes(m.L2Kb * 1024.0) : caches.TryGetValue(4, out var l2) ? Fmt.Bytes(l2 * 1024.0) : null);
         g.Add("L3-Cache", "L3 cache", m.L3Kb > 0 ? Fmt.Bytes(m.L3Kb * 1024.0) : caches.TryGetValue(5, out var l3) ? Fmt.Bytes(l3 * 1024.0) : null);
-        var f = new List<string>();
-        void F(bool on, string name)
+        if (cpuCaches.Count > 0)
         {
-            if (on) f.Add(name);
+            // L3 je Kern-Gruppe: die Zahl der Gruppen kennt Windows genauer als CPUID
+            int llcs = topo.Select(t => t.Llc).Distinct().Count();
+            g.Add("Cache-Aufbau", "Cache layout", string.Join(Environment.NewLine, cpuCaches.Select(c =>
+            {
+                if (c.Level == 3 && llcs > 0) c = c with { Instances = llcs };
+                return $"L{c.Level}{c.Kind}  " + CpuDetails.Describe(c);
+            })), true);
         }
-        F(Sse3.IsSupported, "SSE3");
-        F(Ssse3.IsSupported, "SSSE3");
-        F(Sse41.IsSupported, "SSE4.1");
-        F(Sse42.IsSupported, "SSE4.2");
-        F(Avx.IsSupported, "AVX");
-        F(Avx2.IsSupported, "AVX2");
-        F(Fma.IsSupported, "FMA3");
-        F(Avx512F.IsSupported, "AVX-512");
-        F(Avx10v1.IsSupported, "AVX10.1");
-        F(AvxVnni.IsSupported, "AVX-VNNI");
-        F(System.Runtime.Intrinsics.X86.Aes.IsSupported, "AES-NI");
-        F(Pclmulqdq.IsSupported, "CLMUL");
-        F(Bmi1.IsSupported, "BMI1");
-        F(Bmi2.IsSupported, "BMI2");
-        F(Popcnt.IsSupported, "POPCNT");
-        F(Lzcnt.IsSupported, "LZCNT");
-        g.Add("Befehlssätze", "Instruction sets", string.Join(" · ", f), true);
+        g.Add("Befehlssätze", "Instruction sets", string.Join(" · ", CpuDetails.Features()), true);
     }
 
     /// <summary>Kern-Generation aus Familie und Modell (CPUID), z. B. „Zen 3 (Vermeer)“; leer, wenn unbekannt.</summary>
@@ -212,9 +213,18 @@ public static class SystemDetails
                 4 => "Quad-Channel",
                 _ => $"{channels} Channel",
             });
+        var parts = mods.Select(o => Str(o["PartNumber"])).Where(x => x.Length > 0).Distinct().ToList();
+        if (parts.Count > 1)
+            g.Add("Bestückung", "Population", L.T($"{parts.Count} verschiedene Modelle gemischt (kann Takt und Timings begrenzen)", $"{parts.Count} different kits mixed (may limit speed and timings)"), true);
         var forms = mods.Select(o => Int(o["FormFactor"]) switch { 8 => "DIMM", 12 => "SO-DIMM", _ => "" }).Where(f => f.Length > 0).Distinct().ToList();
         if (forms.Count > 0) g.Add("Bauform", "Form factor", string.Join(" / ", forms), true);
         if (volts.Count > 0) g.Add("Spannung", "Voltage", string.Join(" / ", volts.Select(v => (v / 1000.0).ToString("0.000", L.Culture) + " V")));
+        var sm2 = Smbios.Read();
+        if (sm2 is { Modules.Count: > 0 })
+        {
+            bool ecc = sm2.Modules.Any(x => x.TotalWidth > x.DataWidth && x.DataWidth > 0);
+            g.Add("ECC", "ECC", ecc ? L.T("aktiv (Fehlerkorrektur)", "active (error correction)") : L.T("nein", "no"), true);
+        }
         var vmin = mods.Select(o => Int(o["MinVoltage"])).Where(v => v > 0).DefaultIfEmpty(0).Min();
         var vmax = mods.Select(o => Int(o["MaxVoltage"])).Where(v => v > 0).DefaultIfEmpty(0).Max();
         if (vmin > 0 && vmax > 0)
@@ -224,10 +234,12 @@ public static class SystemDetails
             int cfg = Int(o["ConfiguredClockSpeed"]), rated = Int(o["Speed"]);
             var slot = (Str(o["BankLabel"]).Replace("P0 ", "").Replace("CHANNEL", L.T("Kanal", "Channel")) + " " + Str(o["DeviceLocator"])).Trim();
             var maker = Str(o["Manufacturer"]);
-            if (maker.Equals("Unknown", StringComparison.OrdinalIgnoreCase) || maker.StartsWith("0000", StringComparison.Ordinal)) maker = "";
+            var smMod = sm2?.Modules.FirstOrDefault(x => x.Locator == Str(o["DeviceLocator"]) && x.Bank == Str(o["BankLabel"]));
+            if (maker.Equals("Unknown", StringComparison.OrdinalIgnoreCase) || maker.StartsWith("0000", StringComparison.Ordinal) || System.Text.RegularExpressions.Regex.IsMatch(maker, "^[0-9A-Fa-f]{4}$"))
+                maker = (smMod is { } sx ? Smbios.Jedec(sx.MakerId) : null) ?? Smbios.MakerFromPart(Str(o["PartNumber"])) ?? "";
             var type = Int(o["SMBIOSMemoryType"]) switch { 20 => "DDR", 21 => "DDR2", 24 => "DDR3", 26 => "DDR4", 34 => "DDR5", 35 => "LPDDR5", _ => "" };
             var speed = cfg > 0 ? $"{cfg} MT/s" + (rated > cfg ? L.T($" (Modul {rated})", $" (module {rated})") : "") : rated > 0 ? $"{rated} MT/s" : "";
-            var rank = Int(o["Attributes"]) switch { 1 => "Single Rank", 2 => "Dual Rank", 4 => "Quad Rank", _ => "" };
+            var rank = (Int(o["Attributes"]) is > 0 and var at ? at : smMod?.Rank ?? 0) switch { 1 => "Single Rank", 2 => "Dual Rank", 4 => "Quad Rank", _ => "" };
             g.Add(slot, slot, string.Join(" · ", new[] { Fmt.Bytes(Long(o["Capacity"])), $"{type} {speed}".Trim(), rank, $"{maker} {Str(o["PartNumber"])}".Trim() }.Where(x => x.Length > 0)), true);
         }
     }

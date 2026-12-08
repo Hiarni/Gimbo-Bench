@@ -37,6 +37,22 @@ public partial class App : Application
         bool demo = shots != null || args.Contains("--demo");
         bool tray = args.Contains("--tray");
 
+        // Hilfsprozess mit Administratorrechten: Werte für Übertakter per PawnIO lesen, als JSON ablegen, sofort beenden
+        if (Arg(args, "--lowlevel") is { } lowOut)
+        {
+            GimboBench.Core.LowLevel.LowLevelReader.Dump = args.Contains("--pmdump");
+            GimboBench.Core.LowLevel.LowLevelReader.WriteTo(lowOut);
+            Shutdown();
+            return;
+        }
+
+        if (args.Contains("--deinstallieren"))
+        {
+            InstallInfo.Cleanup(ExePath);
+            Shutdown();
+            return;
+        }
+
         if (!demo)
         {
             _single = new SingleInstance();
@@ -48,6 +64,7 @@ public partial class App : Application
             }
             _single.OnShow(() => Dispatcher.BeginInvoke(ShowMainWindow));
             AppUpdate.CleanupOld(ExePath);
+            InstallInfo.RefreshVersion(ExePath, MainViewModel.AppVersion);
         }
 
         _settings = demo ? new AppSettings() : AppSettings.Load();
@@ -114,6 +131,24 @@ public partial class App : Application
             await Task.Delay(TimeSpan.FromSeconds(4));
             await CheckUpdateAsync(false);
         }
+    }
+
+    private static FrameworkElement? FindNamed(DependencyObject root, string name)
+    {
+        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var c = VisualTreeHelper.GetChild(root, i);
+            if (c is FrameworkElement { Name: var n } fe && n == name) return fe;
+            if (FindNamed(c, name) is { } hit) return hit;
+        }
+        return null;
+    }
+
+    private static T? FindAncestor<T>(DependencyObject d) where T : DependencyObject
+    {
+        for (var p = VisualTreeHelper.GetParent(d); p != null; p = VisualTreeHelper.GetParent(p))
+            if (p is T t) return t;
+        return null;
     }
 
     private static string? Arg(string[] args, string name)
@@ -291,7 +326,7 @@ public partial class App : Application
             await _vm!.StartAsync();
             _vm.ApplyDemoLive();
             string suffix = L.German ? "" : "-en";
-            foreach (var shot in new[] { "home", "cpu", "gpu", "mem", "disk", "stress", "results", "results-system", "results-compare", "system", "settings" })
+            foreach (var shot in new[] { "home", "cpu", "gpu", "mem", "disk", "stress", "results", "results-system", "results-compare", "system", "system-oc", "settings" })
             {
                 var page = shot.Split('-')[0];
                 w.ShowPageNow(page);
@@ -302,6 +337,14 @@ public partial class App : Application
                     _vm.CompareRun = shot.EndsWith("-compare")
                         ? _vm.CompareChoices.FirstOrDefault(c => c.IsImported) ?? _vm.CompareRun
                         : _vm.CompareChoices.FirstOrDefault();
+                }
+                _vm.ShowAdvanced = shot == "system-oc";
+                if (shot == "system-oc")
+                {
+                    // zur Karte „Für Übertakter“ blättern
+                    await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
+                    if (FindNamed(w, "OcCard") is { } oc && FindAncestor<System.Windows.Controls.ScrollViewer>(oc) is { } sv)
+                        sv.ScrollToVerticalOffset(oc.TransformToAncestor((Visual)sv.Content).Transform(new Point(0, 0)).Y - 12);
                 }
                 await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
                 await Task.Delay(400);

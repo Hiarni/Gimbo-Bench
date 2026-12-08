@@ -10,6 +10,12 @@ Gimbo Bench uses the following open-source components. Thanks to their authors.
 | CommunityToolkit.Mvvm | MIT | © .NET Foundation and contributors |
 | Vortice.Windows (Direct3D 11, DXGI, D3DCompiler) | MIT | © Amer Koleci and contributors |
 | SharpGen.Runtime | MIT | © 2010–2014 SharpDX, Alexandre Mutel; © 2017–2026 SharpGenTools contributors |
+| PawnIO modules AMDFamily17, RyzenSMU, SmbusPIIX4, SmbusI801 (signed binaries, unmodified, release 0.2.12) | LGPL-2.1-or-later | © namazso and PawnIO contributors |
+
+The PawnIO modules are embedded unmodified as resources and are only loaded into the separately installed PawnIO driver
+(https://pawnio.eu) when the user reads the overclocking values. Their source code is available at
+https://github.com/namazso/PawnIO.Modules. The full license text is included as `LGPL-2.1.txt`
+(in the repository: `app/src/GimboBench.Core/LowLevel/Modules/COPYING`). The PawnIO driver itself is not part of Gimbo Bench.
 
 ## MIT License
 

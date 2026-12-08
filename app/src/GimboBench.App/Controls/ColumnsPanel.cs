@@ -20,6 +20,14 @@ public sealed class ColumnsPanel : Panel
         set => SetValue(ColumnsProperty, value);
     }
 
+    /// <summary>Kind über alle Spalten (unter allem, was schon steht).</summary>
+    public static readonly DependencyProperty SpanProperty = DependencyProperty.RegisterAttached(
+        "Span", typeof(bool), typeof(ColumnsPanel), new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsParentMeasure));
+
+    public static bool GetSpan(DependencyObject d) => (bool)d.GetValue(SpanProperty);
+
+    public static void SetSpan(DependencyObject d, bool v) => d.SetValue(SpanProperty, v);
+
     private double[] Layout(double width, bool arrange)
     {
         int n = Math.Max(1, Columns);
@@ -27,8 +35,16 @@ public sealed class ColumnsPanel : Panel
         var heights = new double[n];
         foreach (UIElement child in InternalChildren)
         {
-            if (!arrange) child.Measure(new Size(colW, double.PositiveInfinity));
+            bool span = GetSpan(child);
+            if (!arrange) child.Measure(new Size(span ? colW * n : colW, double.PositiveInfinity));
             if (child.Visibility == Visibility.Collapsed) continue;
+            if (span)
+            {
+                double top = heights.Max();
+                if (arrange) child.Arrange(new Rect(0, top, colW * n, child.DesiredSize.Height));
+                for (int i = 0; i < n; i++) heights[i] = top + child.DesiredSize.Height;
+                continue;
+            }
             int col = 0;
             for (int i = 1; i < n; i++)
                 if (heights[i] < heights[col] - 0.5) col = i;

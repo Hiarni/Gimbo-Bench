@@ -1,0 +1,93 @@
+using GimboBench.Core.LowLevel;
+using GimboBench.Core.SystemInfo;
+
+namespace GimboBench.Core.Tests;
+
+public class HardwareTests
+{
+    [Fact]
+    public void JedecCodes()
+    {
+        // SPD/SMBIOS: unteres Byte = Fortsetzungscodes (mit Paritätsbit), oberes = Code
+        Assert.Equal("Samsung", Smbios.Jedec(0xCE80));
+        Assert.Equal("SK hynix", Smbios.Jedec(0xAD80));
+        Assert.Equal("Micron", Smbios.Jedec(0x2C80));
+        Assert.Equal("G.Skill", Smbios.Jedec(0xCD04));
+        Assert.Equal("Crucial", Smbios.Jedec(0x9B85));
+        Assert.Equal("Nanya", Smbios.Jedec(0x0B83));
+        Assert.Null(Smbios.Jedec(0));
+    }
+
+    [Theory]
+    [InlineData("CT32G4DFD832A.C16FF", "Crucial")]
+    [InlineData("F5-6000J3038F16G", "G.Skill")]
+    [InlineData("CMK32GX4M2E3200C16", "Corsair")]
+    [InlineData("LD4AU032G-3200ST", "Lexar")]
+    [InlineData("XYZ123", null)]
+    public void MakerFromPart(string part, string? maker) => Assert.Equal(maker, Smbios.MakerFromPart(part));
+
+    [Fact]
+    public void SmbiosMemoryAndClock()
+    {
+        // Typ 4 (Prozessor) mit 100 MHz Referenztakt, Typ 17 (Speicher) mit 64/72 Bit (ECC) und Dual Rank, Ende (127)
+        var t = new List<byte>();
+        var cpu = new byte[0x1A];
+        cpu[0] = 4;
+        cpu[1] = (byte)cpu.Length;
+        BitConverter.GetBytes((ushort)100).CopyTo(cpu, 0x12);
+        t.AddRange(cpu);
+        t.AddRange(new byte[] { 0, 0 });
+        var mem = new byte[0x28];
+        mem[0] = 17;
+        mem[1] = (byte)mem.Length;
+        BitConverter.GetBytes((ushort)72).CopyTo(mem, 0x08);
+        BitConverter.GetBytes((ushort)64).CopyTo(mem, 0x0A);
+        BitConverter.GetBytes((ushort)16384).CopyTo(mem, 0x0C);
+        mem[0x10] = 1;
+        mem[0x11] = 2;
+        mem[0x12] = 26;
+        mem[0x1B] = 2;
+        t.AddRange(mem);
+        t.AddRange("DIMM 0\0P0 CHANNEL A\0\0"u8.ToArray());
+        t.AddRange(new byte[] { 127, 4, 0, 0, 0, 0 });
+        var d = Smbios.Parse(t.ToArray());
+        Assert.Equal(100, d.ExternalClockMhz);
+        var m = Assert.Single(d.Modules);
+        Assert.Equal("DIMM 0", m.Locator);
+        Assert.Equal("P0 CHANNEL A", m.Bank);
+        Assert.Equal(2, m.Rank);
+        Assert.Equal(26, m.MemoryType);
+        Assert.True(m.TotalWidth > m.DataWidth);
+    }
+
+    [Theory]
+    [InlineData(0x380905u, 0xC0, true)]
+    [InlineData(0x240903u, 0xC0, true)]
+    [InlineData(0x240802u, 0xBC, true)]
+    [InlineData(0x540105u, 0x118, true)]
+    [InlineData(0x620205u, 0x11C, true)]
+    [InlineData(0x999999u, -1, false)]
+    public void PmTableOffsets(uint version, int fclk, bool known)
+    {
+        var o = PmOffsets.For(0x19, version);
+        Assert.Equal(known, o.Known);
+        Assert.Equal(fclk, o.Fclk);
+    }
+
+    [Fact]
+    public void CacheText()
+    {
+        var c = new CpuDetails.Cache(2, "", 512 * 1024, 8, 64, 8);
+        Assert.Contains("8 × 512 KB", CpuDetails.Describe(c));
+        Assert.Contains("64 B", CpuDetails.Describe(c));
+    }
+
+    [Fact]
+    public void PreferredCoresOnlyWhenDifferent()
+    {
+        var same = Enumerable.Range(0, 8).Select(i => new CpuDetails.LogicalCpu(i, i / 2, 0, 0, 5)).ToList();
+        Assert.Empty(CpuDetails.PreferredCores(same));
+        var best = Enumerable.Range(0, 8).Select(i => new CpuDetails.LogicalCpu(i, i / 2, 0, 0, i / 2 == 2 ? 9 : 5)).ToList();
+        Assert.Equal([3], CpuDetails.PreferredCores(best));
+    }
+}

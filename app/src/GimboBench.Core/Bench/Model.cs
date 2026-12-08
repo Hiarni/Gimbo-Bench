@@ -111,6 +111,9 @@ public sealed class SetupRow
     /// <summary>Nur in der erweiterten Ansicht.</summary>
     public bool Advanced { get; set; }
 
+    /// <summary>Unterteilung innerhalb der Gruppe (z. B. „Primär“ bei Timings); fehlt meist.</summary>
+    public string? Section { get; set; }
+
     [JsonIgnore]
     public string Name => L.T(De, En);
 }

@@ -13,4 +13,9 @@
     <PackageReference Include="System.Management" Version="10.0.2" />
   </ItemGroup>
 
+  <!-- Signierte PawnIO-Module (LGPL-2.1, unverändert aus namazso/PawnIO.Modules 0.2.12), siehe LowLevel/Modules/COPYING -->
+  <ItemGroup>
+    <EmbeddedResource Include="LowLevel\Modules\*.bin" LogicalName="PawnIO.%(Filename)%(Extension)" />
+  </ItemGroup>
+
 </Project>

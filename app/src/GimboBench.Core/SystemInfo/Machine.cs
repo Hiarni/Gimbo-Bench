@@ -6,7 +6,7 @@ using Microsoft.Win32;
 namespace GimboBench.Core.SystemInfo;
 
 /// <summary>Eine Angabe; <paramref name="Advanced"/> nur in der erweiterten Ansicht (für Übertakter und Technikfans).</summary>
-public sealed record InfoRow(string De, string En, string Value, bool Advanced = false)
+public sealed record InfoRow(string De, string En, string Value, bool Advanced = false, string? Section = null)
 {
     public string Name => L.T(De, En);
 }
@@ -20,11 +20,25 @@ public sealed class InfoGroup
     public string Headline { get; set; } = "";
     public List<InfoRow> Rows { get; } = [];
 
-    public void Add(string de, string en, string? value, bool advanced = false)
+    /// <summary>Ganze Gruppe nur in der erweiterten Ansicht (z. B. Speicher-Timings).</summary>
+    public bool Advanced { get; init; }
+
+    /// <summary>Über die ganze Breite, Zeilen in Spalten nach <see cref="InfoRow.Section"/> (Timings).</summary>
+    public bool Wide { get; init; }
+
+    /// <summary>Hinweis unter der Überschrift (z. B. woher die Werte kommen).</summary>
+    public string Note { get; set; } = "";
+
+    /// <summary>Zeilen nach Abschnitt gruppiert (für breite Gruppen wie die Timings).</summary>
+    public List<InfoSection> Sections => Rows.GroupBy(r => r.Section ?? "").Select(x => new InfoSection(x.Key, x.ToList())).ToList();
+
+    public void Add(string de, string en, string? value, bool advanced = false, string? section = null)
     {
-        if (!string.IsNullOrWhiteSpace(value)) Rows.Add(new InfoRow(de, en, value.Trim(), advanced));
+        if (!string.IsNullOrWhiteSpace(value)) Rows.Add(new InfoRow(de, en, value.Trim(), advanced, section));
     }
 }
+
+public sealed record InfoSection(string Title, List<InfoRow> Rows);
 
 public sealed record RamModule(string Slot, long Bytes, int Speed, string Maker, string Part, string Type);
 
@@ -257,21 +271,30 @@ public sealed class Machine
               ("Hersteller", "Manufacturer", "AMD", false), ("Kerne / Threads", "Cores / threads", "8 / 16", false),
               ("Grundtakt", "Base clock", "4 201 MHz", false), ("Sockel", "Socket", "AM5", false),
               ("Virtualisierung", "Virtualization", L.T("aktiv", "enabled"), true), ("Generation", "Generation", "Zen 4 (Raphael)", false),
-              ("Familie / Modell / Stepping", "Family / model / stepping", L.T("Familie 25 Model 97 Stepping 2", "Family 25 Model 97 Stepping 2"), true),
-              ("Microcode", "Microcode", "0xA601209", true), ("L1-Cache", "L1 cache", "512 KB", true),
-              ("L2-Cache", "L2 cache", "8,00 MB", false), ("L3-Cache", "L3 cache", L.T("96,0 MB (3D V-Cache)", "96.0 MB (3D V-Cache)"), false),
-              ("Befehlssätze", "Instruction sets", "SSE3 · SSSE3 · SSE4.1 · SSE4.2 · AVX · AVX2 · FMA3 · AVX-512 · AVX-VNNI · AES-NI · CLMUL · BMI1 · BMI2 · POPCNT · LZCNT", true)),
+              ("Aufbau", "Layout", L.T("8 Kerne an einem gemeinsamen L3", "8 cores sharing one L3"), false),
+              ("Bevorzugte Kerne", "Preferred cores", L.T("Kern 2, 5 (die schnellsten, Windows belegt sie zuerst)", "core 2, 5 (the fastest, Windows uses them first)"), true),
+              ("Referenztakt", "Reference clock", L.T("100 MHz (laut Firmware)", "100 MHz (as reported by firmware)"), true),
+              ("Familie / Modell / Stepping", "Family / model / stepping", "19h / 61h / 2 · CPUID A60F12", true),
+              ("Microcode", "Microcode", "0xA601209", true),
+              ("L2-Cache", "L2 cache", L.Dec("8,00 MB"), false), ("L3-Cache", "L3 cache", L.T("96,0 MB (3D V-Cache)", "96.0 MB (3D V-Cache)"), false),
+              ("Cache-Aufbau", "Cache layout", string.Join(Environment.NewLine,
+                  L.T("L1D  8 × 32 KB · 8-fach · 64 B", "L1D  8 × 32 KB · 8-way · 64 B"),
+                  L.T("L1I  8 × 32 KB · 8-fach · 64 B", "L1I  8 × 32 KB · 8-way · 64 B"),
+                  L.T("L2  8 × 1 MB · 8-fach · 64 B", "L2  8 × 1 MB · 8-way · 64 B"),
+                  L.T("L3  96 MB · 16-fach · 64 B", "L3  96 MB · 16-way · 64 B")), true),
+              ("Befehlssätze", "Instruction sets", "x86-64 · MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · SSE4A · AVX · AVX2 · FMA3 · AVX-512 (F, CD, BW, DQ, VL, IFMA, VBMI, VBMI2, VNNI, BF16, BITALG, VPOPCNTDQ) · AES · VAES · CLMUL · SHA · GFNI · F16C · BMI1 · BMI2 · ADX · POPCNT · LZCNT · MOVBE · RDRAND · RDSEED · AMD-V", true)),
             G("ram", "Arbeitsspeicher", "Memory", RamSummary,
-              ("Gesamt", "Total", "31,6 GB", false), ("Steckplätze belegt", "Slots used", "2 / 4", false),
+              ("Gesamt", "Total", L.Dec("31,6 GB"), false), ("Steckplätze belegt", "Slots used", "2 / 4", false),
               ("Höchstausbau", "Maximum capacity", "192 GB", true), ("Speichertakt", "Memory speed", "DDR5-6000 · 3 000 MHz", false),
               ("Betriebsart", "Channel mode", "Dual-Channel", false), ("Bauform", "Form factor", "DIMM", true),
-              ("Spannung", "Voltage", "1,350 V", false), ("Spannung der Module (min / max)", "Module voltage (min / max)", "1,100 / 1,350 V", true),
-              ("Kanal A DIMM 1", "Channel A DIMM 1", "16,0 GB · DDR5 6000 MT/s · Single Rank · G.Skill F5-6000J3038F16G", true),
-              ("Kanal B DIMM 1", "Channel B DIMM 1", "16,0 GB · DDR5 6000 MT/s · Single Rank · G.Skill F5-6000J3038F16G", true)),
+              ("Spannung", "Voltage", L.Dec("1,350 V"), false), ("ECC", "ECC", L.T("nein", "no"), true),
+              ("Spannung der Module (min / max)", "Module voltage (min / max)", L.Dec("1,100 / 1,350 V"), true),
+              ("Kanal A DIMM 1", "Channel A DIMM 1", L.Dec("16,0 GB · DDR5 6000 MT/s · Single Rank · G.Skill F5-6000J3038F16G"), true),
+              ("Kanal B DIMM 1", "Channel B DIMM 1", L.Dec("16,0 GB · DDR5 6000 MT/s · Single Rank · G.Skill F5-6000J3038F16G"), true)),
             G("gpu", "Grafik", "Graphics", GpuSummary,
               ("Grafikkarte", "Graphics card", "NVIDIA GeForce RTX 4080 SUPER", false),
               ("Treiberversion (Windows)", "Driver version (Windows)", "32.0.16.2147 (28.11.2026)", true), ("Treiber", "Driver", "621.47", false),
-              ("Grafikspeicher", "Video memory", "16,0 GB · 256 Bit", false), ("vBIOS", "vBIOS", "95.03.45.40.A5", true),
+              ("Grafikspeicher", "Video memory", L.Dec("16,0 GB · 256 Bit"), false), ("vBIOS", "vBIOS", "95.03.45.40.A5", true),
               ("PCI Express", "PCI Express", L.T("4.0 x16 (gerade 4.0 x16)", "4.0 x16 (now 4.0 x16)"), false),
               ("Leistungsgrenze", "Power limit", "320 W", false), ("Leistungsgrenze (Standard / Bereich)", "Power limit (default / range)", "320 W / 150–352 W", true),
               ("Höchsttakt Grafik", "Max graphics clock", "3 105 MHz", false), ("Höchsttakt Speicher", "Max memory clock", "11 501 MHz", true),
@@ -289,7 +312,7 @@ public sealed class Machine
               ("HDR-Formate", "HDR formats", "SDR · HDR10 (PQ) · HLG", false),
               ("Helligkeit (laut Monitor)", "Brightness (as reported)", L.T("bis 1 000 cd/m² · Vollbild 200 cd/m²", "up to 1,000 cd/m² · full screen 200 cd/m²"), false),
               ("Farbräume", "Color spaces", "BT.2020 RGB · BT.2020 YCC · DCI-P3", true),
-              ("Größe", "Size", "26,5″ (59 × 34 cm)", false), ("Hersteller / Modellnummer", "Maker / model code", "GSM · 7781", true),
+              ("Größe", "Size", L.Dec("26,5″ (59 × 34 cm)"), false), ("Hersteller / Modellnummer", "Maker / model code", "GSM · 7781", true),
               ("Baujahr", "Year of manufacture", L.T("2025 (KW 9)", "2025 (week 9)"), true), ("EDID-Version", "EDID version", "1.4", true)),
             G("board", "Mainboard und Firmware", "Motherboard and firmware", Board,
               ("Mainboard", "Motherboard", Board, false), ("Revision", "Revision", "Rev 1.xx", true),
@@ -302,7 +325,7 @@ public sealed class Machine
               ("Partition D:", "Partition D:", L.T("Daten · NTFS · 2,10 TB frei von 3,64 TB · 42 % belegt", "Data · NTFS · 2.10 TB free of 3.64 TB · 42 % used"), false)),
             G("os", "Windows", "Windows", Os,
               ("Ausgabe", "Edition", "Windows 11 Pro", false), ("Version", "Version", "25H2", false), ("Build", "Build", "26200.7462", false),
-              ("Architektur", "Architecture", "64 Bit (x64)", true), ("Auslagerungsdatei", "Page file", "16,0 GB", true), (".NET", ".NET", ".NET 10.0.15", true)),
+              ("Architektur", "Architecture", "64 Bit (x64)", true), ("Auslagerungsdatei", "Page file", L.Dec("16,0 GB"), true), (".NET", ".NET", ".NET 10.0.15", true)),
             G("perf", "Leistungsrelevante Einstellungen", "Performance-relevant settings", "",
               ("Energiesparplan", "Power plan", L.T("Ausbalanciert", "Balanced"), false),
               ("Hardwarebeschleunigte GPU-Planung", "Hardware-accelerated GPU scheduling", on, false),

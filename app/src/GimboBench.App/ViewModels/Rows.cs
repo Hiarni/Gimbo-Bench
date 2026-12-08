@@ -269,9 +269,16 @@ public sealed partial class WorldCard : ObservableObject
 /// <summary>Ein logischer Prozessor in der Live-Ansicht der Systemseite.</summary>
 public sealed partial class CoreTile : ObservableObject
 {
-    public CoreTile(int index) => Name = $"CPU {index + 1}";
+    public CoreTile(int index, bool preferred = false)
+    {
+        Name = $"CPU {index + 1}" + (preferred ? " ★" : "");
+        Preferred = preferred;
+    }
 
     public string Name { get; }
+
+    /// <summary>Gehört zu einem der schnellsten Kerne, die Windows zuerst belegt.</summary>
+    public bool Preferred { get; }
 
     [ObservableProperty] private double _load;
     [ObservableProperty] private double _mhz = double.NaN;

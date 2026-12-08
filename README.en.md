@@ -12,7 +12,7 @@ Processor · Graphics · Memory · Drive · Points for every test · Comparison 
 
 [Download](../../releases/latest) · [Quick start](#quick-start) · [Features](#features) · [Points](#how-the-points-work) · [Changelog](CHANGELOG.en.md)
 
-<sub>Windows 10/11 (64-bit) · no installation · German and English</sub>
+<sub>Windows 10/11 (64-bit) · setup or portable · German and English</sub>
 
 </div>
 
@@ -20,7 +20,7 @@ Processor · Graphics · Memory · Drive · Points for every test · Comparison 
 
 ## Quick start
 
-1. Unzip the ZIP from [Releases](../../releases/latest) and run `Gimbo Bench.exe`.
+1. Download **`Gimbo-Bench-Setup-….exe`** from [Releases](../../releases/latest) and run it: it installs for your user account without administrator rights, with a Start menu entry and uninstaller. Prefer no installation? Unzip `Gimbo-Bench-….zip` and run `Gimbo Bench.exe`.
 2. Click **Run full benchmark**. Processor, graphics, memory and drive run one after another, which takes a few minutes.
 3. **Results** lists every test with its measurement and points, compared with the reference PC, an earlier run or another PC.
 4. Does the PC stay stable under sustained load? The **Stability test** loads single parts or everything at once and shows load, clock, temperature and power live.
@@ -38,7 +38,8 @@ Processor · Graphics · Memory · Drive · Points for every test · Comparison 
 | **Drive** | Large files and small 4 KB blocks, each with many or single requests, read and write, bypassing the Windows cache |
 | **Stability** | Processor (several load types), graphics, video memory and drive alone or together, burn-in, fixed or endless duration, calculation errors are detected. Live charts for load, clock, temperature and power |
 | **Results** | History with search and filter. Test-by-test comparison with the reference PC, an earlier run or another PC, expandable with every measurement. The system setup sits side by side with differences highlighted, including clocks during the test. Export, import and share results as an image |
-| **System info** | Processor with generation and caches, memory with speed, channels and voltage, graphics card with power limit, PCIe and Resizable BAR, displays with native resolution, HDR, colour depth and VRR range, mainboard, drives, performance-relevant Windows settings. Live view per thread, search, and *Advanced* with every detail for overclockers |
+| **System info** | Processor with generation and caches, memory with speed, channels and voltage, graphics card with power limit, PCIe and Resizable BAR, displays with native resolution, HDR, colour depth and VRR range, mainboard, drives, performance-relevant Windows settings. Live view per thread with preferred cores, search, and *Advanced* with every detail: CPUID, cache layout, instruction sets, ECC, rank |
+| **For overclockers** | All memory timings (primary, secondary, tertiary, command rate, gear down), FCLK, UCLK and MCLK, SoC, VDDP and VDDG voltage, PPT, TDC and EDC power limits and SPD of the modules with chip maker, manufacture date, XMP and EXPO. Read-only, via the free [PawnIO](https://pawnio.eu) driver, AMD Ryzen for now. The values also appear in the comparison |
 | **Explained** | Every test, unit and score has a tooltip, charts show the values under the mouse |
 | **Notification area** | Click shows load, clocks and temperatures live, right-click opens a menu with tests and pages, double-click the window |
 
@@ -70,8 +71,12 @@ Processor · Graphics · Memory · Drive · Points for every test · Comparison 
 <td width="50%"><img src="docs/screenshots/en/gpu.png" alt="Graphics"><br><sub><b>Graphics</b></sub></td>
 </tr>
 <tr>
+<td width="50%"><img src="docs/screenshots/en/system-oc.png" alt="For overclockers"><br><sub><b>For overclockers · timings, clocks, voltages</b></sub></td>
 <td width="50%"><img src="docs/screenshots/en/settings.png" alt="Settings"><br><sub><b>Settings</b></sub></td>
+</tr>
+<tr>
 <td width="50%"><img src="docs/screenshots/en/tray-card.png" alt="Notification area"><br><sub><b>Notification area · live card</b></sub></td>
+<td width="50%"></td>
 </tr>
 </table>
 
@@ -80,6 +85,7 @@ Processor · Graphics · Memory · Drive · Points for every test · Comparison 
 ## Privacy
 
 - Everything is measured on your PC only. Results and settings stay in `%APPDATA%\Gimbo Bench`.
+- Gimbo Bench reads overclocking values only when you click, in a separate process with administrator rights, and read-only.
 - The only network access is the update check: asking GitHub for the latest version. With *Settings › Update › Manual only* it runs only when you click.
 - Exported results contain hardware, measurements and performance-relevant settings, but no names, serial numbers or network data.
 

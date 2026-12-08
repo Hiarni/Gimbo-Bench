@@ -12,6 +12,15 @@
 
 </div>
 
+## 1.0.1
+
+- Setup als Hauptdownload: installiert für dein Benutzerkonto ohne Administratorrechte, mit Startmenü-Eintrag und Deinstallation; die portable ZIP gibt es weiter daneben
+- Für Übertakter: alle Speicher-Timings (primär, sekundär, tertiär, Command Rate, Gear Down), FCLK, UCLK und MCLK, SoC-, VDDP- und VDDG-Spannung sowie die Leistungsgrenzen PPT, TDC und EDC, für AMD Ryzen 3000 bis 9000 über den freien Treiber PawnIO, nur lesend
+- SPD der Speichermodule: Chip-Hersteller, Dichte, Ränge, Herstellungsdatum, JEDEC-Werte sowie XMP- und EXPO-Profile
+- Systeminfo tiefer, auch ohne Treiber: CPUID-Kennung, Cache-Aufbau mit Assoziativität, alle Befehlssätze, Kern-Aufbau, bevorzugte Kerne (live mit ★ markiert), Referenztakt, ECC, Rang und Hersteller je Modul, Hinweis bei gemischten Modulen
+- Timings, Takte und Spannungen werden mit jedem Lauf gespeichert und stehen im Vergleich unter *Erweitert* Seite an Seite
+- Systemseite aufgeräumt: Karten ohne Lücken, lange Namen werden umgebrochen statt abgeschnitten
+
 ## 1.0.0
 
 - Erste Version: Prozessor, Grafik, Arbeitsspeicher und Laufwerk messen, einzeln oder als Komplett-Test

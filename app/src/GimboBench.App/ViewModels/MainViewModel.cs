@@ -61,7 +61,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         var m = await Task.Run(() => Machine.Current);
         foreach (var g in await Task.Run(m.Groups)) SystemGroups.Add(g);
-        RefreshSystemShown();
+        LoadLowLevel();
         CpuName = m.CpuName;
         GpuName = m.GpuSummary;
         RamName = m.RamSummary;
@@ -186,7 +186,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             Ram = m.RamSummary,
             Os = m.Os,
             TestVersion = Scoring.TestVersion,
-            Setup = SystemDetails.Snapshot(m.Groups()),
+            Setup = SystemDetails.Snapshot(m.Groups().Concat(LowLevelForResults())),
             Tests = results,
         };
         if (_clocks.ToGroup() is { } clock) run.Setup.Insert(0, clock);
@@ -337,13 +337,28 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     public string CoresTitle => L.T($"{CoreTiles.Count} logische Prozessoren", $"{CoreTiles.Count} logical processors");
 
+    public bool HasPreferredCores => CoreTiles.Any(c => c.Preferred);
+
+    public string PreferredCoresNote => HasPreferredCores ? L.T(" ★ = bevorzugter Kern: der schnellste, Windows belegt ihn zuerst.", " ★ = preferred core: the fastest, Windows uses it first.") : "";
+
     internal void UpdateCores(double[] load, double[]? mhz)
     {
         if (CoreTiles.Count != load.Length)
         {
             CoreTiles.Clear();
-            for (int i = 0; i < load.Length; i++) CoreTiles.Add(new CoreTile(i));
+            HashSet<int> pref;
+            try
+            {
+                pref = Demo ? [2, 3, 8, 9] : GimboBench.Core.SystemInfo.CpuDetails.PreferredLogical(GimboBench.Core.SystemInfo.CpuDetails.Topology());
+            }
+            catch
+            {
+                pref = [];
+            }
+            for (int i = 0; i < load.Length; i++) CoreTiles.Add(new CoreTile(i, pref.Contains(i)));
             OnPropertyChanged(nameof(HasCores));
+            OnPropertyChanged(nameof(HasPreferredCores));
+            OnPropertyChanged(nameof(PreferredCoresNote));
             OnPropertyChanged(nameof(CoresTitle));
         }
         for (int i = 0; i < load.Length; i++)
@@ -505,10 +520,12 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         foreach (var g in SystemGroups)
         {
             bool groupHit = words.Length > 0 && Hit(g.Title + " " + g.Headline);
-            var copy = new InfoGroup { Key = g.Key, De = g.De, En = g.En, Headline = g.Headline };
+            // ganze Gruppen für Übertakter nur mit „Erweitert“ oder bei einem Treffer
+            if (g.Advanced && !ShowAdvanced && words.Length == 0) continue;
+            var copy = new InfoGroup { Key = g.Key, De = g.De, En = g.En, Headline = g.Headline, Advanced = g.Advanced, Wide = g.Wide, Note = g.Note };
             foreach (var r in g.Rows)
             {
-                if (words.Length == 0 ? (!r.Advanced || ShowAdvanced) : (groupHit && (!r.Advanced || ShowAdvanced)) || Hit(r.Name + " " + r.Value))
+                if (words.Length == 0 ? (!r.Advanced || ShowAdvanced) : (groupHit && (!r.Advanced || ShowAdvanced || g.Advanced)) || Hit(r.Name + " " + r.Value))
                     copy.Rows.Add(r);
             }
             if (copy.Rows.Count > 0) SystemGroupsShown.Add(copy);

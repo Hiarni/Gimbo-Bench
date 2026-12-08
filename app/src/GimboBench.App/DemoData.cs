@@ -2,6 +2,7 @@ using GimboBench.Core.Bench;
 using GimboBench.Core.Bench.Cpu;
 using GimboBench.Core.Bench.Disk;
 using GimboBench.Core.SystemInfo;
+using GimboBench.Core.Util;
 
 namespace GimboBench.App;
 
@@ -46,6 +47,8 @@ internal static class DemoData
             double k = scale[i];
             var withClocks = new List<SetupGroup> { Clocks(4.62 + 0.06 * i, 5.05, 2715 + 15 * i, 2790, 64 + i, 291 + 2 * i) };
             withClocks.AddRange(setup);
+            // Werte für Übertakter (wie nach „Auslesen“), in den Ergebnissen nur mit „Erweitert“
+            withClocks.AddRange(GimboBench.Core.SystemInfo.SystemDetails.Snapshot(GimboBench.Core.LowLevel.LowLevelStore.ToGroups(GimboBench.Core.LowLevel.LowLevelStore.Demo())));
             yield return Run(DateTime.Today.AddDays(-(scale.Length - i) * 3).AddHours(20).AddMinutes(14 * i), id => ThisPc[id] * k, 42 + i,
                              m.CpuName, m.GpuSummary, m.RamSummary, m.Os, withClocks);
         }
@@ -67,6 +70,12 @@ internal static class DemoData
         };
     }
 
+    private static SetupGroup Adv(SetupGroup g)
+    {
+        foreach (var r in g.Rows) r.Advanced = true;
+        return g;
+    }
+
     private static List<SetupGroup> OtherSetup()
     {
         SetupGroup G(string key, string de, string en, string head, params (string De, string En, string V)[] rows) => new()
@@ -79,13 +88,21 @@ internal static class DemoData
             Clocks(5.28, 5.74, 2605, 2810, 71, 548),
             G("cpu", "Prozessor", "Processor", "AMD Ryzen 9 9950X3D 16-Core Processor",
               ("Hersteller", "Maker", "AMD"), ("Kerne / Threads", "Cores / threads", "16 / 32"), ("Grundtakt", "Base clock", "4 300 MHz"),
-              ("Sockel", "Socket", "AM5"), ("Generation", "Generation", "Zen 5 (Granite Ridge)"), ("L2-Cache", "L2 cache", "16,0 MB"), ("L3-Cache", "L3 cache", "128 MB"),
+              ("Sockel", "Socket", "AM5"), ("Generation", "Generation", "Zen 5 (Granite Ridge)"), ("L2-Cache", "L2 cache", L.Dec("16,0 MB")), ("L3-Cache", "L3 cache", "128 MB"),
               ("Befehlssätze", "Instruction sets", "SSE4.2 · AVX · AVX2 · FMA3 · AVX-512 · AES-NI · SHA")),
             G("ram", "Arbeitsspeicher", "Memory", "64 GB DDR5-6000 · 2 Module",
-              ("Gesamt", "Total", "63,6 GB"), ("Steckplätze belegt", "Slots used", "2 / 4"), ("Speichertakt", "Memory speed", "DDR5-6000 · 3 000 MHz"),
-              ("Betriebsart", "Channel mode", "Dual-Channel"), ("Spannung", "Voltage", "1,350 V")),
+              ("Gesamt", "Total", L.Dec("63,6 GB")), ("Steckplätze belegt", "Slots used", "2 / 4"), ("Speichertakt", "Memory speed", "DDR5-6000 · 3 000 MHz"),
+              ("Betriebsart", "Channel mode", "Dual-Channel"), ("Spannung", "Voltage", L.Dec("1,350 V"))),
+            Adv(G("timings", "Speicher-Timings", "Memory timings", "28-36-36-76 · 1T",
+              ("tCL", "tCL", "28"), ("tRCDRD", "tRCDRD", "36"), ("tRCDWR", "tRCDWR", "36"), ("tRP", "tRP", "36"), ("tRAS", "tRAS", "76"),
+              ("tRC", "tRC", "112"), ("tRFC", "tRFC", "500 (167 ns)"), ("tRRDS", "tRRDS", "8"), ("tRRDL", "tRRDL", "8"), ("tFAW", "tFAW", "20"),
+              ("tWR", "tWR", "48"), ("tREFI", "tREFI", "65535"), ("Command Rate", "Command rate", "1T"))),
+            Adv(G("oc", "Takte, Spannungen und Grenzen", "Clocks, voltages and limits", "FCLK 2 100 MHz",
+              ("Speichertakt (MCLK)", "Memory clock (MCLK)", "3 000 MHz"), ("Speichercontroller (UCLK)", "Memory controller (UCLK)", "3 000 MHz · 1:1"),
+              ("Infinity Fabric (FCLK)", "Infinity Fabric (FCLK)", "2 100 MHz"), ("SoC-Spannung (VSOC)", "SoC voltage (VSOC)", L.Dec("1,2000 V")),
+              ("VDDP", "VDDP", L.Dec("1,0500 V")))),
             G("gpu", "Grafik", "Graphics", "NVIDIA GeForce RTX 5090",
-              ("Grafikkarte", "Graphics card", "NVIDIA GeForce RTX 5090"), ("Grafikspeicher", "Video memory", "32,0 GB · 512 Bit"),
+              ("Grafikkarte", "Graphics card", "NVIDIA GeForce RTX 5090"), ("Grafikspeicher", "Video memory", L.Dec("32,0 GB · 512 Bit")),
               ("PCI Express", "PCI Express", "5.0 x16 (gerade 5.0 x16)"), ("Leistungsgrenze", "Power limit", "575 W"),
               ("Höchsttakt Grafik", "Max graphics clock", "3 090 MHz"), ("Resizable BAR", "Resizable BAR", "an"),
               ("Architektur", "Architecture", "Blackwell"), ("Recheneinheiten (CUDA-Kerne)", "Shader units (CUDA cores)", "21 760")),

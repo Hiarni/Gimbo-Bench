@@ -12,7 +12,7 @@ Prozessor · Grafik · Arbeitsspeicher · Laufwerk · Punkte für jeden Test · 
 
 [Download](../../releases/latest) · [Schnellstart](#schnellstart) · [Funktionen](#funktionen) · [Punkte](#so-entstehen-die-punkte) · [Änderungen](CHANGELOG.md)
 
-<sub>Windows 10/11 (64 Bit) · keine Installation · Deutsch und Englisch</sub>
+<sub>Windows 10/11 (64 Bit) · Setup oder portabel · Deutsch und Englisch</sub>
 
 </div>
 
@@ -20,7 +20,7 @@ Prozessor · Grafik · Arbeitsspeicher · Laufwerk · Punkte für jeden Test · 
 
 ## Schnellstart
 
-1. ZIP aus [Releases](../../releases/latest) entpacken und `Gimbo Bench.exe` starten.
+1. Aus [Releases](../../releases/latest) **`Gimbo-Bench-Setup-….exe`** laden und ausführen: installiert für dein Benutzerkonto, ohne Administratorrechte, mit Startmenü-Eintrag und Deinstallation. Lieber ohne Installation? `Gimbo-Bench-….zip` entpacken und `Gimbo Bench.exe` starten.
 2. **Komplett-Test starten**. Prozessor, Grafik, Arbeitsspeicher und Laufwerk laufen nacheinander, das dauert ein paar Minuten.
 3. Unter **Ergebnisse** steht jeder Test mit Messwert und Punkten, verglichen mit dem Bezugs-PC, einem früheren Lauf oder einem anderen PC.
 4. Läuft der PC auch unter Dauerlast sauber? Der **Stabilitätstest** belastet einzelne Bauteile oder alles zusammen und zeigt Last, Takt, Temperatur und Leistung live.
@@ -38,7 +38,8 @@ Prozessor · Grafik · Arbeitsspeicher · Laufwerk · Punkte für jeden Test · 
 | **Laufwerk** | Große Dateien und kleine 4-KB-Blöcke, je mit vielen oder einzelnen Aufträgen, Lesen und Schreiben, direkt am Windows-Zwischenspeicher vorbei |
 | **Stabilität** | Prozessor (mehrere Lastarten), Grafik, Grafikspeicher und Laufwerk einzeln oder zusammen, Burn-in, feste oder endlose Dauer, Rechenfehler werden erkannt. Live-Kurven für Last, Takt, Temperatur und Leistung |
 | **Ergebnisse** | Verlauf mit Suche und Filter. Vergleich Test für Test mit dem Bezugs-PC, einem früheren Lauf oder einem anderen PC, aufklappbar mit allen Messwerten. Das System-Setup steht Seite an Seite, Unterschiede sind hervorgehoben, auch der Takt während der Messung. Ergebnisse exportieren, importieren und als Bild teilen |
-| **Systeminfo** | Prozessor mit Generation und Caches, Arbeitsspeicher mit Takt, Kanälen und Spannung, Grafikkarte mit Leistungsgrenze, PCIe und Resizable BAR, Bildschirme mit nativer Auflösung, HDR, Farbtiefe und VRR-Bereich, Mainboard, Laufwerke, leistungsrelevante Windows-Einstellungen. Live-Ansicht je Thread, Suche, und mit *Erweitert* alle Details für Übertakter |
+| **Systeminfo** | Prozessor mit Generation und Caches, Arbeitsspeicher mit Takt, Kanälen und Spannung, Grafikkarte mit Leistungsgrenze, PCIe und Resizable BAR, Bildschirme mit nativer Auflösung, HDR, Farbtiefe und VRR-Bereich, Mainboard, Laufwerke, leistungsrelevante Windows-Einstellungen. Live-Ansicht je Thread mit bevorzugten Kernen, Suche, und mit *Erweitert* alle Details: CPUID, Cache-Aufbau, Befehlssätze, ECC, Rang |
+| **Für Übertakter** | Alle Speicher-Timings (primär, sekundär, tertiär, Command Rate, Gear Down), FCLK, UCLK und MCLK, SoC-, VDDP- und VDDG-Spannung, Leistungsgrenzen PPT, TDC und EDC sowie SPD der Module mit Chip-Hersteller, Herstellungsdatum, XMP und EXPO. Nur lesend, über den freien Treiber [PawnIO](https://pawnio.eu), bisher für AMD Ryzen. Die Werte stehen auch im Vergleich |
 | **Erklärt** | Jeder Test, jede Einheit und jede Punktzahl hat einen Hinweis unter dem Mauszeiger, Diagramme zeigen die Werte unter der Maus |
 | **Infobereich** | Klick zeigt Auslastung, Takt und Temperaturen live, Rechtsklick öffnet ein Menü mit Tests und Seiten, Doppelklick das Fenster |
 
@@ -70,8 +71,12 @@ Prozessor · Grafik · Arbeitsspeicher · Laufwerk · Punkte für jeden Test · 
 <td width="50%"><img src="docs/screenshots/gpu.png" alt="Grafik"><br><sub><b>Grafik</b></sub></td>
 </tr>
 <tr>
+<td width="50%"><img src="docs/screenshots/system-oc.png" alt="Für Übertakter"><br><sub><b>Für Übertakter · Timings, Takte, Spannungen</b></sub></td>
 <td width="50%"><img src="docs/screenshots/settings.png" alt="Einstellungen"><br><sub><b>Einstellungen</b></sub></td>
+</tr>
+<tr>
 <td width="50%"><img src="docs/screenshots/tray-card.png" alt="Infobereich"><br><sub><b>Infobereich · Live-Karte</b></sub></td>
+<td width="50%"></td>
 </tr>
 </table>
 
@@ -80,6 +85,7 @@ Prozessor · Grafik · Arbeitsspeicher · Laufwerk · Punkte für jeden Test · 
 ## Datenschutz
 
 - Gemessen wird nur auf deinem PC. Ergebnisse und Einstellungen bleiben in `%APPDATA%\Gimbo Bench`.
+- Werte für Übertakter liest Gimbo Bench nur auf Knopfdruck, in einem eigenen Prozess mit Administratorrechten und nur lesend.
 - Ins Netz geht nur die Update-Suche: Abfrage der neuesten Version bei GitHub. Unter *Einstellungen › Update › Nur von Hand* nur noch auf Knopfdruck.
 - Exportierte Ergebnisse enthalten Hardware, Messwerte und leistungsrelevante Einstellungen, aber keine Namen, Seriennummern oder Netzwerkdaten.
 

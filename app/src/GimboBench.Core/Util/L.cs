@@ -24,6 +24,9 @@ public static class L
 
     public static string T(string de, string en) => German ? de : en;
 
+    /// <summary>Fest geschriebene Zahl mit Dezimalkomma (Demo-Werte) in der eingestellten Sprache.</summary>
+    public static string Dec(string de) => German ? de : de.Replace(',', '.');
+
     public static void Set(UiLanguage lang) => German = lang switch
     {
         UiLanguage.German => true,
