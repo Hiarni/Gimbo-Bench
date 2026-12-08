@@ -37,9 +37,42 @@ public static class LowLevelStore
         }
     }
 
-    /// <summary>Seit dem letzten Windows-Start gelesen? Nur dann gelten die Werte sicher noch (BIOS-Änderungen brauchen einen Neustart).</summary>
-    public static bool IsCurrent(LowLevelReport rep) =>
-        rep.Time > DateTime.Now - TimeSpan.FromMilliseconds(Environment.TickCount64);
+    /// <summary>
+    /// Gelten die Werte noch? Nur wenn seit dem letzten Windows-Start gelesen und BIOS sowie Speicher-Bestückung gleich sind.
+    /// Der Vergleich der Kennung fängt den Schnellstart von Windows ab: dort läuft die Betriebszeit über das Ausschalten weiter.
+    /// </summary>
+    public static bool IsCurrent(LowLevelReport rep)
+    {
+        var boot = DateTime.UtcNow - TimeSpan.FromMilliseconds(Environment.TickCount64);
+        if (rep.Time.ToUniversalTime() < boot) return false;
+        return rep.Fingerprint is null || rep.Fingerprint == Fingerprint();
+    }
+
+    private static string? _fingerprint;
+
+    /// <summary>BIOS-Version und -Datum sowie Takt, Spannung und Platz jedes Speichermoduls (ohne Adminrechte lesbar).</summary>
+    public static string Fingerprint()
+    {
+        if (_fingerprint != null) return _fingerprint;
+        var parts = new List<string>();
+        try
+        {
+            using var k = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"HARDWARE\DESCRIPTION\System\BIOS");
+            parts.Add($"{k?.GetValue("BIOSVersion")}|{k?.GetValue("BIOSReleaseDate")}");
+        }
+        catch
+        {
+        }
+        try
+        {
+            if (Smbios.Read() is { } sm)
+                parts.AddRange(sm.Modules.Select(m => $"{m.Locator}:{m.ConfiguredMts}:{m.VoltageMv}"));
+        }
+        catch
+        {
+        }
+        return _fingerprint = string.Join(";", parts);
+    }
 
     public static bool IsLowLevelKey(string key) => key is "timings" or "oc" || key.StartsWith("spd", StringComparison.Ordinal);
 

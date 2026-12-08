@@ -542,14 +542,14 @@ public sealed class CacheChart : FrameworkElement
         }
         if (sizes is null || lat is null || sizes.Count < 2 || lat.Count < 2) return;
         double xMin = Math.Log2(sizes[0]), xMax = Math.Log2(sizes[^1]);
-        Point P(int i) => new(left + pw * (Math.Log2(sizes[i]) - xMin) / (xMax - xMin),
-                              top + ph - ph * Math.Clamp((Math.Log10(Math.Max(0.5, lat[i])) - yMin) / (yMax - yMin), 0, 1));
+        // x hängt nur an der Datenmenge: die Achse steht schon, während die Kurve noch wächst
+        double X(int i) => left + pw * (Math.Log2(sizes[i]) - xMin) / (xMax - xMin);
+        Point P(int i) => new(X(i), top + ph - ph * Math.Clamp((Math.Log10(Math.Max(0.5, lat[i])) - yMin) / (yMax - yMin), 0, 1));
         for (int i = 0; i < sizes.Count; i += 2)
         {
-            var p = P(i);
             var label = sizes[i] >= 1 << 20 ? $"{sizes[i] / (1 << 20):0} MB" : $"{sizes[i] / 1024:0} KB";
             var t = Paint.Text(label, 10.5, axis, this);
-            dc.DrawText(t, new Point(p.X - t.Width / 2, top + ph + 6));
+            dc.DrawText(t, new Point(X(i) - t.Width / 2, top + ph + 6));
         }
         int n = Math.Min(sizes.Count, lat.Count);
         var g = new StreamGeometry();

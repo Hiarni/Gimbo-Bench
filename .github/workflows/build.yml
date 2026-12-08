@@ -53,6 +53,11 @@ jobs:
           $projVer = @($proj.Project.PropertyGroup | ForEach-Object { $_.Version } | Where-Object { $_ }) | Select-Object -First 1
           if (-not $projVer) { throw 'Keine <Version> in GimboBench.App.csproj' }
           if ($ver -ne $projVer -and $base -ne $projVer) { throw "Tag $tag passt nicht zur Version $projVer in GimboBench.App.csproj" }
+          # Ein Zusatz (z. B. -beta) muss auch in <InformationalVersion> stehen, sonst hält sich die EXE für die fertige Version
+          # und bekommt die echte später nie als Update angeboten.
+          $projInfo = @($proj.Project.PropertyGroup | ForEach-Object { $_.InformationalVersion } | Where-Object { $_ }) | Select-Object -First 1
+          if ($tag.Contains('-') -and $projInfo -ne $ver) { throw "Tag $tag hat einen Zusatz, aber <InformationalVersion> ist '$projInfo' (erwartet: $ver)" }
+          if (-not $tag.Contains('-') -and $projInfo -and $projInfo -ne $ver) { throw "<InformationalVersion> '$projInfo' passt nicht zum Tag $tag" }
           # Ab Version 1 ist jedes Release ein normales GitHub-Release (auch Betas, damit es als „Latest“ erscheint);
           # nur 0.x mit Zusatz (z. B. v0.9.1-beta) war eine Vorabversion.
           $major = [int]$base.Split('.')[0]

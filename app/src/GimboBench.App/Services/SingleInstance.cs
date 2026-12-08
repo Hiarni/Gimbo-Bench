@@ -11,12 +11,13 @@ public sealed class SingleInstance : IDisposable
     private readonly bool _owner;
     private RegisteredWaitHandle? _wait;
 
-    public SingleInstance()
+    /// <param name="wait">Wie lange auf eine noch laufende Instanz warten (nach einem Update beendet sich die alte gerade).</param>
+    public SingleInstance(TimeSpan wait = default)
     {
         _mutex = new Mutex(false, MutexName);
         try
         {
-            _owner = _mutex.WaitOne(0);
+            _owner = _mutex.WaitOne(wait);
         }
         catch (AbandonedMutexException)
         {

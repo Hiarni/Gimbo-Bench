@@ -36,26 +36,46 @@ public sealed class DiskBench
     {
         var root = Path.GetPathRoot(drive) ?? drive;
         var sys = Path.GetPathRoot(Environment.SystemDirectory) ?? "C:\\";
-        // Auf dem Windows-Laufwerk darf man ohne Administratorrechte nicht ins Stammverzeichnis schreiben
-        return string.Equals(root, sys, StringComparison.OrdinalIgnoreCase)
-            ? Path.Combine(Path.GetTempPath(), "Gimbo Bench")
-            : Path.Combine(root, "Gimbo Bench Test");
+        if (!Same(root, sys)) return Path.Combine(root, "Gimbo Bench Test");
+        // Auf dem Windows-Laufwerk darf man ohne Administratorrechte nicht ins Stammverzeichnis schreiben.
+        // TEMP kann auf ein anderes Laufwerk oder eine RAM-Disk zeigen: dann einen Ordner nehmen, der wirklich auf C: liegt.
+        foreach (var baseDir in new[] { Path.GetTempPath(), Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData) })
+            if (baseDir.Length > 0 && Same(Path.GetPathRoot(baseDir) ?? "", root))
+                return Path.Combine(baseDir, "Gimbo Bench");
+        throw new InvalidOperationException(L.T($"Kein beschreibbarer Ordner auf {root} gefunden.", $"No writable folder found on {root}."));
+    }
+
+    private static bool Same(string a, string b) => string.Equals(a.TrimEnd('\\'), b.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Testordner entfernen, wenn er leer ist (nach Abbruch, Fehler oder Ende).</summary>
+    public static void RemoveIfEmpty(string dir)
+    {
+        try { if (Directory.Exists(dir) && !Directory.EnumerateFileSystemEntries(dir).Any()) Directory.Delete(dir); } catch { }
+    }
+
+    /// <summary>Prüft Platz und Dateisystem, bevor eine Testdatei angelegt wird.</summary>
+    public static void CheckRoom(string drive, string dir, long size, long reserve)
+    {
+        var info = new DriveInfo(Path.GetPathRoot(dir)!);
+        if (info.DriveFormat.Equals("FAT32", StringComparison.OrdinalIgnoreCase) && size >= 4L << 30)
+            throw new InvalidOperationException(L.T($"{drive} ist mit FAT32 formatiert: Dateien ab 4 GB sind dort nicht möglich. Bitte eine kleinere Testgröße wählen.",
+                                                    $"{drive} is formatted as FAT32, which cannot hold files of 4 GB or more. Please choose a smaller test size."));
+        if (info.AvailableFreeSpace < size + reserve)
+            throw new InvalidOperationException(L.T($"Zu wenig freier Platz auf {drive} (gebraucht: {Fmt.Bytes(size + reserve)}).",
+                                                    $"Not enough free space on {drive} (needed: {Fmt.Bytes(size + reserve)})."));
     }
 
     public List<TestResult> Run(BenchContext ctx)
     {
         var results = new List<TestResult>();
         var dir = TestFolder(Drive);
-        Directory.CreateDirectory(dir);
-        var file = Path.Combine(dir, $"gimbo-bench-{Guid.NewGuid():N}.tmp");
         long size = (long)SizeMb * 1024 * 1024;
-        var free = new DriveInfo(Path.GetPathRoot(dir)!).AvailableFreeSpace;
-        if (free < size + 512L * 1024 * 1024)
-            throw new InvalidOperationException(L.T($"Zu wenig freier Platz auf {Drive} (gebraucht: {Fmt.Bytes(size + 512L * 1024 * 1024)}).",
-                                                    $"Not enough free space on {Drive} (needed: {Fmt.Bytes(size + 512L * 1024 * 1024)})."));
+        CheckRoom(Drive, dir, size, 512L * 1024 * 1024);
+        var file = Path.Combine(dir, $"gimbo-bench-{Guid.NewGuid():N}.tmp");
         const FileOptions NoBuffering = (FileOptions)0x20000000;
         try
         {
+            Directory.CreateDirectory(dir);
             const FileShare share = FileShare.ReadWrite | FileShare.Delete;
             using var handle = File.OpenHandle(file, FileMode.CreateNew, FileAccess.ReadWrite, share,
                 FileOptions.Asynchronous | NoBuffering | FileOptions.DeleteOnClose, size);
@@ -107,7 +127,7 @@ public sealed class DiskBench
         finally
         {
             try { File.Delete(file); } catch { }
-            try { if (!Directory.EnumerateFileSystemEntries(dir).Any()) Directory.Delete(dir); } catch { }
+            RemoveIfEmpty(dir);
         }
         return results;
     }

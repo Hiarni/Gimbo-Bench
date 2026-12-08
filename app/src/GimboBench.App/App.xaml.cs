@@ -27,6 +27,16 @@ public partial class App : Application
     private AppRelease? _release;
     private bool _exiting;
 
+    /// <summary>
+    /// Zahlen und Daten in der Sprache der Oberfläche, nicht in der von Windows: sonst stünde auf einem deutschen Windows
+    /// mit englischer Oberfläche „4,85 GHz“. Dateien (JSON) sind davon nicht betroffen, sie schreiben immer invariant.
+    /// </summary>
+    private static void UseLanguageCulture()
+    {
+        System.Globalization.CultureInfo.DefaultThreadCurrentCulture = L.Culture;
+        System.Globalization.CultureInfo.CurrentCulture = L.Culture;
+    }
+
     private static string ExePath => Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, AppUpdate.ExeName);
 
     protected override void OnStartup(StartupEventArgs e)
@@ -40,6 +50,10 @@ public partial class App : Application
         // Hilfsprozess mit Administratorrechten: Werte für Übertakter per PawnIO lesen, als JSON ablegen, sofort beenden
         if (Arg(args, "--lowlevel") is { } lowOut)
         {
+            // Texte in der Sprache der App, die den Hilfsprozess gestartet hat
+            var helperLang = Arg(args, "--lang");
+            L.Set(helperLang == "de" ? UiLanguage.German : helperLang == "en" ? UiLanguage.English : UiLanguage.Auto);
+            UseLanguageCulture();
             GimboBench.Core.LowLevel.LowLevelReader.Dump = args.Contains("--pmdump");
             GimboBench.Core.LowLevel.LowLevelReader.WriteTo(lowOut);
             Shutdown();
@@ -55,7 +69,8 @@ public partial class App : Application
 
         if (!demo)
         {
-            _single = new SingleInstance();
+            // nach einem Update startet die neue Fassung, während die alte sich noch beendet: kurz warten statt aufgeben
+            _single = new SingleInstance(args.Contains("--nach-update") ? TimeSpan.FromSeconds(15) : TimeSpan.Zero);
             if (!_single.IsFirst)
             {
                 _single.SignalFirst();
@@ -70,17 +85,49 @@ public partial class App : Application
         _settings = demo ? new AppSettings() : AppSettings.Load();
         var lang = Arg(args, "--lang");
         L.Set(lang == "de" ? UiLanguage.German : lang == "en" ? UiLanguage.English : _settings.Language);
+        UseLanguageCulture();
 
         DispatcherUnhandledException += (_, ex) =>
         {
             ex.Handled = true;
-            if (_vm != null)
+            if (_vm != null && _window != null)
             {
                 _vm.Notice = L.T("Unerwarteter Fehler: ", "Unexpected error: ") + ex.Exception.Message;
                 _vm.NoticeIsError = true;
             }
+            else
+            {
+                // noch kein Fenster: nicht unsichtbar weiterlaufen (das würde jeden weiteren Start blockieren)
+                FailStart(ex.Exception);
+            }
         };
 
+        try
+        {
+            StartMain(args, shots, demo, tray);
+        }
+        catch (Exception ex)
+        {
+            FailStart(ex);
+        }
+    }
+
+    /// <summary>Start ging schief: Meldung zeigen und sauber beenden, damit die Einzelinstanz-Sperre frei wird.</summary>
+    private void FailStart(Exception ex)
+    {
+        if (_exitingAfterFailure) return;
+        _exitingAfterFailure = true;
+        try { Dialog.Error(L.T("Gimbo Bench konnte nicht starten: ", "Gimbo Bench could not start: ") + ex.Message); } catch { }
+        try { _tray?.Dispose(); } catch { }
+        _single?.Dispose();
+        _single = null;
+        Shutdown(1);
+    }
+
+    private bool _exitingAfterFailure;
+
+    private void StartMain(string[] args, string? shots, bool demo, bool tray)
+    {
         ResultStore store;
         if (demo)
         {
@@ -94,6 +141,18 @@ public partial class App : Application
         }
 
         _vm = new MainViewModel(_settings, store, demo);
+        if (_settings.RecoveredFromBadFile)
+        {
+            _vm.Notice = L.T("Die Einstellungen waren unlesbar und wurden zurückgesetzt (die alte Datei liegt als „settings.json.kaputt-…“ daneben).",
+                             "The settings were unreadable and have been reset (the old file was kept as “settings.json.kaputt-…”).");
+            _vm.NoticeIsError = true;
+        }
+        if (store.ReadOnly)
+        {
+            _vm.Notice = L.T("Die Ergebnisdatei ist gesperrt: Ergebnisse werden in dieser Sitzung nicht gespeichert. Bitte Gimbo Bench neu starten.",
+                             "The results file is locked: results are not saved in this session. Please restart Gimbo Bench.");
+            _vm.NoticeIsError = true;
+        }
         _vm.CheckUpdateHandler = manual => CheckUpdateAsync(manual);
         _vm.InstallUpdateHandler = InstallUpdateAsync;
         _vm.SettingsApplied += ApplySettings;
@@ -257,8 +316,16 @@ public partial class App : Application
         if (_release == null) await CheckUpdateAsync(true);
         var release = _release;
         if (release == null) return;
-        _installing = true;
         var exe = ExePath;
+        if (!AppUpdate.CanWrite(exe))
+        {
+            // für alle Benutzer unter „Programme“ installiert: ohne Administratorrechte kann sich das Programm nicht selbst ersetzen
+            _vm.UpdateStatus = L.T($"Version {release.VersionText}: Gimbo Bench ist für alle Benutzer installiert und lässt sich nur mit dem Setup aktualisieren. Die Download-Seite ist geöffnet.",
+                                   $"Version {release.VersionText}: Gimbo Bench is installed for all users and can only be updated with the setup. The download page is open.");
+            try { Process.Start(new ProcessStartInfo($"https://github.com/{AppUpdate.Repo}/releases/latest") { UseShellExecute = true }); } catch { }
+            return;
+        }
+        _installing = true;
         try
         {
             _vm.UpdateAvailable = false;
@@ -275,14 +342,14 @@ public partial class App : Application
             AppUpdate.Swap(exe, newExe);
             try
             {
-                Process.Start(new ProcessStartInfo(exe, _window is { IsVisible: true } ? "" : "--tray") { UseShellExecute = false });
+                Process.Start(new ProcessStartInfo(exe, _window is { IsVisible: true } ? "--nach-update" : "--nach-update --tray") { UseShellExecute = false });
             }
             catch
             {
                 AppUpdate.Unswap(exe);
                 throw;
             }
-            // der Neustart wartet auf die Einzelinstanz: sofort beenden
+            // die neue Fassung wartet (--nach-update) bis zu 15 s, bis diese hier beendet ist
             ExitApp();
         }
         catch (Exception ex)

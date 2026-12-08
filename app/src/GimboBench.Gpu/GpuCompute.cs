@@ -32,17 +32,26 @@ public sealed class GpuCompute : IDisposable
     public GpuCompute(int adapter)
     {
         (_d, _c, _adapter, _factory) = GpuDevice.Create(adapter);
-        var desc = _adapter.Description1;
-        AdapterName = desc.Description.Trim();
-        VramBytes = (long)(ulong)(nuint)desc.DedicatedVideoMemory;
-        _cb = Gfx.Constants<Params>(_d);
-        ID3D11ComputeShader Cs(string entry) => _d.CreateComputeShader(Shaders.Compile("compute", entry, "cs_5_0").Span);
-        _flops = Cs("CSFlops");
-        _copy = Cs("CSCopy");
-        _chain = Cs("CSChain");
-        _compare = Cs("CSCompare");
-        _fill = Cs("CSFill");
-        _verify = Cs("CSVerify");
+        try
+        {
+            var desc = _adapter.Description1;
+            AdapterName = desc.Description.Trim();
+            VramBytes = (long)(ulong)(nuint)desc.DedicatedVideoMemory;
+            _cb = Gfx.Constants<Params>(_d);
+            ID3D11ComputeShader Cs(string entry) => _d.CreateComputeShader(Shaders.Compile("compute", entry, "cs_5_0").Span);
+            _flops = Cs("CSFlops");
+            _copy = Cs("CSCopy");
+            _chain = Cs("CSChain");
+            _compare = Cs("CSCompare");
+            _fill = Cs("CSFill");
+            _verify = Cs("CSVerify");
+        }
+        catch
+        {
+            // Shader nicht übersetzbar o. Ä.: was schon angelegt ist, wieder freigeben
+            Dispose();
+            throw;
+        }
     }
 
     private void Set(uint count, uint rounds, uint seed = 0, uint pattern = 0)
@@ -293,17 +302,18 @@ public sealed class GpuCompute : IDisposable
 
     public void Dispose()
     {
-        _flops.Dispose();
-        _copy.Dispose();
-        _chain.Dispose();
-        _compare.Dispose();
-        _fill.Dispose();
-        _verify.Dispose();
-        _cb.Dispose();
-        _c.ClearState();
-        _c.Dispose();
-        _d.Dispose();
-        _adapter.Dispose();
-        _factory.Dispose();
+        // auch nach einem halb fertigen Konstruktor: nicht angelegte Teile sind null
+        _flops?.Dispose();
+        _copy?.Dispose();
+        _chain?.Dispose();
+        _compare?.Dispose();
+        _fill?.Dispose();
+        _verify?.Dispose();
+        _cb?.Dispose();
+        _c?.ClearState();
+        _c?.Dispose();
+        _d?.Dispose();
+        _adapter?.Dispose();
+        _factory?.Dispose();
     }
 }

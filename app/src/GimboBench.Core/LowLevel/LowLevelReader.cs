@@ -9,6 +9,13 @@ namespace GimboBench.Core.LowLevel;
 public sealed class LowLevelReport
 {
     public DateTime Time { get; set; } = DateTime.Now;
+
+    /// <summary>Sprache der Texte beim Auslesen ("de"/"en"): Werte wie „an/aus“ oder Abschnitte stehen fest in dieser Sprache.</summary>
+    public string? Lang { get; set; }
+
+    /// <summary>Kennung von BIOS und Speicher-Bestückung beim Auslesen (siehe <see cref="LowLevelStore.Fingerprint"/>).</summary>
+    public string? Fingerprint { get; set; }
+
     public string? Error { get; set; }
     public List<SetupGroup> Groups { get; set; } = [];
 
@@ -30,7 +37,7 @@ public static class LowLevelReader
 
     public static LowLevelReport Read()
     {
-        var rep = new LowLevelReport();
+        var rep = new LowLevelReport { Lang = L.German ? "de" : "en", Fingerprint = LowLevelStore.Fingerprint() };
         _current = rep;
         if (PawnIo.InstalledVersion() is null)
         {
@@ -116,13 +123,29 @@ public static class LowLevelReader
         }
 
         double mclkMhz = float.IsFinite(mclk) && mclk > 200 ? mclk : 0;
-        // DDR4 oder DDR5 sagt die Firmware-Tabelle (SMBIOS-Typ 26 bzw. 34)
-        bool ddr5 = Smbios.Read()?.Modules.Any(m => m.MemoryType is 34 or 35) ?? sig.Family >= 0x1A;
+        bool ddr5 = IsDdr5(sig.Family, sig.Model, pm?.Version ?? 0);
         var timings = ddr5 ? zen.Ddr5Timings(mclkMhz) : zen.Ddr4Timings(mclkMhz);
         if (timings != null) groups.Insert(0, timings);
     }
 
-    /// <summary>Für den Hilfsprozess: auslesen und als JSON schreiben.</summary>
+    /// <summary>
+    /// DDR4 oder DDR5? Zuerst nach der PM-Tabelle (Matisse/Vermeer DDR4, Raphael/Granite Ridge DDR5), dann nach der Firmware
+    /// (SMBIOS-Typ 26 = DDR4, 34/35 = DDR5), zuletzt nach der Prozessorfamilie (Zen 4 ab Modell 60h und Zen 5 nur mit DDR5).
+    /// </summary>
+    internal static bool IsDdr5(int family, int model, uint pmVersion, IEnumerable<int>? smbiosTypes = null)
+    {
+        switch (pmVersion >> 16)
+        {
+            case 0x24 or 0x38: return false;
+            case 0x54 or 0x62: return true;
+        }
+        var types = (smbiosTypes ?? Smbios.Read()?.Modules.Select(m => m.MemoryType) ?? []).ToList();
+        if (types.Any(t => t is 34 or 35)) return true;
+        if (types.Any(t => t == 26)) return false;
+        return family >= 0x1A || family == 0x19 && model >= 0x60;
+    }
+
+    /// <summary>Für den Hilfsprozess (mit Adminrechten): auslesen und als JSON in eine neue Datei schreiben.</summary>
     public static void WriteTo(string path)
     {
         LowLevelReport rep;
@@ -134,6 +157,15 @@ public static class LowLevelReader
         {
             rep = new LowLevelReport { Error = ex.Message };
         }
-        File.WriteAllText(path, JsonSerializer.Serialize(rep, LowLevelReport.Json));
+        try
+        {
+            // nur neu anlegen: eine vorab untergeschobene Datei oder Verknüpfung wird nicht überschrieben
+            using var f = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+            JsonSerializer.Serialize(f, rep, LowLevelReport.Json);
+        }
+        catch
+        {
+            // ohne Ergebnisdatei meldet die App „keine Antwort“
+        }
     }
 }

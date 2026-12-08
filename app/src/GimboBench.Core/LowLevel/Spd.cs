@@ -142,6 +142,8 @@ public static class Spd
             for (int page = 0; page < 8; page++)
             {
                 Put(bus, addr, 0x0B, page);
+                // Seitenwahl gesperrt (z. B. SPD-Schreibschutz im BIOS): sonst wären alle Seiten Kopien von Seite 0
+                if (Get(bus, addr, 0x0B) is not int now || (now & 0x07) != page) return null;
                 for (int i = 0; i < 128; i++) d[page * 128 + i] = (byte)(Get(bus, addr, 0x80 + i) ?? 0);
             }
             return d[2] == 0x12 ? d : null;
@@ -162,12 +164,31 @@ public static class Spd
     private static string Date(byte year, byte week) =>
         year is 0 or 0xFF || week is 0 or 0xFF ? "" : L.T($"KW {week:X} / 20{year:X2}", $"week {week:X} / 20{year:X2}");
 
-    private static string Mts(double tckPs) => tckPs > 0 ? $"{Math.Round(2_000_000 / tckPs / 100) * 100:0}" : "?";
+    /// <summary>Übliche Geschwindigkeitsstufen (JEDEC und XMP/EXPO): tCK steht im SPD auf ganze Pikosekunden gekürzt, daher zur nächsten Stufe.</summary>
+    private static readonly int[] Grades =
+    [
+        1600, 1866, 2133, 2400, 2666, 2800, 2933, 3000, 3200, 3333, 3400, 3466, 3600, 3733, 3800, 3866, 4000, 4133, 4266, 4400, 4600, 4700, 4800, 5000, 5066, 5133, 5333,
+        .. Enumerable.Range(0, 41).Select(i => 4000 + i * 200),
+    ];
+
+    internal static string Mts(double tckPs)
+    {
+        if (tckPs <= 0) return "?";
+        double raw = 2_000_000 / tckPs;
+        int best = Grades.MinBy(g => Math.Abs(g - raw));
+        return Math.Abs(best - raw) / raw < 0.015 ? best.ToString() : $"{Math.Round(raw / 100) * 100:0}";
+    }
 
     private static string Volt(double v) => v.ToString("0.000", L.Culture) + " V";
 
-    /// <summary>Takte in Zyklen (aufgerundet, wie das BIOS rechnet).</summary>
-    private static int Cyc(double ps, double tck) => tck > 0 ? (int)Math.Ceiling(ps / tck - 0.01) : 0;
+    /// <summary>
+    /// Zeit in Takte umrechnen wie JEDEC: tCK ist im SPD gekürzt, deshalb mit Schutzabstand aufrunden
+    /// (DDR4 2,5 %: „+ 974“, DDR5 0,3 %: „* 997 … + 1000“), sonst würde aus CL30 bei 6000 MT/s CL31.
+    /// </summary>
+    internal static int Cyc(double ps, double tck, bool ddr5) =>
+        tck <= 0 || ps <= 0 ? 0
+        : ddr5 ? (int)Math.Floor((ps * 997 / tck + 1000) / 1000)
+        : (int)Math.Floor((ps * 1000 / tck + 974) / 1000);
 
     private static InfoGroup? Ddr4(byte[] d, int n)
     {
@@ -189,7 +210,7 @@ public static class Spd
         g.Add("Bauart", "Type", (d[3] & 0x0F) switch { 1 => "RDIMM", 2 => "UDIMM", 3 => "SO-DIMM", 4 => "LRDIMM", _ => "" });
         double tck = T(d[18], d[125]);
         double taa = T(d[24], d[123]), trcd = T(d[25], d[122]), trp = T(d[26], d[121]);
-        g.Add("JEDEC-Grundwerte", "JEDEC base", $"DDR4-{Mts(tck)} · {Cyc(taa, tck)}-{Cyc(trcd, tck)}-{Cyc(trp, tck)} · {Volt(1.2)}");
+        g.Add("JEDEC-Grundwerte", "JEDEC base", $"DDR4-{Mts(tck)} · {Cyc(taa, tck, false)}-{Cyc(trcd, tck, false)}-{Cyc(trp, tck, false)} · {Volt(1.2)}");
         // XMP 2.0 auf Seite 1: Kopf bei 384 (0x0C 0x4A), Profile bei 393 und 440
         if (d[384] == 0x0C && d[385] == 0x4A)
         {
@@ -202,7 +223,7 @@ public static class Spd
                 double xaa = T(d[b + 8], d[b + 37]), xrcd = T(d[b + 9], d[b + 36]), xrp = T(d[b + 10], d[b + 35]);
                 double xras = (((d[b + 11] & 0x0F) << 8) | d[b + 12]) * 125.0;
                 g.Add($"XMP-Profil {p + 1}", $"XMP profile {p + 1}",
-                    $"DDR4-{Mts(xtck)} · {Cyc(xaa, xtck)}-{Cyc(xrcd, xtck)}-{Cyc(xrp, xtck)}-{Cyc(xras, xtck)} · {Volt(v)}");
+                    $"DDR4-{Mts(xtck)} · {Cyc(xaa, xtck, false)}-{Cyc(xrcd, xtck, false)}-{Cyc(xrp, xtck, false)}-{Cyc(xras, xtck, false)} · {Volt(v)}");
             }
         }
         return g;
@@ -221,7 +242,7 @@ public static class Spd
         g.Add("Hergestellt", "Manufactured", Date(d[515], d[516]));
         g.Add("Speicherchips", "DRAM chips", Maker(d[552], d[553]));
         double tck = W(d, 20);
-        g.Add("JEDEC-Grundwerte", "JEDEC base", $"DDR5-{Mts(tck)} · {Cyc(W(d, 30), tck)}-{Cyc(W(d, 32), tck)}-{Cyc(W(d, 34), tck)}-{Cyc(W(d, 36), tck)}");
+        g.Add("JEDEC-Grundwerte", "JEDEC base", $"DDR5-{Mts(tck)} · {Cyc(W(d, 30), tck, true)}-{Cyc(W(d, 32), tck, true)}-{Cyc(W(d, 34), tck, true)}-{Cyc(W(d, 36), tck, true)}");
         // XMP 3.0: Kopf bei 640, Profile ab 704 zu je 64 Byte
         if (d[640] == 0x0C && d[641] == 0x4A)
         {
@@ -231,7 +252,7 @@ public static class Spd
                 int b = 704 + p * 64;
                 double xtck = W(d, b + 5);
                 if (xtck <= 0) continue;
-                g.Add($"XMP-Profil {p + 1}", $"XMP profile {p + 1}", $"DDR5-{Mts(xtck)} · CL{Cyc(W(d, b + 13), xtck)} · {Volt(V5(d[b + 1]))}");
+                g.Add($"XMP-Profil {p + 1}", $"XMP profile {p + 1}", $"DDR5-{Mts(xtck)} · CL{Cyc(W(d, b + 13), xtck, true)} · {Volt(V5(d[b + 1]))}");
             }
         }
         // EXPO: „EXPO“ bei 832, Profile bei 842 und 882 zu je 40 Byte

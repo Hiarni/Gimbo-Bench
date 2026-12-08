@@ -201,7 +201,8 @@ public sealed partial class MainViewModel
                                  "Different test versions: points are only roughly comparable (the reference values have been re-measured since).");
 
         // Gesamt und Bereiche
-        if (a.Total > 0 || b.Total > 0)
+        // Gesamtwert nur bei gleicher Art: ein reiner Prozessor-Lauf hat als „Gesamt“ nur seine Prozessor-Punkte
+        if (a.Kind == b.Kind && (a.Total > 0 || b.Total > 0))
             CompareTotal = new CompareRow { Name = L.T("Gesamtwert", "Total score"), Color = Res("AccentGrad"), IsHeader = true, A = a.Total, B = b.Total };
         var cats = a.Categories.Concat(b.Categories).Distinct().OrderBy(c => c).ToList();
         foreach (var c in cats)
@@ -253,7 +254,9 @@ public sealed partial class MainViewModel
             var ga = a.Setup.FirstOrDefault(g => g.Key == key);
             var gb = b.Setup.FirstOrDefault(g => g.Key == key);
             var g0 = ga ?? gb!;
-            CompareSetup.Add(new CompareSetupRow { Name = g0.Title, A = ga?.Headline ?? "", B = gb?.Headline ?? "", IsHeader = true });
+            // Überschrift einer Gruppe, deren Zeilen alle zu „Erweitert“ gehören, verschwindet mit ihnen
+            bool allAdv = (ga?.Rows ?? []).Concat(gb?.Rows ?? []).All(r => r.Advanced);
+            CompareSetup.Add(new CompareSetupRow { Name = g0.Title, A = ga?.Headline ?? "", B = gb?.Headline ?? "", IsHeader = true, Advanced = allAdv });
             var names = (ga?.Rows ?? []).Select(r => r.De).Concat((gb?.Rows ?? []).Select(r => r.De)).Distinct();
             foreach (var n in names)
             {
@@ -309,13 +312,15 @@ public sealed partial class MainViewModel
         if (dlg.ShowDialog() != true) return;
         var added = new List<BenchRun>();
         var failed = new List<string>();
+        int known = 0;
         foreach (var f in dlg.FileNames)
         {
             try
             {
                 var got = Store.Import(File.ReadAllText(f));
-                if (got.Count == 0) failed.Add(Path.GetFileName(f));
-                added.AddRange(got);
+                if (got.Added.Count == 0 && got.AlreadyThere == 0) failed.Add(Path.GetFileName(f));
+                added.AddRange(got.Added);
+                known += got.AlreadyThere;
             }
             catch
             {
@@ -324,15 +329,23 @@ public sealed partial class MainViewModel
         }
         if (added.Count > 0)
         {
+            // Liste sofort neu aufbauen (Store.Changed kommt erst später an die Reihe), dann den neuen Lauf zeigen
+            LoadHistory();
+            HistoryFilter = "";
+            HistorySearch = "";
             SelectedRun = History.FirstOrDefault(h => h.Run.Id == added[0].Id) ?? SelectedRun;
             DetailTab = 0;
         }
+        string known1 = known > 0 ? L.T($" {known} war(en) schon vorhanden.", $" {known} already there.") : "";
+        string failed1 = failed.Count > 0 ? L.T($" Nicht lesbar: {string.Join(", ", failed)}", $" Not readable: {string.Join(", ", failed)}") : "";
         Notice = added.Count > 0
-            ? L.T($"{added.Count} Ergebnis(se) zum Vergleichen eingelesen.", $"{added.Count} result(s) imported for comparison.")
-              + (failed.Count > 0 ? L.T($" Nicht lesbar: {string.Join(", ", failed)}", $" Not readable: {string.Join(", ", failed)}") : "")
-            : L.T("Keine neuen Ergebnisse gefunden (schon vorhanden oder keine Gimbo-Bench-Datei).",
-                  "No new results found (already there or not a Gimbo Bench file).");
-        NoticeIsError = added.Count == 0;
+            ? L.T($"{added.Count} Ergebnis(se) zum Vergleichen eingelesen.", $"{added.Count} result(s) imported for comparison.") + known1 + failed1
+            : known > 0 && failed.Count == 0
+                ? L.T("Diese Ergebnisse sind schon vorhanden.", "These results are already there.")
+                : L.T("Keine neuen Ergebnisse gefunden (keine Gimbo-Bench-Datei).", "No new results found (not a Gimbo Bench file).") + known1;
+        if (Store.SaveError != null && added.Count > 0)
+            Notice += L.T(" Achtung: konnte nicht gespeichert werden (", " Note: could not be saved (") + Store.SaveError + ").";
+        NoticeIsError = added.Count == 0 && !(known > 0 && failed.Count == 0) || Store.SaveError != null;
     }
 
     /// <summary>Teilen-Bild des gewählten Ergebnisses (oder des Vergleichs) als PNG.</summary>

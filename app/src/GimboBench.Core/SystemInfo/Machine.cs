@@ -83,11 +83,14 @@ public sealed class Machine
 
     private static Machine? _current;
     private static readonly object Gate = new();
+    private readonly object GroupsGate = new();
 
     public static Machine Current
     {
         get
         {
+            // schneller Weg ohne Sperre, sobald gelesen (die ausführliche Systeminfo hat ihre eigene Sperre)
+            if (Volatile.Read(ref _current) is { } c) return c;
             lock (Gate) return _current ??= Read();
         }
     }
@@ -169,6 +172,14 @@ public sealed class Machine
                 var n = Str(o["Name"]);
                 if (n.Length > 0 && !n.Contains("Basic", StringComparison.OrdinalIgnoreCase) && !n.Contains("Virtual", StringComparison.OrdinalIgnoreCase)) m.Gpus.Add(n);
             }
+            // die Karte mit dem meisten eigenen Speicher zuerst: sonst stünde oft die Grafik im Prozessor vor der Grafikkarte
+            if (m.Gpus.Count > 1)
+            {
+                var vram = SystemDetails.VideoMemory().GroupBy(v => v.Name).ToDictionary(x => x.Key, x => x.Max(v => v.Bytes));
+                var sorted = m.Gpus.OrderByDescending(g => vram.GetValueOrDefault(g)).ToList();
+                m.Gpus.Clear();
+                m.Gpus.AddRange(sorted);
+            }
         });
         Try(() =>
         {
@@ -176,7 +187,7 @@ public sealed class Machine
             foreach (var o in Query("SELECT SMBIOSBIOSVersion, ReleaseDate FROM Win32_BIOS"))
             {
                 var date = Str(o["ReleaseDate"]);
-                m.Bios = Str(o["SMBIOSBIOSVersion"]) + (date.Length >= 8 ? $" ({date[6..8]}.{date[4..6]}.{date[..4]})" : "");
+                m.Bios = Str(o["SMBIOSBIOSVersion"]) + Fmt.WmiDate(date);
             }
         });
         Try(() =>
@@ -252,7 +263,7 @@ public sealed class Machine
     public List<InfoGroup> Groups()
     {
         if (_demo) return BasicGroups();
-        lock (Gate) return _groups ??= SystemDetails.Read(this);
+        lock (GroupsGate) return _groups ??= SystemDetails.Read(this);
     }
 
     /// <summary>Angaben des Demo-PCs (Bildschirmfotos), so ausführlich wie auf einem echten PC.</summary>
@@ -307,7 +318,7 @@ public sealed class Machine
               ("Größte Auflösung", "Largest resolution", "2560 × 1440", true), ("Anzeigemodi", "Display modes", L.T("31 Auflösungen", "31 resolutions"), true),
               ("Farbtiefe", "Color depth", L.T("10 Bit je Farbe · RGB", "10 bit per color · RGB"), false),
               ("HDR", "HDR", on, false), ("SDR-Helligkeit im HDR-Betrieb", "SDR brightness in HDR mode", "200 cd/m²", true),
-              (L.T("Skalierung", "Scaling"), "Scaling", "100 %", false), ("Native Auflösung", "Native resolution", "2560 × 1440", false),
+              ("Skalierung", "Scaling", "100 %", false), ("Native Auflösung", "Native resolution", "2560 × 1440", false),
               ("Bildratenbereich (laut Monitor)", "Refresh range (as reported)", L.T("48–240 Hz · variable Bildrate (FreeSync)", "48–240 Hz · variable refresh (FreeSync)"), false),
               ("HDR-Formate", "HDR formats", "SDR · HDR10 (PQ) · HLG", false),
               ("Helligkeit (laut Monitor)", "Brightness (as reported)", L.T("bis 1 000 cd/m² · Vollbild 200 cd/m²", "up to 1,000 cd/m² · full screen 200 cd/m²"), false),

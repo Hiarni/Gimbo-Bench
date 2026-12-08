@@ -74,12 +74,21 @@ public sealed class SensorHub : IDisposable
 
     private int _busy;
 
+    private readonly object _sampleGate = new();
+    private bool _disposed;
+
     private void Tick()
     {
         if (Interlocked.Exchange(ref _busy, 1) == 1) return;
         try
         {
-            var s = Sample();
+            SensorSnapshot s;
+            // nie messen, während Dispose die Treiber (NVML, PDH) freigibt: das wäre ein Zugriff auf entladenen Code
+            lock (_sampleGate)
+            {
+                if (_disposed) return;
+                s = Sample();
+            }
             lock (_gate)
             {
                 _history.Enqueue(s);
@@ -159,8 +168,13 @@ public sealed class SensorHub : IDisposable
     public void Dispose()
     {
         _timer.Dispose();
-        _pdh.Dispose();
-        _nvml?.Dispose();
+        lock (_sampleGate)
+        {
+            if (_disposed) return;
+            _disposed = true;
+            _pdh.Dispose();
+            _nvml?.Dispose();
+        }
     }
 
     [DllImport("kernel32.dll", SetLastError = true)]

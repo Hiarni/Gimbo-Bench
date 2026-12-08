@@ -42,4 +42,10 @@ public static class Fmt
 
     /// <summary>Punktzahl mit schmalem Tausendertrenner (12 345).</summary>
     public static string Score(double v) => v <= 0 ? "–" : Math.Round(v).ToString("N0", L.Culture);
+
+    /// <summary>Datum aus WMI („20261014000000.000000+000“) als „ (14.10.2026)“ bzw. „ (14 Oct 2026)“, sonst leer.</summary>
+    public static string WmiDate(string wmi) =>
+        wmi.Length >= 8 && DateTime.TryParseExact(wmi[..8], "yyyyMMdd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var d)
+            ? " (" + d.ToString(L.T("dd.MM.yyyy", "dd MMM yyyy"), L.Culture) + ")"
+            : "";
 }

@@ -47,8 +47,10 @@ public partial class MainViewModel
             if (at <= 0) at = Math.Min(2, SystemGroups.Count);
             foreach (var g in LowLevelStore.ToGroups(r)) SystemGroups.Insert(at++, g);
             bool current = Demo || LowLevelStore.IsCurrent(r);
+            bool otherLang = !Demo && r.Lang != null && r.Lang != (L.German ? "de" : "en");
             LowLevelStatus = L.T("Stand: " + r.Time.ToString("dd.MM.yyyy · HH:mm", L.Culture), "As of " + r.Time.ToString("dd MMM yyyy · HH:mm", L.Culture)) +
-                             (current ? "" : L.T(" · vor dem letzten Neustart gelesen, bitte neu auslesen", " · read before the last restart, please read again"));
+                             (current ? "" : L.T(" · vor dem letzten Neustart oder einer BIOS-Änderung gelesen, bitte neu auslesen", " · read before the last restart or a BIOS change, please read again")) +
+                             (current && otherLang ? L.T(" · in einer anderen Sprache gelesen, „Neu auslesen“ übersetzt die Werte", " · read in another language, “Read again” translates the values") : "");
             LowLevelStatusIsError = !current;
         }
         OnPropertyChanged(nameof(HasLowLevel));
@@ -72,7 +74,7 @@ public partial class MainViewModel
         try
         {
             var exe = Environment.ProcessPath ?? throw new InvalidOperationException("exe");
-            using (var p = Process.Start(new ProcessStartInfo(exe, $"--lowlevel \"{tmp}\"") { UseShellExecute = true, Verb = "runas" }))
+            using (var p = Process.Start(new ProcessStartInfo(exe, $"--lowlevel \"{tmp}\" --lang {(L.German ? "de" : "en")}") { UseShellExecute = true, Verb = "runas" }))
             {
                 if (p != null) await p.WaitForExitAsync();
             }

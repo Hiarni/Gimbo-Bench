@@ -20,7 +20,7 @@ Processor · Graphics · Memory · Drive · Points for every test · Comparison 
 
 ## Quick start
 
-1. Download **`Gimbo-Bench-Setup-….exe`** from [Releases](../../releases/latest) and run it: it installs for your user account without administrator rights, with a Start menu entry and uninstaller. Prefer no installation? Unzip `Gimbo-Bench-….zip` and run `Gimbo Bench.exe`.
+1. Download **`Gimbo-Bench-Setup-….exe`** from [Releases](../../releases/latest) and run it: it installs for your user account without administrator rights, with a Start menu entry and uninstaller. Prefer no installation? Unzip `Gimbo-Bench-….zip` and run `Gimbo Bench.exe`. winget works too: `winget install Hiarni.GimboBench` (once Microsoft has approved the package).
 2. Click **Run full benchmark**. Processor, graphics, memory and drive run one after another, which takes a few minutes.
 3. **Results** lists every test with its measurement and points, compared with the reference PC, an earlier run or another PC.
 4. Does the PC stay stable under sustained load? The **Stability test** loads single parts or everything at once and shows load, clock, temperature and power live.

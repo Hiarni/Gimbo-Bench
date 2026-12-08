@@ -12,6 +12,59 @@
 
 </div>
 
+## 1.0.2
+
+- Thorough bug hunt: measurement, stability test, results, system info and overclocker values reviewed in depth, every finding fixed (list below)
+- More robust when something fails: if one area of the full benchmark fails, the others keep running; broken or locked results and settings files are no longer lost
+- Also installable via winget: `winget install Hiarni.GimboBench` (once Microsoft has approved the package)
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-en-37.svg" alt="37 bug fixes – Show list"></picture></summary>
+
+<br>
+
+| Area | What is better now |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Benchmark-3B82F6?style=flat-square" alt="Benchmark"></picture> | If one area fails during the full benchmark, the others keep running; the missing area is listed as “not measured” |
+| <picture><img src="https://img.shields.io/badge/Benchmark-3B82F6?style=flat-square" alt="Benchmark"></picture> | Cache curve: labels always match the measured data sizes, no more crash after a cancelled run |
+| <picture><img src="https://img.shields.io/badge/Benchmark-3B82F6?style=flat-square" alt="Benchmark"></picture> | Memory test releases its memory cleanly even after an error |
+| <picture><img src="https://img.shields.io/badge/Benchmark-3B82F6?style=flat-square" alt="Benchmark"></picture> | Cancelling during the graphics test no longer saves half-finished values |
+| <picture><img src="https://img.shields.io/badge/Benchmark-3B82F6?style=flat-square" alt="Benchmark"></picture> | Graphics card: if setup fails, the resources already taken are released again |
+| <picture><img src="https://img.shields.io/badge/Benchmark-3B82F6?style=flat-square" alt="Benchmark"></picture> | Drive test: the test folder on the system drive is placed in a writable folder, free space and the FAT32 4 GB limit are checked first, empty test folders are cleaned up |
+| <picture><img src="https://img.shields.io/badge/Stability_test-EF4444?style=flat-square" alt="Stability test"></picture> | CPU load “Packing” no longer crashes after a few minutes due to a number overflow |
+| <picture><img src="https://img.shields.io/badge/Stability_test-EF4444?style=flat-square" alt="Stability test"></picture> | An error in a single load thread is reported in the test instead of closing the app |
+| <picture><img src="https://img.shields.io/badge/Stability_test-EF4444?style=flat-square" alt="Stability test"></picture> | Memory load: if less memory is free than planned, it uses what is free instead of stopping |
+| <picture><img src="https://img.shields.io/badge/Stability_test-EF4444?style=flat-square" alt="Stability test"></picture> | Drive load: the same check for free space and the FAT32 limit, the test folder is cleaned up afterwards |
+| <picture><img src="https://img.shields.io/badge/Stability_test-EF4444?style=flat-square" alt="Stability test"></picture> | Endless duration: stopping by hand counts as a normal end, not as an early stop |
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | A broken results file is set aside instead of overwritten; if it is locked (for example by a sync tool), the app does not write to it and says so |
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | Import: broken entries are skipped, existing ones are counted, the imported run is shown right away |
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | Total score comparison in percent only between runs of the same kind, also in the shared image |
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | Copy image, save image, export and delete are greyed out without a selected run; when the filter changes, the selection moves to a visible run |
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | Home page shows “No results yet” only when there really are none |
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | System setup in the comparison: reference PC values shown correctly in English; slots, graphics card and drives from runs in the other language are matched row by row again |
+| <picture><img src="https://img.shields.io/badge/System_info-10B981?style=flat-square" alt="System info"></picture> | CPU voltage as reported by firmware is read correctly, microcode is shown on AMD too |
+| <picture><img src="https://img.shields.io/badge/System_info-10B981?style=flat-square" alt="System info"></picture> | Intel 12th gen and newer: memory channels are counted per controller, dual channel is detected correctly |
+| <picture><img src="https://img.shields.io/badge/System_info-10B981?style=flat-square" alt="System info"></picture> | Core layout and cache count are correct with more than 64 threads, SMT turned off, and P and E cores |
+| <picture><img src="https://img.shields.io/badge/System_info-10B981?style=flat-square" alt="System info"></picture> | With integrated graphics and a graphics card, the graphics card comes first |
+| <picture><img src="https://img.shields.io/badge/System_info-10B981?style=flat-square" alt="System info"></picture> | Displays: AMD FreeSync range read correctly, “Scaling” translated correctly |
+| <picture><img src="https://img.shields.io/badge/System_info-10B981?style=flat-square" alt="System info"></picture> | Drives: if one Windows query fails, the other details remain |
+| <picture><img src="https://img.shields.io/badge/System_info-10B981?style=flat-square" alt="System info"></picture> | Battery with unknown charge no longer shows “255 %” |
+| <picture><img src="https://img.shields.io/badge/System_info-10B981?style=flat-square" alt="System info"></picture> | Dates (BIOS, drivers) follow the chosen language |
+| <picture><img src="https://img.shields.io/badge/System_info-10B981?style=flat-square" alt="System info"></picture> | Closing while the sensors are being read no longer causes an error |
+| <picture><img src="https://img.shields.io/badge/Overclocking-F59E0B?style=flat-square" alt="Overclocking"></picture> | Timings in clocks rounded per JEDEC (CL30 at DDR5-6000 no longer becomes CL31), speed grades such as DDR4-3466 detected correctly |
+| <picture><img src="https://img.shields.io/badge/Overclocking-F59E0B?style=flat-square" alt="Overclocking"></picture> | DDR4 or DDR5 is detected reliably, even without firmware data |
+| <picture><img src="https://img.shields.io/badge/Overclocking-F59E0B?style=flat-square" alt="Overclocking"></picture> | DDR4: tRFC is read from the right register, even when the modules are not in the first slot |
+| <picture><img src="https://img.shields.io/badge/Overclocking-F59E0B?style=flat-square" alt="Overclocking"></picture> | Saved values only count while the PC has not restarted and BIOS and modules are unchanged; they are read in the chosen language |
+| <picture><img src="https://img.shields.io/badge/Overclocking-F59E0B?style=flat-square" alt="Overclocking"></picture> | DDR5 SPD: the page switch is verified, wrong values from the wrong page are ruled out |
+| <picture><img src="https://img.shields.io/badge/Startup_and_update-0EA5E9?style=flat-square" alt="Startup and update"></picture> | An error during startup shows a message instead of the app silently disappearing |
+| <picture><img src="https://img.shields.io/badge/Startup_and_update-0EA5E9?style=flat-square" alt="Startup and update"></picture> | Broken settings are set aside, the app starts with default values and says so |
+| <picture><img src="https://img.shields.io/badge/Startup_and_update-0EA5E9?style=flat-square" alt="Startup and update"></picture> | After an update the new version waits until the old one has closed and then starts reliably |
+| <picture><img src="https://img.shields.io/badge/Startup_and_update-0EA5E9?style=flat-square" alt="Startup and update"></picture> | Updating without write access to the program folder opens the download page instead of failing |
+| <picture><img src="https://img.shields.io/badge/Startup_and_update-0EA5E9?style=flat-square" alt="Startup and update"></picture> | Numbers and dates follow the app language everywhere, not the Windows setting |
+| <picture><img src="https://img.shields.io/badge/Setup-64748B?style=flat-square" alt="Setup"></picture> | Uninstalling no longer reports an error when the program file is already missing |
+
+</details>
+
 ## 1.0.1
 
 - Setup as the main download: installs for your user account without administrator rights, with a Start menu entry and uninstaller; the portable ZIP stays available

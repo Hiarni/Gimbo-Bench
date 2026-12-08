@@ -90,7 +90,9 @@ public sealed class ShareCard
             var vs = new TextBlock { FontSize = 26, FontFamily = Font("NumFont"), FontWeight = FontWeights.SemiBold, Foreground = Res("Text2") };
             vs.Inlines.Add(new System.Windows.Documents.Run(L.T("gegen ", "vs ")) { Foreground = Res("Text3") });
             vs.Inlines.Add(new System.Windows.Documents.Run(row.BText));
-            vs.Inlines.Add(new System.Windows.Documents.Run("   " + row.Delta) { Foreground = Res(row.Tone > 0 ? "OkBrush" : row.Tone < 0 ? "ErrBrush" : "Text2") });
+            // Abstand nur bei gleicher Art (sonst stünde z. B. ein Gesamtwert gegen reine Prozessor-Punkte)
+            if (a.Kind == b.Kind)
+                vs.Inlines.Add(new System.Windows.Documents.Run("   " + row.Delta) { Foreground = Res(row.Tone > 0 ? "OkBrush" : row.Tone < 0 ? "ErrBrush" : "Text2") });
             big.Children.Add(vs);
         }
         else

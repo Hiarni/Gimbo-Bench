@@ -28,18 +28,41 @@ public sealed class ResultStore
 
     public event Action? Changed;
 
+    /// <summary>Konnte die Datei nicht gelesen werden (gesperrt, keine Rechte)? Dann wird in dieser Sitzung nichts gespeichert, damit die alten Ergebnisse nicht überschrieben werden.</summary>
+    public bool ReadOnly { get; private set; }
+
+    /// <summary>Fehler beim letzten Speichern, sonst null.</summary>
+    public string? SaveError { get; private set; }
+
     private List<BenchRun> Load()
     {
-        try
+        if (!File.Exists(_file)) return [];
+        for (int attempt = 0; ; attempt++)
         {
-            if (File.Exists(_file)) return JsonSerializer.Deserialize<List<BenchRun>>(File.ReadAllText(_file), Json) ?? [];
+            string text;
+            try
+            {
+                text = File.ReadAllText(_file);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // kurz gesperrt (z. B. Virenscanner): noch einmal versuchen, sonst nur lesen und nichts überschreiben
+                if (attempt < 4) { Thread.Sleep(150); continue; }
+                ReadOnly = true;
+                return [];
+            }
+            try
+            {
+                return JsonSerializer.Deserialize<List<BenchRun>>(text, Json)?.Where(r => r != null).ToList() ?? [];
+            }
+            catch (JsonException)
+            {
+                // kaputte Datei beiseitelegen statt Ergebnisse zu überschreiben
+                try { File.Move(_file, _file + ".kaputt-" + DateTime.Now.ToString("yyyyMMdd-HHmmss"), true); }
+                catch { ReadOnly = true; }
+                return [];
+            }
         }
-        catch
-        {
-            // kaputte Datei beiseitelegen statt Ergebnisse zu überschreiben
-            try { File.Move(_file, _file + ".kaputt-" + DateTime.Now.ToString("yyyyMMdd-HHmmss"), true); } catch { }
-        }
-        return [];
     }
 
     public void Add(BenchRun run, int keep)
@@ -84,15 +107,22 @@ public sealed class ResultStore
 
     private void Save()
     {
+        if (ReadOnly)
+        {
+            SaveError = "results.json is locked";
+            return;
+        }
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(_file)!);
             var tmp = _file + ".tmp";
             File.WriteAllText(tmp, JsonSerializer.Serialize(Runs, Json));
             File.Move(tmp, _file, true);
+            SaveError = null;
         }
-        catch
+        catch (Exception ex)
         {
+            SaveError = ex.Message;
         }
     }
 
@@ -105,33 +135,45 @@ public sealed class ResultStore
     /// Ergebnisdatei eines anderen PCs einlesen (eine Messung oder eine Liste). Fremde Dateien sind nicht vertrauenswürdig:
     /// Werte werden geprüft und gekürzt, Unbrauchbares verworfen. Gibt die neu aufgenommenen Durchläufe zurück.
     /// </summary>
-    public List<BenchRun> Import(string json)
+    public ImportResult Import(string json)
     {
         if (json.Length > 20_000_000) throw new InvalidDataException("file too large");
-        List<BenchRun> found;
         var t = json.TrimStart();
-        found = t.StartsWith('[')
-            ? JsonSerializer.Deserialize<List<BenchRun>>(t, Json) ?? []
-            : JsonSerializer.Deserialize<BenchRun>(t, Json) is { } one ? [one] : [];
+        List<BenchRun?> found = t.StartsWith('[')
+            ? JsonSerializer.Deserialize<List<BenchRun?>>(t, Json) ?? []
+            : [JsonSerializer.Deserialize<BenchRun>(t, Json)];
         var added = new List<BenchRun>();
+        int known = 0;
         lock (_gate)
         {
             foreach (var r in found.Take(200))
             {
-                if (!Sanitize(r)) continue;
-                if (Runs.Any(x => x.Id == r.Id)) continue;
+                if (r == null) continue;
+                try
+                {
+                    if (!Sanitize(r)) continue;
+                }
+                catch
+                {
+                    continue;
+                }
+                if (Runs.Any(x => x.Id == r.Id) || added.Any(x => x.Id == r.Id))
+                {
+                    known++;
+                    continue;
+                }
                 r.Imported = true;
-                Runs.Add(r);
                 added.Add(r);
             }
             if (added.Count > 0)
             {
+                Runs.AddRange(added);
                 Runs.Sort((a, b) => b.When.CompareTo(a.When));
                 Save();
             }
         }
         if (added.Count > 0) Changed?.Invoke();
-        return added;
+        return new ImportResult(added, known);
     }
 
     private static string Cut(string? s, int max) => s is null ? "" : s.Length <= max ? s : s[..max];
@@ -165,7 +207,7 @@ public sealed class ResultStore
             x.Series = x.Series?.Take(20_000).Where(double.IsFinite).ToList();
             x.SeriesX = x.SeriesX?.Take(20_000).Where(double.IsFinite).ToList();
         }
-        r.Setup = (r.Setup ?? []).Take(20).Where(g => g != null).ToList();
+        r.Setup = (r.Setup ?? []).Take(40).Where(g => g != null).ToList();
         foreach (var g in r.Setup)
         {
             g.Key = Cut(g.Key, 20);
@@ -178,9 +220,13 @@ public sealed class ResultStore
                 x.De = Cut(x.De, 80);
                 x.En = Cut(x.En, 80);
                 x.Value = Cut(x.Value, 300);
+                x.Section = x.Section is null ? null : Cut(x.Section, 40);
             }
         }
         if (r.When > DateTime.Now.AddDays(2) || r.When.Year < 2020) r.When = DateTime.Now;
         return r.Tests.Count > 0;
     }
 }
+
+/// <summary>Ergebnis eines Imports: neu aufgenommene Läufe und solche, die schon da waren.</summary>
+public sealed record ImportResult(List<BenchRun> Added, int AlreadyThere);

@@ -56,7 +56,8 @@ public sealed class LzWorker : IWorker
     private readonly int[] _prev = new int[Block];
     private int _offset;
 
-    public LzWorker(int seed) => _offset = seed * 7919 % (_src.Length - Block);
+    // in long rechnen: seed * 7919 läuft bei langen Stresstests (seed = Thread + Runde) sonst über und würde negativ
+    public LzWorker(int seed) => _offset = (int)(((long)seed * 7919 % (_src.Length - Block) + (_src.Length - Block)) % (_src.Length - Block));
 
     public double Step()
     {

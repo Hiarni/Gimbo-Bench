@@ -190,7 +190,15 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             Tests = results,
         };
         if (_clocks.ToGroup() is { } clock) run.Setup.Insert(0, clock);
-        if (results.Count > 0 && !Demo) Store.Add(run, Settings.HistoryKeep);
+        if (results.Count > 0 && !Demo)
+        {
+            Store.Add(run, Settings.HistoryKeep);
+            if (Store.SaveError != null)
+            {
+                Notice = L.T("Das Ergebnis konnte nicht gespeichert werden: ", "The result could not be saved: ") + Store.SaveError;
+                NoticeIsError = true;
+            }
+        }
         return run;
     }
 
@@ -412,15 +420,24 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             var text = string.Join(" ", r.Run.Cpu, r.Run.Gpu, r.Run.Ram, r.Run.Os, r.Run.Note, r.KindName, r.When, r.Total);
             return words.All(w => text.Contains(w, StringComparison.CurrentCultureIgnoreCase));
         };
+        // die Auswahl fällt weg, wenn der Filter sie ausblendet: dann den ersten sichtbaren Lauf zeigen
+        if (SelectedRun == null || !Visible().Contains(SelectedRun)) SelectedRun = Visible().FirstOrDefault();
         OnPropertyChanged(nameof(HistoryNoHits));
         OnPropertyChanged(nameof(HistoryCountText));
     }
+
+    /// <summary>Läufe, die Suche und Filter gerade zeigen.</summary>
+    private IEnumerable<RunItem> Visible() => System.Windows.Data.CollectionViewSource.GetDefaultView(History).Cast<RunItem>();
+
     public ObservableCollection<TestRow> SelectedTests { get; } = [];
 
     [ObservableProperty] private RunItem? _selectedRun;
 
+    public bool HasSelection => SelectedRun != null;
+
     partial void OnSelectedRunChanged(RunItem? value)
     {
+        OnPropertyChanged(nameof(HasSelection));
         SelectedTests.Clear();
         if (value != null)
             foreach (var t in value.Run.Tests.OrderBy(t => t.Category))
@@ -445,8 +462,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         var keep = SelectedRun?.Run.Id;
         History.Clear();
         foreach (var r in Store.Runs) History.Add(new RunItem(r));
-        SelectedRun = History.FirstOrDefault(h => h.Run.Id == keep) ?? History.FirstOrDefault();
+        SelectedRun = Visible().FirstOrDefault(h => h.Run.Id == keep) ?? Visible().FirstOrDefault();
         OnPropertyChanged(nameof(HasHistory));
+        OnPropertyChanged(nameof(HasRecentRuns));
+        OnPropertyChanged(nameof(HistoryNoHits));
+        OnPropertyChanged(nameof(HistoryCountText));
         OnPropertyChanged(nameof(RecentRuns));
         RefreshOverview();
         RefreshPrevious();
@@ -456,6 +476,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public bool HasHistory => History.Count > 0;
 
     public IEnumerable<RunItem> RecentRuns => History.Where(h => !h.IsImported).Take(5).ToList();
+
+    /// <summary>Gibt es eigene Läufe? (Eingelesene zählen für „Letzte Läufe“ nicht.)</summary>
+    public bool HasRecentRuns => History.Any(h => !h.IsImported);
 
     [RelayCommand]
     private void DeleteRun(RunItem? item)

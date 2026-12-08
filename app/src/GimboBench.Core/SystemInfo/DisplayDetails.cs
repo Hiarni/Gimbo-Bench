@@ -55,7 +55,7 @@ public static class DisplayDetails
                 if (t.HdrOn && t.SdrWhite > 0) g.Add("SDR-Helligkeit im HDR-Betrieb", "SDR brightness in HDR mode", $"{t.SdrWhite:0} cd/m²", true);
             }
             var scale = Scale(mode.PositionX, mode.PositionY);
-            if (scale > 0) g.Add(L.T("Skalierung", "Scaling"), "Scaling", $"{scale} %");
+            if (scale > 0) g.Add("Skalierung", "Scaling", $"{scale} %");
 
             // --- was der Monitor über sich meldet
             if (edid != null)
@@ -293,12 +293,12 @@ public static class DisplayDetails
                         int oui = b[p + 1] | b[p + 2] << 8 | b[p + 3] << 16;
                         if (oui == 0x00001A)
                         {
-                            // AMD-Block (FreeSync): Bereich der Bildrate in Byte 5 und 6
+                            // AMD-Block (FreeSync): nach der Kennung Version (zwei Byte), dann kleinste und größte Bildrate
                             e.FreeSync = true;
-                            if (len >= 6 && e.VrrMin == 0)
+                            if (len >= 7 && e.VrrMin == 0 && b[p + 6] > 0 && b[p + 7] > b[p + 6])
                             {
-                                e.VrrMin = b[p + 5];
-                                e.VrrMax = b[p + 6];
+                                e.VrrMin = b[p + 6];
+                                e.VrrMax = b[p + 7];
                             }
                         }
                         else if (oui == 0xC45DD8 && len >= 9)

@@ -103,8 +103,11 @@ public sealed class AmdZen : IDisposable
         uint R(uint a) => Smn(a + o);
         uint cfg = R(0x50200), t204 = R(0x50204), t208 = R(0x50208), t20c = R(0x5020C), t210 = R(0x50210), t214 = R(0x50214),
              t218 = R(0x50218), t220 = R(0x50220), t224 = R(0x50224), t228 = R(0x50228), t230 = R(0x50230), t234 = R(0x50234),
-             t12c = R(0x5012C), rfc = R(0x50260);
-        if (rfc == 0) rfc = R(0x50264);
+             t12c = R(0x5012C);
+        // tRFC steht je Chip-Select-Paar: das Register eines leeren Paares hält nur den Grundwert 0x21060138
+        uint rfc0 = R(0x50260), rfc1 = R(0x50264);
+        bool cs0 = (R(0x50000) & 1) != 0, cs2 = (R(0x50008) & 1) != 0;
+        uint rfc = !cs0 && cs2 ? rfc1 : rfc0 == 0 || rfc0 != rfc1 && rfc0 == 0x21060138 ? rfc1 : rfc0;
         if (t204 == 0 || t204 == 0xFFFFFFFF) return null;
 
         if (mclk <= 0) mclk = Bits(cfg, 6, 0) / 3.0 * 100;

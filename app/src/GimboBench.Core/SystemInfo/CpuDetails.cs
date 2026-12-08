@@ -133,6 +133,13 @@ public static class CpuDetails
             leaf = 4;
         }
         int threads = Environment.ProcessorCount;
+        // Anzahl je Stufe aus dem Kern-Aufbau von Windows: CPUID meldet nur die größtmögliche Teilung
+        // (bei abgeschaltetem SMT doppelt so viele Threads je Cache, wie wirklich laufen)
+        var topo = Topology();
+        int cores = topo.Select(t => t.Core).Distinct().Count();
+        int perCore = cores > 0 ? topo.GroupBy(t => t.Core).Max(g => g.Count()) : 1;
+        int llcs = topo.Select(t => t.Llc).Distinct().Count();
+        bool hybrid = topo.Select(t => t.Efficiency).Distinct().Count() > 1;
         for (uint i = 0; i < 16; i++)
         {
             var (a, b, c, _) = Id(leaf, i);
@@ -146,7 +153,11 @@ public static class CpuDetails
             long sets = (long)c + 1;
             bool full = Bit(a, 9);
             long bytes = ways * parts * line * sets;
-            int inst = Math.Max(1, (int)Math.Ceiling(threads / (double)Math.Min(sharing, threads)));
+            int inst =
+                hybrid && level < 3 ? 0 // P- und E-Kerne haben verschiedene L1/L2: Anzahl offen lassen
+                : cores > 0 && level < 3 && sharing <= Math.Max(2, perCore) ? cores // je Kern
+                : llcs > 0 && level >= 3 ? llcs
+                : Math.Max(1, (int)Math.Ceiling(threads / (double)Math.Min(sharing, threads)));
             list.Add(new Cache(level, type switch { 1 => "D", 2 => "I", _ => "" }, bytes, full ? 0 : ways, line, inst));
         }
         return list;
@@ -166,14 +177,25 @@ public static class CpuDetails
                 if (!GetSystemCpuSetInformation(buf, len, out len, 0, 0)) return list;
                 var bytes = new byte[len];
                 Marshal.Copy(buf, bytes, 0, (int)len);
+                // Nummern gelten je Prozessorgruppe (je 64 Threads): über die Gruppen hinweg fortlaufend machen
+                var raw = new List<(int Group, int Lp, int Core, int Llc, int Eff, int Sched)>();
                 for (int off = 0; off + 24 <= bytes.Length;)
                 {
                     int size = BitConverter.ToInt32(bytes, off);
                     if (size <= 0) break;
                     if (BitConverter.ToInt32(bytes, off + 4) == 0)
-                        list.Add(new LogicalCpu(bytes[off + 14], bytes[off + 15], bytes[off + 16], bytes[off + 18], bytes[off + 20]));
+                        raw.Add((BitConverter.ToUInt16(bytes, off + 12), bytes[off + 14], bytes[off + 15], bytes[off + 16], bytes[off + 18], bytes[off + 20]));
                     off += size;
                 }
+                var start = new Dictionary<int, int>();
+                int sum = 0;
+                foreach (var g in raw.GroupBy(r => r.Group).OrderBy(g => g.Key))
+                {
+                    start[g.Key] = sum;
+                    sum += g.Max(r => r.Lp) + 1;
+                }
+                foreach (var r in raw.OrderBy(r => r.Group).ThenBy(r => r.Lp))
+                    list.Add(new LogicalCpu(start[r.Group] + r.Lp, r.Group << 8 | r.Core, r.Group << 8 | r.Llc, r.Eff, r.Sched));
             }
             finally
             {
@@ -229,10 +251,10 @@ public static class CpuDetails
     /// <summary>Cache-Zeile wie „8 × 32 KB · 8-fach · 64 B“.</summary>
     public static string Describe(Cache c)
     {
-        var size = c.Bytes >= 1 << 20 ? $"{c.Bytes / (double)(1 << 20):0.#} MB" : $"{c.Bytes / 1024} KB";
-        size = size.Replace(".", L.Culture.NumberFormat.NumberDecimalSeparator);
+        var size = c.Bytes >= 1 << 20 ? (c.Bytes / (double)(1 << 20)).ToString("0.##", L.Culture) + " MB" : $"{c.Bytes / 1024} KB";
         var ways = c.Ways == 0 ? L.T("vollassoziativ", "fully associative") : L.T($"{c.Ways}-fach", $"{c.Ways}-way");
-        return (c.Instances > 1 ? $"{c.Instances} × {size}" : size) + $" · {ways} · {c.Line} B";
+        var count = c.Instances > 1 ? $"{c.Instances} × {size}" : c.Instances == 0 ? size + L.T(" je Kern (P/E verschieden)", " per core (P/E differ)") : size;
+        return count + $" · {ways} · {c.Line} B";
     }
 
     [DllImport("kernel32.dll", SetLastError = true)]

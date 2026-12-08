@@ -107,18 +107,41 @@ public sealed class AppSettings
         NumberHandling = JsonNumberHandling.AllowNamedFloatingPointLiterals,
     };
 
+    /// <summary>Die alte Datei war unlesbar und liegt jetzt als <c>settings.json.kaputt-…</c> daneben; es gelten Standardwerte.</summary>
+    [JsonIgnore]
+    public bool RecoveredFromBadFile { get; private set; }
+
     public static AppSettings Load()
     {
+        string text;
         try
         {
             if (!File.Exists(FilePath)) return new AppSettings();
-            var s = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(FilePath), Json) ?? new AppSettings();
-            s.Clamp();
-            return s;
+            text = File.ReadAllText(FilePath);
         }
         catch
         {
+            // gesperrt oder keine Rechte: Standardwerte, aber die Datei nicht überschreiben
             return new AppSettings { LoadFailed = true };
+        }
+        try
+        {
+            var s = JsonSerializer.Deserialize<AppSettings>(text, Json) ?? new AppSettings();
+            s.Clamp();
+            return s;
+        }
+        catch (JsonException)
+        {
+            // kaputt (von Hand geändert, ältere Version): beiseitelegen und mit Standardwerten weiter, Speichern bleibt möglich
+            try
+            {
+                File.Move(FilePath, FilePath + ".kaputt-" + DateTime.Now.ToString("yyyyMMdd-HHmmss"), true);
+                return new AppSettings { RecoveredFromBadFile = true };
+            }
+            catch
+            {
+                return new AppSettings { LoadFailed = true };
+            }
         }
     }
 

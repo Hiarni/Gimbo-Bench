@@ -12,6 +12,59 @@
 
 </div>
 
+## 1.0.2
+
+- Große Fehlerprüfung: Messung, Stabilitätstest, Ergebnisse, Systeminfo und Werte für Übertakter gründlich durchgesehen, alle Funde behoben (Liste unten)
+- Robuster bei Ausfällen: fällt ein Bereich des Komplett-Tests aus, laufen die übrigen weiter; kaputte oder gesperrte Ergebnis- und Einstellungsdateien gehen nicht mehr verloren
+- Auch über winget installierbar: `winget install Hiarni.GimboBench` (sobald Microsoft das Paket freigegeben hat)
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-de-37.svg" alt="37 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Messung-3B82F6?style=flat-square" alt="Messung"></picture> | Fällt im Komplett-Test ein Bereich aus, laufen die übrigen weiter; der fehlende Bereich steht als „nicht gemessen“ im Ergebnis |
+| <picture><img src="https://img.shields.io/badge/Messung-3B82F6?style=flat-square" alt="Messung"></picture> | Cache-Kurve: Beschriftung passt immer zu den gemessenen Datenmengen, kein Absturz mehr bei abgebrochener Messung |
+| <picture><img src="https://img.shields.io/badge/Messung-3B82F6?style=flat-square" alt="Messung"></picture> | Speichertest gibt seinen Speicher auch nach einem Fehler sauber wieder frei |
+| <picture><img src="https://img.shields.io/badge/Messung-3B82F6?style=flat-square" alt="Messung"></picture> | Abbrechen während der Grafikmessung speichert keine halben Werte mehr |
+| <picture><img src="https://img.shields.io/badge/Messung-3B82F6?style=flat-square" alt="Messung"></picture> | Grafikkarte: schlägt die Einrichtung fehl, werden belegte Ressourcen wieder freigegeben |
+| <picture><img src="https://img.shields.io/badge/Messung-3B82F6?style=flat-square" alt="Messung"></picture> | Laufwerkstest: Testordner auf dem Systemlaufwerk liegt in einem beschreibbaren Ordner, freier Platz und die 4-GB-Grenze von FAT32 werden vorher geprüft, leere Testordner werden aufgeräumt |
+| <picture><img src="https://img.shields.io/badge/Stabilit%C3%A4tstest-EF4444?style=flat-square" alt="Stabilitätstest"></picture> | Prozessor-Last „Packen“ stürzt nach einigen Minuten nicht mehr durch einen Zahlenüberlauf ab |
+| <picture><img src="https://img.shields.io/badge/Stabilit%C3%A4tstest-EF4444?style=flat-square" alt="Stabilitätstest"></picture> | Ein Fehler in einem einzelnen Last-Thread wird im Test gemeldet, statt die App zu beenden |
+| <picture><img src="https://img.shields.io/badge/Stabilit%C3%A4tstest-EF4444?style=flat-square" alt="Stabilitätstest"></picture> | Arbeitsspeicher-Last: ist weniger Speicher frei als geplant, nimmt sie, was frei ist, statt abzubrechen |
+| <picture><img src="https://img.shields.io/badge/Stabilit%C3%A4tstest-EF4444?style=flat-square" alt="Stabilitätstest"></picture> | Laufwerk-Last: dieselbe Prüfung von Platz und FAT32-Grenze, der Testordner wird danach aufgeräumt |
+| <picture><img src="https://img.shields.io/badge/Stabilit%C3%A4tstest-EF4444?style=flat-square" alt="Stabilitätstest"></picture> | Endlose Dauer: Stoppen von Hand gilt als normales Ende, nicht als vorzeitiger Abbruch |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Kaputte Ergebnisdatei wird beiseitegelegt statt überschrieben; ist sie gesperrt (z. B. durch eine Synchronisierung), schreibt die App nichts hinein und sagt es |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Import: kaputte Einträge werden übersprungen, schon vorhandene gezählt, der importierte Lauf wird gleich angezeigt |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Gesamtwert-Vergleich in Prozent nur noch zwischen Läufen gleicher Art, auch im geteilten Bild |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Bild kopieren, Bild speichern, Export und Löschen sind ohne ausgewählten Lauf ausgegraut; ändert sich der Filter, springt die Auswahl auf einen sichtbaren Lauf |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Startseite zeigt „Noch keine Ergebnisse“ nur, wenn es wirklich keine gibt |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | System-Setup im Vergleich: Angaben des Bezugs-PCs auf Englisch richtig; Steckplätze, Grafikkarte und Laufwerke aus Läufen in der anderen Sprache werden wieder Zeile für Zeile zugeordnet |
+| <picture><img src="https://img.shields.io/badge/Systeminfo-10B981?style=flat-square" alt="Systeminfo"></picture> | Prozessorspannung laut Firmware wird richtig gelesen, Microcode auch bei AMD angezeigt |
+| <picture><img src="https://img.shields.io/badge/Systeminfo-10B981?style=flat-square" alt="Systeminfo"></picture> | Intel ab der 12. Generation: Speicherkanäle werden je Controller gezählt, Dual-Channel wird richtig erkannt |
+| <picture><img src="https://img.shields.io/badge/Systeminfo-10B981?style=flat-square" alt="Systeminfo"></picture> | Kern-Aufbau und Anzahl der Caches stimmen auch bei mehr als 64 Threads, abgeschaltetem SMT und P- und E-Kernen |
+| <picture><img src="https://img.shields.io/badge/Systeminfo-10B981?style=flat-square" alt="Systeminfo"></picture> | Mit Prozessorgrafik und Grafikkarte steht die Grafikkarte an erster Stelle |
+| <picture><img src="https://img.shields.io/badge/Systeminfo-10B981?style=flat-square" alt="Systeminfo"></picture> | Bildschirme: FreeSync-Bereich von AMD richtig gelesen, „Skalierung“ richtig übersetzt |
+| <picture><img src="https://img.shields.io/badge/Systeminfo-10B981?style=flat-square" alt="Systeminfo"></picture> | Laufwerke: fällt eine Windows-Abfrage aus, bleiben die übrigen Angaben stehen |
+| <picture><img src="https://img.shields.io/badge/Systeminfo-10B981?style=flat-square" alt="Systeminfo"></picture> | Akku mit unbekanntem Ladestand zeigt nicht mehr „255 %“ |
+| <picture><img src="https://img.shields.io/badge/Systeminfo-10B981?style=flat-square" alt="Systeminfo"></picture> | Datumsangaben (BIOS, Treiber) folgen der eingestellten Sprache |
+| <picture><img src="https://img.shields.io/badge/Systeminfo-10B981?style=flat-square" alt="Systeminfo"></picture> | Beenden während die Sensoren gerade lesen löst keinen Fehler mehr aus |
+| <picture><img src="https://img.shields.io/badge/%C3%9Cbertakter-F59E0B?style=flat-square" alt="Übertakter"></picture> | Timings in Takten nach JEDEC gerundet (CL30 bei DDR5-6000 wird nicht mehr zu CL31), Geschwindigkeitsstufen wie DDR4-3466 richtig erkannt |
+| <picture><img src="https://img.shields.io/badge/%C3%9Cbertakter-F59E0B?style=flat-square" alt="Übertakter"></picture> | DDR4 oder DDR5 wird sicher erkannt, auch ohne Angaben aus der Firmware |
+| <picture><img src="https://img.shields.io/badge/%C3%9Cbertakter-F59E0B?style=flat-square" alt="Übertakter"></picture> | DDR4: tRFC kommt aus dem richtigen Register, auch wenn die Module nicht im ersten Steckplatz stecken |
+| <picture><img src="https://img.shields.io/badge/%C3%9Cbertakter-F59E0B?style=flat-square" alt="Übertakter"></picture> | Gespeicherte Werte gelten nur, solange der PC nicht neu gestartet und BIOS und Module unverändert sind; sie werden in der eingestellten Sprache gelesen |
+| <picture><img src="https://img.shields.io/badge/%C3%9Cbertakter-F59E0B?style=flat-square" alt="Übertakter"></picture> | DDR5-SPD: der Seitenwechsel wird geprüft, falsche Werte aus der falschen Seite sind ausgeschlossen |
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Ein Fehler beim Start zeigt eine Meldung, statt dass die App still verschwindet |
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Kaputte Einstellungen werden beiseitegelegt, die App startet mit Standardwerten und sagt es |
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Nach einem Update wartet die neue Version, bis die alte beendet ist, und startet dann sicher |
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Update ohne Schreibrecht im Programmordner öffnet die Download-Seite, statt zu scheitern |
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Zahlen und Datumsangaben richten sich überall nach der Sprache der App, nicht nach Windows |
+| <picture><img src="https://img.shields.io/badge/Setup-64748B?style=flat-square" alt="Setup"></picture> | Deinstallation meldet keinen Fehler mehr, wenn die Programmdatei schon fehlt |
+
+</details>
+
 ## 1.0.1
 
 - Setup als Hauptdownload: installiert für dein Benutzerkonto ohne Administratorrechte, mit Startmenü-Eintrag und Deinstallation; die portable ZIP gibt es weiter daneben

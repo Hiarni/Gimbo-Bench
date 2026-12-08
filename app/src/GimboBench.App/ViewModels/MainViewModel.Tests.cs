@@ -248,6 +248,7 @@ public sealed partial class MainViewModel
     private Task<List<TestResult>> MemCore(CancellationToken ct, double from, double to)
     {
         _curve.Clear();
+        CacheSizes = [.. MemoryBench.CurveBytes.Select(b => (double)b)];
         CacheLatency = [];
         var bench = new MemoryBench { SizeMb = Settings.MemSizeMb, Threads = Environment.ProcessorCount };
         var ctx = Ctx(ct, from, to);
@@ -461,9 +462,10 @@ public sealed partial class MainViewModel
             var a = new TestResult { Id = "gpu.flops", Category = BenchCategory.Gpu, De = "Rechenleistung FP32", En = "Compute FP32", Seconds = sw.Elapsed.TotalSeconds };
             a.Metrics.Add(Metric.Of("tflops", "Rechenleistung", "Compute", tf, "TFLOPS"));
             a.Score = Scoring.Points("gpu.flops", tf);
+            // abgebrochen: der Teilwert ist kein Ergebnis
+            ct.ThrowIfCancellationRequested();
             list.Add(a);
             ctx.Result(a);
-            ct.ThrowIfCancellationRequested();
             ctx.Status(L.T("Grafikspeicher-Bandbreite", "Video memory bandwidth"));
             sw.Restart();
             double bw = gc.MeasureBandwidth(TimeSpan.FromSeconds(6), ct, v => { ctx.Live("gpu.rate", v); ctx.Progress(0.5 + Math.Min(0.5, sw.Elapsed.TotalSeconds / 12)); });
@@ -471,6 +473,7 @@ public sealed partial class MainViewModel
             b.Metrics.Add(Metric.Of("bandwidth", "Bandbreite", "Bandwidth", bw, "GB/s"));
             b.Metrics.Add(Metric.Of("vram", "Grafikspeicher", "Video memory", gc.VramBytes / 1073741824.0, "GB"));
             b.Score = Scoring.Points("gpu.bandwidth", bw);
+            ct.ThrowIfCancellationRequested();
             list.Add(b);
             ctx.Result(b);
             ctx.Progress(1);
@@ -518,17 +521,51 @@ public sealed partial class MainViewModel
     {
         ResetRows(_rows.Values);
         var all = new List<TestResult>();
+        var failed = new List<string>();
+        // Ein Bereich, der nicht messen kann (kein Platz auf dem Laufwerk, keine Grafikkarte), kostet nicht die übrigen Ergebnisse
+        async Task Phase(BenchCategory cat, Func<Task<List<TestResult>>> run)
+        {
+            try
+            {
+                all.AddRange(await run());
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                failed.Add(CategoryName(cat));
+                all.Add(new TestResult
+                {
+                    Id = cat.ToString().ToLowerInvariant() + ".error",
+                    Category = cat,
+                    De = CategoryName(cat) + " nicht gemessen",
+                    En = CategoryName(cat) + " not measured",
+                    Error = ex.Message,
+                });
+            }
+        }
         ResetLive("");
-        all.AddRange(await CpuCore(ct, 0.00, 0.40));
+        await Phase(BenchCategory.Cpu, () => CpuCore(ct, 0.00, 0.40));
         ResetLive("GB/s");
-        all.AddRange(await MemCore(ct, 0.40, 0.52));
+        await Phase(BenchCategory.Memory, () => MemCore(ct, 0.40, 0.52));
         ResetLive("MB/s");
-        all.AddRange(await DiskCore(ct, 0.52, 0.72));
+        await Phase(BenchCategory.Disk, () => DiskCore(ct, 0.52, 0.72));
         ResetLive("");
-        all.AddRange(await GpuAllCore(ct, 0.72, 1.00));
+        await Phase(BenchCategory.Gpu, () => GpuAllCore(ct, 0.72, 1.00));
         var run = SaveRun("all", all);
-        Notice = L.T($"Fertig: {Fmt.Score(run.Total)} Punkte.", $"Done: {Fmt.Score(run.Total)} points.");
-        NoticeIsError = false;
+        if (failed.Count == 0)
+        {
+            Notice = L.T($"Fertig: {Fmt.Score(run.Total)} Punkte.", $"Done: {Fmt.Score(run.Total)} points.");
+            NoticeIsError = false;
+        }
+        else if (!NoticeIsError)
+        {
+            Notice = L.T($"Fertig: {Fmt.Score(run.Total)} Punkte. Nicht gemessen: {string.Join(", ", failed)} (Grund in den Ergebnissen).",
+                         $"Done: {Fmt.Score(run.Total)} points. Not measured: {string.Join(", ", failed)} (reason in the results).");
+            NoticeIsError = true;
+        }
         Page = "home";
         RunFinished?.Invoke(run);
     });

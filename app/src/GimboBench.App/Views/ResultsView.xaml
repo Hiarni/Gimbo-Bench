@@ -12,19 +12,19 @@
         </Grid.RowDefinitions>
         <DockPanel Margin="0,0,0,22">
             <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center" Orientation="Horizontal">
-                <Button Command="{Binding CopyShareImageCommand}" Style="{StaticResource Ghost}" IsEnabled="{Binding HasHistory}" ToolTip="{local:T 'Ergebnis als Bild in die Zwischenablage, zum Einfügen in Chat oder Forum', 'Result as an image on the clipboard, to paste into a chat or forum'}">
+                <Button Command="{Binding CopyShareImageCommand}" Style="{StaticResource Ghost}" IsEnabled="{Binding HasSelection}" ToolTip="{local:T 'Ergebnis als Bild in die Zwischenablage, zum Einfügen in Chat oder Forum', 'Result as an image on the clipboard, to paste into a chat or forum'}">
                     <StackPanel Orientation="Horizontal"><ui:SymbolIcon Margin="0,0,6,0" FontSize="14" Symbol="Share24" /><TextBlock Text="{local:T 'Bild kopieren', 'Copy image'}" /></StackPanel>
                 </Button>
-                <Button Margin="8,0,0,0" Command="{Binding SaveShareImageCommand}" Style="{StaticResource Ghost}" IsEnabled="{Binding HasHistory}">
+                <Button Margin="8,0,0,0" Command="{Binding SaveShareImageCommand}" Style="{StaticResource Ghost}" IsEnabled="{Binding HasSelection}">
                     <StackPanel Orientation="Horizontal"><ui:SymbolIcon Margin="0,0,6,0" FontSize="14" Symbol="Image24" /><TextBlock Text="{local:T 'Bild speichern', 'Save image'}" /></StackPanel>
                 </Button>
-                <Button Margin="8,0,0,0" Command="{Binding ExportRunCommand}" Style="{StaticResource Ghost}" IsEnabled="{Binding HasHistory}" ToolTip="{local:T 'Ergebnisdatei mit allen Werten und dem System-Setup, zum Vergleichen auf einem anderen PC', 'Result file with all values and the system setup, for comparing on another PC'}">
+                <Button Margin="8,0,0,0" Command="{Binding ExportRunCommand}" Style="{StaticResource Ghost}" IsEnabled="{Binding HasSelection}" ToolTip="{local:T 'Ergebnisdatei mit allen Werten und dem System-Setup, zum Vergleichen auf einem anderen PC', 'Result file with all values and the system setup, for comparing on another PC'}">
                     <StackPanel Orientation="Horizontal"><ui:SymbolIcon Margin="0,0,6,0" FontSize="14" Symbol="ArrowExportUp24" /><TextBlock Text="{local:T 'Exportieren', 'Export'}" /></StackPanel>
                 </Button>
                 <Button Margin="8,0,0,0" Command="{Binding ImportRunsCommand}" Style="{StaticResource Ghost}" ToolTip="{local:T 'Ergebnisdatei eines anderen PCs einlesen und vergleichen', 'Import a result file from another PC and compare'}">
                     <StackPanel Orientation="Horizontal"><ui:SymbolIcon Margin="0,0,6,0" FontSize="14" Symbol="ArrowImport24" /><TextBlock Text="{local:T 'Importieren', 'Import'}" /></StackPanel>
                 </Button>
-                <Button Margin="8,0,0,0" Command="{Binding DeleteRunCommand}" Style="{StaticResource Ghost}" IsEnabled="{Binding HasHistory}" ToolTip="{local:T 'Gewähltes Ergebnis löschen', 'Delete the selected result'}">
+                <Button Margin="8,0,0,0" Command="{Binding DeleteRunCommand}" Style="{StaticResource Ghost}" IsEnabled="{Binding HasSelection}" ToolTip="{local:T 'Gewähltes Ergebnis löschen', 'Delete the selected result'}">
                     <ui:SymbolIcon FontSize="14" Symbol="Delete24" />
                 </Button>
                 <Button Margin="8,0,0,0" Command="{Binding ClearHistoryCommand}" Content="{local:T 'Alle löschen', 'Delete all'}" Style="{StaticResource Ghost}" IsEnabled="{Binding HasHistory}" />

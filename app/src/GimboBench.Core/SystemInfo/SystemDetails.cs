@@ -76,9 +76,12 @@ public static class SystemDetails
             g.Add("Kerne / Threads", "Cores / threads", $"{Int(o["NumberOfCores"])} / {Int(o["NumberOfLogicalProcessors"])}");
             g.Add("Grundtakt", "Base clock", Int(o["MaxClockSpeed"]) is > 0 and var mhz ? $"{Fmt.N0(mhz)} MHz" : null);
             g.Add("Sockel", "Socket", Str(o["SocketDesignation"]));
-            // Spannung laut Firmware-Tabelle (SMBIOS): Bit 7 gesetzt = Wert in Zehntel Volt; die echte Kernspannung unter Last kann davon abweichen
-            if (Int(o["CurrentVoltage"]) is var cv and > 128 and < 256)
-                g.Add("Spannung (laut Firmware)", "Voltage (as reported by firmware)", ((cv - 128) / 10.0).ToString("0.0", L.Culture) + " V", true);
+            // Spannung laut Firmware-Tabelle (SMBIOS), in Zehntel Volt: WMI liefert sie meist schon ohne Bit 7 (z. B. 11 = 1,1 V).
+            // Die echte Kernspannung unter Last kann davon abweichen.
+            int cv = Int(o["CurrentVoltage"]);
+            double volt = (cv & 0x80) != 0 ? (cv & 0x7F) / 10.0 : cv / 10.0;
+            if (volt is > 0.3 and < 3)
+                g.Add("Spannung (laut Firmware)", "Voltage (as reported by firmware)", volt.ToString("0.0", L.Culture) + " V", true);
             if (o["VirtualizationFirmwareEnabled"] is bool v) g.Add("Virtualisierung", "Virtualization", v ? L.T("aktiv", "enabled") : L.T("aus", "disabled"), true);
         }
         var id = Registry.GetValue(@"HKEY_LOCAL_MACHINE\HARDWARE\DESCRIPTION\System\CentralProcessor\0", "Identifier", "") as string;
@@ -95,8 +98,10 @@ public static class SystemDetails
             g.Add("Familie / Modell / Stepping", "Family / model / stepping", $"{sig.Family:X}h / {sig.Model:X}h / {sig.Stepping:X} · CPUID {sig.Signature:X}", true);
         else
             g.Add("Familie / Modell / Stepping", "Family / model / stepping", id?.Replace("AMD64 ", "").Replace("Intel64 ", "").Replace("Family", L.T("Familie", "Family")), true);
-        if (Registry.GetValue(@"HKEY_LOCAL_MACHINE\HARDWARE\DESCRIPTION\System\CentralProcessor\0", "Update Revision", null) is byte[] { Length: >= 8 } rev)
-            g.Add("Microcode", "Microcode", "0x" + BitConverter.ToUInt32(rev, 4).ToString("X"), true);
+        // Intel: 8 Byte, Revision in den oberen 4; AMD: 4 Byte
+        if (Registry.GetValue(@"HKEY_LOCAL_MACHINE\HARDWARE\DESCRIPTION\System\CentralProcessor\0", "Update Revision", null) is byte[] { Length: >= 4 } rev
+            && BitConverter.ToUInt32(rev, rev.Length >= 8 ? 4 : 0) is var mc and > 0)
+            g.Add("Microcode", "Microcode", "0x" + mc.ToString("X"), true);
         // Caches: Win32_CacheMemory (Level 3 = L1, 4 = L2, 5 = L3), Summe über alle Kerne
         var caches = new Dictionary<int, long>();
         foreach (var o in Query("SELECT Level, InstalledSize FROM Win32_CacheMemory"))
@@ -232,7 +237,9 @@ public static class SystemDetails
         foreach (var o in mods)
         {
             int cfg = Int(o["ConfiguredClockSpeed"]), rated = Int(o["Speed"]);
-            var slot = (Str(o["BankLabel"]).Replace("P0 ", "").Replace("CHANNEL", L.T("Kanal", "Channel")) + " " + Str(o["DeviceLocator"])).Trim();
+            var slot = (Str(o["BankLabel"]).Replace("P0 ", "") + " " + Str(o["DeviceLocator"])).Trim();
+            // Zeilenname fest je Sprache (nicht nach der gerade eingestellten), damit der Vergleich Läufe beider Sprachen zuordnet
+            string slotDe = slot.Replace("CHANNEL", "Kanal"), slotEn = slot.Replace("CHANNEL", "Channel");
             var maker = Str(o["Manufacturer"]);
             var smMod = sm2?.Modules.FirstOrDefault(x => x.Locator == Str(o["DeviceLocator"]) && x.Bank == Str(o["BankLabel"]));
             if (maker.Equals("Unknown", StringComparison.OrdinalIgnoreCase) || maker.StartsWith("0000", StringComparison.Ordinal) || System.Text.RegularExpressions.Regex.IsMatch(maker, "^[0-9A-Fa-f]{4}$"))
@@ -240,17 +247,22 @@ public static class SystemDetails
             var type = Int(o["SMBIOSMemoryType"]) switch { 20 => "DDR", 21 => "DDR2", 24 => "DDR3", 26 => "DDR4", 34 => "DDR5", 35 => "LPDDR5", _ => "" };
             var speed = cfg > 0 ? $"{cfg} MT/s" + (rated > cfg ? L.T($" (Modul {rated})", $" (module {rated})") : "") : rated > 0 ? $"{rated} MT/s" : "";
             var rank = (Int(o["Attributes"]) is > 0 and var at ? at : smMod?.Rank ?? 0) switch { 1 => "Single Rank", 2 => "Dual Rank", 4 => "Quad Rank", _ => "" };
-            g.Add(slot, slot, string.Join(" · ", new[] { Fmt.Bytes(Long(o["Capacity"])), $"{type} {speed}".Trim(), rank, $"{maker} {Str(o["PartNumber"])}".Trim() }.Where(x => x.Length > 0)), true);
+            g.Add(slotDe, slotEn, string.Join(" · ", new[] { Fmt.Bytes(Long(o["Capacity"])), $"{type} {speed}".Trim(), rank, $"{maker} {Str(o["PartNumber"])}".Trim() }.Where(x => x.Length > 0)), true);
         }
     }
 
-    /// <summary>Kanal eines Speichermoduls aus Bank- oder Steckplatzname („P0 CHANNEL A“, „DIMM_A1“, „ChannelB-DIMM0“).</summary>
-    private static string Channel(string bank, string locator)
+    /// <summary>
+    /// Kanal eines Speichermoduls aus Bank- oder Steckplatzname („P0 CHANNEL A“, „DIMM_A1“, „ChannelB-DIMM0“).
+    /// Intel ab der 12. Generation zählt je Speichercontroller neu („Controller0-ChannelA“, „Controller1-ChannelA“): der Controller gehört dazu.
+    /// </summary>
+    internal static string Channel(string bank, string locator)
     {
+        var ctrl = System.Text.RegularExpressions.Regex.Match(bank + " " + locator, @"Controller\s*(\d+)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        string prefix = ctrl.Success ? ctrl.Groups[1].Value + ":" : "";
         foreach (var text in new[] { bank, locator })
         {
             var m = System.Text.RegularExpressions.Regex.Match(text, @"CHANNEL\s*([A-H])", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-            if (m.Success) return m.Groups[1].Value.ToUpperInvariant();
+            if (m.Success) return prefix + m.Groups[1].Value.ToUpperInvariant();
         }
         var d = System.Text.RegularExpressions.Regex.Match(locator, @"(?:DIMM|SLOT)[\s_-]*([A-H])\d", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
         return d.Success ? d.Groups[1].Value.ToUpperInvariant() : "";
@@ -267,21 +279,21 @@ public static class SystemDetails
             if (n.Length == 0 || n.Contains("Basic", StringComparison.OrdinalIgnoreCase) || n.Contains("Virtual", StringComparison.OrdinalIgnoreCase)) continue;
             i++;
             var prefix = i > 1 ? $" {i}" : "";
-            g.Add(L.T("Grafikkarte", "Graphics card") + prefix, L.T("Grafikkarte", "Graphics card") + prefix, n);
+            g.Add("Grafikkarte" + prefix, "Graphics card" + prefix, n);
             var date = Str(o["DriverDate"]);
             g.Add("Treiberversion (Windows)" + prefix, "Driver version (Windows)" + prefix,
-                Str(o["DriverVersion"]) + (date.Length >= 8 ? $" ({date[6..8]}.{date[4..6]}.{date[..4]})" : ""), true);
+                Str(o["DriverVersion"]) + Fmt.WmiDate(date), true);
         }
         using var nv = Sensors.Nvml.TryOpen();
         if (nv != null)
             foreach (var (de, en, v) in nv.Details()) g.Add(de, en, v, de is "vBIOS" or "CUDA-Fähigkeit" or "Leistungsgrenze (Standard / Bereich)" or "Höchsttakt Speicher");
         else
             foreach (var (name, bytes) in VideoMemory())
-                g.Add(L.T("Grafikspeicher", "Video memory") + (i > 1 ? $" ({name})" : ""), L.T("Grafikspeicher", "Video memory") + (i > 1 ? $" ({name})" : ""), Fmt.Bytes(bytes));
+                g.Add("Grafikspeicher" + (i > 1 ? $" ({name})" : ""), "Video memory" + (i > 1 ? $" ({name})" : ""), Fmt.Bytes(bytes));
     }
 
     /// <summary>Grafikspeicher je Karte aus dem Treiber-Eintrag (Win32_VideoController meldet höchstens 4 GB).</summary>
-    private static IEnumerable<(string Name, long Bytes)> VideoMemory()
+    internal static IEnumerable<(string Name, long Bytes)> VideoMemory()
     {
         using var cls = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}");
         if (cls == null) yield break;
@@ -312,7 +324,7 @@ public static class SystemDetails
         foreach (var o in Query("SELECT Manufacturer, SMBIOSBIOSVersion, ReleaseDate, SMBIOSMajorVersion, SMBIOSMinorVersion FROM Win32_BIOS"))
         {
             var date = Str(o["ReleaseDate"]);
-            g.Add("BIOS", "BIOS", $"{Str(o["Manufacturer"])} {Str(o["SMBIOSBIOSVersion"])}".Trim() + (date.Length >= 8 ? $" ({date[6..8]}.{date[4..6]}.{date[..4]})" : ""));
+            g.Add("BIOS", "BIOS", $"{Str(o["Manufacturer"])} {Str(o["SMBIOSBIOSVersion"])}".Trim() + Fmt.WmiDate(date));
             g.Add("SMBIOS", "SMBIOS", $"{Int(o["SMBIOSMajorVersion"])}.{Int(o["SMBIOSMinorVersion"])}", true);
         }
         if (GetFirmwareType(out var fw)) g.Add("Startmodus", "Boot mode", fw == 2 ? "UEFI" : fw == 1 ? "Legacy (BIOS)" : null, true);
@@ -337,15 +349,22 @@ public static class SystemDetails
         const string ns = @"root\Microsoft\Windows\Storage";
         var letters = new Dictionary<int, List<string>>();
         var styles = new Dictionary<int, string>();
-        using (var parts = new ManagementObjectSearcher(ns, "SELECT DiskNumber, DriveLetter FROM MSFT_Partition"))
-            foreach (ManagementObject p in parts.Get())
-            {
-                var letter = p["DriveLetter"] is char c && c != ' ' ? c.ToString() : Str(p["DriveLetter"]);
-                if (letter.Length != 1 || !char.IsLetter(letter[0])) continue;
-                var n = Int(p["DiskNumber"]);
-                if (!letters.TryGetValue(n, out var l)) letters[n] = l = [];
-                l.Add(letter.ToUpperInvariant() + ":");
-            }
+        // jede Abfrage für sich: fällt der Speicher-Anbieter aus, bleiben die übrigen Angaben
+        try
+        {
+            using (var parts = new ManagementObjectSearcher(ns, "SELECT DiskNumber, DriveLetter FROM MSFT_Partition"))
+                foreach (ManagementObject p in parts.Get())
+                {
+                    var letter = p["DriveLetter"] is char c && c != ' ' ? c.ToString() : Str(p["DriveLetter"]);
+                    if (letter.Length != 1 || !char.IsLetter(letter[0])) continue;
+                    var n = Int(p["DiskNumber"]);
+                    if (!letters.TryGetValue(n, out var l)) letters[n] = l = [];
+                    l.Add(letter.ToUpperInvariant() + ":");
+                }
+        }
+        catch
+        {
+        }
         try
         {
             using var disks = new ManagementObjectSearcher(ns, "SELECT Number, PartitionStyle FROM MSFT_Disk");
@@ -364,35 +383,42 @@ public static class SystemDetails
         catch
         {
         }
-        using var s = new ManagementObjectSearcher(ns, "SELECT DeviceId, FriendlyName, Size, MediaType, BusType, FirmwareVersion, HealthStatus, SpindleSpeed FROM MSFT_PhysicalDisk");
         var rows = new List<(string Key, string Text)>();
-        foreach (ManagementObject o in s.Get())
+        try
         {
-            var busType = Int(o["BusType"]);
-            if (busType is 14 or 15) continue;
-            var media = Int(o["MediaType"]) switch { 3 => "HDD", 4 => "SSD", 5 => "SCM", _ => "" };
-            var bus = busType switch { 17 => "NVMe", 11 => "SATA", 7 => "USB", 8 => "RAID", 10 => "SAS", 18 => "SCM", _ => "" };
-            if (bus == "NVMe" && media.Length == 0) media = "SSD";
-            int num = Int(o["DeviceId"]);
-            letters.TryGetValue(num, out var l);
-            var parts = new List<string> { Str(o["FriendlyName"]), Fmt.Bytes(Long(o["Size"])), $"{media} {bus}".Trim() };
-            var fwv = Str(o["FirmwareVersion"]);
-            if (fwv.Length > 0) parts.Add("FW " + fwv);
-            if (Long(o["SpindleSpeed"]) is > 0 and < 100000 and var rpm) parts.Add($"{rpm} U/min".Replace("U/min", L.T("U/min", "rpm")));
-            if (styles.TryGetValue(num, out var st) && st.Length > 0) parts.Add(st);
-            parts.Add(Int(o["HealthStatus"]) switch { 0 => L.T("gesund", "healthy"), 1 => L.T("Warnung", "warning"), 2 => L.T("fehlerhaft", "unhealthy"), _ => "" });
-            if (reliability.TryGetValue(num.ToString(), out var rel))
+            using var s = new ManagementObjectSearcher(ns, "SELECT DeviceId, FriendlyName, Size, MediaType, BusType, FirmwareVersion, HealthStatus, SpindleSpeed FROM MSFT_PhysicalDisk");
+            foreach (ManagementObject o in s.Get())
             {
-                if (rel.Temp > 0) parts.Add($"{rel.Temp} °C");
-                if (rel.Wear > 0) parts.Add(L.T($"Abnutzung {rel.Wear} %", $"wear {rel.Wear} %"));
+                var busType = Int(o["BusType"]);
+                if (busType is 14 or 15) continue;
+                var media = Int(o["MediaType"]) switch { 3 => "HDD", 4 => "SSD", 5 => "SCM", _ => "" };
+                var bus = busType switch { 17 => "NVMe", 11 => "SATA", 7 => "USB", 8 => "RAID", 10 => "SAS", 18 => "SCM", _ => "" };
+                if (bus == "NVMe" && media.Length == 0) media = "SSD";
+                int num = Int(o["DeviceId"]);
+                letters.TryGetValue(num, out var l);
+                var parts = new List<string> { Str(o["FriendlyName"]), Fmt.Bytes(Long(o["Size"])), $"{media} {bus}".Trim() };
+                var fwv = Str(o["FirmwareVersion"]);
+                if (fwv.Length > 0) parts.Add("FW " + fwv);
+                if (Long(o["SpindleSpeed"]) is > 0 and < 100000 and var rpm) parts.Add($"{rpm} U/min".Replace("U/min", L.T("U/min", "rpm")));
+                if (styles.TryGetValue(num, out var st) && st.Length > 0) parts.Add(st);
+                parts.Add(Int(o["HealthStatus"]) switch { 0 => L.T("gesund", "healthy"), 1 => L.T("Warnung", "warning"), 2 => L.T("fehlerhaft", "unhealthy"), _ => "" });
+                if (reliability.TryGetValue(num.ToString(), out var rel))
+                {
+                    if (rel.Temp > 0) parts.Add($"{rel.Temp} °C");
+                    if (rel.Wear > 0) parts.Add(L.T($"Abnutzung {rel.Wear} %", $"wear {rel.Wear} %"));
+                }
+                var key = l is null ? "~" + num.ToString("00") : string.Join(" ", l.OrderBy(x => x));
+                rows.Add((key, string.Join(" · ", parts.Where(p => p.Length > 0))));
             }
-            var key = l is null ? "~" + num.ToString("00") : string.Join(" ", l.OrderBy(x => x));
-            rows.Add((key, string.Join(" · ", parts.Where(p => p.Length > 0))));
+        }
+        catch
+        {
+            // ohne Angaben zu den Datenträgern weiter, die Partitionen kommen trotzdem
         }
         foreach (var (k, t) in rows.OrderBy(r => r.Key, StringComparer.Ordinal))
         {
-            var name = k[0] == '~' ? L.T($"Datenträger {int.Parse(k[1..])}", $"Disk {int.Parse(k[1..])}") : k;
-            g.Add(name, name, t);
+            string nameDe = k[0] == '~' ? $"Datenträger {int.Parse(k[1..])}" : k, nameEn = k[0] == '~' ? $"Disk {int.Parse(k[1..])}" : k;
+            g.Add(nameDe, nameEn, t);
         }
         // Partitionen mit Dateisystem und Füllstand (nicht im gespeicherten Ergebnis)
         foreach (var o in Query("SELECT DeviceID, VolumeName, FileSystem, Size, FreeSpace FROM Win32_LogicalDisk WHERE DriveType = 3"))
@@ -450,7 +476,9 @@ public static class SystemDetails
         {
         }
         if (GetSystemPowerStatus(out var ps) && ps.AcLineStatus != 255)
-            g.Add("Stromversorgung", "Power source", ps.AcLineStatus == 1 ? L.T("Netzteil", "AC power") : L.T($"Akku ({ps.BatteryLifePercent} %)", $"battery ({ps.BatteryLifePercent} %)"));
+            g.Add("Stromversorgung", "Power source", ps.AcLineStatus == 1 ? L.T("Netzteil", "AC power")
+                : ps.BatteryLifePercent > 100 ? L.T("Akku", "battery") // 255 = Ladestand unbekannt
+                : L.T($"Akku ({ps.BatteryLifePercent} %)", $"battery ({ps.BatteryLifePercent} %)"));
     }
 
     private static string? PowerPlan()

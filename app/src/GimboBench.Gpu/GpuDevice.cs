@@ -46,12 +46,23 @@ public static class GpuDevice
     public static (ID3D11Device Device, ID3D11DeviceContext Context, IDXGIAdapter1 Adapter, IDXGIFactory2 Factory) Create(int adapterIndex)
     {
         var factory = DXGI.CreateDXGIFactory1<IDXGIFactory2>();
-        var list = Adapters();
-        if (adapterIndex < 0 || adapterIndex >= list.Count) adapterIndex = Best(list);
-        factory.EnumAdapters1((uint)adapterIndex, out var adapter).CheckError();
-        FeatureLevel[] levels = [FeatureLevel.Level_11_1, FeatureLevel.Level_11_0];
-        D3D11.D3D11CreateDevice(adapter, DriverType.Unknown, DeviceCreationFlags.BgraSupport, levels, out ID3D11Device device, out ID3D11DeviceContext context).CheckError();
-        return (device, context, adapter, factory);
+        IDXGIAdapter1? adapter = null;
+        try
+        {
+            var list = Adapters();
+            if (adapterIndex < 0 || adapterIndex >= list.Count) adapterIndex = Best(list);
+            factory.EnumAdapters1((uint)adapterIndex, out adapter).CheckError();
+            FeatureLevel[] levels = [FeatureLevel.Level_11_1, FeatureLevel.Level_11_0];
+            D3D11.D3D11CreateDevice(adapter, DriverType.Unknown, DeviceCreationFlags.BgraSupport, levels, out ID3D11Device device, out ID3D11DeviceContext context).CheckError();
+            return (device, context, adapter, factory);
+        }
+        catch
+        {
+            // keine Hardware-Grafik (VM, Remotedesktop): nichts liegen lassen
+            adapter?.Dispose();
+            factory.Dispose();
+            throw;
+        }
     }
 }
 

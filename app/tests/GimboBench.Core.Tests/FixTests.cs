@@ -1,0 +1,148 @@
+using System.Text.Json;
+using GimboBench.Core.Bench;
+using GimboBench.Core.Bench.Cpu;
+using GimboBench.Core.LowLevel;
+using GimboBench.Core.Results;
+using GimboBench.Core.SystemInfo;
+using GimboBench.Core.Util;
+
+namespace GimboBench.Core.Tests;
+
+/// <summary>Tests zu den Fehlern, die die große Prüfung für 1.0.2 gefunden hat.</summary>
+public class FixTests
+{
+    [Theory]
+    [InlineData(0)]
+    [InlineData(271_183)] // ab hier lief seed * 7919 in int über (Stresstest nach einigen Minuten)
+    [InlineData(int.MaxValue)]
+    [InlineData(-5)]
+    public void LzWorkerAcceptsAnySeed(int seed)
+    {
+        using var w = new LzWorker(seed);
+        Assert.True(w.Step() > 0);
+    }
+
+    [Theory]
+    [InlineData(10000, 333, true, 30)]   // DDR5-6000 CL30: 30,03 Takte dürfen nicht zu CL31 werden
+    [InlineData(16666, 416, true, 40)]   // JEDEC DDR5-4800B
+    [InlineData(13750, 625, false, 22)]  // JEDEC DDR4-3200 CL22
+    [InlineData(8888, 555, false, 16)]   // DDR4-3600 CL16 (XMP)
+    [InlineData(15000, 625, false, 24)]  // echte 24 Takte bleiben 24
+    [InlineData(15100, 625, false, 25)]  // echtes Aufrunden
+    public void SpdCyclesRoundLikeJedec(double ps, double tck, bool ddr5, int expected) =>
+        Assert.Equal(expected, Spd.Cyc(ps, tck, ddr5));
+
+    [Theory]
+    [InlineData(750, "2666")]
+    [InlineData(938, "2133")]
+    [InlineData(682, "2933")]
+    [InlineData(577, "3466")]
+    [InlineData(625, "3200")]
+    [InlineData(333, "6000")]
+    [InlineData(277, "7200")]
+    [InlineData(416, "4800")]
+    public void SpdSpeedGrades(double tck, string mts) => Assert.Equal(mts, Spd.Mts(tck));
+
+    [Theory]
+    [InlineData("Controller0-ChannelA", "DIMM1", "0:A")]
+    [InlineData("Controller1-ChannelA", "DIMM1", "1:A")]
+    [InlineData("P0 CHANNEL B", "DIMM 1", "B")]
+    [InlineData("BANK 0", "DIMM_A1", "A")]
+    public void MemoryChannelsCountControllers(string bank, string locator, string expected) =>
+        Assert.Equal(expected, SystemDetails.Channel(bank, locator));
+
+    [Theory]
+    [InlineData(0x19, 0x21, 0x380905u, false)] // Vermeer
+    [InlineData(0x19, 0x61, 0x540108u, true)]  // Raphael
+    [InlineData(0x1A, 0x44, 0x620205u, true)]  // Granite Ridge
+    [InlineData(0x19, 0x61, 0u, true)]         // ohne PM-Tabelle und ohne SMBIOS: Zen 4 Desktop
+    [InlineData(0x19, 0x21, 0u, false)]
+    public void Ddr5Detection(int family, int model, uint pm, bool ddr5) =>
+        Assert.Equal(ddr5, LowLevelReader.IsDdr5(family, model, pm, []));
+
+    [Fact]
+    public void Ddr5DetectionUsesSmbiosWhenNoPmTable()
+    {
+        Assert.True(LowLevelReader.IsDdr5(0x19, 0x21, 0, [34]));
+        Assert.False(LowLevelReader.IsDdr5(0x1A, 0x44, 0, [26]));
+    }
+
+    [Fact]
+    public void ImportSkipsBrokenEntriesAndCountsDuplicates()
+    {
+        var file = Path.Combine(Path.GetTempPath(), $"gimbo-test-{Guid.NewGuid():N}.json");
+        try
+        {
+            var store = new ResultStore(file);
+            var run = new BenchRun { Kind = "cpu", Tests = [new TestResult { Id = "cpu.lz.1", Category = BenchCategory.Cpu, Score = 1000 }] };
+            var json = "[" + ResultStore.Export(run) + ",null]";
+            var first = store.Import(json);
+            Assert.Single(first.Added);
+            Assert.Equal(0, first.AlreadyThere);
+            var again = store.Import(json);
+            Assert.Empty(again.Added);
+            Assert.Equal(1, again.AlreadyThere);
+            Assert.Null(store.SaveError);
+            Assert.Single(new ResultStore(file).Runs);
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
+    [Fact]
+    public void BrokenResultsFileIsSetAside()
+    {
+        var file = Path.Combine(Path.GetTempPath(), $"gimbo-test-{Guid.NewGuid():N}.json");
+        try
+        {
+            File.WriteAllText(file, "{ kaputt");
+            var store = new ResultStore(file);
+            Assert.Empty(store.Runs);
+            Assert.False(store.ReadOnly);
+            Assert.False(File.Exists(file));
+        }
+        finally
+        {
+            foreach (var f in Directory.GetFiles(Path.GetTempPath(), Path.GetFileName(file) + "*")) File.Delete(f);
+        }
+    }
+
+    [Fact]
+    public void LockedResultsFileIsNotOverwritten()
+    {
+        var file = Path.Combine(Path.GetTempPath(), $"gimbo-test-{Guid.NewGuid():N}.json");
+        try
+        {
+            File.WriteAllText(file, "[]");
+            ResultStore store;
+            using (new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.None))
+                store = new ResultStore(file);
+            Assert.True(store.ReadOnly);
+            store.Add(new BenchRun { Kind = "cpu", Tests = [new TestResult { Id = "x", Score = 1 }] }, 10);
+            Assert.NotNull(store.SaveError);
+            Assert.Equal("[]", File.ReadAllText(file));
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
+    [Fact]
+    public void WmiDateFollowsLanguage()
+    {
+        Assert.Equal("", Fmt.WmiDate("kaputt"));
+        Assert.Contains("2026", Fmt.WmiDate("20261014000000.000000+000"));
+    }
+
+    [Fact]
+    public void LowLevelReportRoundTripsLanguageAndFingerprint()
+    {
+        var rep = new LowLevelReport { Lang = "en", Fingerprint = "x" };
+        var back = JsonSerializer.Deserialize<LowLevelReport>(JsonSerializer.Serialize(rep, LowLevelReport.Json))!;
+        Assert.Equal("en", back.Lang);
+        Assert.Equal("x", back.Fingerprint);
+    }
+}

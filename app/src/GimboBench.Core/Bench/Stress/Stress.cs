@@ -112,21 +112,29 @@ public static class CpuStress
                 var expected = Chain(seed);
                 ulong intExpected = IntChain((ulong)id + 1);
                 var round = 0;
-                while (!ct.IsCancellationRequested)
+                try
                 {
-                    var got = Chain(seed);
-                    if (got != expected) state.CpuError(Util.L.T($"Rechenfehler auf Thread {id + 1} (Runde {round})", $"Calculation error on thread {id + 1} (round {round})"));
-                    if (mode == CpuStressMode.Mixed && IntChain((ulong)id + 1) != intExpected)
-                        state.CpuError(Util.L.T($"Ganzzahl-Rechenfehler auf Thread {id + 1} (Runde {round})", $"Integer calculation error on thread {id + 1} (round {round})"));
-                    state.CpuRound();
-                    round++;
-                    // Ganzzahl-Arbeit mit eigener Prüfung dazwischen (anderer Teil des Kerns, Cache): gemischt oft, sonst selten
-                    if (round % (mode == CpuStressMode.Mixed ? 2 : 16) == 0)
+                    while (!ct.IsCancellationRequested)
                     {
-                        using var lz = new Cpu.LzWorker(id + round);
-                        try { lz.Step(); }
-                        catch (InvalidOperationException ex) { state.CpuError(ex.Message); }
+                        var got = Chain(seed);
+                        if (got != expected) state.CpuError(Util.L.T($"Rechenfehler auf Thread {id + 1} (Runde {round})", $"Calculation error on thread {id + 1} (round {round})"));
+                        if (mode == CpuStressMode.Mixed && IntChain((ulong)id + 1) != intExpected)
+                            state.CpuError(Util.L.T($"Ganzzahl-Rechenfehler auf Thread {id + 1} (Runde {round})", $"Integer calculation error on thread {id + 1} (round {round})"));
+                        state.CpuRound();
+                        round++;
+                        // Ganzzahl-Arbeit mit eigener Prüfung dazwischen (anderer Teil des Kerns, Cache): gemischt oft, sonst selten
+                        if (round % (mode == CpuStressMode.Mixed ? 2 : 16) == 0)
+                        {
+                            using var lz = new Cpu.LzWorker(id + round);
+                            try { lz.Step(); }
+                            catch (InvalidOperationException ex) { state.CpuError(ex.Message); }
+                        }
                     }
+                }
+                catch (Exception ex)
+                {
+                    // ein Fehler auf einem eigenen Thread würde sonst das ganze Programm beenden
+                    state.CpuError(Util.L.T($"Thread {id + 1} abgebrochen: {ex.Message}", $"Thread {id + 1} aborted: {ex.Message}"));
                 }
             })
             {
@@ -174,6 +182,10 @@ public static class CpuStress
                     }
                     core = (core + 1) % cores;
                 }
+            }
+            catch (Exception ex)
+            {
+                state.CpuError(Util.L.T($"Einzelkern-Test abgebrochen: {ex.Message}", $"Single-core test aborted: {ex.Message}"));
             }
             finally
             {
@@ -257,11 +269,15 @@ public static unsafe class MemStress
             while (have < bytes && !ct.IsCancellationRequested)
             {
                 long n = Math.Min(Chunk, bytes - have);
-                var p = (nint)NativeMemory.AlignedAlloc((nuint)n, 4096);
-                if (p == 0) break;
+                nint p;
+                // zu wenig Speicher frei: mit dem prüfen, was schon belegt ist
+                try { p = (nint)NativeMemory.AlignedAlloc((nuint)n, 4096); }
+                catch (OutOfMemoryException) { break; }
                 chunks.Add(p);
                 have += n;
             }
+            if (have == 0 && !ct.IsCancellationRequested)
+                throw new InvalidOperationException(Util.L.T("Für den Speichertest ist gerade kein Arbeitsspeicher frei.", "No free memory available for the memory test right now."));
             long chunkLen = Chunk;
             long total = have;
             int pattern = 0;
@@ -343,9 +359,11 @@ public static unsafe class DiskStress
     /// <summary>Größe der Testdatei: 10 % des freien Platzes, mindestens 1 GB, höchstens 16 GB.</summary>
     public static long SizeFor(string drive)
     {
-        var free = new DriveInfo(Path.GetPathRoot(Disk.DiskBench.TestFolder(drive))!).AvailableFreeSpace;
-        long size = Math.Clamp(free / 10, 1L << 30, 16L << 30);
-        if (free < size + (2L << 30)) throw new InvalidOperationException(Util.L.T($"Zu wenig freier Platz auf {drive}.", $"Not enough free space on {drive}."));
+        var dir = Disk.DiskBench.TestFolder(drive);
+        var info = new DriveInfo(Path.GetPathRoot(dir)!);
+        long max = info.DriveFormat.Equals("FAT32", StringComparison.OrdinalIgnoreCase) ? (4L << 30) - Block : 16L << 30;
+        long size = Math.Clamp(info.AvailableFreeSpace / 10, 1L << 30, max);
+        Disk.DiskBench.CheckRoom(drive, dir, size, 2L << 30);
         return size / Block * Block;
     }
 
@@ -353,9 +371,22 @@ public static unsafe class DiskStress
     {
         const FileOptions NoBuffering = (FileOptions)0x20000000;
         var dir = Disk.DiskBench.TestFolder(drive);
+        long size = SizeFor(drive);
         Directory.CreateDirectory(dir);
         var file = Path.Combine(dir, $"gimbo-bench-stress-{Guid.NewGuid():N}.tmp");
-        long size = SizeFor(drive);
+        try
+        {
+            RunOn(file, size, state, ct);
+        }
+        finally
+        {
+            Disk.DiskBench.RemoveIfEmpty(dir);
+        }
+    }
+
+    private static void RunOn(string file, long size, StressState state, CancellationToken ct)
+    {
+        const FileOptions NoBuffering = (FileOptions)0x20000000;
         using var handle = File.OpenHandle(file, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None,
             NoBuffering | FileOptions.WriteThrough | FileOptions.DeleteOnClose, size);
         using var buf = new Disk.AlignedBuffer(Block);

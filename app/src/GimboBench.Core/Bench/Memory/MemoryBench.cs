@@ -11,6 +11,9 @@ namespace GimboBench.Core.Bench.Memory;
 /// </summary>
 public sealed unsafe class MemoryBench
 {
+    /// <summary>Datenmengen der Cache-Kurve (8 KB bis 128 MB); die Live-Anzeige kennt sie so schon vor dem ersten Punkt.</summary>
+    public static readonly long[] CurveBytes = [.. new long[] { 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65536, 131072 }.Select(k => k * 1024)];
+
     public int SizeMb { get; init; } = 1024;
     public int Threads { get; init; } = Environment.ProcessorCount;
     public int Seconds { get; init; } = 4;
@@ -22,10 +25,11 @@ public sealed unsafe class MemoryBench
         long size = (long)SizeMb * 1024 * 1024;
         int threads = Math.Max(1, Threads);
         long slice = size / threads / 4096 * 4096;
-        byte* a = (byte*)NativeMemory.AlignedAlloc((nuint)(slice * threads), 4096);
-        byte* b = (byte*)NativeMemory.AlignedAlloc((nuint)(slice * threads), 4096);
+        byte* a = null, b = null;
         try
         {
+            a = (byte*)NativeMemory.AlignedAlloc((nuint)(slice * threads), 4096);
+            b = (byte*)NativeMemory.AlignedAlloc((nuint)(slice * threads), 4096);
             ctx.Status(Util.L.T("Speicher vorbereiten …", "Preparing memory …"));
             Parallel.For(0, threads, i =>
             {
@@ -90,11 +94,11 @@ public sealed unsafe class MemoryBench
             ctx.Status(Util.L.T("Cache-Stufen", "Cache levels"));
             lat.Series = [];
             lat.SeriesX = [];
-            long[] sizes = [8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65536, 131072];
+            var sizes = CurveBytes;
             for (int i = 0; i < sizes.Length; i++)
             {
                 ctx.Token.ThrowIfCancellationRequested();
-                var bytes = sizes[i] * 1024;
+                var bytes = sizes[i];
                 var v = ChaseLatency(bytes, TimeSpan.FromMilliseconds(220), ctx.Token);
                 lat.Series.Add(v);
                 lat.SeriesX.Add(bytes);

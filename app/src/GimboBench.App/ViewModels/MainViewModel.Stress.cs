@@ -165,6 +165,7 @@ public sealed partial class MainViewModel
             StressTick(Latest);
         }
         bool userStop = ct.IsCancellationRequested;
+        bool early = userStop && _stressLength != Timeout.InfiniteTimeSpan;
         var ran = DateTime.Now - _stressStart;
         if (state.Errors > 0)
         {
@@ -186,13 +187,14 @@ public sealed partial class MainViewModel
         }
         else
         {
-            StressVerdict = userStop
+            StressVerdict = early
                 ? L.T($"Keine Fehler in {Fmt.Duration(ran)} (vorzeitig beendet)", $"No errors in {Fmt.Duration(ran)} (stopped early)")
                 : L.T($"Stabil: keine Fehler in {Fmt.Duration(ran)}", $"Stable: no errors in {Fmt.Duration(ran)}");
-            StressVerdictTone = userStop && Settings.StressMinutes > 0 ? 0 : 1;
+            StressVerdictTone = early ? 0 : 1;
         }
         _stressAbortReason = "";
-        if (userStop) throw new OperationCanceledException();
+        // endlos läuft bis zum Beenden: das ist kein Abbruch
+        if (early) throw new OperationCanceledException();
     });
 
     /// <summary>Jede Sekunde (vom Sensortakt): Zähler, Restzeit, Schutzgrenzen, Abbruch bei Fehler.</summary>
