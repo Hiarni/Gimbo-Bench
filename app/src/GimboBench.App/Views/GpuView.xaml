@@ -4,6 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="clr-namespace:GimboBench.App"
     xmlns:c="clr-namespace:GimboBench.App.Controls"
+    xmlns:v="clr-namespace:GimboBench.App.Views"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
     <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
         <StackPanel MaxWidth="{StaticResource PageWide}" Margin="40,12,40,48">
@@ -32,19 +33,8 @@
                 <!-- ============================== Welten -->
                 <StackPanel>
                     <StackPanel Visibility="{Binding ShowWorlds, Converter={StaticResource Vis}}">
-                    <Border Margin="0,0,16,16" Padding="14,10" CornerRadius="10" Background="#14A78BFA" BorderBrush="#33A78BFA" BorderThickness="1" Visibility="{Binding HasPlannedWorlds, Converter={StaticResource Vis}}">
-                        <DockPanel>
-                            <ui:SymbolIcon Margin="0,0,10,0" VerticalAlignment="Top" FontSize="16" Foreground="#C4B5FD" Symbol="Info24" />
-                            <TextBlock Style="{StaticResource Muted}" Foreground="{StaticResource Text2}" TextWrapping="Wrap" TextTrimming="None" Text="{local:T 'Die 3D-Welten sind gerade in Entwicklung und kommen mit einem der nächsten Updates. Bis dahin misst „Grafik testen“ die Rechenleistung unten.', 'The 3D worlds are currently in development and will arrive with one of the next updates. Until then, “Test graphics” measures the compute power below.'}" />
-                        </DockPanel>
-                    </Border>
-                    <Border Style="{StaticResource Card}" Padding="40,48" Visibility="{Binding HasWorlds, Converter={StaticResource NotVis}}">
-                        <StackPanel HorizontalAlignment="Center">
-                            <ui:SymbolIcon HorizontalAlignment="Center" FontSize="48" Foreground="{StaticResource GpuBrush}" Symbol="Cube24" />
-                            <TextBlock Margin="0,14,0,0" HorizontalAlignment="Center" Style="{StaticResource H2}" FontSize="18" Text="{local:T 'Noch keine 3D-Welt installiert', 'No 3D world installed yet'}" />
-                            <TextBlock Margin="0,6,0,0" MaxWidth="520" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Style="{StaticResource Muted}" Text="{local:T 'Die Welten sind groß und werden einzeln geladen. Die Rechentests rechts laufen auch ohne sie.', 'The worlds are large and are loaded one by one. The compute tests on the right run without them too.'}" />
-                        </StackPanel>
-                    </Border>
+                    <!-- Weltenreise: eine Sequenz aus mehreren Welten, als Banner; darunter das Ergebnis (bis zur Fertigstellung nur als Beispiel) -->
+                    <v:WorldTourPanel />
                     <ItemsControl ItemsSource="{Binding Worlds}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>

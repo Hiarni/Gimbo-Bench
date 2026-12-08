@@ -86,6 +86,9 @@ public sealed class CompareSetupRow
     public string B { get; init; } = "";
     public bool IsHeader { get; init; }
     public bool Advanced { get; init; }
+    /// <summary>Erklärung beim Darüberfahren (wie auf der Systemseite).</summary>
+    public GimboBench.Core.SystemInfo.InfoHint? Hint { get; init; }
+    public bool HasHint => Hint != null;
     public bool Differs => !IsHeader && A.Length > 0 && B.Length > 0 && A != "–" && B != "–" && !string.Equals(A, B, StringComparison.Ordinal);
 }
 
@@ -286,7 +289,7 @@ public sealed partial class MainViewModel
             {
                 var ra = ga?.Rows.FirstOrDefault(r => r.De == n);
                 var rb = gb?.Rows.FirstOrDefault(r => r.De == n);
-                CompareSetup.Add(new CompareSetupRow { Name = (ra ?? rb)!.Name, A = ra?.Value ?? "–", B = rb?.Value ?? "–", Advanced = (ra ?? rb)!.Advanced });
+                CompareSetup.Add(new CompareSetupRow { Name = (ra ?? rb)!.Name, A = ra?.Value ?? "–", B = rb?.Value ?? "–", Advanced = (ra ?? rb)!.Advanced, Hint = GimboBench.Core.SystemInfo.InfoHints.For(n) });
             }
         }
         if (CompareSetup.Count == 0)

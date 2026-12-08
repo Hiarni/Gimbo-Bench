@@ -12,6 +12,12 @@
 
 </div>
 
+## 1.1.2
+
+- 3D world tour instead of single worlds: the graphics page shows a large banner for the upcoming 3D test, in which the camera flies through all worlds in one run (Wilderness, Foundry 2050, Neon City, Path tracing); still in development, with an outlook below that more or different things may follow later
+- Overall result and per world: this is how the result will look (as an example for now): total points, FPS, 1% and 0.1% low, stutters and the frame time over the whole run, below it every world in detail with its own graph and the notable moments (when, in which scene, how severe)
+- Explanations on hover: where a value is not clear to everyone (RAM timings, FCLK and UCLK, voltages, power limits, XMP/EXPO, Resizable BAR, Windows switches, HDR and VRR), a small ⓘ shows a short explanation and what is best; on the system page and in the comparison's system setup
+
 ## 1.1.1
 
 - “Advanced” is hard to miss now: on the system page and in the comparison under *System setup* it is its own full-width band that also says how many extra details it shows (timings, voltages, microcode, power limits); a click anywhere on the band toggles it

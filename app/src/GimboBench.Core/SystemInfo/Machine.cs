@@ -9,6 +9,11 @@ namespace GimboBench.Core.SystemInfo;
 public sealed record InfoRow(string De, string En, string Value, bool Advanced = false, string? Section = null)
 {
     public string Name => L.T(De, En);
+
+    /// <summary>Erklärung beim Darüberfahren, nur für nicht selbsterklärende Angaben.</summary>
+    public InfoHint? Hint => InfoHints.For(De);
+
+    public bool HasHint => Hint != null;
 }
 
 public sealed class InfoGroup

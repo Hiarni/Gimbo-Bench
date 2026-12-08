@@ -12,6 +12,12 @@
 
 </div>
 
+## 1.1.2
+
+- 3D-Weltenreise statt einzelner Welten: Die Grafikseite zeigt ein großes Banner für den kommenden 3D-Test, bei dem die Kamera in einem Lauf durch alle Welten fliegt (Wildnis, Gießerei 2050, Neon-Stadt, Pfad-Raytracing); weiterhin in Entwicklung, darunter ein Ausblick, dass später auch mehr oder anderes kommen kann
+- Ergebnis gesamt und je Welt: So wird das Ergebnis aussehen (vorerst als Beispiel): Gesamtpunkte, FPS, 1 % und 0,1 % Tief, Ruckler und die Bildzeit über den ganzen Lauf, darunter jede Welt im Detail mit eigenem Verlauf und den auffälligen Stellen (wann, in welcher Szene, wie stark)
+- Erklärungen beim Darüberfahren: Wo ein Wert nicht für jeden klar ist (RAM-Timings, FCLK und UCLK, Spannungen, Leistungsgrenzen, XMP/EXPO, Resizable BAR, Windows-Schalter, HDR und VRR), zeigt ein kleines ⓘ eine kurze Erklärung und was am besten ist; auf der Systemseite und im System-Setup des Vergleichs
+
 ## 1.1.1
 
 - „Erweitert“ ist nicht mehr zu übersehen: Auf der Systemseite und im Vergleich unter *System-Setup* ist es jetzt ein eigenes Band über die ganze Breite, das auch sagt, wie viele zusätzliche Angaben es einblendet (Timings, Spannungen, Microcode, Leistungsgrenzen); ein Klick irgendwo auf das Band schaltet um

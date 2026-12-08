@@ -345,14 +345,17 @@
                                 <ItemsControl ItemsSource="{Binding CompareSetup}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <Grid x:Name="Row" Margin="0,0,0,5">
+                                            <Grid x:Name="Row" Margin="0,0,0,5" Background="Transparent" ToolTipService.IsEnabled="{Binding HasHint}" ToolTipService.InitialShowDelay="250" ToolTipService.ShowDuration="60000">
+                                                <Grid.ToolTip>
+                                                    <ContentControl Content="{Binding}" ContentTemplate="{StaticResource HintTip}" />
+                                                </Grid.ToolTip>
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="190" />
                                                     <ColumnDefinition Width="*" />
                                                     <ColumnDefinition Width="16" />
                                                     <ColumnDefinition Width="*" />
                                                 </Grid.ColumnDefinitions>
-                                                <TextBlock x:Name="Nm" Style="{StaticResource Muted}" Text="{Binding Name}" />
+                                                <TextBlock x:Name="Nm" Style="{StaticResource Muted}"><Run Text="{Binding Name, Mode=OneWay}" /><InlineUIContainer BaselineAlignment="Center"><ui:SymbolIcon Margin="5,0,0,0" FontSize="12.5" Foreground="{StaticResource Text3}" Symbol="Info16" Visibility="{Binding HasHint, Converter={StaticResource Vis}}" /></InlineUIContainer></TextBlock>
                                                 <TextBlock x:Name="A" Grid.Column="1" Style="{StaticResource Body}" Foreground="{StaticResource Text2}" TextWrapping="Wrap" TextTrimming="None" Text="{Binding A}" />
                                                 <TextBlock x:Name="B" Grid.Column="3" Style="{StaticResource Body}" Foreground="{StaticResource Text2}" TextWrapping="Wrap" TextTrimming="None" Text="{Binding B}" />
                                             </Grid>

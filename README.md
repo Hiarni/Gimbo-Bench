@@ -34,13 +34,13 @@ Prozessor · Grafik · Arbeitsspeicher · Laufwerk · Punkte für jeden Test · 
 | Bereich | Was es tut |
 |---|---|
 | **Prozessor** | Vier echte Arbeitslasten, je mit einem Kern und mit allen Kernen: Pfadverfolgung mit Live-Bild, Packen und Entpacken, Vektor-Physik (AVX), Verschlüsselung (AES, SHA). Jedes Ergebnis wird geprüft |
-| **Grafik** | Rechenleistung (FP32) und Bandbreite des Grafikspeichers über DirectX 11, bei mehreren Grafikkarten wählbar. Die 3D-Welten (Wildnis, Gießerei 2050, Neon-Stadt, Pfad-Raytracing) mit Raytracing, Hochskalierung und Bildeinstellungen sind in Entwicklung und kommen mit einem der nächsten Updates |
+| **Grafik** | Rechenleistung (FP32) und Bandbreite des Grafikspeichers über DirectX 11, bei mehreren Grafikkarten wählbar. In Entwicklung: die 3D-Weltenreise, ein Lauf durch Wildnis, Gießerei 2050, Neon-Stadt und Pfad-Raytracing mit Raytracing und Hochskalierung, am Ende ein Gesamtergebnis und jede Welt im Detail (FPS, 1 % und 0,1 % Tief, Ruckler, auffällige Stellen je Szene) |
 | **Arbeitsspeicher** | Lesen, Schreiben und Kopieren mit allen Kernen, Latenz und Latenz-Kurve über alle Cache-Stufen |
 | **Laufwerk** | Große Dateien und kleine 4-KB-Blöcke, je mit vielen oder einzelnen Aufträgen, Lesen und Schreiben, direkt am Windows-Zwischenspeicher vorbei |
 | **Stabilität** | Prozessor (mehrere Lastarten), Grafik, Grafikspeicher und Laufwerk einzeln oder zusammen, Burn-in, feste oder endlose Dauer, Rechenfehler werden erkannt. Live-Kurven für Last, Takt, Temperatur und Leistung |
 | **Ergebnisse** | Verlauf mit Suche und Filter. Vergleich Test für Test mit dem Bezugs-PC, einem früheren Lauf oder einem anderen PC, aufklappbar mit allen Messwerten. Das System-Setup steht Seite an Seite, Unterschiede sind hervorgehoben, auch der Takt während der Messung. Ergebnisse exportieren, importieren und als Bild teilen |
 | **Online** | Ergebnisse aller Nutzer als Rangliste je Bereich, mit Suche nach Prozessor, Grafikkarte oder Speicher und deinem Platz. Nach jedem Test ähnliche Systeme (gleicher Prozessor, gleiche Grafikkarte, ähnliche Punktzahl), ein Klick stellt eines Test für Test neben dein Ergebnis. Teilen über ein fertig ausgefülltes GitHub-Formular, jedes Ergebnis wird automatisch nachgerechnet. Details im [Ergebnis-Repo](https://github.com/Hiarni/Gimbo-Bench-Results) |
-| **Systeminfo** | Prozessor mit Generation und Caches, Arbeitsspeicher mit Takt, Kanälen und Spannung, Grafikkarte mit Leistungsgrenze, PCIe und Resizable BAR, Bildschirme mit nativer Auflösung, HDR, Farbtiefe und VRR-Bereich, Mainboard, Laufwerke, leistungsrelevante Windows-Einstellungen. Live-Ansicht je Thread mit bevorzugten Kernen, Suche, und mit *Erweitert* alle Details: CPUID, Cache-Aufbau, Befehlssätze, ECC, Rang |
+| **Systeminfo** | Prozessor mit Generation und Caches, Arbeitsspeicher mit Takt, Kanälen und Spannung, Grafikkarte mit Leistungsgrenze, PCIe und Resizable BAR, Bildschirme mit nativer Auflösung, HDR, Farbtiefe und VRR-Bereich, Mainboard, Laufwerke, leistungsrelevante Windows-Einstellungen. Live-Ansicht je Thread mit bevorzugten Kernen, Suche, und mit *Erweitert* alle Details: CPUID, Cache-Aufbau, Befehlssätze, ECC, Rang. Unklare Werte wie RAM-Timings erklären sich beim Darüberfahren, samt was am besten ist |
 | **Für Übertakter** | Alle Speicher-Timings (primär, sekundär, tertiär, Command Rate, Gear Down), FCLK, UCLK und MCLK, SoC-, VDDP- und VDDG-Spannung, Leistungsgrenzen PPT, TDC und EDC sowie SPD der Module mit Chip-Hersteller, Herstellungsdatum, XMP und EXPO. Nur lesend, über den freien Treiber [PawnIO](https://pawnio.eu), bisher für AMD Ryzen. Die Werte stehen auch im Vergleich |
 | **Erklärt** | Jeder Test, jede Einheit und jede Punktzahl hat einen Hinweis unter dem Mauszeiger, Diagramme zeigen die Werte unter der Maus |
 | **Infobereich** | Klick zeigt Auslastung, Takt und Temperaturen live, Rechtsklick öffnet ein Menü mit Tests und Seiten, Doppelklick das Fenster |
@@ -70,7 +70,7 @@ Prozessor · Grafik · Arbeitsspeicher · Laufwerk · Punkte für jeden Test · 
 </tr>
 <tr>
 <td width="50%"><img src="docs/screenshots/mem.png" alt="Arbeitsspeicher"><br><sub><b>Arbeitsspeicher · Latenz über die Cache-Stufen</b></sub></td>
-<td width="50%"><img src="docs/screenshots/gpu.png" alt="Grafik"><br><sub><b>Grafik</b></sub></td>
+<td width="50%"><img src="docs/screenshots/gpu.png" alt="Grafik"><br><sub><b>Grafik · 3D-Weltenreise in Entwicklung</b></sub></td>
 </tr>
 <tr>
 <td width="50%"><img src="docs/screenshots/system-oc.png" alt="Für Übertakter"><br><sub><b>Für Übertakter · Timings, Takte, Spannungen</b></sub></td>
@@ -82,7 +82,7 @@ Prozessor · Grafik · Arbeitsspeicher · Laufwerk · Punkte für jeden Test · 
 </tr>
 <tr>
 <td width="50%"><img src="docs/screenshots/tray-card.png" alt="Infobereich"><br><sub><b>Infobereich · Live-Karte</b></sub></td>
-<td width="50%"></td>
+<td width="50%"><img src="docs/screenshots/gpu-tour.png" alt="Weltenreise"><br><sub><b>Weltenreise · Ergebnis je Welt (Beispiel)</b></sub></td>
 </tr>
 </table>
 

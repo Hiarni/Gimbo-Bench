@@ -393,7 +393,7 @@ public partial class App : Application
             await _vm!.StartAsync();
             _vm.ApplyDemoLive();
             string suffix = L.German ? "" : "-en";
-            foreach (var shot in new[] { "home", "cpu", "gpu", "mem", "disk", "stress", "results", "results-system", "results-compare", "results-similar", "online", "system", "system-adv", "system-oc", "settings" })
+            foreach (var shot in new[] { "home", "cpu", "gpu", "gpu-tour", "gpu-worlds", "mem", "disk", "stress", "results", "results-system", "results-compare", "results-similar", "online", "system", "system-adv", "system-oc", "settings" })
             {
                 var page = shot.Split('-')[0];
                 w.ShowPageNow(page);
@@ -406,11 +406,12 @@ public partial class App : Application
                         : _vm.CompareChoices.FirstOrDefault();
                 }
                 _vm.ShowAdvanced = shot is "system-oc" or "system-adv";
-                if (shot == "system-oc")
+                // zu einer bestimmten Karte blättern: „Für Übertakter“, Ergebnis der Weltenreise, Welten im Detail
+                string? target = shot switch { "system-oc" => "OcCard", "gpu-tour" => "TourResult", "gpu-worlds" => "TourParts", _ => null };
+                if (target != null)
                 {
-                    // zur Karte „Für Übertakter“ blättern
                     await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
-                    if (FindNamed(w, "OcCard") is { } oc && FindAncestor<System.Windows.Controls.ScrollViewer>(oc) is { } sv)
+                    if (FindNamed(w, target) is { } oc && FindAncestor<System.Windows.Controls.ScrollViewer>(oc) is { } sv)
                         sv.ScrollToVerticalOffset(oc.TransformToAncestor((Visual)sv.Content).Transform(new Point(0, 0)).Y - 12);
                 }
                 await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
@@ -423,6 +424,25 @@ public partial class App : Application
                 enc.Frames.Add(BitmapFrame.Create(bmp));
                 using var f = File.Create(Path.Combine(dir, shot + suffix + ".png"));
                 enc.Save(f);
+            }
+            // Erklärungen beim Darüberfahren (Tooltips sind eigene Fenster und fehlen sonst auf den Bildern)
+            {
+                var strip = new System.Windows.Controls.WrapPanel { Width = 1240, Background = (Brush)FindResource("Bg1") };
+                foreach (var (de, v) in new[] { ("tCL", "30"), ("tREFI", "11700"), ("Infinity Fabric (FCLK)", "2 000 MHz"), ("Resizable BAR", "an") })
+                {
+                    var row = new Core.SystemInfo.InfoRow(de, de, v);
+                    // wie die Vorlage des Tooltips in App.xaml (Fläche, Rand, Zeilenumbruch)
+                    var cc = new System.Windows.Controls.ContentControl { Content = row, ContentTemplate = (DataTemplate)FindResource("HintTip"), FontFamily = (FontFamily)FindResource("UiFont"), FontSize = 12.5, Foreground = (Brush)FindResource("Text1") };
+                    var wrap = new Style(typeof(System.Windows.Controls.TextBlock));
+                    wrap.Setters.Add(new Setter(System.Windows.Controls.TextBlock.TextWrappingProperty, TextWrapping.Wrap));
+                    wrap.Setters.Add(new Setter(System.Windows.Controls.TextBlock.LineHeightProperty, 18.0));
+                    cc.Resources.Add(typeof(System.Windows.Controls.TextBlock), wrap);
+                    strip.Children.Add(new System.Windows.Controls.Border { Width = 294, Margin = new Thickness(8), Padding = new Thickness(11, 8, 11, 8), CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(1), Background = (Brush)FindResource("Bg3"), BorderBrush = (Brush)FindResource("Stroke2"), VerticalAlignment = VerticalAlignment.Top, Child = cc });
+                }
+                strip.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+                strip.Arrange(new Rect(strip.DesiredSize));
+                strip.UpdateLayout();
+                SaveVisual(strip, Path.Combine(dir, "hints" + suffix + ".png"));
             }
             // Infobereich: Sensor-Karte und Menü
             var flyout = new Views.TrayFlyout(_vm, () => { }, () => { }) { Left = -4000, Top = 0, ShowActivated = false };

@@ -1,0 +1,246 @@
+using System.Collections.ObjectModel;
+using System.Windows.Media;
+using GimboBench.Core.Bench;
+using GimboBench.Core.Util;
+
+namespace GimboBench.App.ViewModels;
+
+/// <summary>Abschnitt im Frametime-Verlauf: eine Welt der Weltenreise.</summary>
+public sealed record TourSegment(int Start, int End, Brush Color, string Label);
+
+/// <summary>Bildzeiten für <see cref="Controls.TourChart"/>: alle Frames, Abschnitte je Welt, markierte Ruckler.</summary>
+public sealed class TourChartData
+{
+    public required double[] Ms { get; init; }
+    public List<TourSegment> Segments { get; init; } = [];
+    public List<int> Spikes { get; init; } = [];
+}
+
+/// <summary>Auffällige Stelle: wann, wo (Szene) und was passiert ist.</summary>
+public sealed class TourMoment
+{
+    public string Time { get; init; } = "";
+    public string Scene { get; init; } = "";
+    public string Value { get; init; } = "";
+    public string Note { get; init; } = "";
+
+    /// <summary>Erklärung beim Darüberfahren.</summary>
+    public string Tip { get; init; } = "";
+
+    /// <summary>Ruckler (rot) statt einfacher Tiefpunkt (gelb).</summary>
+    public bool Stutter { get; init; }
+}
+
+/// <summary>Eine Welt der Weltenreise mit allen Kennzahlen und den auffälligen Stellen.</summary>
+public sealed class TourPart
+{
+    public string Number { get; init; } = "";
+    public string Name { get; init; } = "";
+    public Brush Color { get; init; } = Brushes.SteelBlue;
+    public Brush Art { get; init; } = Brushes.Transparent;
+    public Wpf.Ui.Controls.SymbolRegular Symbol { get; init; }
+    public string Scenes { get; init; } = "";
+    public double Score { get; init; }
+    public string ScoreText => Fmt.Score(Score);
+    public string AvgText { get; init; } = "";
+    public string Low1Text { get; init; } = "";
+    public string Low01Text { get; init; } = "";
+    public string P99Text { get; init; } = "";
+    public string StutterText { get; init; } = "";
+    public string DurationText { get; init; } = "";
+    public string Frames { get; init; } = "";
+    public TourChartData Chart { get; init; } = new() { Ms = [] };
+    public List<TourMoment> Moments { get; init; } = [];
+}
+
+/// <summary>Ergebnis eines ganzen Durchlaufs: Gesamtwert, Kennzahlen über alle Welten, Verlauf und jede Welt einzeln.</summary>
+public sealed class TourResult
+{
+    public double Total { get; init; }
+    public string TotalText => Fmt.Score(Total);
+    public string AvgText { get; init; } = "";
+    public string Low1Text { get; init; } = "";
+    public string Low01Text { get; init; } = "";
+    public string StutterText { get; init; } = "";
+    public string DurationText { get; init; } = "";
+    public string SettingsText { get; init; } = "";
+    public string WhenText { get; init; } = "";
+    public bool IsExample { get; init; }
+    public TourChartData Chart { get; init; } = new() { Ms = [] };
+    public List<TourPart> Parts { get; init; } = [];
+}
+
+/// <summary>Eingabe je Welt: Bildzeiten in ms und die Szenen mit ihrer Startzeit in Sekunden.</summary>
+public sealed record TourInput(WorldCard World, double ReferenceFps, double[] Ms, (double Start, string Name)[] Scenes);
+
+/// <summary>Rechnet aus den Bildzeiten aller Welten das Ergebnis der Weltenreise.</summary>
+public static class TourMath
+{
+    /// <summary>Ruckler: ein Frame, der mehr als 2,5-mal so lang dauert wie der Median seiner Welt und über 20 ms liegt.</summary>
+    public static List<int> Stutters(double[] ms)
+    {
+        if (ms.Length == 0) return [];
+        double med = ms.OrderBy(x => x).ElementAt(ms.Length / 2);
+        var list = new List<int>();
+        for (int i = 0; i < ms.Length; i++)
+            if (ms[i] > Math.Max(20, med * 2.5)) list.Add(i);
+        return list;
+    }
+
+    private static double Percentile(double[] ms, double p)
+    {
+        if (ms.Length == 0) return 0;
+        var s = ms.OrderBy(x => x).ToArray();
+        return s[(int)Math.Min(s.Length - 1, Math.Ceiling(s.Length * p) - 1)];
+    }
+
+    /// <summary>Tiefstwert wie bei den einzelnen Welten: Schnitt der langsamsten Bilder (1 % bzw. 0,1 %), als Bilder/s.</summary>
+    private static double Low(double[] ms, double share)
+    {
+        if (ms.Length < 20) return 0;
+        int n = Math.Max(1, (int)(ms.Length * share));
+        return 1000.0 / ms.OrderByDescending(x => x).Take(n).Average();
+    }
+
+    private static string Fps(double v) => v <= 0 ? "–" : Fmt.N0(v);
+
+    private static string Clock(double seconds) => $"{(int)(seconds / 60)}:{(int)(seconds % 60):00}";
+
+    public static TourResult Build(IReadOnlyList<TourInput> inputs, string settings, DateTime when, bool example)
+    {
+        var parts = new List<TourPart>();
+        var all = new List<double>();
+        var segments = new List<TourSegment>();
+        var spikes = new List<int>();
+        double logSum = 0;
+        int n = 0;
+        foreach (var (inp, idx) in inputs.Select((x, i) => (x, i)))
+        {
+            var ms = inp.Ms;
+            double seconds = ms.Sum() / 1000;
+            double avg = seconds > 0 ? ms.Length / seconds : 0;
+            double p99 = Percentile(ms, 0.99);
+            var st = Stutters(ms);
+            double score = inp.ReferenceFps > 0 ? Scoring.PointsFor(inp.ReferenceFps, avg) : 0;
+            if (score > 0)
+            {
+                logSum += Math.Log(score);
+                n++;
+            }
+
+            // Zeitstempel je Frame für „wann“ und „wo“
+            var t = new double[ms.Length];
+            double acc = 0;
+            for (int i = 0; i < ms.Length; i++)
+            {
+                t[i] = acc / 1000;
+                acc += ms[i];
+            }
+            string SceneAt(double sec) => inp.Scenes.LastOrDefault(s => s.Start <= sec).Name ?? "";
+
+            // tiefste Stellen: Fenster von 2 Sekunden mit der niedrigsten Bildrate, nicht überlappend
+            var moments = new List<TourMoment>();
+            var windows = new List<(double Start, double Fps)>();
+            for (double w = 0; w + 2 <= seconds; w += 1)
+            {
+                int a = Array.FindIndex(t, x => x >= w), b = Array.FindIndex(t, x => x >= w + 2);
+                if (a < 0 || b <= a) continue;
+                windows.Add((w, (b - a) / 2.0));
+            }
+            foreach (var w in windows.OrderBy(x => x.Fps))
+            {
+                if (moments.Any(m => Math.Abs(double.Parse(m.Note.Split('|')[0]) - w.Start) < 6)) continue;
+                double drop = avg > 0 ? (1 - w.Fps / avg) * 100 : 0;
+                moments.Add(new TourMoment
+                {
+                    Time = Clock(w.Start),
+                    Scene = SceneAt(w.Start + 1),
+                    Value = $"{Fmt.N0(w.Fps)} FPS",
+                    Note = $"{w.Start}|" + L.T($"Einbruch · −{Fmt.N0(drop)} %", $"Dip · −{Fmt.N0(drop)} %"),
+                    Tip = L.T($"Die 2 Sekunden mit der niedrigsten Bildrate in dieser Welt: {Fmt.N0(drop)} % unter ihrem Schnitt.", $"The 2 seconds with the lowest frame rate in this world: {Fmt.N0(drop)} % below its average."),
+                });
+                if (moments.Count == 2) break;
+            }
+            foreach (var m in moments.ToList())
+            {
+                int cut = m.Note.IndexOf('|');
+                moments[moments.IndexOf(m)] = new TourMoment { Time = m.Time, Scene = m.Scene, Value = m.Value, Note = m.Note[(cut + 1)..], Tip = m.Tip };
+            }
+            // größte Ruckler
+            foreach (var i in st.OrderByDescending(i => ms[i]).Take(2).OrderBy(i => i))
+                moments.Add(new TourMoment
+                {
+                    Time = Clock(t[i]),
+                    Scene = SceneAt(t[i]),
+                    Value = $"{Fmt.N0(ms[i])} ms",
+                    Note = L.T("Ruckler", "Stutter"),
+                    Tip = L.T($"Ein einzelnes Bild brauchte {Fmt.N0(ms[i])} ms, sonst sind es hier etwa {Fmt.N0(1000 / avg)} ms. So etwas spürt man als kurzes Hängen.", $"A single frame took {Fmt.N0(ms[i])} ms, usually it is about {Fmt.N0(1000 / avg)} ms here. You feel this as a short hitch."),
+                    Stutter = true,
+                });
+            moments = moments.OrderBy(m => m.Time.PadLeft(5, '0'), StringComparer.Ordinal).ToList();
+
+            var seg = new TourSegment(all.Count, all.Count + ms.Length, inp.World.Accent, inp.World.Name);
+            segments.Add(seg);
+            spikes.AddRange(st.Select(i => i + all.Count));
+            all.AddRange(ms);
+
+            parts.Add(new TourPart
+            {
+                Number = (idx + 1).ToString("00"),
+                Name = inp.World.Name,
+                Color = inp.World.Accent,
+                Art = inp.World.Art,
+                Symbol = inp.World.Symbol,
+                Scenes = string.Join(" · ", inp.Scenes.Select(s => s.Name)),
+                Score = score,
+                AvgText = Fps(avg),
+                Low1Text = Fps(Low(ms, 0.01)),
+                Low01Text = Fps(Low(ms, 0.001)),
+                P99Text = $"{Fmt.N1(p99)} ms",
+                StutterText = Fmt.N0(st.Count),
+                DurationText = Clock(seconds),
+                Frames = Fmt.N0(ms.Length),
+                Chart = new TourChartData { Ms = ms, Segments = [new TourSegment(0, ms.Length, inp.World.Accent, "")], Spikes = st },
+                Moments = moments,
+            });
+        }
+
+        var arr = all.ToArray();
+        double total = arr.Sum() / 1000;
+        return new TourResult
+        {
+            Total = n > 0 ? Math.Exp(logSum / n) : 0,
+            AvgText = Fps(total > 0 ? arr.Length / total : 0),
+            Low1Text = Fps(Low(arr, 0.01)),
+            Low01Text = Fps(Low(arr, 0.001)),
+            StutterText = Fmt.N0(spikes.Count),
+            DurationText = Clock(total),
+            SettingsText = settings,
+            WhenText = when.ToString(L.T("dd.MM.yyyy · HH:mm", "dd MMM yyyy · HH:mm"), L.Culture),
+            IsExample = example,
+            Chart = new TourChartData { Ms = arr, Segments = segments, Spikes = spikes },
+            Parts = parts,
+        };
+    }
+}
+
+public partial class MainViewModel
+{
+    /// <summary>Die Welten der Weltenreise in ihrer Reihenfolge (für das Banner).</summary>
+    public ObservableCollection<WorldCard> TourChapters { get; } = new(WorldCard.PlannedWorlds().Select((w, i) => new WorldCard(w) { Number = (i + 1).ToString("00") }));
+
+    /// <summary>Gesamtdauer der Weltenreise, etwa „≈ 4 min“.</summary>
+    public string TourDuration => $"≈ {Math.Round(TourChapters.Sum(c => c.Info.Seconds) / 60.0)} min";
+
+    /// <summary>Ergebnis der Weltenreise; bis die Welten fertig sind nur in der Vorführung als Beispiel.</summary>
+    public TourResult? Tour { get; private set; }
+
+    public bool HasTour => Tour != null;
+
+    public void LoadTour()
+    {
+        Tour = Demo ? DemoData.Tour(TourChapters) : null;
+        OnPropertyChanged(nameof(Tour));
+        OnPropertyChanged(nameof(HasTour));
+    }
+}

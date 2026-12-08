@@ -34,13 +34,13 @@ Processor · Graphics · Memory · Drive · Points for every test · Comparison 
 | Area | What it does |
 |---|---|
 | **Processor** | Four real workloads, each on one core and on all cores: path tracing with a live image, compression and decompression, vector physics (AVX), encryption (AES, SHA). Every result is verified |
-| **Graphics** | Compute power (FP32) and video memory bandwidth via DirectX 11, selectable when there are several graphics cards. The 3D worlds (Wilderness, Foundry 2050, Neon City, Path tracing) with ray tracing, upscaling and image settings are in development and arrive with one of the next updates |
+| **Graphics** | Compute power (FP32) and video memory bandwidth via DirectX 11, selectable when there are several graphics cards. In development: the 3D world tour, one run through Wilderness, Foundry 2050, Neon City and Path tracing with ray tracing and upscaling, ending with an overall result and every world in detail (FPS, 1% and 0.1% low, stutters, notable moments per scene) |
 | **Memory** | Read, write and copy on all cores, latency and a latency curve across all cache levels |
 | **Drive** | Large files and small 4 KB blocks, each with many or single requests, read and write, bypassing the Windows cache |
 | **Stability** | Processor (several load types), graphics, video memory and drive alone or together, burn-in, fixed or endless duration, calculation errors are detected. Live charts for load, clock, temperature and power |
 | **Results** | History with search and filter. Test-by-test comparison with the reference PC, an earlier run or another PC, expandable with every measurement. The system setup sits side by side with differences highlighted, including clocks during the test. Export, import and share results as an image |
 | **Online** | Results of all users ranked per area, with search by processor, graphics card or memory and your own rank. After each test similar systems (same processor, same graphics card, similar score); one click puts one next to your result, test by test. Sharing via a pre-filled GitHub form, and every result is recalculated automatically. Details in the [results repo](https://github.com/Hiarni/Gimbo-Bench-Results) |
-| **System info** | Processor with generation and caches, memory with speed, channels and voltage, graphics card with power limit, PCIe and Resizable BAR, displays with native resolution, HDR, colour depth and VRR range, mainboard, drives, performance-relevant Windows settings. Live view per thread with preferred cores, search, and *Advanced* with every detail: CPUID, cache layout, instruction sets, ECC, rank |
+| **System info** | Processor with generation and caches, memory with speed, channels and voltage, graphics card with power limit, PCIe and Resizable BAR, displays with native resolution, HDR, colour depth and VRR range, mainboard, drives, performance-relevant Windows settings. Live view per thread with preferred cores, search, and *Advanced* with every detail: CPUID, cache layout, instruction sets, ECC, rank. Unclear values such as RAM timings explain themselves on hover, including what is best |
 | **For overclockers** | All memory timings (primary, secondary, tertiary, command rate, gear down), FCLK, UCLK and MCLK, SoC, VDDP and VDDG voltage, PPT, TDC and EDC power limits and SPD of the modules with chip maker, manufacture date, XMP and EXPO. Read-only, via the free [PawnIO](https://pawnio.eu) driver, AMD Ryzen for now. The values also appear in the comparison |
 | **Explained** | Every test, unit and score has a tooltip, charts show the values under the mouse |
 | **Notification area** | Click shows load, clocks and temperatures live, right-click opens a menu with tests and pages, double-click the window |
@@ -70,7 +70,7 @@ Processor · Graphics · Memory · Drive · Points for every test · Comparison 
 </tr>
 <tr>
 <td width="50%"><img src="docs/screenshots/en/mem.png" alt="Memory"><br><sub><b>Memory · latency across the cache levels</b></sub></td>
-<td width="50%"><img src="docs/screenshots/en/gpu.png" alt="Graphics"><br><sub><b>Graphics</b></sub></td>
+<td width="50%"><img src="docs/screenshots/en/gpu.png" alt="Graphics"><br><sub><b>Graphics · 3D world tour in development</b></sub></td>
 </tr>
 <tr>
 <td width="50%"><img src="docs/screenshots/en/system-oc.png" alt="For overclockers"><br><sub><b>For overclockers · timings, clocks, voltages</b></sub></td>
@@ -82,7 +82,7 @@ Processor · Graphics · Memory · Drive · Points for every test · Comparison 
 </tr>
 <tr>
 <td width="50%"><img src="docs/screenshots/en/tray-card.png" alt="Notification area"><br><sub><b>Notification area · live card</b></sub></td>
-<td width="50%"></td>
+<td width="50%"><img src="docs/screenshots/en/gpu-tour.png" alt="World tour"><br><sub><b>World tour · result per world (example)</b></sub></td>
 </tr>
 </table>
 

@@ -248,6 +248,15 @@ public sealed partial class WorldCard : ObservableObject
 
     public bool ShowArt => Preview == null;
 
+    /// <summary>Leuchtfarbe der Welt (Zeitleiste, Verlauf, Ergebnis).</summary>
+    public Brush Accent => Accents.TryGetValue(Info.Id, out var a) ? a : Accents["wildnis"];
+
+    /// <summary>Kapitelnummer in der Weltenreise („01“ …).</summary>
+    public string Number { get; set; } = "";
+
+    /// <summary>Dauer des Kapitels in der Weltenreise („1:00“).</summary>
+    public string DurationText => $"{(int)(Info.Seconds / 60)}:{(int)(Info.Seconds % 60):00}";
+
     private static readonly Dictionary<string, (Brush Brush, Wpf.Ui.Controls.SymbolRegular Symbol)> Arts = new(StringComparer.OrdinalIgnoreCase)
     {
         ["wildnis"] = (MakeArt("#1F7A4D", "#0E3B3A", "#0B1418"), Wpf.Ui.Controls.SymbolRegular.LeafTwo24),
@@ -255,6 +264,21 @@ public sealed partial class WorldCard : ObservableObject
         ["neon"] = (MakeArt("#B5179E", "#1B3A8C", "#0A0B1A"), Wpf.Ui.Controls.SymbolRegular.City24),
         ["pfad"] = (MakeArt("#6D4AE0", "#2A1F6B", "#0C0A1A"), Wpf.Ui.Controls.SymbolRegular.Lightbulb24),
     };
+
+    private static readonly Dictionary<string, Brush> Accents = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["wildnis"] = Solid("#34D399"),
+        ["giesserei"] = Solid("#FB923C"),
+        ["neon"] = Solid("#F472B6"),
+        ["pfad"] = Solid("#A78BFA"),
+    };
+
+    private static Brush Solid(string c)
+    {
+        var b = new SolidColorBrush((Color)ColorConverter.ConvertFromString(c));
+        b.Freeze();
+        return b;
+    }
 
     private static Brush MakeArt(string a, string b, string c)
     {

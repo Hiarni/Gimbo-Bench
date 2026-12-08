@@ -248,4 +248,49 @@ internal static class DemoData
         t.Score = Scoring.Points(id, v, hib);
         return t;
     }
+
+    /// <summary>Beispiel einer Weltenreise auf dem Demo-PC (RTX 4080 SUPER, 1440p, Ultra, Raytracing an): Bildzeiten je Welt mit Einbrüchen und einzelnen Rucklern an festen Stellen.</summary>
+    public static ViewModels.TourResult Tour(IEnumerable<ViewModels.WorldCard> chapters)
+    {
+        // je Welt: Bezugs-FPS, Grund-FPS, Szenen, Einbrüche (Mitte s, Breite s, Anteil), Ruckler (s, ms)
+        var plan = new Dictionary<string, (double Ref, double Fps, (double, string, string)[] Scenes, (double, double, double)[] Dips, (double, double)[] Hitches)>
+        {
+            ["wildnis"] = (55, 82, [(0, "Waldrand", "Forest edge"), (14, "Flusslauf", "River"), (32, "Wasserfall", "Waterfall"), (46, "Gewitter", "Thunderstorm")],
+                [(24, 5, 0.12), (42, 3.5, 0.40), (53, 4, 0.22)], [(13.4, 44), (52.8, 41)]),
+            ["giesserei"] = (66, 100, [(0, "Werkstor", "Gate"), (15, "Schmelzofen", "Furnace"), (30, "Funkenregen", "Spark shower"), (45, "Roboterstraße", "Robot line")],
+                [(21, 4, 0.18), (36, 4, 0.30)], [(31.2, 33)]),
+            ["neon"] = (66, 93, [(0, "Hochbahn", "Skytrain"), (16, "Marktgasse", "Market alley"), (33, "Kreuzung im Regen", "Rainy crossing"), (48, "Dachterrasse", "Rooftop")],
+                [(37, 5, 0.34), (50, 3, 0.15)], [(16.3, 38), (36.6, 47), (49.1, 29)]),
+            ["pfad"] = (24, 43, [(0, "Atelier", "Studio"), (20, "Glasvitrine", "Glass cabinet"), (40, "Spiegelsaal", "Hall of mirrors")],
+                [(27, 5, 0.18), (47, 6, 0.30)], [(40.2, 68)]),
+        };
+        var inputs = new List<ViewModels.TourInput>();
+        int seed = 7;
+        foreach (var c in chapters)
+        {
+            var p = plan[c.Info.Id];
+            var rnd = new Random(seed++);
+            var ms = new List<double>();
+            double t = 0;
+            var hitches = p.Hitches.ToList();
+            while (t < 60)
+            {
+                double f = p.Fps * (1 + 0.05 * Math.Sin(t * 0.7) + 0.03 * Math.Sin(t * 2.3));
+                foreach (var (mid, w, depth) in p.Dips)
+                    f *= 1 - depth * Math.Exp(-Math.Pow((t - mid) / (w / 2), 2));
+                double frame = 1000 / f * (1 + (rnd.NextDouble() - 0.5) * 0.14);
+                if (rnd.NextDouble() < 0.004) frame *= 1.6;
+                var h = hitches.FindIndex(x => x.Item1 <= t);
+                if (h >= 0)
+                {
+                    frame = hitches[h].Item2;
+                    hitches.RemoveAt(h);
+                }
+                ms.Add(frame);
+                t += frame / 1000;
+            }
+            inputs.Add(new ViewModels.TourInput(c, p.Ref, [.. ms], [.. p.Scenes.Select(x => (x.Item1, L.T(x.Item2, x.Item3)))]));
+        }
+        return ViewModels.TourMath.Build(inputs, L.T("2560 × 1440 · Ultra · Raytracing an · DLSS Qualität", "2560 × 1440 · Ultra · ray tracing on · DLSS Quality"), new DateTime(2026, 12, 8, 20, 14, 0), true);
+    }
 }

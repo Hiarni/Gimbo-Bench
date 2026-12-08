@@ -604,6 +604,16 @@
             </Style>
 
             <!-- ============================================================ Hinweise (Tooltip) -->
+            <!-- Erklärung beim Darüberfahren: was der Wert bedeutet und was am besten ist -->
+            <DataTemplate x:Key="HintTip">
+                <StackPanel MaxWidth="370">
+                    <TextBlock FontWeight="SemiBold" Text="{Binding Name}" />
+                    <TextBlock Margin="0,4,0,0" Foreground="{StaticResource Text2}" TextWrapping="Wrap" LineHeight="18" Text="{Binding Hint.What}" />
+                    <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" LineHeight="18" Visibility="{Binding Hint.HasBest, Converter={StaticResource Vis}, FallbackValue=Collapsed}">
+                        <Run FontWeight="SemiBold" Foreground="{StaticResource OkBrush}" Text="{local:T 'Am besten: ', 'Best: '}" /><Run Text="{Binding Hint.Best, Mode=OneWay}" />
+                    </TextBlock>
+                </StackPanel>
+            </DataTemplate>
             <!-- Schrift ausdrücklich setzen: sonst erbt der Hinweis die Symbolschrift seines Knopfs und zeigt Kästchen. -->
             <Style TargetType="ToolTip">
                 <Setter Property="OverridesDefaultStyle" Value="True" />

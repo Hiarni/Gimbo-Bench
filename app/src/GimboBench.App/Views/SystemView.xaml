@@ -117,9 +117,12 @@
                                                     <ItemsControl ItemsSource="{Binding Rows}">
                                                         <ItemsControl.ItemTemplate>
                                                             <DataTemplate>
-                                                                <DockPanel Margin="0,0,0,6">
+                                                                <DockPanel Margin="0,0,0,6" Background="Transparent" ToolTipService.IsEnabled="{Binding HasHint}" ToolTipService.InitialShowDelay="250" ToolTipService.ShowDuration="60000">
+                                                                    <DockPanel.ToolTip>
+                                                                        <ContentControl Content="{Binding}" ContentTemplate="{StaticResource HintTip}" />
+                                                                    </DockPanel.ToolTip>
                                                                     <TextBlock DockPanel.Dock="Right" Style="{StaticResource Num}" FontSize="14" Text="{Binding Value}" />
-                                                                    <TextBlock Style="{StaticResource Muted}" Text="{Binding Name}" />
+                                                                    <TextBlock Style="{StaticResource Muted}"><Run Text="{Binding Name, Mode=OneWay}" /><InlineUIContainer BaselineAlignment="Center"><ui:SymbolIcon Margin="5,0,0,0" FontSize="12.5" Foreground="{StaticResource Text3}" Symbol="Info16" Visibility="{Binding HasHint, Converter={StaticResource Vis}}" /></InlineUIContainer></TextBlock>
                                                                 </DockPanel>
                                                             </DataTemplate>
                                                         </ItemsControl.ItemTemplate>
@@ -132,12 +135,15 @@
                                 <ItemsControl ItemsSource="{Binding Rows}" Visibility="{Binding Wide, Converter={StaticResource NotVis}}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <Grid x:Name="Row" Margin="0,0,0,8">
+                                            <Grid x:Name="Row" Margin="0,0,0,8" Background="Transparent" ToolTipService.IsEnabled="{Binding HasHint}" ToolTipService.InitialShowDelay="250" ToolTipService.ShowDuration="60000">
+                                                <Grid.ToolTip>
+                                                    <ContentControl Content="{Binding}" ContentTemplate="{StaticResource HintTip}" />
+                                                </Grid.ToolTip>
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="230" />
                                                     <ColumnDefinition Width="*" />
                                                 </Grid.ColumnDefinitions>
-                                                <TextBlock Margin="0,0,12,0" Style="{StaticResource Muted}" TextWrapping="Wrap" TextTrimming="None" Text="{Binding Name}" />
+                                                <TextBlock Margin="0,0,12,0" Style="{StaticResource Muted}" TextWrapping="Wrap" TextTrimming="None"><Run Text="{Binding Name, Mode=OneWay}" /><InlineUIContainer BaselineAlignment="Center"><ui:SymbolIcon Margin="5,0,0,0" FontSize="12.5" Foreground="{StaticResource Text3}" Symbol="Info16" Visibility="{Binding HasHint, Converter={StaticResource Vis}}" /></InlineUIContainer></TextBlock>
                                                 <TextBlock Grid.Column="1" Style="{StaticResource Body}" TextWrapping="Wrap" TextTrimming="None" Text="{Binding Value}" />
                                             </Grid>
                                         </DataTemplate>
