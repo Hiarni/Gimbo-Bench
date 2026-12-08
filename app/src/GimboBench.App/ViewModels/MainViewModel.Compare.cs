@@ -188,7 +188,28 @@ public sealed partial class MainViewModel
         return run;
     }
 
+    /// <summary>Zeile im Band „Erweitert“ des Reiters System-Setup.</summary>
+    public string CompareAdvancedHint
+    {
+        get
+        {
+            int n = CompareSetup.Count(r => r.Advanced && !r.IsHeader);
+            string count = n > 0 ? Fmt.N0(n) + " " : "";
+            return ShowAdvanced
+                ? L.T($"An: alle {count}zusätzlichen Angaben beider Läufe stehen Seite an Seite, Unterschiede hervorgehoben.",
+                      $"On: all {count}extra details of both runs are side by side, differences highlighted.")
+                : L.T($"Stellt {count}weitere Angaben beider Läufe Seite an Seite: Speicher-Timings, Fabric-Takt, Spannungen, Microcode und Leistungsgrenzen.",
+                      $"Puts {count}more details of both runs side by side: memory timings, fabric clock, voltages, microcode and power limits.");
+        }
+    }
+
     private void RefreshCompare()
+    {
+        try { RefreshCompareCore(); }
+        finally { OnPropertyChanged(nameof(CompareAdvancedHint)); }
+    }
+
+    private void RefreshCompareCore()
     {
         CompareRows.Clear();
         CompareCats.Clear();

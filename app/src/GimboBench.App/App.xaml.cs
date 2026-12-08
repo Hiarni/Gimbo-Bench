@@ -393,7 +393,7 @@ public partial class App : Application
             await _vm!.StartAsync();
             _vm.ApplyDemoLive();
             string suffix = L.German ? "" : "-en";
-            foreach (var shot in new[] { "home", "cpu", "gpu", "mem", "disk", "stress", "results", "results-system", "results-compare", "results-similar", "online", "system", "system-oc", "settings" })
+            foreach (var shot in new[] { "home", "cpu", "gpu", "mem", "disk", "stress", "results", "results-system", "results-compare", "results-similar", "online", "system", "system-adv", "system-oc", "settings" })
             {
                 var page = shot.Split('-')[0];
                 w.ShowPageNow(page);
@@ -405,7 +405,7 @@ public partial class App : Application
                         ? _vm.CompareChoices.FirstOrDefault(c => c.IsImported) ?? _vm.CompareRun
                         : _vm.CompareChoices.FirstOrDefault();
                 }
-                _vm.ShowAdvanced = shot == "system-oc";
+                _vm.ShowAdvanced = shot is "system-oc" or "system-adv";
                 if (shot == "system-oc")
                 {
                     // zur Karte „Für Übertakter“ blättern

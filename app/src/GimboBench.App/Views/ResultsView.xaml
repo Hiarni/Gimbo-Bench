@@ -331,7 +331,7 @@
                         <!-- System-Setup: Seite an Seite, Unterschiede hervorgehoben -->
                         <ScrollViewer Margin="0,12,0,0" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" Visibility="{Binding DetailTab, Converter={StaticResource EqVis}, ConverterParameter=1}">
                             <StackPanel Margin="0,0,16,0">
-                                <ui:ToggleSwitch Margin="0,0,0,10" HorizontalAlignment="Right" VerticalAlignment="Center" Content="{local:T 'Erweitert', 'Advanced'}" IsChecked="{Binding ShowAdvanced}" ToolTip="{local:T 'Alle technischen Angaben: Spannungen, Rang und Bauform der Speichermodule, Microcode, Leistungsgrenzen, Firmware. Für Übertakter und Technikfans.', 'All technical details: voltages, rank and form factor of memory modules, microcode, power limits, firmware. For overclockers and tech fans.'}" />
+                                <ToggleButton Margin="0,0,0,14" Style="{StaticResource AdvancedBand}" IsChecked="{Binding ShowAdvanced}" Tag="{Binding CompareAdvancedHint}" />
                                 <Grid Margin="0,0,0,8">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="190" />

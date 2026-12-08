@@ -338,6 +338,71 @@
             </Style>
 
 
+            <!-- Band „Erweitert“: ganzes Band anklickbar, mit Zahl und Beschreibung im Tag (Systemseite, System-Setup im Vergleich) -->
+            <Style x:Key="AdvancedBand" TargetType="ToggleButton">
+                <Setter Property="Margin" Value="0,0,16,16" />
+                <Setter Property="HorizontalAlignment" Value="Stretch" />
+                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                <Setter Property="Cursor" Value="Hand" />
+                <Setter Property="AutomationProperties.Name" Value="{local:T 'Erweitert', 'Advanced'}" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="Bd" Padding="18,14" CornerRadius="14" BorderThickness="1" BorderBrush="#40A78BFA">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                    <GradientStop Offset="0" Color="#24A78BFA" />
+                                    <GradientStop Offset="1" Color="#0838BDF8" />
+                                </LinearGradientBrush>
+                            </Border.Background>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Border Width="46" Height="46" CornerRadius="12" VerticalAlignment="Center">
+                                    <Border.Background>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                            <GradientStop Offset="0" Color="#8B5CF6" />
+                                            <GradientStop Offset="1" Color="#3B82F6" />
+                                        </LinearGradientBrush>
+                                    </Border.Background>
+                                    <ui:SymbolIcon FontSize="24" Foreground="White" Symbol="Wrench24" />
+                                </Border>
+                                <StackPanel Grid.Column="1" Margin="16,0,20,0" VerticalAlignment="Center">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Style="{StaticResource H2}" FontSize="17" Text="{local:T 'Erweitert', 'Advanced'}" />
+                                        <Border Margin="10,1,0,0" Padding="7,2" VerticalAlignment="Center" CornerRadius="5" Background="#26A78BFA">
+                                            <TextBlock FontSize="10.5" FontWeight="SemiBold" Foreground="#D8CCFF" Text="{local:T 'FÜR ÜBERTAKTER UND TECHNIKFANS', 'FOR OVERCLOCKERS AND TECH FANS'}" />
+                                        </Border>
+                                    </StackPanel>
+                                    <TextBlock Margin="0,4,0,0" Style="{StaticResource Muted}" TextWrapping="Wrap" TextTrimming="None" Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock x:Name="State" Margin="0,0,12,0" VerticalAlignment="Center" Style="{StaticResource Caps}" Text="{local:T 'AUS', 'OFF'}" />
+                                    <ui:ToggleSwitch IsHitTestVisible="False" Focusable="False" IsChecked="{Binding IsChecked, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#80A78BFA" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#A78BFA" />
+                                <Setter TargetName="State" Property="Text" Value="{local:T 'AN', 'ON'}" />
+                                <Setter TargetName="State" Property="Foreground" Value="#D8CCFF" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#C4B5FD" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
             <!-- ============================================================ Umrechner -->
             <local:BoolVisConverter x:Key="Vis" />
             <local:BoolVisConverter x:Key="NotVis" Invert="True" />

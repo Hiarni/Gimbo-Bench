@@ -12,6 +12,10 @@
 
 </div>
 
+## 1.1.1
+
+- “Advanced” is hard to miss now: on the system page and in the comparison under *System setup* it is its own full-width band that also says how many extra details it shows (timings, voltages, microcode, power limits); a click anywhere on the band toggles it
+
 ## 1.1.0
 
 - Online comparison: results of all users on the new *Online* page, ranked per area with search by processor, graphics card or memory; one click puts someone else's result next to yours, test by test

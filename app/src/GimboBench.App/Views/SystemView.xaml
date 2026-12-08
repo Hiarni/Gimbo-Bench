@@ -12,12 +12,13 @@
                     <StackPanel Orientation="Horizontal"><ui:SymbolIcon Margin="0,0,6,0" FontSize="14" Symbol="Copy24" /><TextBlock Text="{local:T 'Kopieren', 'Copy'}" /></StackPanel>
                 </Button>
                 <ui:TextBox Width="240" Margin="0,0,18,0" VerticalAlignment="Center" DockPanel.Dock="Right" AutomationProperties.Name="{local:T 'Suchen', 'Search'}" Icon="{ui:SymbolIcon Search24}" PlaceholderText="{local:T 'Suchen: Takt, HDR …', 'Search: clock, HDR …'}" Text="{Binding SystemSearch, UpdateSourceTrigger=PropertyChanged}" />
-                <ui:ToggleSwitch Margin="0,0,18,0" DockPanel.Dock="Right" VerticalAlignment="Center" Content="{local:T 'Erweitert', 'Advanced'}" IsChecked="{Binding ShowAdvanced}" ToolTip="{local:T 'Alle technischen Angaben: Spannungen, Rang und Bauform der Speichermodule, Microcode, Leistungsgrenzen, Firmware. Für Übertakter und Technikfans.', 'All technical details: voltages, rank and form factor of memory modules, microcode, power limits, firmware. For overclockers and tech fans.'}" />
                 <StackPanel>
                     <TextBlock Style="{StaticResource Caps}" Text="{local:T 'HARDWARE', 'HARDWARE'}" />
                     <TextBlock Style="{StaticResource PageTitle}" Text="{local:T 'Dein System', 'Your system'}" />
                 </StackPanel>
             </DockPanel>
+            <!-- Erweitert: als ganzes Band zum Anklicken, damit man es nicht übersieht -->
+            <ToggleButton Style="{StaticResource AdvancedBand}" IsChecked="{Binding ShowAdvanced}" Tag="{Binding AdvancedHint}" />
             <!-- Live: jeder logische Prozessor einzeln -->
             <Border Margin="0,0,16,16" Style="{StaticResource Card}" Visibility="{Binding HasCores, Converter={StaticResource Vis}}">
                 <StackPanel>

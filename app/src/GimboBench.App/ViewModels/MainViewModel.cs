@@ -538,9 +538,28 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     partial void OnSystemSearchChanged(string value) => RefreshSystemShown();
 
-    partial void OnShowAdvancedChanged(bool value) => RefreshSystemShown();
+    partial void OnShowAdvancedChanged(bool value)
+    {
+        RefreshSystemShown();
+        OnPropertyChanged(nameof(CompareAdvancedHint));
+    }
 
     public bool SystemNoHits => SystemGroupsShown.Count == 0 && SystemSearch.Trim().Length > 0;
+
+    /// <summary>Zeile im Band „Erweitert“: wie viele Angaben der Schalter zusätzlich zeigt.</summary>
+    public string AdvancedHint
+    {
+        get
+        {
+            int n = SystemGroups.Sum(g => g.Rows.Count(r => r.Advanced || g.Advanced));
+            string count = n > 0 ? Fmt.N0(n) + " " : "";
+            return ShowAdvanced
+                ? L.T($"An: alle {count}zusätzlichen Angaben sind eingeblendet, dazu die Karte „Für Übertakter“ mit Timings, Takten und Spannungen.",
+                      $"On: all {count}extra details are shown, plus the “For overclockers” card with timings, clocks and voltages.")
+                : L.T($"Blendet {count}weitere Angaben ein: Spannungen, Microcode, Leistungsgrenzen, Cache-Aufbau, Rang der Module und die Karte „Für Übertakter“ mit allen Timings.",
+                      $"Shows {count}more details: voltages, microcode, power limits, cache layout, module rank and the “For overclockers” card with all timings.");
+        }
+    }
 
     /// <summary>Suche über Bereich, Überschrift, Name und Wert; bei einer Suche zählen auch erweiterte Angaben.</summary>
     private void RefreshSystemShown()
@@ -562,6 +581,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             if (copy.Rows.Count > 0) SystemGroupsShown.Add(copy);
         }
         OnPropertyChanged(nameof(SystemNoHits));
+        OnPropertyChanged(nameof(AdvancedHint));
     }
 
     [RelayCommand]

@@ -12,6 +12,10 @@
 
 </div>
 
+## 1.1.1
+
+- „Erweitert“ ist nicht mehr zu übersehen: Auf der Systemseite und im Vergleich unter *System-Setup* ist es jetzt ein eigenes Band über die ganze Breite, das auch sagt, wie viele zusätzliche Angaben es einblendet (Timings, Spannungen, Microcode, Leistungsgrenzen); ein Klick irgendwo auf das Band schaltet um
+
 ## 1.1.0
 
 - Online-Vergleich: Ergebnisse aller Nutzer auf der neuen Seite *Online*, als Rangliste je Bereich mit Suche nach Prozessor, Grafikkarte oder Speicher; ein Klick stellt ein fremdes Ergebnis Test für Test neben dein eigenes
