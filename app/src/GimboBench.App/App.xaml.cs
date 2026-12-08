@@ -386,7 +386,8 @@ public partial class App : Application
             w.WindowStartupLocation = WindowStartupLocation.Manual;
             w.Left = -4000;
             w.Top = 0;
-            w.Width = 1600;
+            // Breite zum Prüfen anderer Fenstergrößen: GIMBO_SHOT_WIDTH (Standard 1600)
+            w.Width = int.TryParse(Environment.GetEnvironmentVariable("GIMBO_SHOT_WIDTH"), out var sw) && sw >= 1080 ? sw : 1600;
             w.Height = 1000;
             w.ShowInTaskbar = false;
             w.Show();

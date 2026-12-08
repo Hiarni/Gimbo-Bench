@@ -7,11 +7,47 @@ namespace GimboBench.App.Views;
 /// <summary>Banner der Weltenreise (eine Sequenz aus mehreren 3D-Welten), Ausblick und Ergebnis mit jeder Welt im Detail.</summary>
 public partial class WorldTourPanel : UserControl
 {
+    private const double Left = 34;   // Einzug des Textes
+    private const double Gap = 10;    // Abstand Text – erste Welt
+    private const double MinPanel = 120;
+
+    public static readonly DependencyProperty CompactProperty = DependencyProperty.Register(nameof(Compact), typeof(bool), typeof(WorldTourPanel));
+
+    /// <summary>Schmale Ansicht: Kennzahlen und auffällige Stellen rutschen unter Punkte und Verlauf.</summary>
+    public bool Compact
+    {
+        get => (bool)GetValue(CompactProperty);
+        set => SetValue(CompactProperty, value);
+    }
+
     public WorldTourPanel()
     {
         InitializeComponent();
+        Banner.SizeChanged += (_, e) => Fit(e.NewSize);
+    }
+
+    /// <summary>
+    /// Text links, Welten rechts, ohne Überlappung bei jeder Breite: Die Textspalte wächst mit dem Banner (300–460 px),
+    /// die Welten nehmen den Rest. Ist dafür zu wenig Platz, bleiben nur Text und Zeitleiste.
+    /// </summary>
+    private void Fit(Size size)
+    {
+        double w = size.Width;
+        if (w <= 0) return;
         // runde Ecken auch für die schrägen Bilder, die über den Rand ragen
-        Banner.SizeChanged += (_, e) =>
-            Banner.Clip = new RectangleGeometry(new Rect(0, 0, e.NewSize.Width, e.NewSize.Height), 16, 16);
+        Banner.Clip = new RectangleGeometry(new Rect(0, 0, w, size.Height), 16, 16);
+
+        double text = Math.Clamp(w * 0.40, 300, 460);
+        double start = Left + text + Gap;
+        double room = w - start + 20; // rechts ragen die Welten 20 px über den Rand (abgeschnitten)
+        bool show = room / 4 >= MinPanel;
+        Chapters.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        ChapterList.Visibility = show ? Visibility.Collapsed : Visibility.Visible;
+        Compact = w < 900;
+        Chapters.Margin = new Thickness(start, -2, -20, -2);
+        Copy.Width = show ? text : Math.Max(200, w - 2 * Left);
+        // Verlauf: unter dem Text deckend, vor dem Text der ersten Welt durchsichtig
+        ShadeSolid.Offset = Math.Clamp((Left + text - 60) / w, 0.05, 0.9);
+        ShadeClear.Offset = show ? Math.Clamp((start - 20) / w, ShadeSolid.Offset + 0.01, 0.95) : 1;
     }
 }

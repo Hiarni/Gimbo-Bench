@@ -12,6 +12,24 @@
 
 </div>
 
+## 1.1.3
+
+- World tour for every window size: banner and result on the graphics page adapt to the width; in narrower windows text and worlds no longer overlap, and when very narrow the worlds appear as a coloured list in the banner
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-en-4.svg" alt="4 bug fixes – Show list"></picture></summary>
+
+<br>
+
+| Area | What is better now |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/3D_world_tour-EC4899?style=flat-square" alt="3D world tour"></picture> | Banner: in narrower windows the text ran into the worlds and the first world was cut off on the left; text and worlds now share the space according to the width |
+| <picture><img src="https://img.shields.io/badge/3D_world_tour-EC4899?style=flat-square" alt="3D world tour"></picture> | Banner: the line “≈ 4 min · one run · one overall result” reached into the worlds, now it wraps |
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | World tour result: in narrow windows the figures overlapped; they now sit in two rows, with each world's graph and notable moments stacked |
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | The tooltip for “Total points” said 1,000 instead of 10,000 points for the reference PC |
+
+</details>
+
 ## 1.1.2
 
 - 3D world tour instead of single worlds: the graphics page shows a large banner for the upcoming 3D test, in which the camera flies through all worlds in one run (Wilderness, Foundry 2050, Neon City, Path tracing); still in development, with an outlook below that more or different things may follow later

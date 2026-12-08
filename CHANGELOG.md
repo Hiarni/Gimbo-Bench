@@ -12,6 +12,24 @@
 
 </div>
 
+## 1.1.3
+
+- Weltenreise für jede Fenstergröße: Banner und Ergebnis auf der Grafikseite passen sich der Breite an; in schmaleren Fenstern überlappen Text und Welten nicht mehr, sehr schmal stehen die Welten als farbige Liste im Banner
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-de-4.svg" alt="4 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/3D--Weltenreise-EC4899?style=flat-square" alt="3D-Weltenreise"></picture> | Banner: in schmaleren Fenstern lief der Text in die Welten hinein und die erste Welt war links abgeschnitten; Text und Welten teilen sich den Platz jetzt je nach Breite |
+| <picture><img src="https://img.shields.io/badge/3D--Weltenreise-EC4899?style=flat-square" alt="3D-Weltenreise"></picture> | Banner: die Zeile „≈ 4 min · ein Lauf · ein Gesamtergebnis“ ragte in die Welten, jetzt bricht sie um |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Ergebnis der Weltenreise: in schmalen Fenstern überlappten die Kennzahlen; sie stehen jetzt in zwei Zeilen, Verlauf und auffällige Stellen je Welt untereinander |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Hinweis zu „Punkte gesamt“ nannte 1.000 statt 10.000 Punkte für den Bezugs-PC |
+
+</details>
+
 ## 1.1.2
 
 - 3D-Weltenreise statt einzelner Welten: Die Grafikseite zeigt ein großes Banner für den kommenden 3D-Test, bei dem die Kamera in einem Lauf durch alle Welten fliegt (Wildnis, Gießerei 2050, Neon-Stadt, Pfad-Raytracing); weiterhin in Entwicklung, darunter ein Ausblick, dass später auch mehr oder anderes kommen kann

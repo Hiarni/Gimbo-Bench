@@ -12,10 +12,48 @@
             <Setter Property="ToolTipService.ShowDuration" Value="60000" />
             <Setter Property="Cursor" Value="Help" />
         </Style>
+        <!-- Schmale Ansicht (Compact): Kennzahlen unter die Punkte, auffällige Stellen unter den Verlauf -->
+        <Style x:Key="StatsRow" TargetType="UniformGrid">
+            <Setter Property="Grid.Row" Value="0" />
+            <Setter Property="Grid.Column" Value="1" />
+            <Setter Property="Grid.ColumnSpan" Value="1" />
+            <Setter Property="Rows" Value="1" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Compact, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True">
+                    <Setter Property="Rows" Value="0" />
+                    <Setter Property="Columns" Value="3" />
+                    <Setter Property="Grid.Row" Value="1" />
+                    <Setter Property="Grid.Column" Value="0" />
+                    <Setter Property="Grid.ColumnSpan" Value="3" />
+                    <Setter Property="Margin" Value="0,14,0,0" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="SideBlock" TargetType="FrameworkElement">
+            <Setter Property="Grid.Row" Value="0" />
+            <Setter Property="Grid.Column" Value="2" />
+            <Setter Property="Grid.ColumnSpan" Value="1" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Compact, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True">
+                    <Setter Property="Grid.Row" Value="1" />
+                    <Setter Property="Grid.Column" Value="0" />
+                    <Setter Property="Grid.ColumnSpan" Value="3" />
+                    <Setter Property="Margin" Value="0,14,0,0" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="ChartBlock" TargetType="FrameworkElement">
+            <Setter Property="Grid.ColumnSpan" Value="1" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Compact, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True">
+                    <Setter Property="Grid.ColumnSpan" Value="3" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
     </UserControl.Resources>
     <StackPanel>
         <!-- ============================== Banner -->
-        <Grid x:Name="Banner" Height="340" Margin="0,0,16,0">
+        <Grid x:Name="Banner" MinHeight="340" Margin="0,0,16,0">
             <Grid.Background>
                 <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
                     <GradientStop Offset="0" Color="#0A0D18" />
@@ -23,8 +61,8 @@
                 </LinearGradientBrush>
             </Grid.Background>
 
-            <!-- die Kapitel als schräge Bühnenbilder, rechts -->
-            <ItemsControl Margin="470,-2,-20,-2" ItemsSource="{Binding TourChapters}" Focusable="False">
+            <!-- die Kapitel als schräge Bühnenbilder, rechts; Lage und Breite passt WorldTourPanel.xaml.cs an die Breite an -->
+            <ItemsControl x:Name="Chapters" Margin="470,-2,-20,-2" ItemsSource="{Binding TourChapters}" Focusable="False">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
                         <UniformGrid Rows="1" />
@@ -40,15 +78,16 @@
                                 <Grid.RenderTransform>
                                     <SkewTransform AngleX="12" CenterY="170" />
                                 </Grid.RenderTransform>
-                                <Ellipse Width="300" Height="300" Margin="0,-120,-80,0" HorizontalAlignment="Right" VerticalAlignment="Top" Opacity="0.35">
-                                    <Ellipse.Fill>
-                                        <RadialGradientBrush>
+                                <!-- Lichtschein oben rechts als Füllung, damit er keine Mindestbreite erzwingt -->
+                                <Rectangle Opacity="0.35">
+                                    <Rectangle.Fill>
+                                        <RadialGradientBrush Center="0.9,0" GradientOrigin="0.9,0" RadiusX="0.9" RadiusY="0.45">
                                             <GradientStop Offset="0" Color="#66FFFFFF" />
                                             <GradientStop Offset="1" Color="#00FFFFFF" />
                                         </RadialGradientBrush>
-                                    </Ellipse.Fill>
-                                </Ellipse>
-                                <ui:SymbolIcon Margin="0,0,0,60" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="104" Foreground="#30FFFFFF" Symbol="{Binding Symbol}" />
+                                    </Rectangle.Fill>
+                                </Rectangle>
+                                <ui:SymbolIcon Margin="0,0,0,60" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="92" Foreground="#30FFFFFF" Symbol="{Binding Symbol}" />
                                 <Rectangle Height="150" VerticalAlignment="Bottom">
                                     <Rectangle.Fill>
                                         <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
@@ -75,8 +114,8 @@
                 <Rectangle.Fill>
                     <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
                         <GradientStop Offset="0" Color="#F40A0D18" />
-                        <GradientStop Offset="0.34" Color="#E80A0D18" />
-                        <GradientStop Offset="0.52" Color="#000A0D18" />
+                        <GradientStop x:Name="ShadeSolid" Offset="0.34" Color="#E80A0D18" />
+                        <GradientStop x:Name="ShadeClear" Offset="0.48" Color="#000A0D18" />
                     </LinearGradientBrush>
                 </Rectangle.Fill>
             </Rectangle>
@@ -90,7 +129,7 @@
             </Ellipse>
 
             <!-- Text -->
-            <DockPanel Width="440" Margin="34,30,0,28" HorizontalAlignment="Left">
+            <DockPanel x:Name="Copy" Width="440" Margin="34,30,0,28" HorizontalAlignment="Left" LastChildFill="False">
                 <StackPanel DockPanel.Dock="Top" Orientation="Horizontal">
                     <TextBlock VerticalAlignment="Center" Style="{StaticResource Caps}" Foreground="#C4B5FD" Text="{local:T '3D-BENCHMARK · WELTENREISE', '3D BENCHMARK · WORLD TOUR'}" />
                     <Border Margin="12,0,0,0" Padding="8,3" VerticalAlignment="Center" CornerRadius="6" Background="#2EF5B83D" BorderBrush="#66F5B83D" BorderThickness="1" Visibility="{Binding HasPlannedWorlds, Converter={StaticResource Vis}}">
@@ -109,17 +148,34 @@
                     <Border Style="{StaticResource Chip}" Background="#22000000"><TextBlock Style="{StaticResource Caps}" Foreground="{StaticResource Text1}" Text="Raytracing" /></Border>
                     <Border Style="{StaticResource Chip}" Background="#22000000"><TextBlock Style="{StaticResource Caps}" Foreground="{StaticResource Text1}" Text="DLSS · FSR · XeSS" /></Border>
                 </WrapPanel>
-                <StackPanel VerticalAlignment="Bottom" Orientation="Horizontal">
+                <!-- schmal: die Welten als kleine Liste statt Bühnenbilder -->
+                <ItemsControl x:Name="ChapterList" Margin="0,12,0,0" DockPanel.Dock="Top" ItemsSource="{Binding TourChapters}" Focusable="False" Visibility="Collapsed">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Margin="0,0,16,6" Orientation="Horizontal">
+                                <Rectangle Width="3" Height="14" Margin="0,0,7,0" Fill="{Binding Accent}" RadiusX="1.5" RadiusY="1.5" />
+                                <TextBlock Margin="0,0,6,0" VerticalAlignment="Center" Style="{StaticResource Caps}" Foreground="{Binding Accent}" Text="{Binding Number}" />
+                                <TextBlock VerticalAlignment="Center" Style="{StaticResource Body}" FontSize="13" Text="{Binding Name}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <DockPanel Margin="0,14,0,0" VerticalAlignment="Bottom">
                     <Button Height="40" IsEnabled="False" Style="{StaticResource Ghost}">
                         <StackPanel Orientation="Horizontal">
                             <ui:SymbolIcon Margin="0,0,8,0" FontSize="15" Symbol="Clock24" />
                             <TextBlock Text="{local:T 'Bald verfügbar', 'Coming soon'}" />
                         </StackPanel>
                     </Button>
-                    <TextBlock Margin="16,0,0,0" VerticalAlignment="Center" Style="{StaticResource Muted}" Foreground="{StaticResource Text3}">
+                    <TextBlock Margin="16,0,0,0" VerticalAlignment="Center" Style="{StaticResource Muted}" Foreground="{StaticResource Text3}" TextWrapping="Wrap" TextTrimming="None">
                         <Run Text="{Binding TourDuration, Mode=OneWay}" /><Run Text="{local:T ' · ein Lauf · ein Gesamtergebnis', ' · one run · one overall result'}" />
                     </TextBlock>
-                </StackPanel>
+                </DockPanel>
             </DockPanel>
 
             <!-- Zeitleiste der Kapitel am unteren Rand -->
@@ -173,32 +229,37 @@
 
                 <!-- Gesamtergebnis -->
                 <Grid Margin="0,18,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="0" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Margin="0,0,40,0" VerticalAlignment="Center">
-                        <TextBlock Style="{StaticResource StatCap}" Text="{local:T 'PUNKTE GESAMT', 'TOTAL POINTS'}" ToolTip="{local:T 'Mittel der Punkte aller Welten (geometrisch, damit keine Welt alles überdeckt). 1.000 Punkte entsprechen dem Bezugs-PC, 2.000 sind doppelt so schnell.', 'Mean of the points of all worlds (geometric, so no single world dominates). 1,000 points equal the reference PC, 2,000 are twice as fast.'}" />
+                        <TextBlock Style="{StaticResource StatCap}" Text="{local:T 'PUNKTE GESAMT', 'TOTAL POINTS'}" ToolTip="{local:T 'Mittel der Punkte aller Welten (geometrisch, damit keine Welt alles überdeckt). 10.000 Punkte entsprechen dem Bezugs-PC, 20.000 sind doppelt so schnell.', 'Mean of the points of all worlds (geometric, so no single world dominates). 10,000 points equal the reference PC, 20,000 are twice as fast.'}" />
                         <TextBlock Style="{StaticResource Num}" FontSize="58" Foreground="{StaticResource GpuBrush}" Text="{Binding TotalText}" />
                     </StackPanel>
-                    <UniformGrid Grid.Column="1" VerticalAlignment="Center" Rows="1">
-                        <StackPanel>
+                    <UniformGrid Style="{StaticResource StatsRow}" VerticalAlignment="Center">
+                        <StackPanel Margin="0,0,0,10">
                             <TextBlock Style="{StaticResource StatCap}" Text="{local:T 'FPS IM SCHNITT', 'AVG FPS'}" ToolTip="{local:T 'Bilder pro Sekunde im Schnitt über den ganzen Lauf. Mehr ist besser.', 'Frames per second on average over the whole run. Higher is better.'}" />
                             <TextBlock Style="{StaticResource Num}" FontSize="30" Text="{Binding AvgText}" />
                         </StackPanel>
-                        <StackPanel>
+                        <StackPanel Margin="0,0,0,10">
                             <TextBlock Style="{StaticResource StatCap}" Text="{local:T '1 % TIEF', '1% LOW'}" ToolTip="{local:T 'Bildrate der langsamsten 1 % aller Bilder (ihr Schnitt). Zeigt, wie gleichmäßig es läuft: je näher am Schnitt, desto ruhiger fühlt es sich an.', 'Frame rate of the slowest 1% of all frames (their average). Shows how smooth it runs: the closer to the average, the steadier it feels.'}" />
                             <TextBlock Style="{StaticResource Num}" FontSize="30" Foreground="{StaticResource Text2}" Text="{Binding Low1Text}" />
                         </StackPanel>
-                        <StackPanel>
+                        <StackPanel Margin="0,0,0,10">
                             <TextBlock Style="{StaticResource StatCap}" Text="{local:T '0,1 % TIEF', '0.1% LOW'}" ToolTip="{local:T 'Die langsamsten 0,1 % aller Bilder: hier zeigen sich einzelne Hänger, die man als Ruckeln spürt.', 'The slowest 0.1% of all frames: this is where single hitches show up that you feel as stutter.'}" />
                             <TextBlock Style="{StaticResource Num}" FontSize="30" Foreground="{StaticResource Text2}" Text="{Binding Low01Text}" />
                         </StackPanel>
-                        <StackPanel>
+                        <StackPanel Margin="0,0,0,10">
                             <TextBlock Style="{StaticResource StatCap}" Text="{local:T 'RUCKLER', 'STUTTERS'}" ToolTip="{local:T 'Einzelne Bilder, die mehr als 2,5-mal so lang brauchen wie üblich (und über 20 ms). Am besten 0.', 'Single frames that take more than 2.5 times as long as usual (and over 20 ms). Best is 0.'}" />
                             <TextBlock Style="{StaticResource Num}" FontSize="30" Foreground="{StaticResource WarnBrush}" Text="{Binding StutterText}" />
                         </StackPanel>
-                        <StackPanel>
+                        <StackPanel Margin="0,0,0,10">
                             <TextBlock Style="{StaticResource StatCap}" Text="{local:T 'DAUER', 'DURATION'}" />
                             <TextBlock Style="{StaticResource Num}" FontSize="30" Foreground="{StaticResource Text2}" Text="{Binding DurationText}" />
                         </StackPanel>
@@ -235,6 +296,7 @@
                                         <Grid.RowDefinitions>
                                             <RowDefinition Height="Auto" />
                                             <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="Auto" />
                                         </Grid.RowDefinitions>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="260" />
@@ -255,24 +317,24 @@
                                             </StackPanel>
                                         </DockPanel>
                                         <!-- Kennzahlen -->
-                                        <UniformGrid Grid.Column="1" VerticalAlignment="Top" Rows="1">
-                                            <StackPanel>
+                                        <UniformGrid Style="{StaticResource StatsRow}" VerticalAlignment="Top">
+                                            <StackPanel Margin="0,0,0,10">
                                                 <TextBlock Style="{StaticResource Caps}" Text="{local:T 'FPS IM SCHNITT', 'AVG FPS'}" />
                                                 <TextBlock Style="{StaticResource Num}" FontSize="22" Text="{Binding AvgText}" />
                                             </StackPanel>
-                                            <StackPanel>
+                                            <StackPanel Margin="0,0,0,10">
                                                 <TextBlock Style="{StaticResource Caps}" Text="{local:T '1 % TIEF', '1% LOW'}" />
                                                 <TextBlock Style="{StaticResource Num}" FontSize="22" Foreground="{StaticResource Text2}" Text="{Binding Low1Text}" />
                                             </StackPanel>
-                                            <StackPanel>
+                                            <StackPanel Margin="0,0,0,10">
                                                 <TextBlock Style="{StaticResource Caps}" Text="{local:T '0,1 % TIEF', '0.1% LOW'}" />
                                                 <TextBlock Style="{StaticResource Num}" FontSize="22" Foreground="{StaticResource Text2}" Text="{Binding Low01Text}" />
                                             </StackPanel>
-                                            <StackPanel>
+                                            <StackPanel Margin="0,0,0,10">
                                                 <TextBlock Style="{StaticResource StatCap}" Text="{local:T 'BILDZEIT P99', 'FRAME TIME P99'}" ToolTip="{local:T '99 % aller Bilder waren schneller fertig als dieser Wert. Weniger ist besser; 16,7 ms entsprechen 60 FPS.', '99% of all frames were done faster than this. Lower is better; 16.7 ms equals 60 FPS.'}" />
                                                 <TextBlock Style="{StaticResource Num}" FontSize="22" Foreground="{StaticResource Text2}" Text="{Binding P99Text}" />
                                             </StackPanel>
-                                            <StackPanel>
+                                            <StackPanel Margin="0,0,0,10">
                                                 <TextBlock Style="{StaticResource Caps}" Text="{local:T 'RUCKLER', 'STUTTERS'}" />
                                                 <TextBlock Style="{StaticResource Num}" FontSize="22" Foreground="{StaticResource WarnBrush}" Text="{Binding StutterText}" />
                                             </StackPanel>
@@ -282,14 +344,18 @@
                                             <TextBlock HorizontalAlignment="Right" Style="{StaticResource Num}" FontSize="30" Foreground="{Binding Color}" Text="{Binding ScoreText}" />
                                         </StackPanel>
                                         <!-- Verlauf der Welt und ihre auffälligen Stellen -->
-                                        <Grid Grid.Row="1" Grid.ColumnSpan="3" Margin="0,14,0,0">
+                                        <Grid Grid.Row="2" Grid.ColumnSpan="3" Margin="0,14,0,0">
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto" />
+                                                <RowDefinition Height="Auto" />
+                                            </Grid.RowDefinitions>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="*" />
                                                 <ColumnDefinition Width="20" />
                                                 <ColumnDefinition Width="*" />
                                             </Grid.ColumnDefinitions>
-                                            <c:TourChart Height="70" VerticalAlignment="Top" Labels="False" Data="{Binding Chart}" />
-                                            <StackPanel Grid.Column="2">
+                                            <c:TourChart Height="70" VerticalAlignment="Top" Labels="False" Data="{Binding Chart}" Style="{StaticResource ChartBlock}" />
+                                            <StackPanel Style="{StaticResource SideBlock}">
                                             <TextBlock Margin="0,0,0,6" Style="{StaticResource Caps}" Text="{local:T 'AUFFÄLLIGE STELLEN', 'NOTABLE MOMENTS'}" />
                                             <ItemsControl ItemsSource="{Binding Moments}" Focusable="False">
                                                 <ItemsControl.ItemTemplate>
