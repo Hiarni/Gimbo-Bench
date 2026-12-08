@@ -210,15 +210,15 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel>
                                     <DockPanel><TextBlock DockPanel.Dock="Right" Style="{StaticResource Num}" FontSize="15" Text="{Binding SensorCpu}" /><TextBlock Style="{StaticResource Caps}" Text="{local:T 'CPU-LAST', 'CPU LOAD'}" /></DockPanel>
-                                    <c:LineChart Height="90" Margin="0,6,0,14" Values="{Binding HistoryCpu}" Max="100" Unit="%" Grid="True" Stroke="{StaticResource CpuBrush}" Capacity="240" />
+                                    <c:LineChart Height="90" Margin="0,6,0,14" Values="{Binding HistoryCpu}" Max="100" Unit="%" StepSeconds="1" Label="{local:T 'Auslastung', 'Load'}" Grid="True" Stroke="{StaticResource CpuBrush}" Capacity="240" />
                                     <DockPanel><TextBlock DockPanel.Dock="Right" Style="{StaticResource Num}" FontSize="15" Text="{Binding SensorCpuClock}" /><TextBlock Style="{StaticResource Caps}" Text="{local:T 'CPU-TAKT', 'CPU CLOCK'}" /></DockPanel>
-                                    <c:LineChart Height="90" Margin="0,6,0,0" Values="{Binding HistoryCpuClock}" Unit="GHz" Grid="True" Stroke="{StaticResource CpuBrush}" Capacity="240" />
+                                    <c:LineChart Height="90" Margin="0,6,0,0" Values="{Binding HistoryCpuClock}" Unit="GHz" StepSeconds="1" Label="{local:T 'Takt', 'Clock'}" Grid="True" Stroke="{StaticResource CpuBrush}" Capacity="240" />
                                 </StackPanel>
                                 <StackPanel Grid.Column="2">
                                     <DockPanel><TextBlock DockPanel.Dock="Right" Style="{StaticResource Num}" FontSize="15" Text="{Binding SensorGpuTemp}" /><TextBlock Style="{StaticResource Caps}" Text="{local:T 'GPU-TEMPERATUR', 'GPU TEMPERATURE'}" /></DockPanel>
-                                    <c:LineChart Height="90" Margin="0,6,0,14" Values="{Binding HistoryGpuTemp}" Max="100" Unit="°C" Grid="True" Stroke="{StaticResource ErrBrush}" Capacity="240" />
+                                    <c:LineChart Height="90" Margin="0,6,0,14" Values="{Binding HistoryGpuTemp}" Max="100" Unit="°C" StepSeconds="1" Label="{local:T 'Temperatur', 'Temperature'}" Grid="True" Stroke="{StaticResource ErrBrush}" Capacity="240" />
                                     <DockPanel><TextBlock DockPanel.Dock="Right" Style="{StaticResource Num}" FontSize="15" Text="{Binding SensorPower}" /><TextBlock Style="{StaticResource Caps}" Text="{local:T 'GPU-LAST UND LEISTUNG', 'GPU LOAD AND POWER'}" /></DockPanel>
-                                    <c:LineChart Height="90" Margin="0,6,0,0" Values="{Binding HistoryGpu}" Max="100" Values2="{Binding HistoryGpuPower}" Unit="%" Grid="True" Stroke="{StaticResource GpuBrush}" Stroke2="{StaticResource WarnBrush}" Capacity="240" />
+                                    <c:LineChart Height="90" Margin="0,6,0,0" Values="{Binding HistoryGpu}" Max="100" Values2="{Binding HistoryGpuPower}" Unit="%" Unit2="W" StepSeconds="1" Label="{local:T 'Auslastung', 'Load'}" Label2="{local:T 'Leistung', 'Power'}" Grid="True" Stroke="{StaticResource GpuBrush}" Stroke2="{StaticResource WarnBrush}" Capacity="240" />
                                 </StackPanel>
                             </Grid>
                         </StackPanel>

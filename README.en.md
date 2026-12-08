@@ -1,0 +1,92 @@
+<div align="center">
+
+<img src="https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f1e9-1f1ea.svg" width="18" alt="DE"> <a href="README.md">Deutsch</a> &nbsp;·&nbsp; <img src="https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f1ec-1f1e7.svg" width="18" alt="GB"> <b>English</b>
+
+<img src="docs/icon.png" width="112" alt="Gimbo Bench">
+
+# Gimbo Bench
+
+**How fast is your PC really? Measure, compare and check stability.**
+
+Processor · Graphics · Memory · Drive · Points for every test · Comparison with earlier runs and other PCs · Stability test with live sensors · Detailed system info
+
+[Download](../../releases/latest) · [Quick start](#quick-start) · [Features](#features) · [Points](#how-the-points-work) · [Changelog](CHANGELOG.en.md)
+
+<sub>Windows 10/11 (64-bit) · no installation · German and English</sub>
+
+</div>
+
+![Overview](docs/screenshots/en/home.png)
+
+## Quick start
+
+1. Unzip the ZIP from [Releases](../../releases/latest) and run `Gimbo Bench.exe`.
+2. Click **Run full benchmark**. Processor, graphics, memory and drive run one after another, which takes a few minutes.
+3. **Results** lists every test with its measurement and points, compared with the reference PC, an earlier run or another PC.
+4. Does the PC stay stable under sustained load? The **Stability test** loads single parts or everything at once and shows load, clock, temperature and power live.
+
+> For clean numbers, close other programs and leave the PC alone while it measures.
+> If Windows shows a SmartScreen warning: *More info* → *Run anyway*.
+
+## Features
+
+| Area | What it does |
+|---|---|
+| **Processor** | Four real workloads, each on one core and on all cores: path tracing with a live image, compression and decompression, vector physics (AVX), encryption (AES, SHA). Every result is verified |
+| **Graphics** | Compute power (FP32) and video memory bandwidth via DirectX 11, selectable when there are several graphics cards |
+| **Memory** | Read, write and copy on all cores, latency and a latency curve across all cache levels |
+| **Drive** | Large files and small 4 KB blocks, each with many or single requests, read and write, bypassing the Windows cache |
+| **Stability** | Processor (several load types), graphics, video memory and drive alone or together, burn-in, fixed or endless duration, calculation errors are detected. Live charts for load, clock, temperature and power |
+| **Results** | History with search and filter. Test-by-test comparison with the reference PC, an earlier run or another PC, expandable with every measurement. The system setup sits side by side with differences highlighted, including clocks during the test. Export, import and share results as an image |
+| **System info** | Processor with generation and caches, memory with speed, channels and voltage, graphics card with power limit, PCIe and Resizable BAR, displays with native resolution, HDR, colour depth and VRR range, mainboard, drives, performance-relevant Windows settings. Live view per thread, search, and *Advanced* with every detail for overclockers |
+| **Explained** | Every test, unit and score has a tooltip, charts show the values under the mouse |
+| **Notification area** | Click shows load, clocks and temperatures live, right-click opens a menu with tests and pages, double-click the window |
+
+## How the points work
+
+- The reference PC scores **10,000 points** per test: Ryzen 7 5700X, GeForce RTX 4070 SUPER, 64 GB DDR4-3200, MSI M450 (NVMe, PCIe 4.0).
+- Twice as fast gives 20,000 points, half as fast 5,000. For latency, less time counts as faster.
+- **Category** (processor, graphics, memory, drive): geometric mean of its tests, so no single outlier decides everything.
+- **Total:** weighted mean of the categories: graphics 35 %, processor 30 %, drive 20 %, memory 15 %.
+- The mark in each bar is the reference PC, the end of the bar is 20,000.
+
+## Screenshots
+
+<table>
+<tr>
+<td width="50%"><img src="docs/screenshots/en/cpu.png" alt="Processor"><br><sub><b>Processor · live path tracing</b></sub></td>
+<td width="50%"><img src="docs/screenshots/en/results.png" alt="Results"><br><sub><b>Results · test-by-test comparison</b></sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/screenshots/en/results-system.png" alt="System setup compared"><br><sub><b>System setup side by side</b></sub></td>
+<td width="50%"><img src="docs/screenshots/en/system.png" alt="System info"><br><sub><b>System info with live view per thread</b></sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/screenshots/en/stress.png" alt="Stability test"><br><sub><b>Stability test</b></sub></td>
+<td width="50%"><img src="docs/screenshots/en/disk.png" alt="Drive"><br><sub><b>Drive</b></sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/screenshots/en/mem.png" alt="Memory"><br><sub><b>Memory · latency across the cache levels</b></sub></td>
+<td width="50%"><img src="docs/screenshots/en/gpu.png" alt="Graphics"><br><sub><b>Graphics</b></sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/screenshots/en/settings.png" alt="Settings"><br><sub><b>Settings</b></sub></td>
+<td width="50%"><img src="docs/screenshots/en/tray-card.png" alt="Notification area"><br><sub><b>Notification area · live card</b></sub></td>
+</tr>
+</table>
+
+<sub>Screenshots with sample data.</sub>
+
+## Privacy
+
+- Everything is measured on your PC only. Results and settings stay in `%APPDATA%\Gimbo Bench`.
+- The only network access is the update check: asking GitHub for the latest version. With *Settings › Update › Manual only* it runs only when you click.
+- Exported results contain hardware, measurements and performance-relevant settings, but no names, serial numbers or network data.
+
+<p align="center"><img src="docs/banner.png" width="760" alt="Gimbo Bench"></p>
+
+## License and legal
+
+- [MIT License](LICENSE) © 2026 Hiarni. Libraries used and their licenses: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+- Provided without warranty. Stability tests put heavy load on the hardware; stop them if temperatures look unusual.
+- Microsoft, Windows and DirectX are trademarks of the Microsoft group of companies. AMD, Ryzen, NVIDIA, GeForce and other names belong to their respective owners. Gimbo Bench is an independent project and is not affiliated with any of them.

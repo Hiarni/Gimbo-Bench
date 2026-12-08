@@ -338,6 +338,10 @@ public sealed partial class MainViewModel
 
     public bool HasWorlds => Worlds.Count > 0;
 
+    /// <summary>3D-Welten sind in Version 1 noch nicht dabei: Teil der Seite und Laden der Welten aus.</summary>
+    public const bool WorldsEnabled = false;
+    public bool ShowWorlds => WorldsEnabled;
+
     private void LoadGpuAdapters()
     {
         try { _adapters = GpuDevice.Adapters(); } catch { _adapters = []; }
@@ -363,7 +367,8 @@ public sealed partial class MainViewModel
     public void LoadWorlds()
     {
         Worlds.Clear();
-        foreach (var w in WorldCatalog.Load()) Worlds.Add(new WorldCard(w));
+        if (WorldsEnabled)
+            foreach (var w in WorldCatalog.Load()) Worlds.Add(new WorldCard(w));
         OnPropertyChanged(nameof(HasWorlds));
         RefreshPrevious();
     }
@@ -552,16 +557,26 @@ public sealed partial class MainViewModel
         double[] Curve(double baseV, double amp, double noise) => Enumerable.Range(0, 240)
             .Select(i => Math.Max(0, baseV + amp * (1 - Math.Exp(-i / 30.0)) + (rnd.NextDouble() - 0.5) * noise)).ToArray();
         HistoryCpu = Curve(20, 79, 3).Select(v => Math.Min(100, v)).ToArray();
-        HistoryCpuClock = Curve(3.6, 0.85, 0.08);
+        HistoryCpuClock = Curve(4.2, 0.65, 0.06);
         HistoryGpu = Curve(10, 88, 4).Select(v => Math.Min(100, v)).ToArray();
         HistoryGpuTemp = Curve(41, 30, 0.8);
-        HistoryGpuPower = Curve(30, 185, 10);
+        HistoryGpuPower = Curve(30, 266, 12);
         SensorCpu = "99 %";
-        SensorCpuClock = L.German ? "4,45 GHz" : "4.45 GHz";
+        SensorCpuClock = L.German ? "4,85 GHz" : "4.85 GHz";
         SensorGpu = "98 %";
-        SensorGpuTemp = "71 °C";
-        SensorPower = "214 W";
-        SensorRam = L.German ? "41,2 / 64 GB" : "41.2 / 64 GB";
+        SensorGpuTemp = "66 °C";
+        SensorPower = "296 W";
+        SensorRam = L.German ? "18,6 / 32 GB" : "18.6 / 32 GB";
+        SensorGpuClock = "2745 MHz";
+        SensorGpuFan = "54 %";
+        SensorVram = L.German ? "11,2 / 16 GB" : "11.2 / 16 GB";
+        VramLoadValue = 70;
+        CpuLoadValue = 99;
+        GpuLoadValue = 98;
+        RamLoadValue = 58;
+        // Live-Ansicht je Thread: Last ungleich verteilt wie in einem Spiel
+        double[] demoLoad = [97, 92, 88, 64, 99, 71, 45, 38, 82, 23, 57, 12, 66, 31, 18, 9];
+        UpdateCores(demoLoad, demoLoad.Select((l, i) => 4850 - i * 18 - (100 - l) * 2.5).ToArray());
         LiveRate = Curve(5.5, 1.3, 0.15);
         LiveRateText = L.German ? "6,82" : "6.82";
         StressElapsed = "00:42:17";

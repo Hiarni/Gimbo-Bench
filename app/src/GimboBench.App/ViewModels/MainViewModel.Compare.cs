@@ -11,19 +11,43 @@ using GimboBench.Core.Util;
 
 namespace GimboBench.App.ViewModels;
 
-/// <summary>Eine Zeile im Vergleich: Punkte von A und B mit Balken und Unterschied.</summary>
-public sealed class CompareRow
+/// <summary>Ein Messwert im aufgeklappten Test: Name, Wert von A und von B.</summary>
+public sealed record CompareMetric(string Name, string A, string B);
+
+/// <summary>Eine Zeile im Vergleich: Punkte von A und B mit Balken und Unterschied; Tests lassen sich aufklappen.</summary>
+public sealed partial class CompareRow : ObservableObject
 {
+    public string Id { get; init; } = "";
     public string Name { get; init; } = "";
-    public string Detail { get; init; } = "";
     public Brush Color { get; init; } = Brushes.Gray;
     public bool IsHeader { get; init; }
+    public bool Advanced { get; init; }
     public double A { get; init; }
     public double B { get; init; }
+
+    /// <summary>Hauptmesswert mit Einheit (z. B. „6,8 MS/s“).</summary>
+    public string AValue { get; init; } = "";
+    public string BValue { get; init; } = "";
+    public string Unit { get; init; } = "";
+    public IReadOnlyList<CompareMetric> Metrics { get; init; } = [];
+    public string Error { get; init; } = "";
+
+    [ObservableProperty] private bool _isExpanded;
+
+    public bool IsTest => !IsHeader;
+    public string About => IsHeader ? "" : TestInfo.About(Id);
+    public string UnitHelp => TestInfo.Unit(Unit);
+    public string PointsHelp => IsHeader ? "" : TestInfo.Points(Id, Unit);
+    public bool HasError => Error.Length > 0;
+
     public string AText => A > 0 ? Fmt.Score(A) : "–";
     public string BText => B > 0 ? Fmt.Score(B) : "–";
     public double FracA => Math.Max(A, B) > 0 ? A / Math.Max(A, B) : 0;
     public double FracB => Math.Max(A, B) > 0 ? B / Math.Max(A, B) : 0;
+
+    /// <summary>Für die Balken im Kopf: Anteil an 20 000 Punkten (Balkenende), Strich bei 10 000.</summary>
+    public double Bar20A => Math.Clamp(A / (Scoring.Base * 2), 0, 1);
+    public double Bar20B => Math.Clamp(B / (Scoring.Base * 2), 0, 1);
 
     /// <summary>A gegenüber B in Prozent.</summary>
     public string Delta
@@ -34,6 +58,19 @@ public sealed class CompareRow
             var d = (A / B - 1) * 100;
             if (Math.Abs(d) < 0.5) return "±0 %";
             return (d > 0 ? "+" : "−") + Math.Abs(d).ToString(Math.Abs(d) < 10 ? "0.#" : "0", L.Culture) + " %";
+        }
+    }
+
+    /// <summary>In Worten: „12 % schneller als B“.</summary>
+    public string DeltaWords
+    {
+        get
+        {
+            if (A <= 0 || B <= 0) return "";
+            var d = (A / B - 1) * 100;
+            if (Math.Abs(d) < 0.5) return L.T("gleich schnell", "equally fast");
+            var n = Math.Abs(d).ToString(Math.Abs(d) < 10 ? "0.#" : "0", L.Culture);
+            return d > 0 ? L.T($"{n} % schneller", $"{n} % faster") : L.T($"{n} % langsamer", $"{n} % slower");
         }
     }
 
@@ -48,102 +85,168 @@ public sealed class CompareSetupRow
     public string A { get; init; } = "";
     public string B { get; init; } = "";
     public bool IsHeader { get; init; }
-    public bool Differs => !IsHeader && !string.Equals(A, B, StringComparison.Ordinal);
+    public bool Advanced { get; init; }
+    public bool Differs => !IsHeader && A.Length > 0 && B.Length > 0 && A != "–" && B != "–" && !string.Equals(A, B, StringComparison.Ordinal);
 }
 
 public sealed partial class MainViewModel
 {
-    // ------------------------------------------------------------------ Detail-Reiter: 0 Tests, 1 System, 2 Vergleich
+    // ------------------------------------------------------------------ Detail-Reiter: 0 Tests mit Vergleich, 1 System-Setup
 
     [ObservableProperty] private int _detailTab;
     [ObservableProperty] private RunItem? _compareRun;
     [ObservableProperty] private string _compareWarning = "";
+    [ObservableProperty] private CompareRow? _compareTotal;
 
     public ObservableCollection<RunItem> CompareChoices { get; } = [];
     public ObservableCollection<CompareRow> CompareRows { get; } = [];
+    public ObservableCollection<CompareRow> CompareCats { get; } = [];
     public ObservableCollection<CompareSetupRow> CompareSetup { get; } = [];
+
+    /// <summary>Verglichen wird mit dem Bezugs-PC (keine Systemangaben Seite an Seite).</summary>
+    public bool CompareIsReference => CompareRun?.Run.Kind == "ref";
+
+    /// <summary>Name der Gegenseite für Spaltenköpfe („Bezugs-PC“, „vorheriger Lauf“, „anderer PC“).</summary>
+    public string CompareName => CompareRun == null ? ""
+        : CompareRun.Run.Kind == "ref" ? L.T("Bezugs-PC", "Reference PC")
+        : CompareRun.Run.Imported ? L.T("Anderer PC", "Other PC")
+        : CompareRun.When;
 
     /// <summary>Systemangaben des gewählten Ergebnisses.</summary>
     public IReadOnlyList<SetupGroup> SelectedSetup => SelectedRun?.Run.Setup ?? [];
 
     public bool SelectedHasSetup => SelectedSetup.Count > 0;
 
-    public bool CanCompare => History.Count > 1;
+    public bool CanCompare => SelectedRun != null;
 
-    partial void OnDetailTabChanged(int value)
+    partial void OnCompareRunChanged(RunItem? value)
     {
-        if (value == 2 && CompareRun == null) CompareRun = DefaultCompare();
+        OnPropertyChanged(nameof(CompareIsReference));
+        OnPropertyChanged(nameof(CompareName));
+        RefreshCompare();
     }
-
-    partial void OnCompareRunChanged(RunItem? value) => RefreshCompare();
 
     /// <summary>Nach Auswahl eines Ergebnisses: Vergleichsliste und Systemangaben neu.</summary>
     private void RefreshCompareChoices()
     {
         var keep = CompareRun?.Run.Id;
+        bool keptRef = CompareRun?.Run.Kind == "ref";
         CompareChoices.Clear();
+        if (SelectedRun != null) CompareChoices.Add(new RunItem(ReferenceRun(SelectedRun.Run)));
         foreach (var h in History.Where(h => h != SelectedRun)) CompareChoices.Add(h);
-        var again = CompareChoices.FirstOrDefault(c => c.Run.Id == keep);
+        var again = keptRef ? CompareChoices.FirstOrDefault() : CompareChoices.FirstOrDefault(c => c.Run.Id == keep);
         if (again != null && again != CompareRun) CompareRun = again;
-        else if (again == null) CompareRun = DetailTab == 2 ? DefaultCompare() : null;
+        else if (again == null) CompareRun = DefaultCompare();
         else RefreshCompare();
         OnPropertyChanged(nameof(SelectedSetup));
         OnPropertyChanged(nameof(SelectedHasSetup));
         OnPropertyChanged(nameof(CanCompare));
     }
 
-    /// <summary>Sinnvollster Gegenpart: ein eingelesenes Ergebnis gleicher Art, sonst der vorige eigene Lauf gleicher Art.</summary>
+    /// <summary>
+    /// Sinnvollster Gegenpart: ein eingelesenes Ergebnis gleicher Art, sonst der vorige eigene Lauf gleicher Art
+    /// (gleiche Testversion), sonst der Bezugs-PC (steht immer an erster Stelle).
+    /// </summary>
     private RunItem? DefaultCompare()
     {
         var sel = SelectedRun;
         if (sel == null) return null;
-        return CompareChoices.FirstOrDefault(c => c.Run.Imported != sel.Run.Imported && c.Kind == sel.Kind)
-               ?? CompareChoices.FirstOrDefault(c => c.Kind == sel.Kind)
+        var runs = CompareChoices.Where(c => c.Run.Kind != "ref" && c.Run.TestVersion == sel.Run.TestVersion).ToList();
+        return runs.FirstOrDefault(c => c.Run.Imported != sel.Run.Imported && c.Kind == sel.Kind)
+               ?? runs.FirstOrDefault(c => !c.Run.Imported && c.Kind == sel.Kind && c.Run.When < sel.Run.When)
                ?? CompareChoices.FirstOrDefault();
+    }
+
+    /// <summary>Der Bezugs-PC als Ergebnis: jeder Test von A mit seinem Bezugswert und 10 000 Punkten.</summary>
+    private BenchRun ReferenceRun(BenchRun a)
+    {
+        var run = new BenchRun
+        {
+            Id = Guid.Empty,
+            Kind = "ref",
+            When = a.When,
+            TestVersion = Scoring.TestVersion,
+            Cpu = "AMD Ryzen 7 5700X",
+            Gpu = "NVIDIA GeForce RTX 4070 SUPER",
+            Ram = "64 GB DDR4-3200",
+            Setup = TestInfo.ReferenceSetup(),
+        };
+        foreach (var t in a.Tests)
+        {
+            double refValue;
+            if (Scoring.Reference.TryGetValue(t.Id, out var r)) refValue = r;
+            else if (Worlds.FirstOrDefault(w => w.Info.TestId == t.Id) is { } w) refValue = w.Info.ReferenceFps;
+            else continue;
+            var main = t.Metrics.FirstOrDefault();
+            var rt = new TestResult { Id = t.Id, Category = t.Category, De = t.De, En = t.En, Score = Scoring.Base };
+            rt.Metrics.Add(Metric.Of(main?.Key ?? "value", main?.De ?? "", main?.En ?? "", refValue, main?.Unit ?? ""));
+            run.Tests.Add(rt);
+        }
+        return run;
     }
 
     private void RefreshCompare()
     {
         CompareRows.Clear();
+        CompareCats.Clear();
         CompareSetup.Clear();
+        CompareTotal = null;
         CompareWarning = "";
         var a = SelectedRun?.Run;
         var b = CompareRun?.Run;
         if (a == null || b == null) return;
 
         if (a.TestVersion != b.TestVersion)
-            CompareWarning = L.T("Unterschiedliche Testversionen: Die Werte sind nur bedingt vergleichbar.",
-                                 "Different test versions: values are only roughly comparable.");
+            CompareWarning = L.T("Unterschiedliche Testversionen: Die Punkte sind nur bedingt vergleichbar (die Bezugswerte wurden inzwischen neu gemessen).",
+                                 "Different test versions: points are only roughly comparable (the reference values have been re-measured since).");
 
         // Gesamt und Bereiche
         if (a.Total > 0 || b.Total > 0)
-            CompareRows.Add(new CompareRow { Name = L.T("Gesamtwert", "Total score"), Color = Res("AccentGrad"), IsHeader = true, A = a.Total, B = b.Total });
-        foreach (var c in Enum.GetValues<BenchCategory>())
+            CompareTotal = new CompareRow { Name = L.T("Gesamtwert", "Total score"), Color = Res("AccentGrad"), IsHeader = true, A = a.Total, B = b.Total };
+        var cats = a.Categories.Concat(b.Categories).Distinct().OrderBy(c => c).ToList();
+        foreach (var c in cats)
         {
             double sa = a.CategoryScore(c), sb = b.CategoryScore(c);
-            if (sa <= 0 && sb <= 0) continue;
-            CompareRows.Add(new CompareRow { Name = CategoryName(c), Color = CategoryBrush(c), IsHeader = true, A = sa, B = sb });
-        }
+            var head = new CompareRow { Name = CategoryName(c), Color = CategoryBrush(c), IsHeader = true, A = sa, B = sb };
+            CompareCats.Add(head);
+            CompareRows.Add(head);
 
-        // einzelne Tests in fester Reihenfolge: erst A, dann was nur B hat
-        var ids = a.Tests.Select(t => t.Id).Concat(b.Tests.Select(t => t.Id)).Distinct().ToList();
-        foreach (var id in ids)
-        {
-            var ta = a.Tests.FirstOrDefault(t => t.Id == id);
-            var tb = b.Tests.FirstOrDefault(t => t.Id == id);
-            var any = ta ?? tb!;
-            string Main(TestResult? t) => t?.Metrics.FirstOrDefault() is { } m ? m.Text : "–";
-            CompareRows.Add(new CompareRow
+            // einzelne Tests der Kategorie: erst die von A, dann was nur B hat
+            var ids = a.Tests.Where(t => t.Category == c).Select(t => t.Id)
+                .Concat(b.Tests.Where(t => t.Category == c).Select(t => t.Id)).Distinct().ToList();
+            foreach (var id in ids)
             {
-                Name = TestTitle(any),
-                Detail = $"{Main(ta)}  ·  {Main(tb)}",
-                Color = CategoryBrush(any.Category),
-                A = ta is { Ok: true } ? ta.Score : 0,
-                B = tb is { Ok: true } ? tb.Score : 0,
-            });
+                var ta = a.Tests.FirstOrDefault(t => t.Id == id);
+                var tb = b.Tests.FirstOrDefault(t => t.Id == id);
+                var any = ta ?? tb!;
+                var main = any.Metrics.FirstOrDefault();
+                string Main(TestResult? t) => t?.Metrics.FirstOrDefault() is { } m && m.Value > 0 ? m.Text : "–";
+                // alle Messwerte beider Seiten, nach Schlüssel zusammengeführt
+                var mkeys = (ta?.Metrics ?? []).Concat(tb?.Metrics ?? []).Select(m => m.Key).Distinct();
+                var metrics = mkeys.Select(k =>
+                {
+                    var ma = ta?.Metrics.FirstOrDefault(m => m.Key == k);
+                    var mb = tb?.Metrics.FirstOrDefault(m => m.Key == k);
+                    return new CompareMetric((ma ?? mb)!.Name, ma?.Text ?? "–", mb?.Text ?? "–");
+                }).ToList();
+                if (ta is { Seconds: > 0 }) metrics.Add(new CompareMetric(L.T("Dauer", "Duration"), $"{ta.Seconds:0.#} s".Replace('.', L.Culture.NumberFormat.NumberDecimalSeparator[0]), tb is { Seconds: > 0 } ? $"{tb.Seconds:0.#} s".Replace('.', L.Culture.NumberFormat.NumberDecimalSeparator[0]) : "–"));
+                CompareRows.Add(new CompareRow
+                {
+                    Id = id,
+                    Name = TestTitle(any),
+                    Color = CategoryBrush(any.Category),
+                    A = ta is { Ok: true } ? ta.Score : 0,
+                    B = tb is { Ok: true } ? tb.Score : 0,
+                    AValue = Main(ta),
+                    BValue = Main(tb),
+                    Unit = main?.Unit ?? "",
+                    Metrics = metrics,
+                    Error = ta?.Error ?? "",
+                });
+            }
         }
 
-        // Systemangaben Seite an Seite
+        // Systemangaben Seite an Seite, Zeile für Zeile nach Namen zugeordnet
         var keys = a.Setup.Select(g => g.Key).Concat(b.Setup.Select(g => g.Key)).Distinct();
         foreach (var key in keys)
         {
@@ -156,7 +259,7 @@ public sealed partial class MainViewModel
             {
                 var ra = ga?.Rows.FirstOrDefault(r => r.De == n);
                 var rb = gb?.Rows.FirstOrDefault(r => r.De == n);
-                CompareSetup.Add(new CompareSetupRow { Name = (ra ?? rb)!.Name, A = ra?.Value ?? "–", B = rb?.Value ?? "–" });
+                CompareSetup.Add(new CompareSetupRow { Name = (ra ?? rb)!.Name, A = ra?.Value ?? "–", B = rb?.Value ?? "–", Advanced = (ra ?? rb)!.Advanced });
             }
         }
         if (CompareSetup.Count == 0)
@@ -222,7 +325,7 @@ public sealed partial class MainViewModel
         if (added.Count > 0)
         {
             SelectedRun = History.FirstOrDefault(h => h.Run.Id == added[0].Id) ?? SelectedRun;
-            if (History.Count > 1) DetailTab = 2;
+            DetailTab = 0;
         }
         Notice = added.Count > 0
             ? L.T($"{added.Count} Ergebnis(se) zum Vergleichen eingelesen.", $"{added.Count} result(s) imported for comparison.")
@@ -237,7 +340,7 @@ public sealed partial class MainViewModel
     {
         if (SelectedRun == null) return null;
         var card = new ShareCard();
-        card.Fill(SelectedRun.Run, DetailTab == 2 ? CompareRun?.Run : null);
+        card.Fill(SelectedRun.Run, CompareRun?.Run is { Kind: not "ref" } b ? b : null);
         return card.Render();
     }
 

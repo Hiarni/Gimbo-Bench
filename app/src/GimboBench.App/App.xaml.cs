@@ -99,7 +99,7 @@ public partial class App : Application
             return;
         }
 
-        _tray = new Tray(ShowMainWindow, () => { ShowMainWindow(); _vm.RunAllCommand.Execute(null); }, ExitApp);
+        _tray = new Tray(_vm, ShowMainWindow, page => { ShowMainWindow(); _vm.Page = page; }, Quit);
         ApplySettings();
         if (!(tray && _settings.ShowTrayIcon)) _window.Show();
         _ = StartAsync();
@@ -141,6 +141,17 @@ public partial class App : Application
         _window.Topmost = true;
         _window.Topmost = false;
         _window.Focus();
+    }
+
+    /// <summary>Ganz beenden (Knopf „Beenden“, Menü im Infobereich); fragt, wenn noch ein Test läuft.</summary>
+    public void Quit()
+    {
+        if (_vm is { IsBusy: true })
+        {
+            ShowMainWindow();
+            if (!Dialog.Ask(L.T("Ein Test läuft noch. Abbrechen und beenden?", "A test is still running. Cancel it and exit?"))) return;
+        }
+        ExitApp();
     }
 
     private void ExitApp()
@@ -253,6 +264,17 @@ public partial class App : Application
     // ------------------------------------------------------------------ Bildschirmfotos
 
     /// <summary>Jede Seite mit Beispieldaten als PNG (1600 × 1000) in <paramref name="dir"/>, dann beenden.</summary>
+    private static void SaveVisual(FrameworkElement e, string file)
+    {
+        // über einen VisualBrush, damit ein Außenrand (Margin) das Bild nicht verschiebt und abschneidet
+        double w = e.ActualWidth, h = e.ActualHeight;
+        var dv = new DrawingVisual();
+        using (var dc = dv.RenderOpen()) dc.DrawRectangle(new VisualBrush(e), null, new Rect(0, 0, w, h));
+        var bmp = new RenderTargetBitmap((int)Math.Ceiling(w * 2), (int)Math.Ceiling(h * 2), 192, 192, PixelFormats.Pbgra32);
+        bmp.Render(dv);
+        MainViewModel.SavePng(bmp, file);
+    }
+
     private async Task TakeScreenshotsAsync(string dir)
     {
         try
@@ -276,8 +298,10 @@ public partial class App : Application
                 if (page == "results")
                 {
                     _vm.SelectedRun = _vm.History.FirstOrDefault();
-                    _vm.DetailTab = shot.EndsWith("-system") ? 1 : shot.EndsWith("-compare") ? 2 : 0;
-                    if (_vm.DetailTab == 2) _vm.CompareRun = _vm.CompareChoices.FirstOrDefault(c => c.IsImported) ?? _vm.CompareRun;
+                    _vm.DetailTab = shot.EndsWith("-system") ? 1 : 0;
+                    _vm.CompareRun = shot.EndsWith("-compare")
+                        ? _vm.CompareChoices.FirstOrDefault(c => c.IsImported) ?? _vm.CompareRun
+                        : _vm.CompareChoices.FirstOrDefault();
                 }
                 await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
                 await Task.Delay(400);
@@ -289,6 +313,20 @@ public partial class App : Application
                 enc.Frames.Add(BitmapFrame.Create(bmp));
                 using var f = File.Create(Path.Combine(dir, shot + suffix + ".png"));
                 enc.Save(f);
+            }
+            // Infobereich: Sensor-Karte und Menü
+            var flyout = new Views.TrayFlyout(_vm, () => { }, () => { }) { Left = -4000, Top = 0, ShowActivated = false };
+            flyout.Show();
+            await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
+            SaveVisual((FrameworkElement)flyout.Content, Path.Combine(dir, "tray-card" + suffix + ".png"));
+            flyout.Close();
+            using (var tray = new Tray(_vm, () => { }, _ => { }, () => { }))
+            {
+                var menu = tray.BuildMenu();
+                menu.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+                menu.Arrange(new Rect(menu.DesiredSize));
+                menu.UpdateLayout();
+                SaveVisual(menu, Path.Combine(dir, "tray-menu" + suffix + ".png"));
             }
             // Teilen-Bilder: einzeln und als Vergleich
             var card = new Views.ShareCard();

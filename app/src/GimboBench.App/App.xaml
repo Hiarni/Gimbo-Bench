@@ -6,6 +6,7 @@
     xmlns:local="clr-namespace:GimboBench.App"
     xmlns:c="clr-namespace:GimboBench.App.Controls"
     xmlns:vm="clr-namespace:GimboBench.App.ViewModels"
+    xmlns:bench="clr-namespace:GimboBench.Core.Bench;assembly=GimboBench.Core"
     ShutdownMode="OnExplicitShutdown">
     <Application.Resources>
         <ResourceDictionary>
@@ -343,6 +344,8 @@
             <local:NotConverter x:Key="Not" />
             <local:EqualsVisConverter x:Key="EqVis" />
             <local:EqualsConverter x:Key="Eq" />
+            <local:PercentConverter x:Key="Pct" />
+            <local:UpperConverter x:Key="Upper" />
 
             <!-- Hintergrund der Inhaltsfläche: feines Punktraster wie auf einem Messgerät -->
             <DrawingBrush x:Key="DotGrid" TileMode="Tile" Viewport="0,0,24,24" ViewportUnits="Absolute" Stretch="None">
@@ -377,7 +380,16 @@
 
             <!-- Zeile eines Tests: Name und Einzelheiten, Messwert, Balken (Mitte = Bezugs-PC), Punkte, Veränderung -->
             <DataTemplate x:Key="TestRowTemplate" DataType="{x:Type vm:TestRow}">
-                <Grid Margin="0,0,0,2" MinHeight="54">
+                <Grid Margin="0,0,0,2" MinHeight="54" Background="Transparent" ToolTipService.InitialShowDelay="350" ToolTipService.ShowDuration="60000">
+                    <Grid.ToolTip>
+                        <StackPanel MaxWidth="380">
+                            <TextBlock FontWeight="SemiBold" Text="{Binding Name}" />
+                            <TextBlock Margin="0,4,0,0" Foreground="{StaticResource Text2}" Text="{Binding About}" Visibility="{Binding About, Converter={StaticResource Vis}}" />
+                            <TextBlock Margin="0,8,0,0" Text="{Binding UnitHelp}" Visibility="{Binding UnitHelp, Converter={StaticResource Vis}}" />
+                            <TextBlock Margin="0,4,0,0" Text="{Binding PointsHelp}" Visibility="{Binding PointsHelp, Converter={StaticResource Vis}}" />
+                            <TextBlock Margin="0,4,0,0" Foreground="{StaticResource Text3}" Text="{Binding DetailHelp}" Visibility="{Binding DetailHelp, Converter={StaticResource Vis}}" />
+                        </StackPanel>
+                    </Grid.ToolTip>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="3" />
                         <ColumnDefinition Width="2*" MinWidth="150" />
@@ -390,7 +402,7 @@
                     <Border x:Name="Run" Grid.ColumnSpan="6" CornerRadius="10" BorderThickness="1" BorderBrush="{Binding Color}" Opacity="0" />
                     <Border Grid.Column="0" Margin="0,12" CornerRadius="1.5" Background="{Binding Color}" />
                     <StackPanel Grid.Column="1" Margin="14,0,8,0" VerticalAlignment="Center">
-                        <TextBlock Style="{StaticResource Body}" FontWeight="SemiBold" Text="{Binding Name}" />
+                        <TextBlock Style="{StaticResource Body}" FontWeight="SemiBold"><Run Text="{Binding Name, Mode=OneWay}" /><InlineUIContainer BaselineAlignment="Center"><ui:SymbolIcon Margin="6,0,0,0" FontSize="13" Foreground="{StaticResource Text3}" Symbol="Info16" /></InlineUIContainer></TextBlock>
                         <TextBlock x:Name="Det" Style="{StaticResource Muted}" FontSize="11.5" Text="{Binding Detail}" Visibility="{Binding Detail, Converter={StaticResource Vis}}" />
                         <TextBlock Style="{StaticResource Muted}" FontSize="11.5" Foreground="{StaticResource ErrBrush}" Text="{Binding Error}" Visibility="{Binding HasError, Converter={StaticResource Vis}}" />
                     </StackPanel>
@@ -414,6 +426,54 @@
                     </DataTrigger>
                 </DataTemplate.Triggers>
             </DataTemplate>
+
+            <!-- Punkte der Kategorie im Kopf einer Testseite -->
+            <DataTemplate x:Key="CategoryHead" DataType="{x:Type vm:CategoryCard}">
+                <Border Padding="12,8,16,8" Background="{StaticResource Bg2}" BorderBrush="{StaticResource Stroke}" BorderThickness="1" CornerRadius="12" ToolTipService.ShowDuration="60000">
+                    <Border.ToolTip>
+                        <StackPanel MaxWidth="380">
+                            <TextBlock FontWeight="SemiBold" Text="{Binding HelpTitle}" />
+                            <TextBlock Margin="0,4,0,0" Text="{Binding Help}" />
+                            <TextBlock Margin="0,6,0,0" Foreground="{StaticResource Text2}" Text="{Binding When}" Visibility="{Binding When, Converter={StaticResource Vis}}" />
+                        </StackPanel>
+                    </Border.ToolTip>
+                    <StackPanel Orientation="Horizontal">
+                        <c:ScoreRing Width="40" Height="40" Fraction="{Binding Fraction}" Thickness="4.5" Brush="{Binding Color}" />
+                        <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Style="{StaticResource Num}" FontSize="24" Text="{Binding ScoreText}" />
+                                <TextBlock Margin="6,0,0,4" VerticalAlignment="Bottom" Style="{StaticResource Caps}" Text="{local:T 'PUNKTE', 'POINTS'}" />
+                            </StackPanel>
+                            <TextBlock Style="{StaticResource Muted}" FontSize="11.5" Text="{Binding Percent}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </DataTemplate>
+
+            <!-- Legende unter Testlisten: was der Strich im Balken bedeutet -->
+            <Style x:Key="RefLegend" TargetType="ContentControl">
+                <Setter Property="Focusable" Value="False" />
+                <Setter Property="Margin" Value="2,10,0,0" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="ContentControl">
+                            <StackPanel Orientation="Horizontal" Background="Transparent" ToolTipService.ShowDuration="60000">
+                                <StackPanel.ToolTip>
+                                    <StackPanel MaxWidth="380">
+                                        <TextBlock FontWeight="SemiBold" Text="{local:T 'So entstehen die Punkte', 'How the points work'}" />
+                                        <TextBlock Margin="0,4,0,0" Text="{local:T 'Jeder Test vergleicht den Messwert mit dem Bezugs-PC. Genau so schnell = 10 000 Punkte, doppelt so schnell = 20 000. Die Punkte wachsen also gleichmäßig mit der Leistung.', 'Every test compares the measured value with the reference PC. Exactly as fast = 10,000 points, twice as fast = 20,000. Points grow evenly with performance.'}" />
+                                        <TextBlock Margin="0,6,0,0" Text="{local:T 'Kategorie und Gesamtwert sind das geometrische Mittel der Tests, damit ein einzelner Ausreißer nicht alles bestimmt. Gesamt: Grafik 35 %, Prozessor 30 %, Laufwerk 20 %, Arbeitsspeicher 15 %.', 'Category and total are the geometric mean of the tests, so a single outlier does not decide everything. Total: graphics 35 %, processor 30 %, storage 20 %, memory 15 %.'}" />
+                                        <TextBlock Margin="0,6,0,0" Foreground="{StaticResource Text2}" Text="{x:Static bench:TestInfo.ReferenceLine}" />
+                                    </StackPanel>
+                                </StackPanel.ToolTip>
+                                <Border Width="2" Height="12" Margin="0,0,8,0" VerticalAlignment="Center" Background="#A0FFFFFF" CornerRadius="1" />
+                                <TextBlock Style="{StaticResource Muted}" FontSize="11.5" Text="{local:T 'Strich im Balken = Bezugs-PC = 10 000 Punkte · Balkenende = 20 000', 'Line in the bar = reference PC = 10,000 points · end of bar = 20,000'}" />
+                                <ui:SymbolIcon Margin="6,0,0,0" VerticalAlignment="Center" FontSize="13" Foreground="{StaticResource Text3}" Symbol="Info16" />
+                            </StackPanel>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
 
             <!-- schlanke Bildlaufleiste: dünn, wird beim Überfahren breiter -->
             <Style x:Key="ThumbStyle" TargetType="Thumb">
@@ -476,6 +536,219 @@
                         </Setter>
                     </Trigger>
                 </Style.Triggers>
+            </Style>
+
+            <!-- ============================================================ Hinweise (Tooltip) -->
+            <!-- Schrift ausdrücklich setzen: sonst erbt der Hinweis die Symbolschrift seines Knopfs und zeigt Kästchen. -->
+            <Style TargetType="ToolTip">
+                <Setter Property="OverridesDefaultStyle" Value="True" />
+                <Setter Property="HasDropShadow" Value="False" />
+                <Setter Property="FontFamily" Value="{StaticResource UiFont}" />
+                <Setter Property="FontSize" Value="12.5" />
+                <Setter Property="FontWeight" Value="Normal" />
+                <Setter Property="Foreground" Value="{StaticResource Text1}" />
+                <Setter Property="MaxWidth" Value="400" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="ToolTip">
+                            <Border Margin="8" Padding="11,8" Background="{StaticResource Bg3}" BorderBrush="{StaticResource Stroke2}" BorderThickness="1" CornerRadius="8">
+                                <Border.Effect>
+                                    <DropShadowEffect BlurRadius="14" ShadowDepth="2" Opacity="0.5" Color="Black" />
+                                </Border.Effect>
+                                <ContentPresenter>
+                                    <ContentPresenter.Resources>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="TextWrapping" Value="Wrap" />
+                                            <Setter Property="LineHeight" Value="18" />
+                                        </Style>
+                                    </ContentPresenter.Resources>
+                                </ContentPresenter>
+                            </Border>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <!-- ============================================================ Menüs (Rechtsklick und Infobereich) -->
+            <Style x:Key="MenuBox" TargetType="Border">
+                <Setter Property="Margin" Value="10" />
+                <Setter Property="Padding" Value="5" />
+                <Setter Property="Background" Value="{StaticResource Bg2}" />
+                <Setter Property="BorderBrush" Value="{StaticResource Stroke2}" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="CornerRadius" Value="10" />
+                <Setter Property="Effect">
+                    <Setter.Value>
+                        <DropShadowEffect BlurRadius="18" ShadowDepth="3" Opacity="0.55" Color="Black" />
+                    </Setter.Value>
+                </Setter>
+            </Style>
+            <Style TargetType="ContextMenu">
+                <Setter Property="OverridesDefaultStyle" Value="True" />
+                <Setter Property="HasDropShadow" Value="False" />
+                <Setter Property="FontFamily" Value="{StaticResource UiFont}" />
+                <Setter Property="FontSize" Value="13" />
+                <Setter Property="Foreground" Value="{StaticResource Text1}" />
+                <Setter Property="MinWidth" Value="220" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="ContextMenu">
+                            <Border Style="{StaticResource MenuBox}">
+                                <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle" />
+                            </Border>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+            <Style x:Key="{x:Static MenuItem.SeparatorStyleKey}" TargetType="Separator">
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Separator">
+                            <Border Height="1" Margin="8,5" Background="{StaticResource Stroke2}" />
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+            <Style TargetType="MenuItem">
+                <Setter Property="OverridesDefaultStyle" Value="True" />
+                <Setter Property="FontFamily" Value="{StaticResource UiFont}" />
+                <Setter Property="FontSize" Value="13" />
+                <Setter Property="Foreground" Value="{StaticResource Text1}" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="MenuItem">
+                            <Border x:Name="Bd" MinHeight="34" Padding="10,4,10,4" Background="Transparent" CornerRadius="6">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="28" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="18" />
+                                    </Grid.ColumnDefinitions>
+                                    <ContentPresenter x:Name="Ico" VerticalAlignment="Center" HorizontalAlignment="Left" ContentSource="Icon" TextElement.Foreground="{StaticResource Text2}" />
+                                    <TextBlock x:Name="Check" VerticalAlignment="Center" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13" Foreground="{StaticResource Text1}" Text="&#xE73E;" Visibility="Collapsed" />
+                                    <ContentPresenter Grid.Column="1" VerticalAlignment="Center" ContentSource="Header" RecognizesAccessKey="True" />
+                                    <TextBlock Grid.Column="2" Margin="24,0,0,0" VerticalAlignment="Center" FontSize="12" Foreground="{StaticResource Text3}" Text="{TemplateBinding InputGestureText}" />
+                                    <TextBlock x:Name="Arrow" Grid.Column="3" HorizontalAlignment="Right" VerticalAlignment="Center" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="10" Foreground="{StaticResource Text2}" Text="&#xE76C;" Visibility="Collapsed" />
+                                    <Popup x:Name="PART_Popup" AllowsTransparency="True" Focusable="False" HorizontalOffset="-6" VerticalOffset="-16" IsOpen="{Binding IsSubmenuOpen, RelativeSource={RelativeSource TemplatedParent}}" Placement="Right" PopupAnimation="Fade">
+                                        <Border MinWidth="200" Style="{StaticResource MenuBox}">
+                                            <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle" />
+                                        </Border>
+                                    </Popup>
+                                </Grid>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="Icon" Value="{x:Null}">
+                                    <Setter TargetName="Ico" Property="Visibility" Value="Collapsed" />
+                                </Trigger>
+                                <Trigger Property="IsChecked" Value="True">
+                                    <Setter TargetName="Check" Property="Visibility" Value="Visible" />
+                                    <Setter TargetName="Ico" Property="Visibility" Value="Collapsed" />
+                                </Trigger>
+                                <Trigger Property="Role" Value="SubmenuHeader">
+                                    <Setter TargetName="Arrow" Property="Visibility" Value="Visible" />
+                                </Trigger>
+                                <Trigger Property="IsHighlighted" Value="True">
+                                    <Setter TargetName="Bd" Property="Background" Value="#16FFFFFF" />
+                                </Trigger>
+                                <Trigger Property="IsEnabled" Value="False">
+                                    <Setter Property="Opacity" Value="0.42" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <!-- ============================================================ Einstellungen: Gruppenkasten mit Zeilen (gemeinsamer Gimbo-Stil) -->
+            <Style x:Key="GroupTitle" TargetType="TextBlock">
+                <Setter Property="FontFamily" Value="{StaticResource UiFont}" />
+                <Setter Property="FontSize" Value="13" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+                <Setter Property="Margin" Value="2,22,0,8" />
+                <Setter Property="Foreground" Value="{StaticResource Text2}" />
+            </Style>
+            <Style TargetType="c:SettingGroup">
+                <Setter Property="Focusable" Value="False" />
+                <Setter Property="IsTabStop" Value="False" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="c:SettingGroup">
+                            <Border x:Name="Box" Background="{StaticResource Bg2}" BorderBrush="{StaticResource Stroke}" BorderThickness="1" ClipToBounds="True" CornerRadius="8">
+                                <ItemsPresenter />
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="HasRows" Value="False">
+                                    <Setter TargetName="Box" Property="Visibility" Value="Collapsed" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+            <Style TargetType="c:SettingCard">
+                <Setter Property="Focusable" Value="False" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="c:SettingCard">
+                            <Border x:Name="Bd" MinHeight="58" Padding="16,10" Background="Transparent" BorderBrush="{StaticResource Stroke}" BorderThickness="0,1,0,0">
+                                <Grid VerticalAlignment="Center">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <ui:SymbolIcon x:Name="Ico" Width="20" Margin="0,0,16,0" VerticalAlignment="Center" FontSize="20" Foreground="{StaticResource Text2}" Symbol="{TemplateBinding Icon}" />
+                                    <StackPanel Grid.Column="1" Margin="0,0,16,0" VerticalAlignment="Center">
+                                        <TextBlock FontFamily="{StaticResource UiFont}" FontSize="13.5" Foreground="{StaticResource Text1}" TextWrapping="Wrap"><Run Text="{Binding Header, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}" /><InlineUIContainer BaselineAlignment="Center"><ui:SymbolIcon x:Name="HelpIco" Margin="6,0,0,0" FontSize="13" Foreground="{StaticResource Text3}" Symbol="Info16" /></InlineUIContainer></TextBlock>
+                                        <TextBlock x:Name="Desc" Margin="0,2,0,0" FontFamily="{StaticResource UiFont}" FontSize="12" Foreground="{StaticResource Text2}" Text="{TemplateBinding Description}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <ContentPresenter x:Name="Part" Grid.Column="2" VerticalAlignment="Center" />
+                                </Grid>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="Description" Value="">
+                                    <Setter TargetName="Desc" Property="Visibility" Value="Collapsed" />
+                                </Trigger>
+                                <Trigger Property="Description" Value="{x:Null}">
+                                    <Setter TargetName="Desc" Property="Visibility" Value="Collapsed" />
+                                </Trigger>
+                                <Trigger Property="Help" Value="">
+                                    <Setter TargetName="HelpIco" Property="Visibility" Value="Collapsed" />
+                                </Trigger>
+                                <Trigger Property="Icon" Value="Empty">
+                                    <Setter TargetName="Ico" Property="Visibility" Value="Collapsed" />
+                                </Trigger>
+                                <Trigger Property="Wide" Value="True">
+                                    <Setter TargetName="Part" Property="Grid.Row" Value="1" />
+                                    <Setter TargetName="Part" Property="Grid.Column" Value="1" />
+                                    <Setter TargetName="Part" Property="Grid.ColumnSpan" Value="2" />
+                                    <Setter TargetName="Part" Property="HorizontalAlignment" Value="Left" />
+                                    <Setter TargetName="Part" Property="Margin" Value="0,10,0,2" />
+                                    <Setter TargetName="Ico" Property="VerticalAlignment" Value="Top" />
+                                    <Setter TargetName="Ico" Property="Margin" Value="0,2,16,0" />
+                                </Trigger>
+                                <!-- abhängige Einstellung: eingerückt unter die Schrift der Zeile darüber, ohne Symbol -->
+                                <Trigger Property="Sub" Value="True">
+                                    <Setter TargetName="Bd" Property="MinHeight" Value="50" />
+                                    <Setter TargetName="Bd" Property="Padding" Value="52,8,16,8" />
+                                    <Setter TargetName="Ico" Property="Visibility" Value="Collapsed" />
+                                </Trigger>
+                                <!-- erste sichtbare Zeile eines Gruppenkastens: keine Trennlinie (setzt die SettingGroup) -->
+                                <Trigger Property="c:SettingGroup.IsFirstRow" Value="True">
+                                    <Setter TargetName="Bd" Property="BorderThickness" Value="0" />
+                                </Trigger>
+                                <Trigger Property="IsEnabled" Value="False">
+                                    <Setter Property="Opacity" Value="0.45" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
             </Style>
         </ResourceDictionary>
     </Application.Resources>

@@ -88,6 +88,12 @@ public partial class MainWindow : Window
 
     private void Close_Click(object sender, RoutedEventArgs e) => Close();
 
+    private void Exit_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is System.Windows.Controls.RadioButton r) r.IsChecked = false;
+        ((App)Application.Current).Quit();
+    }
+
     /// <summary>Bildschirmfoto des Fensterinhalts: Zwischenablage und Bilder\Gimbo Bench.</summary>
     private void Screenshot_Click(object sender, RoutedEventArgs e)
     {

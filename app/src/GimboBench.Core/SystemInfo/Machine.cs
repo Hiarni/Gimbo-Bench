@@ -5,7 +5,8 @@ using Microsoft.Win32;
 
 namespace GimboBench.Core.SystemInfo;
 
-public sealed record InfoRow(string De, string En, string Value)
+/// <summary>Eine Angabe; <paramref name="Advanced"/> nur in der erweiterten Ansicht (für Übertakter und Technikfans).</summary>
+public sealed record InfoRow(string De, string En, string Value, bool Advanced = false)
 {
     public string Name => L.T(De, En);
 }
@@ -19,9 +20,9 @@ public sealed class InfoGroup
     public string Headline { get; set; } = "";
     public List<InfoRow> Rows { get; } = [];
 
-    public void Add(string de, string en, string? value)
+    public void Add(string de, string en, string? value, bool advanced = false)
     {
-        if (!string.IsNullOrWhiteSpace(value)) Rows.Add(new InfoRow(de, en, value.Trim()));
+        if (!string.IsNullOrWhiteSpace(value)) Rows.Add(new InfoRow(de, en, value.Trim(), advanced));
     }
 }
 
@@ -86,26 +87,24 @@ public sealed class Machine
     public static Machine Demo() => new()
     {
         _demo = true,
-        CpuName = "AMD Ryzen 7 5700X 8-Core Processor",
+        CpuName = "AMD Ryzen 7 7800X3D 8-Core Processor",
         Cores = 8,
         Threads = 16,
-        BaseMhz = 3400,
-        L2Kb = 4096,
-        L3Kb = 32768,
-        CpuSocket = "AM4",
-        CpuFeatures = ["SSE4.2", "AVX", "AVX2", "FMA3", "AES", "SHA", "BMI2"],
-        RamBytes = 64L << 30,
-        Board = "Demo B550 Board",
+        BaseMhz = 4200,
+        L2Kb = 8192,
+        L3Kb = 98304,
+        CpuSocket = "AM5",
+        CpuFeatures = ["SSE4.2", "AVX", "AVX2", "FMA3", "AVX-512", "AES", "SHA", "BMI2"],
+        RamBytes = 32L << 30,
+        Board = "ASUS TUF GAMING B650-PLUS WIFI",
         Os = "Windows 11 Pro 25H2 (26200)",
         Display = "2560 × 1440 · 165 Hz",
         RamModules =
         {
-            new("DIMM A2", 16L << 30, 3600, "G.Skill", "F4-3600C16-16GTZN", "DDR4"),
-            new("DIMM B2", 16L << 30, 3600, "G.Skill", "F4-3600C16-16GTZN", "DDR4"),
-            new("DIMM A1", 16L << 30, 3600, "G.Skill", "F4-3600C16-16GTZN", "DDR4"),
-            new("DIMM B1", 16L << 30, 3600, "G.Skill", "F4-3600C16-16GTZN", "DDR4"),
+            new("DIMM A2", 16L << 30, 6000, "G.Skill", "F5-6000J3038F16G", "DDR5"),
+            new("DIMM B2", 16L << 30, 6000, "G.Skill", "F5-6000J3038F16G", "DDR5"),
         },
-        Gpus = { "NVIDIA GeForce RTX 4070 SUPER" },
+        Gpus = { "NVIDIA GeForce RTX 4080 SUPER" },
         Disks =
         {
             new("Samsung SSD 990 PRO 2TB", 2_000_398_934_016, "SSD", "NVMe", "C:"),
@@ -188,7 +187,7 @@ public sealed class Machine
             using var parts = new ManagementObjectSearcher(ns, "SELECT DiskNumber, DriveLetter FROM MSFT_Partition");
             foreach (ManagementObject p in parts.Get())
             {
-                var letter = p["DriveLetter"] is char c && c != ' ' ? c.ToString() : Str(p["DriveLetter"]);
+                var letter = p["DriveLetter"] is char c && c != '\0' ? c.ToString() : Str(p["DriveLetter"]);
                 if (letter.Length != 1 || !char.IsLetter(letter[0])) continue;
                 var n = Int(p["DiskNumber"]);
                 if (!letters.TryGetValue(n, out var l)) letters[n] = l = [];
@@ -242,39 +241,75 @@ public sealed class Machine
         lock (Gate) return _groups ??= SystemDetails.Read(this);
     }
 
+    /// <summary>Angaben des Demo-PCs (Bildschirmfotos), so ausführlich wie auf einem echten PC.</summary>
     private List<InfoGroup> BasicGroups()
     {
-        var list = new List<InfoGroup>();
-        var cpu = new InfoGroup { Key = "cpu", De = "Prozessor", En = "Processor", Headline = CpuName };
-        cpu.Add("Kerne / Threads", "Cores / threads", Cores > 0 ? $"{Cores} / {Threads}" : $"{Threads}");
-        cpu.Add("Grundtakt", "Base clock", BaseMhz > 0 ? $"{Fmt.N0(BaseMhz)} MHz" : null);
-        cpu.Add("L2-Cache", "L2 cache", L2Kb > 0 ? Fmt.Bytes(L2Kb * 1024.0) : null);
-        cpu.Add("L3-Cache", "L3 cache", L3Kb > 0 ? Fmt.Bytes(L3Kb * 1024.0) : null);
-        cpu.Add("Sockel", "Socket", CpuSocket);
-        cpu.Add("Befehlssätze", "Instruction sets", string.Join(" · ", CpuFeatures));
-        list.Add(cpu);
-
-        var ram = new InfoGroup { Key = "ram", De = "Arbeitsspeicher", En = "Memory", Headline = RamSummary };
-        foreach (var r in RamModules)
-            ram.Add(r.Slot, r.Slot, $"{Fmt.Bytes(r.Bytes)} · {r.Type} {(r.Speed > 0 ? r.Speed + " MT/s" : "")} · {r.Maker} {r.Part}".Replace("  ", " "));
-        list.Add(ram);
-
-        var gpu = new InfoGroup { Key = "gpu", De = "Grafik", En = "Graphics", Headline = GpuSummary };
-        for (int i = 0; i < Gpus.Count; i++) gpu.Add($"Grafikkarte {i + 1}", $"Graphics card {i + 1}", Gpus[i]);
-        gpu.Add("Bildschirm", "Display", Display);
-        list.Add(gpu);
-
-        var disks = new InfoGroup { Key = "disk", De = "Laufwerke", En = "Drives", Headline = Disks.Count > 0 ? L.T($"{Disks.Count} Datenträger", $"{Disks.Count} drives") : "" };
-        foreach (var d in Disks)
-            disks.Add(d.Letters.Length > 0 ? d.Letters : "–", d.Letters.Length > 0 ? d.Letters : "–", $"{d.Model} · {Fmt.Bytes(d.Bytes)} · {d.Media} {d.Bus}".TrimEnd(' ', '·'));
-        list.Add(disks);
-
-        var sys = new InfoGroup { Key = "sys", De = "System", En = "System", Headline = Os };
-        sys.Add("Mainboard", "Motherboard", Board);
-        sys.Add("BIOS", "BIOS", Bios);
-        sys.Add("Windows", "Windows", Os);
-        list.Add(sys);
-        return list;
+        InfoGroup G(string key, string de, string en, string head, params (string De, string En, string V, bool Adv)[] rows)
+        {
+            var g = new InfoGroup { Key = key, De = de, En = en, Headline = head };
+            foreach (var r in rows) g.Add(r.De, r.En, r.V, r.Adv);
+            return g;
+        }
+        string on = L.T("an", "on");
+        return
+        [
+            G("cpu", "Prozessor", "Processor", CpuName,
+              ("Hersteller", "Manufacturer", "AMD", false), ("Kerne / Threads", "Cores / threads", "8 / 16", false),
+              ("Grundtakt", "Base clock", "4 201 MHz", false), ("Sockel", "Socket", "AM5", false),
+              ("Virtualisierung", "Virtualization", L.T("aktiv", "enabled"), true), ("Generation", "Generation", "Zen 4 (Raphael)", false),
+              ("Familie / Modell / Stepping", "Family / model / stepping", L.T("Familie 25 Model 97 Stepping 2", "Family 25 Model 97 Stepping 2"), true),
+              ("Microcode", "Microcode", "0xA601209", true), ("L1-Cache", "L1 cache", "512 KB", true),
+              ("L2-Cache", "L2 cache", "8,00 MB", false), ("L3-Cache", "L3 cache", L.T("96,0 MB (3D V-Cache)", "96.0 MB (3D V-Cache)"), false),
+              ("Befehlssätze", "Instruction sets", "SSE3 · SSSE3 · SSE4.1 · SSE4.2 · AVX · AVX2 · FMA3 · AVX-512 · AVX-VNNI · AES-NI · CLMUL · BMI1 · BMI2 · POPCNT · LZCNT", true)),
+            G("ram", "Arbeitsspeicher", "Memory", RamSummary,
+              ("Gesamt", "Total", "31,6 GB", false), ("Steckplätze belegt", "Slots used", "2 / 4", false),
+              ("Höchstausbau", "Maximum capacity", "192 GB", true), ("Speichertakt", "Memory speed", "DDR5-6000 · 3 000 MHz", false),
+              ("Betriebsart", "Channel mode", "Dual-Channel", false), ("Bauform", "Form factor", "DIMM", true),
+              ("Spannung", "Voltage", "1,350 V", false), ("Spannung der Module (min / max)", "Module voltage (min / max)", "1,100 / 1,350 V", true),
+              ("Kanal A DIMM 1", "Channel A DIMM 1", "16,0 GB · DDR5 6000 MT/s · Single Rank · G.Skill F5-6000J3038F16G", true),
+              ("Kanal B DIMM 1", "Channel B DIMM 1", "16,0 GB · DDR5 6000 MT/s · Single Rank · G.Skill F5-6000J3038F16G", true)),
+            G("gpu", "Grafik", "Graphics", GpuSummary,
+              ("Grafikkarte", "Graphics card", "NVIDIA GeForce RTX 4080 SUPER", false),
+              ("Treiberversion (Windows)", "Driver version (Windows)", "32.0.16.2147 (28.11.2026)", true), ("Treiber", "Driver", "621.47", false),
+              ("Grafikspeicher", "Video memory", "16,0 GB · 256 Bit", false), ("vBIOS", "vBIOS", "95.03.45.40.A5", true),
+              ("PCI Express", "PCI Express", L.T("4.0 x16 (gerade 4.0 x16)", "4.0 x16 (now 4.0 x16)"), false),
+              ("Leistungsgrenze", "Power limit", "320 W", false), ("Leistungsgrenze (Standard / Bereich)", "Power limit (default / range)", "320 W / 150–352 W", true),
+              ("Höchsttakt Grafik", "Max graphics clock", "3 105 MHz", false), ("Höchsttakt Speicher", "Max memory clock", "11 501 MHz", true),
+              ("Resizable BAR", "Resizable BAR", on, false), ("Architektur", "Architecture", "Ada Lovelace", false),
+              ("CUDA-Fähigkeit", "CUDA compute capability", "8.9", true), ("Recheneinheiten (CUDA-Kerne)", "Shader units (CUDA cores)", "10 240", false)),
+            G("display1", "Bildschirm 1", "Display 1", "LG ULTRAGEAR 27GR95QE",
+              ("Auflösung jetzt", "Current resolution", L.T("2560 × 1440 · 240 Hz · Hauptbildschirm", "2560 × 1440 · 240 Hz · primary"), false),
+              ("Anschluss", "Connection", "DisplayPort", false),
+              ("Höchste Bildrate bei dieser Auflösung", "Highest refresh rate at this resolution", "240 Hz", false),
+              ("Größte Auflösung", "Largest resolution", "2560 × 1440", true), ("Anzeigemodi", "Display modes", L.T("31 Auflösungen", "31 resolutions"), true),
+              ("Farbtiefe", "Color depth", L.T("10 Bit je Farbe · RGB", "10 bit per color · RGB"), false),
+              ("HDR", "HDR", on, false), ("SDR-Helligkeit im HDR-Betrieb", "SDR brightness in HDR mode", "200 cd/m²", true),
+              (L.T("Skalierung", "Scaling"), "Scaling", "100 %", false), ("Native Auflösung", "Native resolution", "2560 × 1440", false),
+              ("Bildratenbereich (laut Monitor)", "Refresh range (as reported)", L.T("48–240 Hz · variable Bildrate (FreeSync)", "48–240 Hz · variable refresh (FreeSync)"), false),
+              ("HDR-Formate", "HDR formats", "SDR · HDR10 (PQ) · HLG", false),
+              ("Helligkeit (laut Monitor)", "Brightness (as reported)", L.T("bis 1 000 cd/m² · Vollbild 200 cd/m²", "up to 1,000 cd/m² · full screen 200 cd/m²"), false),
+              ("Farbräume", "Color spaces", "BT.2020 RGB · BT.2020 YCC · DCI-P3", true),
+              ("Größe", "Size", "26,5″ (59 × 34 cm)", false), ("Hersteller / Modellnummer", "Maker / model code", "GSM · 7781", true),
+              ("Baujahr", "Year of manufacture", L.T("2025 (KW 9)", "2025 (week 9)"), true), ("EDID-Version", "EDID version", "1.4", true)),
+            G("board", "Mainboard und Firmware", "Motherboard and firmware", Board,
+              ("Mainboard", "Motherboard", Board, false), ("Revision", "Revision", "Rev 1.xx", true),
+              ("BIOS", "BIOS", "American Megatrends Inc. 3287 (14.10.2026)", false), ("SMBIOS", "SMBIOS", "3.6", true),
+              ("Startmodus", "Boot mode", "UEFI", true), ("Secure Boot", "Secure Boot", on, true), ("TPM", "TPM", "TPM 2.0", true)),
+            G("disk", "Laufwerke", "Drives", L.T("2 Datenträger", "2 drives"),
+              ("C:", "C:", L.T("Samsung SSD 990 PRO 2TB · 1,82 TB · SSD NVMe · FW 4B2QJXD7 · GPT · gesund · 41 °C", "Samsung SSD 990 PRO 2TB · 1.82 TB · SSD NVMe · FW 4B2QJXD7 · GPT · healthy · 41 °C"), false),
+              ("D:", "D:", L.T("WDC WD40EFRX-68N32N0 · 3,64 TB · HDD SATA · 5400 U/min · GPT · gesund", "WDC WD40EFRX-68N32N0 · 3.64 TB · HDD SATA · 5400 rpm · GPT · healthy"), false),
+              ("Partition C:", "Partition C:", L.T("Windows · NTFS · 1,21 TB frei von 1,82 TB · 33 % belegt", "Windows · NTFS · 1.21 TB free of 1.82 TB · 33 % used"), false),
+              ("Partition D:", "Partition D:", L.T("Daten · NTFS · 2,10 TB frei von 3,64 TB · 42 % belegt", "Data · NTFS · 2.10 TB free of 3.64 TB · 42 % used"), false)),
+            G("os", "Windows", "Windows", Os,
+              ("Ausgabe", "Edition", "Windows 11 Pro", false), ("Version", "Version", "25H2", false), ("Build", "Build", "26200.7462", false),
+              ("Architektur", "Architecture", "64 Bit (x64)", true), ("Auslagerungsdatei", "Page file", "16,0 GB", true), (".NET", ".NET", ".NET 10.0.15", true)),
+            G("perf", "Leistungsrelevante Einstellungen", "Performance-relevant settings", "",
+              ("Energiesparplan", "Power plan", L.T("Ausbalanciert", "Balanced"), false),
+              ("Hardwarebeschleunigte GPU-Planung", "Hardware-accelerated GPU scheduling", on, false),
+              ("Spielmodus", "Game Mode", on, false),
+              ("Speicher-Integrität (HVCI)", "Memory integrity (HVCI)", L.T("aus", "off"), false),
+              ("Stromversorgung", "Power source", L.T("Netzteil", "AC power"), false)),
+        ];
     }
 
     private static IEnumerable<ManagementBaseObject> Query(string wql)

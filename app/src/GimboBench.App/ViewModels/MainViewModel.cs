@@ -61,12 +61,14 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         var m = await Task.Run(() => Machine.Current);
         foreach (var g in await Task.Run(m.Groups)) SystemGroups.Add(g);
+        RefreshSystemShown();
         CpuName = m.CpuName;
         GpuName = m.GpuSummary;
         RamName = m.RamSummary;
         Categories[0].Hardware = m.CpuName;
         Categories[1].Hardware = m.GpuSummary;
         Categories[2].Hardware = m.RamSummary;
+        Categories[3].Hardware = (m.Disks.FirstOrDefault(d => d.Letters.Contains("C:")) ?? m.Disks.FirstOrDefault())?.Model ?? "";
         LoadDrives();
         LoadGpuAdapters();
         LoadWorlds();
@@ -123,6 +125,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         if (IsBusy) return;
         IsBusy = true;
+        _clocks = new RunClocks();
         BusyKind = kind;
         BusyTitle = title;
         BusyStatus = L.T("Vorbereiten …", "Preparing …");
@@ -186,6 +189,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             Setup = SystemDetails.Snapshot(m.Groups()),
             Tests = results,
         };
+        if (_clocks.ToGroup() is { } clock) run.Setup.Insert(0, clock);
         if (results.Count > 0 && !Demo) Store.Add(run, Settings.HistoryKeep);
         return run;
     }
@@ -273,6 +277,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private string _sensorGpuTemp = "";
     [ObservableProperty] private string _sensorRam = "–";
     [ObservableProperty] private string _sensorPower = "";
+    [ObservableProperty] private string _sensorGpuClock = "";
+    [ObservableProperty] private string _sensorGpuFan = "";
+    [ObservableProperty] private string _sensorVram = "";
+    [ObservableProperty] private double _vramLoadValue;
     [ObservableProperty] private double _cpuLoadValue;
     [ObservableProperty] private double _gpuLoadValue;
     [ObservableProperty] private double _ramLoadValue;
@@ -294,6 +302,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         SensorGpuTemp = double.IsNaN(s.GpuTemp) ? "" : $"{s.GpuTemp:0} °C";
         SensorPower = double.IsNaN(s.GpuPower) ? "" : $"{s.GpuPower:0} W";
         SensorRam = double.IsNaN(s.RamUsedGb) ? "–" : $"{Fmt.N1(s.RamUsedGb)} / {s.RamTotalGb:0} GB";
+        SensorGpuClock = double.IsNaN(s.GpuMhz) ? "" : $"{s.GpuMhz:0} MHz";
+        SensorGpuFan = double.IsNaN(s.GpuFan) ? "" : $"{s.GpuFan:0} %";
+        SensorVram = double.IsNaN(s.VramUsedGb) || double.IsNaN(s.VramTotalGb) ? "" : $"{Fmt.N1(s.VramUsedGb)} / {s.VramTotalGb:0} GB";
+        VramLoadValue = double.IsNaN(s.VramUsedGb) || double.IsNaN(s.VramTotalGb) || s.VramTotalGb <= 0 ? 0 : s.VramUsedGb / s.VramTotalGb * 100;
         CpuLoadValue = double.IsNaN(s.CpuLoad) ? 0 : s.CpuLoad;
         GpuLoadValue = double.IsNaN(s.GpuLoad) ? 0 : s.GpuLoad;
         RamLoadValue = double.IsNaN(s.RamUsedGb) || s.RamTotalGb <= 0 ? 0 : s.RamUsedGb / s.RamTotalGb * 100;
@@ -306,13 +318,88 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             HistoryGpuTemp = h.Select(x => double.IsNaN(x.GpuTemp) ? 0 : x.GpuTemp).ToArray();
             HistoryGpuPower = h.Select(x => double.IsNaN(x.GpuPower) ? 0 : x.GpuPower).ToArray();
         }
+        if (s.CoreLoad != null) UpdateCores(s.CoreLoad, s.CoreMhz);
+        if (IsBusy) _clocks.Add(s);
         OnPropertyChanged(nameof(HasGpuTemp));
         StressTick(s);
+    }
+
+    /// <summary>Takt, Temperatur und Leistung des laufenden Tests (für die Systemangaben im Ergebnis).</summary>
+    private RunClocks _clocks = new();
+
+    /// <summary>Erweiterte Angaben (Spannungen, Microcode, Rang …) auf der Systemseite und im Vergleich zeigen.</summary>
+    [ObservableProperty] private bool _showAdvanced;
+
+    /// <summary>Live-Auslastung und Takt je logischem Prozessor (Systemseite).</summary>
+    public ObservableCollection<CoreTile> CoreTiles { get; } = [];
+
+    public bool HasCores => CoreTiles.Count > 0;
+
+    public string CoresTitle => L.T($"{CoreTiles.Count} logische Prozessoren", $"{CoreTiles.Count} logical processors");
+
+    internal void UpdateCores(double[] load, double[]? mhz)
+    {
+        if (CoreTiles.Count != load.Length)
+        {
+            CoreTiles.Clear();
+            for (int i = 0; i < load.Length; i++) CoreTiles.Add(new CoreTile(i));
+            OnPropertyChanged(nameof(HasCores));
+            OnPropertyChanged(nameof(CoresTitle));
+        }
+        for (int i = 0; i < load.Length; i++)
+        {
+            CoreTiles[i].Load = double.IsNaN(load[i]) ? 0 : load[i];
+            CoreTiles[i].Mhz = mhz != null && i < mhz.Length ? mhz[i] : double.NaN;
+        }
     }
 
     // ------------------------------------------------------------------ Verlauf
 
     public ObservableCollection<RunItem> History { get; } = [];
+
+    /// <summary>Suchtext für die Ergebnisliste (Prozessor, Grafikkarte, Speicher, Notiz, Datum).</summary>
+    [ObservableProperty] private string _historySearch = "";
+
+    /// <summary>Art-Filter: "" alle, "all" Komplett-Tests, "cpu", "gpu", "mem", "disk", "own" eigene, "imported" andere PCs.</summary>
+    [ObservableProperty] private string _historyFilter = "";
+
+    partial void OnHistorySearchChanged(string value) => RefreshHistoryView();
+
+    partial void OnHistoryFilterChanged(string value) => RefreshHistoryView();
+
+    public bool HistoryNoHits => HasHistory && !System.Windows.Data.CollectionViewSource.GetDefaultView(History).Cast<object>().Any();
+
+    public string HistoryCountText
+    {
+        get
+        {
+            int shown = System.Windows.Data.CollectionViewSource.GetDefaultView(History).Cast<object>().Count();
+            return shown == History.Count ? L.T($"{History.Count} Ergebnisse", $"{History.Count} results") : L.T($"{shown} von {History.Count}", $"{shown} of {History.Count}");
+        }
+    }
+
+    private void RefreshHistoryView()
+    {
+        var view = System.Windows.Data.CollectionViewSource.GetDefaultView(History);
+        var words = HistorySearch.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var kind = HistoryFilter;
+        view.Filter = words.Length == 0 && kind.Length == 0 ? null : o =>
+        {
+            var r = (RunItem)o;
+            bool kindOk = kind switch
+            {
+                "" => true,
+                "own" => !r.IsImported,
+                "imported" => r.IsImported,
+                _ => r.Kind == kind,
+            };
+            if (!kindOk) return false;
+            var text = string.Join(" ", r.Run.Cpu, r.Run.Gpu, r.Run.Ram, r.Run.Os, r.Run.Note, r.KindName, r.When, r.Total);
+            return words.All(w => text.Contains(w, StringComparison.CurrentCultureIgnoreCase));
+        };
+        OnPropertyChanged(nameof(HistoryNoHits));
+        OnPropertyChanged(nameof(HistoryCountText));
+    }
     public ObservableCollection<TestRow> SelectedTests { get; } = [];
 
     [ObservableProperty] private RunItem? _selectedRun;
@@ -353,7 +440,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     public bool HasHistory => History.Count > 0;
 
-    public IEnumerable<RunItem> RecentRuns => History.Take(5).ToList();
+    public IEnumerable<RunItem> RecentRuns => History.Where(h => !h.IsImported).Take(5).ToList();
 
     [RelayCommand]
     private void DeleteRun(RunItem? item)
@@ -397,6 +484,37 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     // ------------------------------------------------------------------ System
 
     public ObservableCollection<InfoGroup> SystemGroups { get; } = [];
+
+    /// <summary>Systemseite wie angezeigt: gefiltert nach Suche und „Erweitert“.</summary>
+    public ObservableCollection<InfoGroup> SystemGroupsShown { get; } = [];
+
+    [ObservableProperty] private string _systemSearch = "";
+
+    partial void OnSystemSearchChanged(string value) => RefreshSystemShown();
+
+    partial void OnShowAdvancedChanged(bool value) => RefreshSystemShown();
+
+    public bool SystemNoHits => SystemGroupsShown.Count == 0 && SystemSearch.Trim().Length > 0;
+
+    /// <summary>Suche über Bereich, Überschrift, Name und Wert; bei einer Suche zählen auch erweiterte Angaben.</summary>
+    private void RefreshSystemShown()
+    {
+        var words = SystemSearch.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        bool Hit(string text) => words.All(w => text.Contains(w, StringComparison.CurrentCultureIgnoreCase));
+        SystemGroupsShown.Clear();
+        foreach (var g in SystemGroups)
+        {
+            bool groupHit = words.Length > 0 && Hit(g.Title + " " + g.Headline);
+            var copy = new InfoGroup { Key = g.Key, De = g.De, En = g.En, Headline = g.Headline };
+            foreach (var r in g.Rows)
+            {
+                if (words.Length == 0 ? (!r.Advanced || ShowAdvanced) : (groupHit && (!r.Advanced || ShowAdvanced)) || Hit(r.Name + " " + r.Value))
+                    copy.Rows.Add(r);
+            }
+            if (copy.Rows.Count > 0) SystemGroupsShown.Add(copy);
+        }
+        OnPropertyChanged(nameof(SystemNoHits));
+    }
 
     [RelayCommand]
     private void CopySystem()
@@ -458,8 +576,14 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             SettingsChanged();
             OnPropertyChanged();
             OnPropertyChanged(nameof(RestartNeeded));
+            OnPropertyChanged(nameof(RestartHint));
         }
     }
+
+    /// <summary>Beschreibung unter „Sprache“: Hinweis auf den Neustart, sonst leer.</summary>
+    public string RestartHint => RestartNeeded ? L.T("Gilt nach einem Neustart des Programms", "Applies after restarting the program") : "";
+
+    public string VersionText => L.T("Installiert: Version ", "Installed: version ") + Version;
 
     private readonly UiLanguage _startLanguage = L.German ? UiLanguage.German : UiLanguage.English;
 

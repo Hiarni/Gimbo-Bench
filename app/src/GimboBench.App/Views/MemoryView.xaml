@@ -14,6 +14,7 @@
                         <TextBlock Text="{local:T 'Speicher testen', 'Test memory'}" />
                     </StackPanel>
                 </Button>
+                <ContentControl Margin="0,0,16,0" VerticalAlignment="Center" DockPanel.Dock="Right" Content="{Binding Categories[2]}" ContentTemplate="{StaticResource CategoryHead}" Focusable="False" />
                 <StackPanel>
                     <TextBlock Style="{StaticResource Caps}" Foreground="{StaticResource MemBrush}" Text="{local:T 'ARBEITSSPEICHER', 'MEMORY'}" />
                     <TextBlock Style="{StaticResource PageTitle}" Text="{Binding RamName}" />
@@ -31,6 +32,7 @@
                         <TextBlock Style="{StaticResource H2}" Text="{local:T 'Durchsatz und Latenz', 'Throughput and latency'}" />
                         <TextBlock Margin="0,2,0,14" Style="{StaticResource Muted}" Text="{local:T 'Lesen, Schreiben und Kopieren an großen Blöcken, Latenz über zufällige Sprünge', 'Read, write and copy on large blocks, latency via random jumps'}" />
                         <ItemsControl ItemTemplate="{StaticResource TestRowTemplate}" ItemsSource="{Binding MemRows}" />
+                        <ContentControl Style="{StaticResource RefLegend}" />
                         <Border Margin="0,14,0,0" Style="{StaticResource Inset}">
                             <DockPanel>
                                 <StackPanel DockPanel.Dock="Left" Width="140">
@@ -40,7 +42,7 @@
                                         <TextBlock Margin="5,0,0,4" VerticalAlignment="Bottom" Style="{StaticResource Caps}" Text="GB/s" />
                                     </StackPanel>
                                 </StackPanel>
-                                <c:LineChart Height="64" Values="{Binding LiveRate}" Stroke="{StaticResource MemBrush}" />
+                                <c:LineChart Height="64" Values="{Binding LiveRate}" Unit="{Binding LiveRateUnit}" Label="Live" Stroke="{StaticResource MemBrush}" />
                             </DockPanel>
                         </Border>
                     </StackPanel>

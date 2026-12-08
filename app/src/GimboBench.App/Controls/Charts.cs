@@ -255,13 +255,149 @@ public sealed class LineChart : FrameworkElement
         set => SetValue(CapacityProperty, value);
     }
 
+    public static readonly DependencyProperty Unit2Property = DependencyProperty.Register(nameof(Unit2), typeof(string), typeof(LineChart),
+        new FrameworkPropertyMetadata("", FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty LabelProperty = DependencyProperty.Register(nameof(Label), typeof(string), typeof(LineChart),
+        new FrameworkPropertyMetadata("", FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty Label2Property = DependencyProperty.Register(nameof(Label2), typeof(string), typeof(LineChart),
+        new FrameworkPropertyMetadata("", FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty StepSecondsProperty = DependencyProperty.Register(nameof(StepSeconds), typeof(double), typeof(LineChart),
+        new FrameworkPropertyMetadata(0.0, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    /// <summary>Einheit der zweiten Kurve (sonst die der ersten).</summary>
+    public string Unit2
+    {
+        get => (string)GetValue(Unit2Property);
+        set => SetValue(Unit2Property, value);
+    }
+
+    /// <summary>Name der Kurve im Hinweis beim Überfahren.</summary>
+    public string Label
+    {
+        get => (string)GetValue(LabelProperty);
+        set => SetValue(LabelProperty, value);
+    }
+
+    public string Label2
+    {
+        get => (string)GetValue(Label2Property);
+        set => SetValue(Label2Property, value);
+    }
+
+    /// <summary>Sekunden zwischen zwei Punkten. Größer 0: Zeitangabe im Hinweis („vor 42 s“ bei Live-Verläufen mit Capacity, sonst „bei 12 s“).</summary>
+    public double StepSeconds
+    {
+        get => (double)GetValue(StepSecondsProperty);
+        set => SetValue(StepSecondsProperty, value);
+    }
+
     /// <summary>Neu zeichnen, wenn sich die Liste selbst geändert hat (gleiche Liste, neue Werte).</summary>
     public void Refresh() => InvalidateVisual();
+
+    // ---------------- Überfahren mit der Maus: Fadenkreuz mit Werten ----------------
+
+    private double _hoverX = double.NaN;
+
+    protected override void OnMouseMove(System.Windows.Input.MouseEventArgs e)
+    {
+        base.OnMouseMove(e);
+        _hoverX = e.GetPosition(this).X;
+        InvalidateVisual();
+    }
+
+    protected override void OnMouseLeave(System.Windows.Input.MouseEventArgs e)
+    {
+        base.OnMouseLeave(e);
+        _hoverX = double.NaN;
+        InvalidateVisual();
+    }
+
+    /// <summary>Lage der Punkte wie in <see cref="Draw"/>: erster x-Wert und Abstand.</summary>
+    private (double X0, double Step, double Max) Layout(IReadOnlyList<double> values, double fixedMax, double w)
+    {
+        int n = values.Count;
+        double max = fixedMax;
+        if (double.IsNaN(max))
+        {
+            max = 0;
+            for (int i = 0; i < n; i++)
+                if (double.IsFinite(values[i])) max = Math.Max(max, values[i]);
+            max = max <= 0 ? 1 : NiceMax(max * 1.1);
+        }
+        int cap = Capacity > 0 ? Math.Max(Capacity, n) : n;
+        double step = w / (cap - 1);
+        return (w - (n - 1) * step, step, max);
+    }
+
+    private void DrawHover(DrawingContext dc, double w, double h)
+    {
+        if (double.IsNaN(_hoverX) || Values is not { Count: >= 2 } v1) return;
+        var (x0, step, max) = Layout(v1, Max, w);
+        int i = (int)Math.Round((_hoverX - x0) / step);
+        if (i < 0 || i >= v1.Count || !double.IsFinite(v1[i])) return;
+        double x = Math.Round(x0 + i * step) + 0.5;
+        dc.DrawLine(Paint.Pen(new SolidColorBrush(Color.FromArgb(0x60, 0xFF, 0xFF, 0xFF)), 1), new Point(x, 0), new Point(x, h));
+
+        var lines = new List<(string Text, Brush Dot)>();
+        void Point1(IReadOnlyList<double> vals, double fixedMax, Brush stroke, string label, string unit)
+        {
+            var (vx0, vstep, vmax) = Layout(vals, fixedMax, w);
+            int j = (int)Math.Round((x - vx0) / vstep);
+            if (j < 0 || j >= vals.Count || !double.IsFinite(vals[j])) return;
+            var p = new Point(vx0 + j * vstep, h - 1 - (h - 3) * Math.Clamp(vals[j] / vmax, 0, 1));
+            dc.DrawEllipse(Brushes.White, Paint.Pen(stroke, 2), p, 3.5, 3.5);
+            var t = (label.Length > 0 ? label + "  " : "") + Fmt(vals[j]) + (unit.Length > 0 ? " " + unit : "");
+            lines.Add((t, stroke));
+        }
+        Point1(v1, Max, Stroke, Label, Unit);
+        if (Values2 is { Count: >= 2 } v2) Point1(v2, Max2, Stroke2, Label2, Unit2.Length > 0 ? Unit2 : Unit);
+        if (lines.Count == 0) return;
+
+        string? when = null;
+        if (StepSeconds > 0)
+        {
+            double sec = Capacity > 0 ? (v1.Count - 1 - i) * StepSeconds : i * StepSeconds;
+            when = Capacity > 0
+                ? (sec < 0.5 ? Core.Util.L.T("jetzt", "now") : Core.Util.L.T($"vor {Dur(sec)}", $"{Dur(sec)} ago"))
+                : Core.Util.L.T($"bei {Dur(sec)}", $"at {Dur(sec)}");
+        }
+
+        // Kästchen mit den Werten neben dem Strich, innerhalb des Diagramms
+        var white = new SolidColorBrush(Color.FromRgb(0xF2, 0xF4, 0xF8));
+        var grey = new SolidColorBrush(Color.FromRgb(0xAE, 0xB5, 0xC6));
+        var texts = lines.Select(l => Paint.Text(l.Text, 11.5, white, this)).ToList();
+        var head = when != null ? Paint.Text(when, 10.5, grey, this) : null;
+        double bw = Math.Max(texts.Max(t => t.Width) + 16, head?.Width ?? 0) + 12;
+        double lh = 16, bh = 8 + (head != null ? 15 : 0) + lh * texts.Count;
+        double bx = x + 10 + bw > w ? x - 10 - bw : x + 10;
+        double by = 4;
+        if (bh > h - 4) by = 0;
+        dc.DrawRoundedRectangle(new SolidColorBrush(Color.FromArgb(0xEE, 0x1A, 0x1E, 0x2A)), Paint.Pen(new SolidColorBrush(Color.FromRgb(0x2C, 0x33, 0x46)), 1),
+            new Rect(bx, by, bw, bh), 6, 6);
+        double ty = by + 4;
+        if (head != null)
+        {
+            dc.DrawText(head, new Point(bx + 8, ty));
+            ty += 15;
+        }
+        for (int k = 0; k < texts.Count; k++)
+        {
+            dc.DrawEllipse(lines[k].Dot, null, new Point(bx + 11, ty + lh / 2 - 0.5), 3, 3);
+            dc.DrawText(texts[k], new Point(bx + 19, ty + (lh - texts[k].Height) / 2));
+            ty += lh;
+        }
+    }
+
+    private static string Dur(double s) => s >= 90 ? $"{s / 60:0.#} min".Replace('.', Core.Util.L.Culture.NumberFormat.NumberDecimalSeparator[0]) : $"{s:0} s";
 
     protected override void OnRender(DrawingContext dc)
     {
         double w = ActualWidth, h = ActualHeight;
         if (w <= 2 || h <= 2) return;
+        dc.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, w, h)); // ganze Fläche reagiert auf die Maus
         dc.PushClip(new RectangleGeometry(new Rect(0, 0, w, h)));
         if (Grid)
         {
@@ -279,10 +415,11 @@ public sealed class LineChart : FrameworkElement
             var t = Paint.Text(Fmt(max1) + " " + Unit, 10.5, new SolidColorBrush(Color.FromArgb(0x90, 0xFF, 0xFF, 0xFF)), this);
             dc.DrawText(t, new Point(w - t.Width - 4, 2));
         }
+        DrawHover(dc, w, h);
         dc.Pop();
     }
 
-    private static string Fmt(double v) => v >= 100 ? v.ToString("N0", Core.Util.L.Culture) : v.ToString("0.#", Core.Util.L.Culture);
+    private static string Fmt(double v) => v >= 100 ? v.ToString("N0", Core.Util.L.Culture) : v >= 10 ? v.ToString("0.#", Core.Util.L.Culture) : v.ToString("0.##", Core.Util.L.Culture);
 
     private double Draw(DrawingContext dc, IReadOnlyList<double>? values, Brush stroke, double fixedMax, double w, double h, bool fill)
     {
@@ -367,9 +504,26 @@ public sealed class CacheChart : FrameworkElement
         set => SetValue(LatencyProperty, value);
     }
 
+    private double _hoverX = double.NaN;
+
+    protected override void OnMouseMove(System.Windows.Input.MouseEventArgs e)
+    {
+        base.OnMouseMove(e);
+        _hoverX = e.GetPosition(this).X;
+        InvalidateVisual();
+    }
+
+    protected override void OnMouseLeave(System.Windows.Input.MouseEventArgs e)
+    {
+        base.OnMouseLeave(e);
+        _hoverX = double.NaN;
+        InvalidateVisual();
+    }
+
     protected override void OnRender(DrawingContext dc)
     {
         double w = ActualWidth, h = ActualHeight;
+        dc.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, Math.Max(0, w), Math.Max(0, h)));
         var sizes = Sizes;
         var lat = Latency;
         const double left = 44, bottom = 26, top = 10;
@@ -417,6 +571,25 @@ public sealed class CacheChart : FrameworkElement
         dc.DrawGeometry(new LinearGradientBrush(Paint.WithAlpha(teal, 0x50), Paint.WithAlpha(teal, 0), 90), null, area);
         dc.DrawGeometry(null, Paint.Pen(new SolidColorBrush(teal), 2.2), g);
         for (int i = 0; i < n; i++) dc.DrawEllipse(new SolidColorBrush(teal), null, P(i), 3, 3);
+        // Überfahren: nächster Messpunkt mit Datenmenge und Latenz
+        if (!double.IsNaN(_hoverX))
+        {
+            int best = 0;
+            for (int i = 1; i < n; i++)
+                if (Math.Abs(P(i).X - _hoverX) < Math.Abs(P(best).X - _hoverX)) best = i;
+            var hp = P(best);
+            dc.DrawLine(Paint.Pen(new SolidColorBrush(Color.FromArgb(0x60, 0xFF, 0xFF, 0xFF)), 1), new Point(hp.X, top), new Point(hp.X, top + ph));
+            dc.DrawEllipse(Brushes.White, Paint.Pen(new SolidColorBrush(teal), 2), hp, 4.5, 4.5);
+            var size = sizes[best] >= 1 << 20 ? $"{sizes[best] / (1 << 20):0.#} MB" : $"{sizes[best] / 1024:0.#} KB";
+            var t1 = Paint.Text(Core.Util.L.T($"Datenmenge {size}", $"Data size {size}"), 10.5, new SolidColorBrush(Color.FromRgb(0xAE, 0xB5, 0xC6)), this);
+            var t2 = Paint.Text(Core.Util.L.T($"Latenz {lat[best]:0.0} ns", $"Latency {lat[best]:0.0} ns").Replace('.', Core.Util.L.Culture.NumberFormat.NumberDecimalSeparator[0]), 12, Brushes.White, this);
+            double bw = Math.Max(t1.Width, t2.Width) + 16, bh = 40;
+            double bx = hp.X + 12 + bw > left + pw ? hp.X - 12 - bw : hp.X + 12;
+            double by = Math.Clamp(hp.Y - bh - 8, top, top + ph - bh);
+            dc.DrawRoundedRectangle(new SolidColorBrush(Color.FromArgb(0xEE, 0x1A, 0x1E, 0x2A)), Paint.Pen(new SolidColorBrush(Color.FromRgb(0x2C, 0x33, 0x46)), 1), new Rect(bx, by, bw, bh), 6, 6);
+            dc.DrawText(t1, new Point(bx + 8, by + 4));
+            dc.DrawText(t2, new Point(bx + 8, by + 19));
+        }
         // Stufen beschriften: wo die Latenz springt
         string[] names = ["L1", "L2", "L3", "RAM"];
         int level = 0;

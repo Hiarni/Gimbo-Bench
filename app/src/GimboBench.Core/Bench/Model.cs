@@ -108,6 +108,9 @@ public sealed class SetupRow
     public string En { get; set; } = "";
     public string Value { get; set; } = "";
 
+    /// <summary>Nur in der erweiterten Ansicht.</summary>
+    public bool Advanced { get; set; }
+
     [JsonIgnore]
     public string Name => L.T(De, En);
 }

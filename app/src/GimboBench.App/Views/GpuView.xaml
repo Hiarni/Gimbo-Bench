@@ -11,13 +11,14 @@
                 <Button DockPanel.Dock="Right" VerticalAlignment="Center" Command="{Binding RunGpuCommand}" IsEnabled="{Binding CanStart}" Style="{StaticResource GoButton}">
                     <StackPanel Orientation="Horizontal">
                         <ui:SymbolIcon Margin="0,0,8,0" FontSize="18" Symbol="Play24" Filled="True" />
-                        <TextBlock Text="{local:T 'Alle Grafiktests', 'All graphics tests'}" />
+                        <TextBlock Text="{local:T 'Grafik testen', 'Test graphics'}" />
                     </StackPanel>
                 </Button>
+                <ContentControl Margin="0,0,16,0" VerticalAlignment="Center" DockPanel.Dock="Right" Content="{Binding Categories[1]}" ContentTemplate="{StaticResource CategoryHead}" Focusable="False" />
                 <StackPanel>
                     <TextBlock Style="{StaticResource Caps}" Foreground="{StaticResource GpuBrush}" Text="{local:T 'GRAFIK', 'GRAPHICS'}" />
                     <TextBlock Style="{StaticResource PageTitle}" Text="{Binding GpuName}" />
-                    <TextBlock Margin="0,4,0,0" Style="{StaticResource Muted}" Text="{local:T 'Echtzeit-Welten mit Raytracing, globaler Beleuchtung und Geometrie in Filmqualität, dazu reine Rechentests.', 'Real-time worlds with ray tracing, global illumination and film-quality geometry, plus pure compute tests.'}" />
+                    <TextBlock Margin="0,4,0,0" Style="{StaticResource Muted}" Text="{local:T 'Rechenkraft und Speicherbandbreite der Grafikkarte, gemessen mit Compute-Shadern über DirectX 11.', 'Compute power and memory bandwidth of the graphics card, measured with compute shaders via DirectX 11.'}" />
                 </StackPanel>
             </DockPanel>
 
@@ -28,8 +29,9 @@
                     <ColumnDefinition Width="380" />
                 </Grid.ColumnDefinitions>
 
-                <!-- ============================== Welten -->
+                <!-- ============================== Welten (in Version 1 ausgeblendet) -->
                 <StackPanel>
+                    <StackPanel Visibility="{Binding ShowWorlds, Converter={StaticResource Vis}}">
                     <Border Style="{StaticResource Card}" Padding="40,48" Visibility="{Binding HasWorlds, Converter={StaticResource NotVis}}">
                         <StackPanel HorizontalAlignment="Center">
                             <ui:SymbolIcon HorizontalAlignment="Center" FontSize="48" Foreground="{StaticResource GpuBrush}" Symbol="Cube24" />
@@ -114,12 +116,13 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
+                    </StackPanel>
 
                     <!-- ============================== Rechentests -->
-                    <Border Margin="0,0,16,0" Style="{StaticResource Card}">
+                    <Border Style="{StaticResource Card}">
                         <StackPanel>
                             <DockPanel>
-                                <Button DockPanel.Dock="Right" Command="{Binding RunComputeCommand}" IsEnabled="{Binding CanStart}" Style="{StaticResource Ghost}">
+                                <Button DockPanel.Dock="Right" Command="{Binding RunComputeCommand}" IsEnabled="{Binding CanStart}" Style="{StaticResource Ghost}" Visibility="{Binding ShowWorlds, Converter={StaticResource Vis}}">
                                     <StackPanel Orientation="Horizontal">
                                         <ui:SymbolIcon Margin="0,0,6,0" FontSize="14" Symbol="Play24" />
                                         <TextBlock Text="{local:T 'Nur Rechentests', 'Compute only'}" />
@@ -131,7 +134,8 @@
                                 </StackPanel>
                             </DockPanel>
                             <ItemsControl ItemTemplate="{StaticResource TestRowTemplate}" ItemsSource="{Binding ComputeRows}" />
-                            <c:LineChart Height="60" Margin="0,10,0,0" Values="{Binding LiveRate}" Stroke="{StaticResource GpuBrush}" />
+                            <ContentControl Style="{StaticResource RefLegend}" />
+                            <c:LineChart Height="120" Margin="0,14,0,0" Values="{Binding LiveRate}" Unit="{Binding LiveRateUnit}" Label="Live" Stroke="{StaticResource GpuBrush}" />
                         </StackPanel>
                     </Border>
                 </StackPanel>
@@ -139,6 +143,9 @@
                 <!-- ============================== Einstellungen -->
                 <Border Grid.Column="2" VerticalAlignment="Top" Style="{StaticResource Card}">
                     <StackPanel>
+                        <TextBlock Style="{StaticResource H2}" Text="{local:T 'Grafikkarte', 'Graphics card'}" Visibility="{Binding ShowWorlds, Converter={StaticResource NotVis}}" />
+                        <TextBlock Margin="0,2,0,14" Style="{StaticResource Muted}" TextWrapping="Wrap" TextTrimming="None" Text="{local:T 'Bei mehreren Grafikkarten wählen, welche gemessen wird.', 'With several graphics cards, choose which one is measured.'}" Visibility="{Binding ShowWorlds, Converter={StaticResource NotVis}}" />
+                        <StackPanel Visibility="{Binding ShowWorlds, Converter={StaticResource Vis}}">
                         <TextBlock Style="{StaticResource H2}" Text="{local:T 'Bildeinstellungen', 'Image settings'}" />
                         <TextBlock Margin="0,16,0,6" Style="{StaticResource Caps}" Text="{local:T 'AUFLÖSUNG', 'RESOLUTION'}" />
                         <WrapPanel>
@@ -170,8 +177,9 @@
                         <ui:ToggleSwitch Margin="0,10,0,0" Content="{local:T 'Vollbild', 'Fullscreen'}" IsChecked="{Binding Settings.GpuFullscreen}" />
                         <ui:ToggleSwitch Margin="0,10,0,0" Content="{local:T 'Messwerte im Bild', 'Overlay with live values'}" IsChecked="{Binding Settings.GpuShowHud}" />
                         <TextBlock Margin="0,18,0,6" Style="{StaticResource Caps}" Text="{local:T 'GRAFIKKARTE', 'GRAPHICS CARD'}" />
+                        </StackPanel>
                         <ComboBox DisplayMemberPath="Name" ItemsSource="{Binding GpuChoices}" SelectedValue="{Binding GpuAdapterValue}" SelectedValuePath="Value" />
-                        <Border Margin="0,18,0,0" Style="{StaticResource Inset}">
+                        <Border Margin="0,18,0,0" Style="{StaticResource Inset}" Visibility="{Binding ShowWorlds, Converter={StaticResource Vis}}">
                             <StackPanel>
                                 <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" TextTrimming="None" Text="{Binding PresetHint}" />
                                 <Button Margin="0,10,0,0" HorizontalAlignment="Left" Height="30" Command="{Binding UseReferencePresetCommand}" Content="{local:T 'Bezugseinstellung wählen', 'Use reference settings'}" Style="{StaticResource Ghost}" Visibility="{Binding IsReferencePreset, Converter={StaticResource NotVis}}" />

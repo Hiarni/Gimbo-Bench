@@ -111,7 +111,7 @@
                                 <StackPanel Orientation="Horizontal"><Ellipse Width="7" Height="7" Margin="0,0,10,0" Fill="{StaticResource CpuBrush}" /><TextBlock Text="{local:T 'Prozessor', 'Processor'}" /></StackPanel>
                             </Button>
                             <Button Command="{Binding NavigateCommand}" CommandParameter="gpu">
-                                <StackPanel Orientation="Horizontal"><Ellipse Width="7" Height="7" Margin="0,0,10,0" Fill="{StaticResource GpuBrush}" /><TextBlock Text="{local:T 'Grafik und 3D-Welten', 'Graphics and 3D worlds'}" /></StackPanel>
+                                <StackPanel Orientation="Horizontal"><Ellipse Width="7" Height="7" Margin="0,0,10,0" Fill="{StaticResource GpuBrush}" /><TextBlock Text="{local:T 'Grafik', 'Graphics'}" /></StackPanel>
                             </Button>
                             <Button Command="{Binding NavigateCommand}" CommandParameter="mem">
                                 <StackPanel Orientation="Horizontal"><Ellipse Width="7" Height="7" Margin="0,0,10,0" Fill="{StaticResource MemBrush}" /><TextBlock Text="{local:T 'Arbeitsspeicher', 'Memory'}" /></StackPanel>

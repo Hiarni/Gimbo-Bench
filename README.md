@@ -1,0 +1,92 @@
+<div align="center">
+
+<img src="https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f1e9-1f1ea.svg" width="18" alt="DE"> <b>Deutsch</b> &nbsp;·&nbsp; <img src="https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f1ec-1f1e7.svg" width="18" alt="GB"> <a href="README.en.md">English</a>
+
+<img src="docs/icon.png" width="112" alt="Gimbo Bench">
+
+# Gimbo Bench
+
+**Wie schnell ist dein PC wirklich? Messen, vergleichen und auf Stabilität prüfen.**
+
+Prozessor · Grafik · Arbeitsspeicher · Laufwerk · Punkte für jeden Test · Vergleich mit früheren Läufen und anderen PCs · Stabilitätstest mit Live-Sensoren · ausführliche Systeminfo
+
+[Download](../../releases/latest) · [Schnellstart](#schnellstart) · [Funktionen](#funktionen) · [Punkte](#so-entstehen-die-punkte) · [Änderungen](CHANGELOG.md)
+
+<sub>Windows 10/11 (64 Bit) · keine Installation · Deutsch und Englisch</sub>
+
+</div>
+
+![Übersicht](docs/screenshots/home.png)
+
+## Schnellstart
+
+1. ZIP aus [Releases](../../releases/latest) entpacken und `Gimbo Bench.exe` starten.
+2. **Komplett-Test starten**. Prozessor, Grafik, Arbeitsspeicher und Laufwerk laufen nacheinander, das dauert ein paar Minuten.
+3. Unter **Ergebnisse** steht jeder Test mit Messwert und Punkten, verglichen mit dem Bezugs-PC, einem früheren Lauf oder einem anderen PC.
+4. Läuft der PC auch unter Dauerlast sauber? Der **Stabilitätstest** belastet einzelne Bauteile oder alles zusammen und zeigt Last, Takt, Temperatur und Leistung live.
+
+> Für saubere Werte andere Programme schließen und den PC nicht nebenbei benutzen.
+> Zeigt Windows eine SmartScreen-Warnung: *Weitere Informationen* → *Trotzdem ausführen*.
+
+## Funktionen
+
+| Bereich | Was es tut |
+|---|---|
+| **Prozessor** | Vier echte Arbeitslasten, je mit einem Kern und mit allen Kernen: Pfadverfolgung mit Live-Bild, Packen und Entpacken, Vektor-Physik (AVX), Verschlüsselung (AES, SHA). Jedes Ergebnis wird geprüft |
+| **Grafik** | Rechenleistung (FP32) und Bandbreite des Grafikspeichers über DirectX 11, bei mehreren Grafikkarten wählbar |
+| **Arbeitsspeicher** | Lesen, Schreiben und Kopieren mit allen Kernen, Latenz und Latenz-Kurve über alle Cache-Stufen |
+| **Laufwerk** | Große Dateien und kleine 4-KB-Blöcke, je mit vielen oder einzelnen Aufträgen, Lesen und Schreiben, direkt am Windows-Zwischenspeicher vorbei |
+| **Stabilität** | Prozessor (mehrere Lastarten), Grafik, Grafikspeicher und Laufwerk einzeln oder zusammen, Burn-in, feste oder endlose Dauer, Rechenfehler werden erkannt. Live-Kurven für Last, Takt, Temperatur und Leistung |
+| **Ergebnisse** | Verlauf mit Suche und Filter. Vergleich Test für Test mit dem Bezugs-PC, einem früheren Lauf oder einem anderen PC, aufklappbar mit allen Messwerten. Das System-Setup steht Seite an Seite, Unterschiede sind hervorgehoben, auch der Takt während der Messung. Ergebnisse exportieren, importieren und als Bild teilen |
+| **Systeminfo** | Prozessor mit Generation und Caches, Arbeitsspeicher mit Takt, Kanälen und Spannung, Grafikkarte mit Leistungsgrenze, PCIe und Resizable BAR, Bildschirme mit nativer Auflösung, HDR, Farbtiefe und VRR-Bereich, Mainboard, Laufwerke, leistungsrelevante Windows-Einstellungen. Live-Ansicht je Thread, Suche, und mit *Erweitert* alle Details für Übertakter |
+| **Erklärt** | Jeder Test, jede Einheit und jede Punktzahl hat einen Hinweis unter dem Mauszeiger, Diagramme zeigen die Werte unter der Maus |
+| **Infobereich** | Klick zeigt Auslastung, Takt und Temperaturen live, Rechtsklick öffnet ein Menü mit Tests und Seiten, Doppelklick das Fenster |
+
+## So entstehen die Punkte
+
+- **10 000 Punkte** je Test erreicht der Bezugs-PC: Ryzen 7 5700X, GeForce RTX 4070 SUPER, 64 GB DDR4-3200, MSI M450 (NVMe, PCIe 4.0).
+- Doppelt so schnell gibt 20 000 Punkte, halb so schnell 5 000. Bei der Latenz zählt weniger Zeit als schneller.
+- **Bereich** (Prozessor, Grafik, Speicher, Laufwerk): geometrisches Mittel seiner Tests, damit kein einzelner Ausreißer alles bestimmt.
+- **Gesamtwert:** gewichtetes Mittel der Bereiche: Grafik 35 %, Prozessor 30 %, Laufwerk 20 %, Arbeitsspeicher 15 %.
+- Der Strich in jedem Balken markiert den Bezugs-PC, das Balkenende liegt bei 20 000.
+
+## Screenshots
+
+<table>
+<tr>
+<td width="50%"><img src="docs/screenshots/cpu.png" alt="Prozessor"><br><sub><b>Prozessor · Pfadverfolgung live</b></sub></td>
+<td width="50%"><img src="docs/screenshots/results.png" alt="Ergebnisse"><br><sub><b>Ergebnisse · Vergleich Test für Test</b></sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/screenshots/results-system.png" alt="System-Setup im Vergleich"><br><sub><b>System-Setup Seite an Seite</b></sub></td>
+<td width="50%"><img src="docs/screenshots/system.png" alt="Systeminfo"><br><sub><b>Systeminfo mit Live-Ansicht je Thread</b></sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/screenshots/stress.png" alt="Stabilitätstest"><br><sub><b>Stabilitätstest</b></sub></td>
+<td width="50%"><img src="docs/screenshots/disk.png" alt="Laufwerk"><br><sub><b>Laufwerk</b></sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/screenshots/mem.png" alt="Arbeitsspeicher"><br><sub><b>Arbeitsspeicher · Latenz über die Cache-Stufen</b></sub></td>
+<td width="50%"><img src="docs/screenshots/gpu.png" alt="Grafik"><br><sub><b>Grafik</b></sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/screenshots/settings.png" alt="Einstellungen"><br><sub><b>Einstellungen</b></sub></td>
+<td width="50%"><img src="docs/screenshots/tray-card.png" alt="Infobereich"><br><sub><b>Infobereich · Live-Karte</b></sub></td>
+</tr>
+</table>
+
+<sub>Bildschirmfotos mit Beispieldaten.</sub>
+
+## Datenschutz
+
+- Gemessen wird nur auf deinem PC. Ergebnisse und Einstellungen bleiben in `%APPDATA%\Gimbo Bench`.
+- Ins Netz geht nur die Update-Suche: Abfrage der neuesten Version bei GitHub. Unter *Einstellungen › Update › Nur von Hand* nur noch auf Knopfdruck.
+- Exportierte Ergebnisse enthalten Hardware, Messwerte und leistungsrelevante Einstellungen, aber keine Namen, Seriennummern oder Netzwerkdaten.
+
+<p align="center"><img src="docs/banner.png" width="760" alt="Gimbo Bench"></p>
+
+## Lizenz und Rechtliches
+
+- [MIT-Lizenz](LICENSE) © 2026 Hiarni. Verwendete Bibliotheken und ihre Lizenzen: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+- Bereitgestellt ohne Gewähr. Stabilitätstests belasten die Hardware stark; bei ungewöhnlichen Temperaturen abbrechen.
+- Microsoft, Windows und DirectX sind Marken der Microsoft-Unternehmensgruppe. AMD, Ryzen, NVIDIA, GeForce und andere Namen gehören ihren jeweiligen Inhabern. Gimbo Bench ist ein unabhängiges Projekt und steht mit keinem davon in Verbindung.

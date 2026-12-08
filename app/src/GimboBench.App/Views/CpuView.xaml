@@ -14,6 +14,7 @@
                         <TextBlock Text="{local:T 'Prozessor testen', 'Test processor'}" />
                     </StackPanel>
                 </Button>
+                <ContentControl Margin="0,0,16,0" VerticalAlignment="Center" DockPanel.Dock="Right" Content="{Binding Categories[0]}" ContentTemplate="{StaticResource CategoryHead}" Focusable="False" />
                 <StackPanel>
                     <TextBlock Style="{StaticResource Caps}" Foreground="{StaticResource CpuBrush}" Text="{local:T 'PROZESSOR', 'PROCESSOR'}" />
                     <TextBlock Style="{StaticResource PageTitle}" Text="{Binding CpuName}" />
@@ -76,7 +77,7 @@
                                 <StackPanel Margin="0,4,0,0" Orientation="Horizontal">
                                     <TextBlock Style="{StaticResource Num}" Text="{Binding LiveRateText}" />
                                 </StackPanel>
-                                <c:LineChart Height="70" Margin="0,8,0,0" Values="{Binding LiveRate}" Stroke="{StaticResource CpuBrush}" />
+                                <c:LineChart Height="70" Margin="0,8,0,0" Values="{Binding LiveRate}" Unit="{Binding LiveRateUnit}" Label="Live" Stroke="{StaticResource CpuBrush}" />
                             </StackPanel>
                         </Border>
                     </StackPanel>
@@ -94,6 +95,7 @@
                         <TextBlock Style="{StaticResource H2}" Text="{local:T 'Ein Kern', 'Single core'}" />
                         <TextBlock Margin="0,2,0,14" Style="{StaticResource Muted}" Text="{local:T 'Wie flott sich der PC im Alltag anfühlt', 'How snappy the PC feels day to day'}" />
                         <ItemsControl ItemTemplate="{StaticResource TestRowTemplate}" ItemsSource="{Binding CpuSingleRows}" />
+                        <ContentControl Style="{StaticResource RefLegend}" />
                     </StackPanel>
                 </Border>
                 <Border Grid.Column="2" Style="{StaticResource Card}">
@@ -101,6 +103,7 @@
                         <TextBlock Style="{StaticResource H2}" Text="{local:T 'Alle Kerne', 'All cores'}" />
                         <TextBlock Margin="0,2,0,14" Style="{StaticResource Muted}" Text="{local:T 'Rendern, Packen, Rechnen unter Volllast', 'Rendering, packing, computing under full load'}" />
                         <ItemsControl ItemTemplate="{StaticResource TestRowTemplate}" ItemsSource="{Binding CpuMultiRows}" />
+                        <ContentControl Style="{StaticResource RefLegend}" />
                     </StackPanel>
                 </Border>
             </Grid>

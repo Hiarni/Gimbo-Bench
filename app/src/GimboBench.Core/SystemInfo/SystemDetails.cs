@@ -28,7 +28,7 @@ public static class SystemDetails
                 De = g.De,
                 En = g.En,
                 Headline = g.Headline,
-                Rows = g.Rows.Where(r => !skipRows.Contains(r.De)).Select(r => new SetupRow { De = r.De, En = r.En, Value = r.Value }).ToList(),
+                Rows = g.Rows.Where(r => !skipRows.Contains(r.De) && !r.De.StartsWith("Partition ", StringComparison.Ordinal)).Select(r => new SetupRow { De = r.De, En = r.En, Value = r.Value, Advanced = r.Advanced }).ToList(),
             })
             .Where(g => g.Rows.Count > 0)
             .ToList();
@@ -41,13 +41,20 @@ public static class SystemDetails
             Safe("cpu", "Prozessor", "Processor", m.CpuName, g => Cpu(m, g)),
             Safe("ram", "Arbeitsspeicher", "Memory", m.RamSummary, g => Ram(m, g)),
             Safe("gpu", "Grafik", "Graphics", m.GpuSummary, Gpu),
-            Safe("display", "Bildschirme", "Displays", "", Displays),
             Safe("board", "Mainboard und Firmware", "Motherboard and firmware", m.Board, Board),
             Safe("disk", "Laufwerke", "Drives", m.Disks.Count > 0 ? L.T($"{m.Disks.Count} Datenträger", $"{m.Disks.Count} drives") : "", Disks),
             Safe("os", "Windows", "Windows", m.Os, Windows),
             Safe("perf", "Leistungsrelevante Einstellungen", "Performance-relevant settings", "", Performance),
             Safe("net", "Netzwerk", "Network", "", Network),
         };
+        try
+        {
+            list.InsertRange(3, DisplayDetails.Read());
+        }
+        catch
+        {
+            // ohne Bildschirmangaben weiter
+        }
         list.RemoveAll(g => g.Rows.Count == 0);
         return list;
     }
@@ -63,23 +70,27 @@ public static class SystemDetails
 
     private static void Cpu(Machine m, InfoGroup g)
     {
-        foreach (var o in Query("SELECT Manufacturer, NumberOfCores, NumberOfLogicalProcessors, MaxClockSpeed, SocketDesignation, VirtualizationFirmwareEnabled, Architecture FROM Win32_Processor"))
+        foreach (var o in Query("SELECT Manufacturer, NumberOfCores, NumberOfLogicalProcessors, MaxClockSpeed, SocketDesignation, VirtualizationFirmwareEnabled, Architecture, CurrentVoltage FROM Win32_Processor"))
         {
             g.Add("Hersteller", "Manufacturer", Str(o["Manufacturer"]) switch { "AuthenticAMD" => "AMD", "GenuineIntel" => "Intel", var s => s });
             g.Add("Kerne / Threads", "Cores / threads", $"{Int(o["NumberOfCores"])} / {Int(o["NumberOfLogicalProcessors"])}");
             g.Add("Grundtakt", "Base clock", Int(o["MaxClockSpeed"]) is > 0 and var mhz ? $"{Fmt.N0(mhz)} MHz" : null);
             g.Add("Sockel", "Socket", Str(o["SocketDesignation"]));
-            if (o["VirtualizationFirmwareEnabled"] is bool v) g.Add("Virtualisierung", "Virtualization", v ? L.T("aktiv", "enabled") : L.T("aus", "disabled"));
+            // Spannung laut Firmware-Tabelle (SMBIOS): Bit 7 gesetzt = Wert in Zehntel Volt; die echte Kernspannung unter Last kann davon abweichen
+            if (Int(o["CurrentVoltage"]) is var cv and > 128 and < 256)
+                g.Add("Spannung (laut Firmware)", "Voltage (as reported by firmware)", ((cv - 128) / 10.0).ToString("0.0", L.Culture) + " V", true);
+            if (o["VirtualizationFirmwareEnabled"] is bool v) g.Add("Virtualisierung", "Virtualization", v ? L.T("aktiv", "enabled") : L.T("aus", "disabled"), true);
         }
         var id = Registry.GetValue(@"HKEY_LOCAL_MACHINE\HARDWARE\DESCRIPTION\System\CentralProcessor\0", "Identifier", "") as string;
-        g.Add("Familie / Modell / Stepping", "Family / model / stepping", id?.Replace("AMD64 ", "").Replace("Intel64 ", "").Replace("Family", L.T("Familie", "Family")));
+        g.Add("Generation", "Generation", Codename(id ?? ""));
+        g.Add("Familie / Modell / Stepping", "Family / model / stepping", id?.Replace("AMD64 ", "").Replace("Intel64 ", "").Replace("Family", L.T("Familie", "Family")), true);
         if (Registry.GetValue(@"HKEY_LOCAL_MACHINE\HARDWARE\DESCRIPTION\System\CentralProcessor\0", "Update Revision", null) is byte[] { Length: >= 8 } rev)
-            g.Add("Microcode", "Microcode", "0x" + BitConverter.ToUInt32(rev, 4).ToString("X"));
+            g.Add("Microcode", "Microcode", "0x" + BitConverter.ToUInt32(rev, 4).ToString("X"), true);
         // Caches: Win32_CacheMemory (Level 3 = L1, 4 = L2, 5 = L3), Summe über alle Kerne
         var caches = new Dictionary<int, long>();
         foreach (var o in Query("SELECT Level, InstalledSize FROM Win32_CacheMemory"))
             caches[Int(o["Level"])] = caches.GetValueOrDefault(Int(o["Level"])) + Long(o["InstalledSize"]);
-        if (caches.TryGetValue(3, out var l1)) g.Add("L1-Cache", "L1 cache", Fmt.Bytes(l1 * 1024.0));
+        if (caches.TryGetValue(3, out var l1)) g.Add("L1-Cache", "L1 cache", Fmt.Bytes(l1 * 1024.0), true);
         g.Add("L2-Cache", "L2 cache", m.L2Kb > 0 ? Fmt.Bytes(m.L2Kb * 1024.0) : caches.TryGetValue(4, out var l2) ? Fmt.Bytes(l2 * 1024.0) : null);
         g.Add("L3-Cache", "L3 cache", m.L3Kb > 0 ? Fmt.Bytes(m.L3Kb * 1024.0) : caches.TryGetValue(5, out var l3) ? Fmt.Bytes(l3 * 1024.0) : null);
         var f = new List<string>();
@@ -103,7 +114,65 @@ public static class SystemDetails
         F(Bmi2.IsSupported, "BMI2");
         F(Popcnt.IsSupported, "POPCNT");
         F(Lzcnt.IsSupported, "LZCNT");
-        g.Add("Befehlssätze", "Instruction sets", string.Join(" · ", f));
+        g.Add("Befehlssätze", "Instruction sets", string.Join(" · ", f), true);
+    }
+
+    /// <summary>Kern-Generation aus Familie und Modell (CPUID), z. B. „Zen 3 (Vermeer)“; leer, wenn unbekannt.</summary>
+    internal static string? Codename(string identifier)
+    {
+        var m = System.Text.RegularExpressions.Regex.Match(identifier, @"Family (\d+) Model (\d+)");
+        if (!m.Success) return null;
+        int fam = int.Parse(m.Groups[1].Value), model = int.Parse(m.Groups[2].Value);
+        bool amd = identifier.StartsWith("AMD", StringComparison.Ordinal) || fam >= 23;
+        if (amd)
+            return (fam, model) switch
+            {
+                (23, 1) => "Zen (Summit Ridge)",
+                (23, 8) => "Zen+ (Pinnacle Ridge)",
+                (23, 17) => "Zen (Raven Ridge)",
+                (23, 24) => "Zen+ (Picasso)",
+                (23, 49) => "Zen 2 (Castle Peak / Rome)",
+                (23, 96) => "Zen 2 (Renoir)",
+                (23, 104) => "Zen 2 (Lucienne)",
+                (23, 113) => "Zen 2 (Matisse)",
+                (23, 144) => "Zen 2 (Van Gogh)",
+                (25, 1) => "Zen 3 (Milan)",
+                (25, 8) => "Zen 3 (Chagall)",
+                (25, 33) => "Zen 3 (Vermeer)",
+                (25, 68) => "Zen 3+ (Rembrandt)",
+                (25, 80) => "Zen 3 (Cezanne)",
+                (25, 17) => "Zen 4 (Genoa)",
+                (25, 24) => "Zen 4 (Storm Peak)",
+                (25, 97) => "Zen 4 (Raphael)",
+                (25, 116) or (25, 120) => "Zen 4 (Phoenix)",
+                (25, 117) => "Zen 4 (Hawk Point)",
+                (26, 68) => "Zen 5 (Granite Ridge)",
+                (26, 32) or (26, 36) => "Zen 5 (Strix Point)",
+                (26, 112) => "Zen 5 (Strix Halo)",
+                (26, 2) or (26, 17) => "Zen 5 (Turin)",
+                (23, _) => "Zen / Zen 2",
+                (25, _) => "Zen 3 / Zen 4",
+                (26, _) => "Zen 5",
+                _ => null,
+            };
+        if (fam != 6) return null;
+        return model switch
+        {
+            94 or 78 => L.T("Skylake (6. Gen.)", "Skylake (6th gen)"),
+            158 or 142 => L.T("Kaby Lake / Coffee Lake (7.–9. Gen.)", "Kaby Lake / Coffee Lake (7th–9th gen)"),
+            165 or 166 => L.T("Comet Lake (10. Gen.)", "Comet Lake (10th gen)"),
+            126 => L.T("Ice Lake (10. Gen.)", "Ice Lake (10th gen)"),
+            140 or 141 => L.T("Tiger Lake (11. Gen.)", "Tiger Lake (11th gen)"),
+            167 => L.T("Rocket Lake (11. Gen.)", "Rocket Lake (11th gen)"),
+            151 or 154 => L.T("Alder Lake (12. Gen.)", "Alder Lake (12th gen)"),
+            183 or 191 => L.T("Raptor Lake (13./14. Gen.)", "Raptor Lake (13th/14th gen)"),
+            186 => L.T("Raptor Lake (13. Gen., mobil)", "Raptor Lake (13th gen, mobile)"),
+            170 or 172 => "Meteor Lake (Core Ultra 100)",
+            189 => "Lunar Lake (Core Ultra 200V)",
+            197 or 198 => "Arrow Lake (Core Ultra 200)",
+            204 => "Panther Lake (Core Ultra 300)",
+            _ => null,
+        };
     }
 
     // ------------------------------------------------------------------ Arbeitsspeicher
@@ -118,11 +187,38 @@ public static class SystemDetails
             slots += Int(o["MemoryDevices"]);
             maxKb = Math.Max(maxKb, Math.Max(Long(o["MaxCapacityEx"]), Long(o["MaxCapacity"])));
         }
-        var mods = Query("SELECT BankLabel, DeviceLocator, Capacity, ConfiguredClockSpeed, Speed, Manufacturer, PartNumber, SMBIOSMemoryType, ConfiguredVoltage, FormFactor, DataWidth FROM Win32_PhysicalMemory").ToList();
+        var mods = Query("SELECT BankLabel, DeviceLocator, Capacity, ConfiguredClockSpeed, Speed, Manufacturer, PartNumber, SMBIOSMemoryType, ConfiguredVoltage, MinVoltage, MaxVoltage, FormFactor, DataWidth, Attributes FROM Win32_PhysicalMemory").ToList();
         if (slots > 0) g.Add("Steckplätze belegt", "Slots used", $"{mods.Count} / {slots}");
-        g.Add("Höchstausbau", "Maximum capacity", maxKb > 0 ? Fmt.Bytes(maxKb * 1024.0) : null);
+        g.Add("Höchstausbau", "Maximum capacity", maxKb > 0 ? Fmt.Bytes(maxKb * 1024.0) : null, true);
+        // Takt: tatsächlich eingestellt (MT/s) und echter Takt (die Hälfte, DDR = zwei Übertragungen je Takt)
+        var cfgs = mods.Select(o => Int(o["ConfiguredClockSpeed"])).Where(x => x > 0).ToList();
+        var rateds = mods.Select(o => Int(o["Speed"])).Where(x => x > 0).ToList();
+        var memType = mods.Select(o => Int(o["SMBIOSMemoryType"]) switch { 24 => "DDR3", 26 => "DDR4", 34 => "DDR5", 35 => "LPDDR5", _ => "" }).FirstOrDefault(x => x.Length > 0) ?? "";
+        if (cfgs.Count > 0)
+        {
+            int run = cfgs.Min();
+            g.Add("Speichertakt", "Memory speed", $"{memType}-{run}".TrimStart('-') + $" · {Fmt.N0(run / 2)} MHz");
+            if (rateds.Count > 0 && rateds.Min() > run)
+                g.Add("Nenntakt der Module", "Rated module speed", L.T($"{rateds.Min()} MT/s – läuft langsamer (XMP/EXPO aus?)", $"{rateds.Min()} MT/s – running slower (XMP/EXPO off?)"));
+        }
         var volts = mods.Select(o => Int(o["ConfiguredVoltage"])).Where(v => v > 0).Distinct().ToList();
+        var channels = mods.Select(o => Channel(Str(o["BankLabel"]), Str(o["DeviceLocator"]))).Where(c => c.Length > 0).Distinct().Count();
+        if (channels > 0)
+            g.Add("Betriebsart", "Channel mode", channels switch
+            {
+                1 => L.T("Single-Channel (ein Kanal, halbe Bandbreite)", "single channel (half the bandwidth)"),
+                2 => "Dual-Channel",
+                3 => "Triple-Channel",
+                4 => "Quad-Channel",
+                _ => $"{channels} Channel",
+            });
+        var forms = mods.Select(o => Int(o["FormFactor"]) switch { 8 => "DIMM", 12 => "SO-DIMM", _ => "" }).Where(f => f.Length > 0).Distinct().ToList();
+        if (forms.Count > 0) g.Add("Bauform", "Form factor", string.Join(" / ", forms), true);
         if (volts.Count > 0) g.Add("Spannung", "Voltage", string.Join(" / ", volts.Select(v => (v / 1000.0).ToString("0.000", L.Culture) + " V")));
+        var vmin = mods.Select(o => Int(o["MinVoltage"])).Where(v => v > 0).DefaultIfEmpty(0).Min();
+        var vmax = mods.Select(o => Int(o["MaxVoltage"])).Where(v => v > 0).DefaultIfEmpty(0).Max();
+        if (vmin > 0 && vmax > 0)
+            g.Add("Spannung der Module (min / max)", "Module voltage (min / max)", $"{(vmin / 1000.0).ToString("0.000", L.Culture)} / {(vmax / 1000.0).ToString("0.000", L.Culture)} V", true);
         foreach (var o in mods)
         {
             int cfg = Int(o["ConfiguredClockSpeed"]), rated = Int(o["Speed"]);
@@ -131,8 +227,21 @@ public static class SystemDetails
             if (maker.Equals("Unknown", StringComparison.OrdinalIgnoreCase) || maker.StartsWith("0000", StringComparison.Ordinal)) maker = "";
             var type = Int(o["SMBIOSMemoryType"]) switch { 20 => "DDR", 21 => "DDR2", 24 => "DDR3", 26 => "DDR4", 34 => "DDR5", 35 => "LPDDR5", _ => "" };
             var speed = cfg > 0 ? $"{cfg} MT/s" + (rated > cfg ? L.T($" (Modul {rated})", $" (module {rated})") : "") : rated > 0 ? $"{rated} MT/s" : "";
-            g.Add(slot, slot, string.Join(" · ", new[] { Fmt.Bytes(Long(o["Capacity"])), $"{type} {speed}".Trim(), $"{maker} {Str(o["PartNumber"])}".Trim() }.Where(x => x.Length > 0)));
+            var rank = Int(o["Attributes"]) switch { 1 => "Single Rank", 2 => "Dual Rank", 4 => "Quad Rank", _ => "" };
+            g.Add(slot, slot, string.Join(" · ", new[] { Fmt.Bytes(Long(o["Capacity"])), $"{type} {speed}".Trim(), rank, $"{maker} {Str(o["PartNumber"])}".Trim() }.Where(x => x.Length > 0)), true);
         }
+    }
+
+    /// <summary>Kanal eines Speichermoduls aus Bank- oder Steckplatzname („P0 CHANNEL A“, „DIMM_A1“, „ChannelB-DIMM0“).</summary>
+    private static string Channel(string bank, string locator)
+    {
+        foreach (var text in new[] { bank, locator })
+        {
+            var m = System.Text.RegularExpressions.Regex.Match(text, @"CHANNEL\s*([A-H])", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            if (m.Success) return m.Groups[1].Value.ToUpperInvariant();
+        }
+        var d = System.Text.RegularExpressions.Regex.Match(locator, @"(?:DIMM|SLOT)[\s_-]*([A-H])\d", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        return d.Success ? d.Groups[1].Value.ToUpperInvariant() : "";
     }
 
     // ------------------------------------------------------------------ Grafik
@@ -149,47 +258,28 @@ public static class SystemDetails
             g.Add(L.T("Grafikkarte", "Graphics card") + prefix, L.T("Grafikkarte", "Graphics card") + prefix, n);
             var date = Str(o["DriverDate"]);
             g.Add("Treiberversion (Windows)" + prefix, "Driver version (Windows)" + prefix,
-                Str(o["DriverVersion"]) + (date.Length >= 8 ? $" ({date[6..8]}.{date[4..6]}.{date[..4]})" : ""));
+                Str(o["DriverVersion"]) + (date.Length >= 8 ? $" ({date[6..8]}.{date[4..6]}.{date[..4]})" : ""), true);
         }
         using var nv = Sensors.Nvml.TryOpen();
         if (nv != null)
-            foreach (var (de, en, v) in nv.Details()) g.Add(de, en, v);
+            foreach (var (de, en, v) in nv.Details()) g.Add(de, en, v, de is "vBIOS" or "CUDA-Fähigkeit" or "Leistungsgrenze (Standard / Bereich)" or "Höchsttakt Speicher");
+        else
+            foreach (var (name, bytes) in VideoMemory())
+                g.Add(L.T("Grafikspeicher", "Video memory") + (i > 1 ? $" ({name})" : ""), L.T("Grafikspeicher", "Video memory") + (i > 1 ? $" ({name})" : ""), Fmt.Bytes(bytes));
     }
 
-    // ------------------------------------------------------------------ Bildschirme
-
-    private static void Displays(InfoGroup g)
+    /// <summary>Grafikspeicher je Karte aus dem Treiber-Eintrag (Win32_VideoController meldet höchstens 4 GB).</summary>
+    private static IEnumerable<(string Name, long Bytes)> VideoMemory()
     {
-        var names = new List<string>();
-        try
+        using var cls = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}");
+        if (cls == null) yield break;
+        foreach (var sub in cls.GetSubKeyNames().Where(n => n.Length == 4 && n.All(char.IsDigit)))
         {
-            using var s = new ManagementObjectSearcher(@"root\wmi", "SELECT UserFriendlyName, ManufacturerName FROM WmiMonitorID");
-            foreach (ManagementObject o in s.Get())
-            {
-                var name = Decode(o["UserFriendlyName"] as ushort[]);
-                var maker = Decode(o["ManufacturerName"] as ushort[]);
-                names.Add(name.Length > 0 ? name : maker);
-            }
+            using var k = cls.OpenSubKey(sub);
+            if (k?.GetValue("HardwareInformation.qwMemorySize") is long q && q > 0)
+                yield return (k.GetValue("DriverDesc") as string ?? "", q);
         }
-        catch
-        {
-        }
-        var dd = new DisplayDevice { Size = Marshal.SizeOf<DisplayDevice>() };
-        int shown = 0;
-        for (uint i = 0; EnumDisplayDevices(null, i, ref dd, 0); i++, dd.Size = Marshal.SizeOf<DisplayDevice>())
-        {
-            if ((dd.StateFlags & 1) == 0) continue; // nicht am Desktop
-            var mode = new DevMode { Size = (short)Marshal.SizeOf<DevMode>() };
-            if (!EnumDisplaySettings(dd.DeviceName, -1, ref mode)) continue;
-            var label = shown < names.Count && names[shown].Length > 0 ? names[shown] : L.T($"Bildschirm {shown + 1}", $"Display {shown + 1}");
-            bool primary = (dd.StateFlags & 4) != 0;
-            g.Add(label, label, $"{mode.PelsWidth} × {mode.PelsHeight} · {mode.DisplayFrequency} Hz · {mode.BitsPerPel} Bit" + (primary ? L.T(" · Hauptbildschirm", " · primary") : ""));
-            shown++;
-        }
-        if (shown > 0) g.Headline = L.T($"{shown} angeschlossen", $"{shown} connected");
     }
-
-    private static string Decode(ushort[]? a) => a == null ? "" : new string(a.TakeWhile(c => c != 0).Select(c => (char)c).ToArray()).Trim();
 
     // ------------------------------------------------------------------ Mainboard und Firmware
 
@@ -199,28 +289,28 @@ public static class SystemDetails
         {
             var sys = $"{Str(o["Manufacturer"])} {Str(o["Model"])}".Trim();
             if (!sys.Contains("To Be Filled", StringComparison.OrdinalIgnoreCase) && !sys.Contains("System Product", StringComparison.OrdinalIgnoreCase))
-                g.Add("System", "System", sys);
+                g.Add("System", "System", sys, true);
         }
         foreach (var o in Query("SELECT Manufacturer, Product, Version FROM Win32_BaseBoard"))
         {
             g.Add("Mainboard", "Motherboard", $"{Str(o["Manufacturer"])} {Str(o["Product"])}".Trim());
             var ver = Str(o["Version"]);
-            if (ver.Length > 0 && !ver.Contains("Default", StringComparison.OrdinalIgnoreCase) && ver != "x.x") g.Add("Revision", "Revision", ver);
+            if (ver.Length > 0 && !ver.Contains("Default", StringComparison.OrdinalIgnoreCase) && ver != "x.x") g.Add("Revision", "Revision", ver, true);
         }
         foreach (var o in Query("SELECT Manufacturer, SMBIOSBIOSVersion, ReleaseDate, SMBIOSMajorVersion, SMBIOSMinorVersion FROM Win32_BIOS"))
         {
             var date = Str(o["ReleaseDate"]);
             g.Add("BIOS", "BIOS", $"{Str(o["Manufacturer"])} {Str(o["SMBIOSBIOSVersion"])}".Trim() + (date.Length >= 8 ? $" ({date[6..8]}.{date[4..6]}.{date[..4]})" : ""));
-            g.Add("SMBIOS", "SMBIOS", $"{Int(o["SMBIOSMajorVersion"])}.{Int(o["SMBIOSMinorVersion"])}");
+            g.Add("SMBIOS", "SMBIOS", $"{Int(o["SMBIOSMajorVersion"])}.{Int(o["SMBIOSMinorVersion"])}", true);
         }
-        if (GetFirmwareType(out var fw)) g.Add("Startmodus", "Boot mode", fw == 2 ? "UEFI" : fw == 1 ? "Legacy (BIOS)" : null);
+        if (GetFirmwareType(out var fw)) g.Add("Startmodus", "Boot mode", fw == 2 ? "UEFI" : fw == 1 ? "Legacy (BIOS)" : null, true);
         if (Registry.GetValue(@"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\SecureBoot\State", "UEFISecureBootEnabled", null) is int sb)
-            g.Add("Secure Boot", "Secure Boot", sb == 1 ? L.T("an", "on") : L.T("aus", "off"));
+            g.Add("Secure Boot", "Secure Boot", sb == 1 ? L.T("an", "on") : L.T("aus", "off"), true);
         try
         {
             using var s = new ManagementObjectSearcher(@"root\cimv2\Security\MicrosoftTpm", "SELECT SpecVersion, IsEnabled_InitialValue FROM Win32_Tpm");
             foreach (ManagementObject o in s.Get())
-                g.Add("TPM", "TPM", Str(o["SpecVersion"]).Split(',').FirstOrDefault() is { Length: > 0 } v ? "TPM " + v.Trim() : L.T("vorhanden", "present"));
+                g.Add("TPM", "TPM", Str(o["SpecVersion"]).Split(',').FirstOrDefault() is { Length: > 0 } v ? "TPM " + v.Trim() : L.T("vorhanden", "present"), true);
         }
         catch
         {
@@ -292,6 +382,16 @@ public static class SystemDetails
             var name = k[0] == '~' ? L.T($"Datenträger {int.Parse(k[1..])}", $"Disk {int.Parse(k[1..])}") : k;
             g.Add(name, name, t);
         }
+        // Partitionen mit Dateisystem und Füllstand (nicht im gespeicherten Ergebnis)
+        foreach (var o in Query("SELECT DeviceID, VolumeName, FileSystem, Size, FreeSpace FROM Win32_LogicalDisk WHERE DriveType = 3"))
+        {
+            long size = Long(o["Size"]), free = Long(o["FreeSpace"]);
+            if (size <= 0) continue;
+            var label = Str(o["VolumeName"]);
+            var id = Str(o["DeviceID"]);
+            g.Add($"Partition {id}", $"Partition {id}",
+                string.Join(" · ", new[] { label, Str(o["FileSystem"]), L.T($"{Fmt.Bytes(free)} frei von {Fmt.Bytes(size)}", $"{Fmt.Bytes(free)} free of {Fmt.Bytes(size)}"), L.T($"{(size - free) * 100 / size} % belegt", $"{(size - free) * 100 / size} % used") }.Where(x => x.Length > 0)));
+        }
     }
 
     // ------------------------------------------------------------------ Windows
@@ -306,14 +406,14 @@ public static class SystemDetails
         g.Add("Ausgabe", "Edition", name);
         g.Add("Version", "Version", Registry.GetValue(k, "DisplayVersion", "") as string);
         g.Add("Build", "Build", build + ubr);
-        g.Add("Architektur", "Architecture", RuntimeInformation.OSArchitecture.ToString().ToLowerInvariant() == "x64" ? "64 Bit (x64)" : RuntimeInformation.OSArchitecture.ToString());
+        g.Add("Architektur", "Architecture", RuntimeInformation.OSArchitecture.ToString().ToLowerInvariant() == "x64" ? "64 Bit (x64)" : RuntimeInformation.OSArchitecture.ToString(), true);
         if (Registry.GetValue(k, "InstallDate", null) is int inst)
-            g.Add("Installiert am", "Installed on", DateTimeOffset.FromUnixTimeSeconds(inst).LocalDateTime.ToString(L.T("dd.MM.yyyy", "dd MMM yyyy"), L.Culture));
+            g.Add("Installiert am", "Installed on", DateTimeOffset.FromUnixTimeSeconds(inst).LocalDateTime.ToString(L.T("dd.MM.yyyy", "dd MMM yyyy"), L.Culture), true);
         var up = TimeSpan.FromMilliseconds(Environment.TickCount64);
-        g.Add("Laufzeit seit Start", "Uptime", up.TotalDays >= 1 ? L.T($"{(int)up.TotalDays} T {up.Hours} h", $"{(int)up.TotalDays} d {up.Hours} h") : $"{up.Hours} h {up.Minutes} min");
+        g.Add("Laufzeit seit Start", "Uptime", up.TotalDays >= 1 ? L.T($"{(int)up.TotalDays} T {up.Hours} h", $"{(int)up.TotalDays} d {up.Hours} h") : $"{up.Hours} h {up.Minutes} min", true);
         foreach (var o in Query("SELECT AllocatedBaseSize FROM Win32_PageFileUsage"))
-            g.Add("Auslagerungsdatei", "Page file", Fmt.Bytes(Long(o["AllocatedBaseSize"]) * 1048576.0));
-        g.Add(".NET", ".NET", RuntimeInformation.FrameworkDescription);
+            g.Add("Auslagerungsdatei", "Page file", Fmt.Bytes(Long(o["AllocatedBaseSize"]) * 1048576.0), true);
+        g.Add(".NET", ".NET", RuntimeInformation.FrameworkDescription, true);
     }
 
     // ------------------------------------------------------------------ Einstellungen, die Messwerte verändern
@@ -321,6 +421,7 @@ public static class SystemDetails
     private static void Performance(InfoGroup g)
     {
         g.Add("Energiesparplan", "Power plan", PowerPlan());
+        DisplayDetails.WindowsGraphics(g);
         if (Registry.GetValue(@"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\GraphicsDrivers", "HwSchMode", null) is int hags)
             g.Add("Hardwarebeschleunigte GPU-Planung", "Hardware-accelerated GPU scheduling", hags == 2 ? L.T("an", "on") : L.T("aus", "off"));
         var gm = Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\GameBar", "AutoGameModeEnabled", null);
@@ -396,42 +497,12 @@ public static class SystemDetails
 
     private static long Long(object? o) => o is null ? 0 : long.TryParse(o.ToString(), out var v) ? v : 0;
 
-    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
-    private struct DisplayDevice
-    {
-        public int Size;
-        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string DeviceName;
-        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string DeviceString;
-        public int StateFlags;
-        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string DeviceId;
-        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string DeviceKey;
-    }
-
-    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
-    private struct DevMode
-    {
-        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string DeviceName;
-        public short SpecVersion, DriverVersion, Size, DriverExtra;
-        public int Fields;
-        public int PositionX, PositionY, DisplayOrientation, DisplayFixedOutput;
-        public short Color, Duplex, YResolution, TTOption, Collate;
-        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string FormName;
-        public short LogPixels;
-        public int BitsPerPel, PelsWidth, PelsHeight, DisplayFlags, DisplayFrequency;
-    }
-
     [StructLayout(LayoutKind.Sequential)]
     private struct SystemPowerStatus
     {
         public byte AcLineStatus, BatteryFlag, BatteryLifePercent, SystemStatusFlag;
         public int BatteryLifeTime, BatteryFullLifeTime;
     }
-
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
-    private static extern bool EnumDisplayDevices(string? device, uint index, ref DisplayDevice dd, uint flags);
-
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
-    private static extern bool EnumDisplaySettings(string device, int mode, ref DevMode dm);
 
     [DllImport("kernel32.dll")]
     private static extern bool GetFirmwareType(out int type);

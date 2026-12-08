@@ -31,11 +31,18 @@ public sealed partial class TestRow : ObservableObject
     public Brush Color { get; }
 
     [ObservableProperty] private string _detail = "";
+    /// <summary>Alle Messwerte des letzten Laufs für den Hinweis (auch Threads und Befehlssatz).</summary>
+    [ObservableProperty] private string _detailHelp = "";
     [ObservableProperty] private double _value;
     [ObservableProperty] private double _score;
     [ObservableProperty] private RowState _state;
     [ObservableProperty] private string _error = "";
     [ObservableProperty] private double _previous;
+
+    /// <summary>Für den Hinweis über der Zeile: was der Test misst, was die Einheit heißt, wie die Punkte entstehen.</summary>
+    public string About => TestInfo.About(Id);
+    public string UnitHelp => TestInfo.Unit(Unit);
+    public string PointsHelp => TestInfo.Points(Id, Unit);
 
     public string ValueText => Value > 0 ? Fmt.Sig(Value) : "–";
     public string ScoreText => Fmt.Score(Score);
@@ -89,6 +96,7 @@ public sealed partial class TestRow : ObservableObject
         Error = r.Error ?? "";
         State = r.Error is null ? RowState.Done : RowState.Failed;
         Detail = string.Join(" · ", r.Metrics.Skip(1).Where(m => m.Key is not "threads" and not "simd").Select(m => m.Name + " " + m.Text));
+        DetailHelp = r.Metrics.Count > 1 ? string.Join(Environment.NewLine, r.Metrics.Select(m => m.Name + ": " + m.Text)) : "";
     }
 
     public void Reset()
@@ -97,6 +105,7 @@ public sealed partial class TestRow : ObservableObject
         Score = 0;
         Error = "";
         Detail = "";
+        DetailHelp = "";
         State = RowState.Waiting;
     }
 }
@@ -124,6 +133,13 @@ public sealed partial class CategoryCard : ObservableObject
 
     public string ScoreText => Fmt.Score(Score);
     public double Fraction => Math.Clamp(Score / (Scoring.Base * 2), 0, 1);
+
+    public string HelpTitle => L.T("Punkte: ", "Points: ") + Name;
+
+    public string Help => L.T(
+        $"Geometrisches Mittel aller Tests dieser Kategorie aus dem letzten Lauf. 10 000 Punkte = so schnell wie der Bezugs-PC. Zählt {Scoring.Weight(Category) * 100:0} % im Gesamtwert.",
+        $"Geometric mean of all tests in this category from the latest run. 10,000 points = as fast as the reference PC. Counts {Scoring.Weight(Category) * 100:0} % in the total.");
+
     public string Percent => Score > 0 ? L.T($"{Score / Scoring.Base * 100:0} % des Bezugs-PCs", $"{Score / Scoring.Base * 100:0} % of the reference PC") : L.T("noch nicht gemessen", "not measured yet");
 
     partial void OnScoreChanged(double value)
@@ -151,7 +167,9 @@ public sealed class RunItem
     public string Sub => Run.Imported ? $"{When} · {Short(Run.Cpu)}" : When;
 
     /// <summary>Für die Vergleichsauswahl: Art, Datum, Wert und bei fremden Ergebnissen die Hardware.</summary>
-    public string Label => $"{KindName} · {When} · {Total}" + (Run.Imported ? $" · {Short(Run.Cpu)} / {Short(Run.Gpu)}" : "");
+    public string Label => Run.Kind == "ref"
+        ? L.T("Bezugs-PC · 10 000 Punkte je Test · Ryzen 7 5700X / RTX 4070 SUPER", "Reference PC · 10,000 points per test · Ryzen 7 5700X / RTX 4070 SUPER")
+        : $"{KindName} · {When} · {Total}" + (Run.Imported ? $" · {Short(Run.Cpu)} / {Short(Run.Gpu)}" : "");
 
     private static string Short(string s) => s.Replace("(R)", "").Replace("(TM)", "").Replace(" Processor", "").Replace("NVIDIA GeForce ", "").Replace("AMD Radeon ", "Radeon ").Trim();
 
@@ -162,6 +180,7 @@ public sealed class RunItem
         "gpu" => L.T("Grafik", "Graphics"),
         "mem" => L.T("Arbeitsspeicher", "Memory"),
         "disk" => L.T("Laufwerk", "Storage"),
+        "ref" => L.T("Bezugs-PC", "Reference PC"),
         _ => Run.Kind,
     };
 
@@ -245,6 +264,29 @@ public sealed partial class WorldCard : ObservableObject
         Score = r.Score;
         Error = r.Error ?? "";
     }
+}
+
+/// <summary>Ein logischer Prozessor in der Live-Ansicht der Systemseite.</summary>
+public sealed partial class CoreTile : ObservableObject
+{
+    public CoreTile(int index) => Name = $"CPU {index + 1}";
+
+    public string Name { get; }
+
+    [ObservableProperty] private double _load;
+    [ObservableProperty] private double _mhz = double.NaN;
+
+    public string LoadText => $"{Load:0} %";
+    public string MhzText => double.IsNaN(Mhz) || Mhz <= 0 ? "" : $"{Mhz / 1000:0.00} GHz".Replace('.', L.Culture.NumberFormat.NumberDecimalSeparator[0]);
+    public double Fraction => Math.Clamp(Load / 100, 0, 1);
+
+    partial void OnLoadChanged(double value)
+    {
+        OnPropertyChanged(nameof(LoadText));
+        OnPropertyChanged(nameof(Fraction));
+    }
+
+    partial void OnMhzChanged(double value) => OnPropertyChanged(nameof(MhzText));
 }
 
 public sealed class InfoCard

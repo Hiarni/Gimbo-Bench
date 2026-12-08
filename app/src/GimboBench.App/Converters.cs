@@ -69,3 +69,23 @@ public sealed class EqualsVisConverter : IValueConverter
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => Binding.DoNothing;
 }
+
+/// <summary>Prozent (0 … 100) als Anteil (0 … 1), etwa für <see cref="Controls.Meter"/>.</summary>
+public sealed class PercentConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture) =>
+        value is double d && !double.IsNaN(d) ? Math.Clamp(d / 100.0, 0, 1) : 0.0;
+
+    public object ConvertBack(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture) =>
+        throw new NotSupportedException();
+}
+
+/// <summary>Text in Großbuchstaben (für Spaltenköpfe mit gebundenem Namen).</summary>
+public sealed class UpperConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture) =>
+        (value as string ?? "").ToUpper(GimboBench.Core.Util.L.Culture);
+
+    public object ConvertBack(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture) =>
+        throw new NotSupportedException();
+}

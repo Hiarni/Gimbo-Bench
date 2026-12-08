@@ -1,0 +1,136 @@
+<Window
+    x:Class="GimboBench.App.Views.TrayFlyout"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="clr-namespace:GimboBench.App"
+    xmlns:c="clr-namespace:GimboBench.App.Controls"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    Title="Gimbo Bench"
+    Width="364"
+    AllowsTransparency="True"
+    Background="Transparent"
+    FontFamily="{StaticResource UiFont}"
+    ResizeMode="NoResize"
+    ShowActivated="True"
+    ShowInTaskbar="False"
+    SizeToContent="Height"
+    Topmost="True"
+    WindowStyle="None">
+    <!-- Karte am Infobereich: Sensoren live, darunter Öffnen und Komplett-Test. Schließt, sobald man woanders hinklickt. -->
+    <Window.Resources>
+        <Style x:Key="Row" TargetType="Grid">
+            <Setter Property="Margin" Value="0,5,0,0" />
+        </Style>
+        <Style x:Key="Lbl" TargetType="TextBlock" BasedOn="{StaticResource Muted}">
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style x:Key="Val" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="{StaticResource NumFont}" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Foreground" Value="{StaticResource Text1}" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style x:Key="Head" TargetType="TextBlock" BasedOn="{StaticResource Caps}">
+            <Setter Property="Margin" Value="0,14,0,2" />
+        </Style>
+    </Window.Resources>
+    <Border Margin="14" Padding="18,16,18,16" Background="{StaticResource Bg1}" BorderBrush="{StaticResource Stroke2}" BorderThickness="1" CornerRadius="12">
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="22" ShadowDepth="4" Opacity="0.6" Color="Black" />
+        </Border.Effect>
+        <StackPanel>
+            <!-- Kopf -->
+            <DockPanel>
+                <Image Width="26" Height="26" Margin="0,0,10,0" DockPanel.Dock="Left" Source="/Assets/icon-256.png" RenderOptions.BitmapScalingMode="HighQuality" />
+                <Border DockPanel.Dock="Right" Padding="9,3" VerticalAlignment="Center" Background="{StaticResource Bg3}" CornerRadius="10">
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse x:Name="StateDot" Width="7" Height="7" Margin="0,0,6,0" VerticalAlignment="Center" Fill="{StaticResource OkBrush}" />
+                        <TextBlock x:Name="StateText" FontSize="11.5" Foreground="{StaticResource Text2}" Text="{local:T 'Bereit', 'Ready'}" />
+                    </StackPanel>
+                </Border>
+                <TextBlock VerticalAlignment="Center" Style="{StaticResource H2}" Text="Gimbo Bench" />
+            </DockPanel>
+
+            <!-- Verlauf der letzten Minuten: Prozessor und Grafik -->
+            <Border Margin="0,14,0,0" Padding="10,8" Background="{StaticResource Bg0}" BorderBrush="{StaticResource Stroke}" BorderThickness="1" CornerRadius="8">
+                <StackPanel>
+                    <c:LineChart Height="54" Values="{Binding HistoryCpu}" Values2="{Binding HistoryGpu}" Stroke="{StaticResource CpuBrush}" Stroke2="{StaticResource GpuBrush}" Max="100" Max2="100" Capacity="240" StepSeconds="1" Unit="%" Label="CPU" Label2="GPU" />
+                    <StackPanel Margin="0,6,0,0" Orientation="Horizontal">
+                        <Ellipse Width="7" Height="7" Margin="0,0,5,0" Fill="{StaticResource CpuBrush}" />
+                        <TextBlock FontSize="11" Foreground="{StaticResource Text3}" Text="{local:T 'Prozessor-Auslastung', 'Processor load'}" />
+                        <Ellipse Width="7" Height="7" Margin="14,0,5,0" Fill="{StaticResource GpuBrush}" />
+                        <TextBlock FontSize="11" Foreground="{StaticResource Text3}" Text="{local:T 'Grafik-Auslastung', 'Graphics load'}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Prozessor -->
+            <TextBlock Style="{StaticResource Head}" Text="{local:T 'PROZESSOR', 'PROCESSOR'}" />
+            <Grid Style="{StaticResource Row}">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="118" /><ColumnDefinition Width="*" /><ColumnDefinition Width="92" /></Grid.ColumnDefinitions>
+                <TextBlock Style="{StaticResource Lbl}" Text="{local:T 'Auslastung', 'Load'}" />
+                <c:Meter Grid.Column="1" Height="6" Value="{Binding CpuLoadValue, Converter={StaticResource Pct}}" Fill="{StaticResource CpuBrush}" />
+                <TextBlock Grid.Column="2" Style="{StaticResource Val}" Text="{Binding SensorCpu}" />
+            </Grid>
+            <Grid Style="{StaticResource Row}" Visibility="{Binding SensorCpuClock, Converter={StaticResource Vis}}">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="118" /><ColumnDefinition Width="*" /><ColumnDefinition Width="92" /></Grid.ColumnDefinitions>
+                <TextBlock Style="{StaticResource Lbl}" Text="{local:T 'Takt (Mittel)', 'Clock (average)'}" ToolTip="{local:T 'Mittlerer Takt aller Kerne, wie Windows ihn meldet', 'Average clock of all cores as reported by Windows'}" />
+                <TextBlock Grid.Column="2" Style="{StaticResource Val}" Text="{Binding SensorCpuClock}" />
+            </Grid>
+
+            <!-- Grafik -->
+            <TextBlock Style="{StaticResource Head}" Text="{local:T 'GRAFIKKARTE', 'GRAPHICS CARD'}" />
+            <Grid Style="{StaticResource Row}">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="118" /><ColumnDefinition Width="*" /><ColumnDefinition Width="92" /></Grid.ColumnDefinitions>
+                <TextBlock Style="{StaticResource Lbl}" Text="{local:T 'Auslastung', 'Load'}" />
+                <c:Meter Grid.Column="1" Height="6" Value="{Binding GpuLoadValue, Converter={StaticResource Pct}}" Fill="{StaticResource GpuBrush}" />
+                <TextBlock Grid.Column="2" Style="{StaticResource Val}" Text="{Binding SensorGpu}" />
+            </Grid>
+            <Grid Style="{StaticResource Row}" Visibility="{Binding SensorVram, Converter={StaticResource Vis}}">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="118" /><ColumnDefinition Width="*" /><ColumnDefinition Width="92" /></Grid.ColumnDefinitions>
+                <TextBlock Style="{StaticResource Lbl}" Text="{local:T 'Grafikspeicher', 'Video memory'}" />
+                <c:Meter Grid.Column="1" Height="6" Value="{Binding VramLoadValue, Converter={StaticResource Pct}}" Fill="{StaticResource GpuBrush}" />
+                <TextBlock Grid.Column="2" Style="{StaticResource Val}" Text="{Binding SensorVram}" />
+            </Grid>
+            <Grid Style="{StaticResource Row}" Visibility="{Binding SensorGpuTemp, Converter={StaticResource Vis}}">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="118" /><ColumnDefinition Width="*" /><ColumnDefinition Width="92" /></Grid.ColumnDefinitions>
+                <TextBlock Style="{StaticResource Lbl}" Text="{local:T 'Temperatur', 'Temperature'}" />
+                <TextBlock Grid.Column="2" Style="{StaticResource Val}" Text="{Binding SensorGpuTemp}" />
+            </Grid>
+            <Grid Style="{StaticResource Row}" Visibility="{Binding SensorGpuClock, Converter={StaticResource Vis}}">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="118" /><ColumnDefinition Width="*" /><ColumnDefinition Width="92" /></Grid.ColumnDefinitions>
+                <TextBlock Style="{StaticResource Lbl}" Text="{local:T 'Takt', 'Clock'}" />
+                <TextBlock Grid.Column="2" Style="{StaticResource Val}" Text="{Binding SensorGpuClock}" />
+            </Grid>
+            <Grid Style="{StaticResource Row}" Visibility="{Binding SensorPower, Converter={StaticResource Vis}}">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="118" /><ColumnDefinition Width="*" /><ColumnDefinition Width="92" /></Grid.ColumnDefinitions>
+                <TextBlock Style="{StaticResource Lbl}" Text="{local:T 'Leistungsaufnahme', 'Power draw'}" />
+                <TextBlock Grid.Column="2" Style="{StaticResource Val}" Text="{Binding SensorPower}" />
+            </Grid>
+            <Grid Style="{StaticResource Row}" Visibility="{Binding SensorGpuFan, Converter={StaticResource Vis}}">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="118" /><ColumnDefinition Width="*" /><ColumnDefinition Width="92" /></Grid.ColumnDefinitions>
+                <TextBlock Style="{StaticResource Lbl}" Text="{local:T 'Lüfter', 'Fan'}" />
+                <TextBlock Grid.Column="2" Style="{StaticResource Val}" Text="{Binding SensorGpuFan}" />
+            </Grid>
+
+            <!-- Arbeitsspeicher -->
+            <TextBlock Style="{StaticResource Head}" Text="{local:T 'ARBEITSSPEICHER', 'MEMORY'}" />
+            <Grid Style="{StaticResource Row}">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="118" /><ColumnDefinition Width="*" /><ColumnDefinition Width="92" /></Grid.ColumnDefinitions>
+                <TextBlock Style="{StaticResource Lbl}" Text="{local:T 'Belegt', 'In use'}" />
+                <c:Meter Grid.Column="1" Height="6" Value="{Binding RamLoadValue, Converter={StaticResource Pct}}" Fill="{StaticResource MemBrush}" />
+                <TextBlock Grid.Column="2" Style="{StaticResource Val}" Text="{Binding SensorRam}" />
+            </Grid>
+
+            <!-- Knöpfe -->
+            <Grid Margin="0,18,0,0">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="10" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                <Button HorizontalAlignment="Stretch" Click="Open_Click" Style="{StaticResource Ghost}">
+                    <StackPanel Orientation="Horizontal"><ui:SymbolIcon Margin="0,0,6,0" FontSize="15" Symbol="WindowNew24" /><TextBlock Text="{local:T 'Öffnen', 'Open'}" /></StackPanel>
+                </Button>
+                <Button x:Name="RunAll" Grid.Column="2" Height="34" HorizontalAlignment="Stretch" Click="RunAll_Click" Style="{StaticResource GoButton}" IsEnabled="{Binding CanStart}" Content="{local:T 'Komplett-Test', 'Full benchmark'}" />
+            </Grid>
+        </StackPanel>
+    </Border>
+</Window>

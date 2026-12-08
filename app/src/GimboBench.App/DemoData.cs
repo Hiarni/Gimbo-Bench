@@ -5,23 +5,66 @@ using GimboBench.Core.SystemInfo;
 
 namespace GimboBench.App;
 
-/// <summary>Beispielergebnisse für die Bildschirmfotos (README) und den Demo-Modus. Werte nahe am Bezugs-PC, leicht gestreut.</summary>
+/// <summary>Beispielergebnisse für die Bildschirmfotos (README) und den Demo-Modus: ein realistischer Spiele-PC gegen den Bezugs-PC.</summary>
 internal static class DemoData
 {
+    /// <summary>Demo-PC (Ryzen 7 7800X3D, RTX 4080 SUPER, DDR5-6000, Samsung 990 PRO) im Verhältnis zum Bezugs-PC, je Test geschätzt.</summary>
+    private static readonly Dictionary<string, double> ThisPc = new()
+    {
+        ["cpu.render.1"] = 1.27, ["cpu.lz.1"] = 1.31, ["cpu.nbody.1"] = 1.38, ["cpu.crypto.1"] = 1.24,
+        ["cpu.render.n"] = 1.24, ["cpu.lz.n"] = 1.27, ["cpu.nbody.n"] = 1.33, ["cpu.crypto.n"] = 1.21,
+        ["mem.read"] = 1.52, ["mem.write"] = 1.46, ["mem.copy"] = 1.44, ["mem.latency"] = 1.19,
+        ["disk.seq.q8.read"] = 2.12, ["disk.seq.q8.write"] = 3.95, ["disk.seq.q1.read"] = 1.88, ["disk.seq.q1.write"] = 2.9,
+        ["disk.rnd.q32.read"] = 1.74, ["disk.rnd.q32.write"] = 1.62, ["disk.rnd.q1.read"] = 1.71, ["disk.rnd.q1.write"] = 2.6,
+        ["gpu.flops"] = 1.45, ["gpu.bandwidth"] = 1.43,
+    };
+
+    /// <summary>Eingelesenes Ergebnis eines stärkeren PCs (Ryzen 9 9950X3D, RTX 5090, DDR5-6000, PCIe-5.0-SSD).</summary>
+    private static readonly Dictionary<string, double> OtherPc = new()
+    {
+        ["cpu.render.1"] = 1.52, ["cpu.lz.1"] = 1.55, ["cpu.nbody.1"] = 1.71, ["cpu.crypto.1"] = 1.46,
+        ["cpu.render.n"] = 2.55, ["cpu.lz.n"] = 2.62, ["cpu.nbody.n"] = 2.81, ["cpu.crypto.n"] = 2.44,
+        ["mem.read"] = 1.84, ["mem.write"] = 1.95, ["mem.copy"] = 1.78, ["mem.latency"] = 1.22,
+        ["disk.seq.q8.read"] = 3.85, ["disk.seq.q8.write"] = 7.6, ["disk.seq.q1.read"] = 2.4, ["disk.seq.q1.write"] = 4.1,
+        ["disk.rnd.q32.read"] = 2.1, ["disk.rnd.q32.write"] = 1.9, ["disk.rnd.q1.read"] = 1.95, ["disk.rnd.q1.write"] = 2.9,
+        ["gpu.flops"] = 2.9, ["gpu.bandwidth"] = 3.05,
+    };
+
     public static IEnumerable<BenchRun> Runs()
     {
         var m = Machine.Current;
         var setup = SystemDetails.Snapshot(m.Groups());
         // ein eingelesenes Ergebnis eines stärkeren PCs zum Vergleichen (ganz unten)
-        var other = Run(DateTime.Today.AddDays(-12).AddHours(18), [1.55, 2.3, 1.45, 1.6], 7,
+        var other = Run(DateTime.Today.AddDays(-12).AddHours(18), id => OtherPc[id], 7,
                         "AMD Ryzen 9 9950X3D 16-Core Processor", "NVIDIA GeForce RTX 5090", "64 GB DDR5-6000 · 2 Module", m.Os, OtherSetup());
         other.Imported = true;
         yield return other;
-        // älteste zuerst, damit der neueste Lauf oben steht
-        double[] scale = [0.93, 0.97, 1.04];
+        // älteste zuerst, damit der neueste Lauf oben steht (vorher ältere Treiber und Standard-Speichertakt)
+        double[] scale = [0.94, 0.97, 1.0];
         for (int i = 0; i < scale.Length; i++)
-            yield return Run(DateTime.Today.AddDays(-(scale.Length - i) * 3).AddHours(20).AddMinutes(14 * i), [scale[i], scale[i], scale[i], scale[i]], 42 + i,
-                             m.CpuName, m.GpuSummary, m.RamSummary, m.Os, setup);
+        {
+            double k = scale[i];
+            var withClocks = new List<SetupGroup> { Clocks(4.62 + 0.06 * i, 5.05, 2715 + 15 * i, 2790, 64 + i, 291 + 2 * i) };
+            withClocks.AddRange(setup);
+            yield return Run(DateTime.Today.AddDays(-(scale.Length - i) * 3).AddHours(20).AddMinutes(14 * i), id => ThisPc[id] * k, 42 + i,
+                             m.CpuName, m.GpuSummary, m.RamSummary, m.Os, withClocks);
+        }
+    }
+
+    private static SetupGroup Clocks(double cpuAvg, double cpuPeak, int gpuAvg, int gpuPeak, int temp, int watt)
+    {
+        string Ghz(double v) => v.ToString("0.00", GimboBench.Core.Util.L.Culture);
+        return new SetupGroup
+        {
+            Key = "clock", De = "Takt während der Messung", En = "Clocks during the test", Headline = $"{Ghz(cpuAvg)} / {Ghz(cpuPeak)} GHz",
+            Rows =
+            [
+                new SetupRow { De = "Prozessor (Schnitt / Spitze)", En = "Processor (average / peak)", Value = $"{Ghz(cpuAvg)} / {Ghz(cpuPeak)} GHz" },
+                new SetupRow { De = "Grafik (Schnitt / Spitze)", En = "Graphics (average / peak)", Value = $"{GimboBench.Core.Util.Fmt.N0(gpuAvg)} / {GimboBench.Core.Util.Fmt.N0(gpuPeak)} MHz" },
+                new SetupRow { De = "Grafik-Temperatur (höchste)", En = "Graphics temperature (highest)", Value = $"{temp} °C" },
+                new SetupRow { De = "Grafik-Leistung (höchste)", En = "Graphics power (highest)", Value = $"{watt} W", Advanced = true },
+            ],
+        };
     }
 
     private static List<SetupGroup> OtherSetup()
@@ -33,15 +76,19 @@ internal static class DemoData
         };
         return
         [
+            Clocks(5.28, 5.74, 2605, 2810, 71, 548),
             G("cpu", "Prozessor", "Processor", "AMD Ryzen 9 9950X3D 16-Core Processor",
               ("Hersteller", "Maker", "AMD"), ("Kerne / Threads", "Cores / threads", "16 / 32"), ("Grundtakt", "Base clock", "4 300 MHz"),
-              ("Sockel", "Socket", "AM5"), ("L3-Cache", "L3 cache", "128 MB"),
+              ("Sockel", "Socket", "AM5"), ("Generation", "Generation", "Zen 5 (Granite Ridge)"), ("L2-Cache", "L2 cache", "16,0 MB"), ("L3-Cache", "L3 cache", "128 MB"),
               ("Befehlssätze", "Instruction sets", "SSE4.2 · AVX · AVX2 · FMA3 · AVX-512 · AES-NI · SHA")),
             G("ram", "Arbeitsspeicher", "Memory", "64 GB DDR5-6000 · 2 Module",
-              ("Gesamt", "Total", "63,9 GB"), ("Steckplätze belegt", "Slots used", "2 / 4"), ("Spannung", "Voltage", "1,350 V")),
+              ("Gesamt", "Total", "63,6 GB"), ("Steckplätze belegt", "Slots used", "2 / 4"), ("Speichertakt", "Memory speed", "DDR5-6000 · 3 000 MHz"),
+              ("Betriebsart", "Channel mode", "Dual-Channel"), ("Spannung", "Voltage", "1,350 V")),
             G("gpu", "Grafik", "Graphics", "NVIDIA GeForce RTX 5090",
-              ("Grafikkarte", "Graphics card", "NVIDIA GeForce RTX 5090"), ("PCI Express", "PCI Express", "5.0 x16 (gerade 5.0 x16)"),
-              ("Leistungsgrenze", "Power limit", "575 W"), ("Resizable BAR", "Resizable BAR", "an")),
+              ("Grafikkarte", "Graphics card", "NVIDIA GeForce RTX 5090"), ("Grafikspeicher", "Video memory", "32,0 GB · 512 Bit"),
+              ("PCI Express", "PCI Express", "5.0 x16 (gerade 5.0 x16)"), ("Leistungsgrenze", "Power limit", "575 W"),
+              ("Höchsttakt Grafik", "Max graphics clock", "3 090 MHz"), ("Resizable BAR", "Resizable BAR", "an"),
+              ("Architektur", "Architecture", "Blackwell"), ("Recheneinheiten (CUDA-Kerne)", "Shader units (CUDA cores)", "21 760")),
             G("board", "Mainboard und Firmware", "Motherboard and firmware", "X870E",
               ("Startmodus", "Boot mode", "UEFI"), ("Secure Boot", "Secure Boot", "an")),
             G("perf", "Leistungsrelevante Einstellungen", "Performance-relevant settings", "",
@@ -50,8 +97,8 @@ internal static class DemoData
         ];
     }
 
-    /// <summary>Ein Komplett-Test; <paramref name="scale"/> skaliert CPU, GPU, Speicher, Laufwerk.</summary>
-    private static BenchRun Run(DateTime when, double[] scale, int seed, string cpu, string gpu, string ram, string os, List<SetupGroup> setup)
+    /// <summary>Ein Komplett-Test; <paramref name="factor"/> gibt je Test das Verhältnis zum Bezugswert.</summary>
+    private static BenchRun Run(DateTime when, Func<string, double> factor, int seed, string cpu, string gpu, string ram, string os, List<SetupGroup> setup)
     {
         {
             var run = new BenchRun
@@ -67,25 +114,23 @@ internal static class DemoData
                 Setup = setup,
             };
             var rnd = new Random(seed);
-            double scaleNow = scale[0];
-            double F() => scaleNow * (0.96 + rnd.NextDouble() * 0.08);
+            double F(string id) => factor(id) * (0.98 + rnd.NextDouble() * 0.04);
             foreach (var t in CpuBench.Tests)
             {
                 foreach (var (suffix, de, en) in new[] { ("1", "ein Kern", "single core"), ("n", "alle Kerne", "all cores") })
                 {
                     var id = $"cpu.{t.Id}.{suffix}";
-                    var v = Scoring.Reference[id] * F();
+                    var v = Scoring.Reference[id] * F(id);
                     run.Tests.Add(Make(id, BenchCategory.Cpu, t.De, t.En, v, t.Unit, true, (suffix == "1" ? "Threads 1" : "Threads 16")));
                 }
             }
-            scaleNow = scale[2];
             foreach (var (id, de, en, unit, hib) in new[]
                      {
                          ("mem.read", "Lesen", "Read", "GB/s", true), ("mem.write", "Schreiben", "Write", "GB/s", true),
                          ("mem.copy", "Kopieren", "Copy", "GB/s", true), ("mem.latency", "Latenz", "Latency", "ns", false),
                      })
             {
-                var f = F();
+                var f = F(id);
                 var v = hib ? Scoring.Reference[id] * f : Scoring.Reference[id] / f;
                 var t = Make(id, BenchCategory.Memory, de, en, v, unit, hib, null);
                 if (id == "mem.latency")
@@ -101,21 +146,19 @@ internal static class DemoData
                 }
                 run.Tests.Add(t);
             }
-            scaleNow = scale[3];
             foreach (var d in DiskBench.Tests)
             {
                 foreach (var (rw, de, en) in new[] { ("read", "Lesen", "Read"), ("write", "Schreiben", "Write") })
                 {
                     var id = $"{d.Id}.{rw}";
-                    var v = Scoring.Reference[id] * F();
+                    var v = Scoring.Reference[id] * F(id);
                     var t = Make(id, BenchCategory.Disk, $"{d.Label} {de}", $"{d.Label} {en}", v, "MB/s", true, null);
                     t.Metrics.Add(Metric.Of("iops", "IOPS", "IOPS", v * 1e6 / d.Block, ""));
                     run.Tests.Add(t);
                 }
             }
-            scaleNow = scale[1];
-            run.Tests.Add(Make("gpu.flops", BenchCategory.Gpu, "Rechenleistung FP32", "Compute FP32", Scoring.Reference["gpu.flops"] * F(), "TFLOPS", true, null));
-            run.Tests.Add(Make("gpu.bandwidth", BenchCategory.Gpu, "Grafikspeicher", "Video memory", Scoring.Reference["gpu.bandwidth"] * F(), "GB/s", true, null));
+            run.Tests.Add(Make("gpu.flops", BenchCategory.Gpu, "Rechenleistung FP32", "Compute FP32", Scoring.Reference["gpu.flops"] * F("gpu.flops"), "TFLOPS", true, null));
+            run.Tests.Add(Make("gpu.bandwidth", BenchCategory.Gpu, "Grafikspeicher", "Video memory", Scoring.Reference["gpu.bandwidth"] * F("gpu.bandwidth"), "GB/s", true, null));
             return run;
         }
     }

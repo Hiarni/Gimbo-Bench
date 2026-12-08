@@ -4,8 +4,8 @@ using System.Runtime.CompilerServices;
 namespace GimboBench.Core.Bench.Cpu;
 
 /// <summary>
-/// Kleiner Pfadverfolger für den CPU-Rendertest: Kugeln aus Glas, Metall und Lack auf einem spiegelnden Boden,
-/// Abendhimmel mit Sonne, leichte Tiefenunschärfe. Das Bild wird in Kacheln aufgeteilt und Durchgang für Durchgang
+/// Kleiner Pfadverfolger für den CPU-Rendertest: Kugeln aus Klarglas, farbigem Glas, Chrom, Gold und Lack
+/// auf einem polierten Schachbrettboden, Abendhimmel mit tiefstehender Sonne von der Seite, leichte Tiefenunschärfe. Das Bild wird in Kacheln aufgeteilt und Durchgang für Durchgang
 /// verfeinert; jeder Thread holt sich die nächste (Kachel, Durchgang). Ergebnis ist deterministisch je Kachel und Durchgang.
 /// </summary>
 public sealed class PathTracer
@@ -146,6 +146,7 @@ public sealed class PathTracer
         Glass,
         Light,
         Coat,
+        Tint,
     }
 
     private Vector3[] _center = [];
@@ -158,7 +159,7 @@ public sealed class PathTracer
     private Vector3 _camPos, _camU, _camV, _camW;
     private float _lensRadius, _focusDist, _halfW, _halfH;
 
-    private static readonly Vector3 SunDir = Vector3.Normalize(new Vector3(-0.55f, 0.32f, -0.75f));
+    private static readonly Vector3 SunDir = Vector3.Normalize(new Vector3(-0.62f, 0.2f, -0.76f));
 
     private void BuildScene()
     {
@@ -176,20 +177,26 @@ public sealed class PathTracer
             m.Add(mat);
         }
 
-        // Hauptmotiv: große Glaskugel, links Gold, rechts lackiert (Gimbo-Lila), dahinter Blau und Petrol
+        // Hauptmotiv: große Klarglaskugel, links Chrom, rechts Gold, dahinter Rubin, Smaragd und Saphir aus farbigem Glas
         Add(new(0, 1.0f, 0), 1.0f, new(1, 1, 1), Mat.Glass);
-        Add(new(-2.25f, 0.85f, 0.55f), 0.85f, new(1.0f, 0.74f, 0.36f), Mat.Metal, 0.05f);
-        Add(new(2.2f, 0.85f, 0.45f), 0.85f, new(0.42f, 0.2f, 0.72f), Mat.Coat, 0.02f);
-        Add(new(-0.9f, 0.55f, -2.1f), 0.55f, new(0.2f, 0.46f, 0.95f), Mat.Coat, 0.02f);
-        Add(new(1.15f, 0.6f, -2.3f), 0.6f, new(0.08f, 0.56f, 0.6f), Mat.Metal, 0.25f);
-        Add(new(3.6f, 0.45f, -1.4f), 0.45f, new(0.9f, 0.9f, 0.92f), Mat.Metal, 0.0f);
-        Add(new(-3.8f, 0.5f, -1.6f), 0.5f, new(0.85f, 0.35f, 0.3f), Mat.Diffuse);
-        // kleine leuchtende Kugeln
-        Add(new(-1.15f, 0.22f, 1.55f), 0.22f, new(9f, 5.2f, 2.2f), Mat.Light);
-        Add(new(1.05f, 0.18f, 1.7f), 0.18f, new(2.2f, 4.8f, 10f), Mat.Light);
-        Add(new(0.1f, 0.14f, 2.3f), 0.14f, new(7f, 2.6f, 9f), Mat.Light);
+        Add(new(-2.3f, 0.85f, 0.45f), 0.85f, new(0.95f, 0.95f, 0.97f), Mat.Metal, 0.0f);
+        Add(new(2.25f, 0.85f, 0.4f), 0.85f, new(1.0f, 0.64f, 0.2f), Mat.Metal, 0.04f);
+        Add(new(-1.45f, 0.55f, -1.6f), 0.55f, new(0.95f, 0.1f, 0.18f), Mat.Tint);
+        Add(new(1.5f, 0.5f, -1.9f), 0.5f, new(0.12f, 0.9f, 0.45f), Mat.Tint);
+        Add(new(-3.45f, 0.6f, -1.3f), 0.6f, new(0.2f, 0.45f, 1.0f), Mat.Tint);
+        Add(new(3.6f, 0.5f, -1.5f), 0.5f, new(0.48f, 0.26f, 0.85f), Mat.Coat, 0.02f);
+        Add(new(2.0f, 0.42f, -3.6f), 0.42f, new(0.75f, 0.72f, 0.7f), Mat.Diffuse);
+        // drei kleine Leuchtkugeln vorne (warm, kalt, lila)
+        Add(new(-1.2f, 0.2f, 1.6f), 0.2f, new(9f, 5.2f, 2.2f), Mat.Light);
+        Add(new(1.1f, 0.17f, 1.75f), 0.17f, new(2.2f, 5.6f, 10f), Mat.Light);
+        Add(new(0.05f, 0.13f, 2.35f), 0.13f, new(7f, 2.6f, 10f), Mat.Light);
 
-        // ein Feld kleiner Kugeln (feste Zufallsfolge)
+        // ein Feld kleiner Kugeln in den Farben von Gimbo (feste Zufallsfolge)
+        Vector3[] palette =
+        [
+            new(0.48f, 0.3f, 0.95f), new(0.3f, 0.55f, 1.0f), new(0.12f, 0.78f, 0.86f),
+            new(0.98f, 0.62f, 0.2f), new(0.9f, 0.3f, 0.55f), new(0.85f, 0.85f, 0.88f),
+        ];
         uint s = 12345;
         for (int gx = -7; gx <= 7; gx++)
         {
@@ -209,10 +216,10 @@ public sealed class PathTracer
                 }
                 if (!clear) continue;
                 float pick = Rand(ref s);
-                var col = new Vector3(0.25f + 0.7f * Rand(ref s), 0.25f + 0.6f * Rand(ref s), 0.35f + 0.6f * Rand(ref s));
-                if (pick < 0.55f) Add(p, 0.16f, col * 0.8f, Mat.Coat, 0.03f);
-                else if (pick < 0.85f) Add(p, 0.16f, Vector3.Lerp(col, Vector3.One, 0.5f), Mat.Metal, 0.15f * Rand(ref s));
-                else Add(p, 0.16f, Vector3.One, Mat.Glass);
+                var col = palette[(int)(Rand(ref s) * palette.Length) % palette.Length];
+                if (pick < 0.5f) Add(p, 0.16f, col * 0.85f, Mat.Coat, 0.03f);
+                else if (pick < 0.78f) Add(p, 0.16f, Vector3.Lerp(col, Vector3.One, 0.35f), Mat.Metal, 0.12f * Rand(ref s));
+                else Add(p, 0.16f, col, Mat.Tint);
             }
         }
 
@@ -223,7 +230,7 @@ public sealed class PathTracer
         _rough = [.. ro];
         _mat = [.. m];
 
-        _camPos = new Vector3(0.3f, 2.05f, 7.4f);
+        _camPos = new Vector3(0.35f, 1.9f, 7.4f);
         var look = new Vector3(0, 0.75f, -0.4f);
         _camW = Vector3.Normalize(_camPos - look);
         _camU = Vector3.Normalize(Vector3.Cross(Vector3.UnitY, _camW));
@@ -242,7 +249,10 @@ public sealed class PathTracer
         var target = _camPos + _focusDist * (u * _halfW * _camU + v * _halfH * _camV - _camW);
         float a = Rand(ref seed) * MathF.Tau, rr = _lensRadius * MathF.Sqrt(Rand(ref seed));
         var origin = _camPos + _camU * (MathF.Cos(a) * rr) + _camV * (MathF.Sin(a) * rr);
-        return Trace(origin, Vector3.Normalize(target - origin), ref seed);
+        var col = Trace(origin, Vector3.Normalize(target - origin), ref seed);
+        // einzelne sehr helle Pfade (Glas vor Leuchtkugel) begrenzen, sonst bleiben weiße Punkte lange im Bild
+        float m = MathF.Max(col.X, MathF.Max(col.Y, col.Z));
+        return m > 12 ? col * (12 / m) : col;
     }
 
     private Vector3 Trace(Vector3 ro, Vector3 rd, ref uint seed)
@@ -289,20 +299,19 @@ public sealed class PathTracer
             var p = ro + rd * tMin;
             if (floor)
             {
-                // dunkler, polierter Stein mit feinem Raster
-                float gx = MathF.Abs(p.X * 2 - MathF.Round(p.X * 2)), gz = MathF.Abs(p.Z * 2 - MathF.Round(p.Z * 2));
-                bool line = gx < 0.02f || gz < 0.02f;
+                // polierter Schachbrettboden aus dunklem und hellem Stein
+                bool dark = ((int)MathF.Floor(p.X * 1.25f) + (int)MathF.Floor(p.Z * 1.25f) & 1) == 0;
                 float fade = MathF.Exp(-MathF.Max(0, -p.Z - 4) * 0.08f);
-                var alb = line ? new Vector3(0.09f, 0.08f, 0.12f) : new Vector3(0.05f, 0.05f, 0.065f);
+                var alb = dark ? new Vector3(0.03f, 0.03f, 0.04f) : new Vector3(0.22f, 0.21f, 0.22f);
                 var n = Vector3.UnitY;
                 // Klarlack: Fresnel entscheidet zwischen Spiegelung und Streuung
                 float cos = MathF.Max(0, -rd.Y);
                 float f = 0.04f + 0.96f * MathF.Pow(1 - cos, 5);
-                if (Rand(ref seed) < f + 0.18f)
+                if (Rand(ref seed) < f + (dark ? 0.16f : 0.08f))
                 {
-                    rd = Reflect(rd, n) + RandomInSphere(ref seed) * 0.03f;
+                    rd = Reflect(rd, n) + RandomInSphere(ref seed) * 0.02f;
                     rd = Vector3.Normalize(rd);
-                    through *= 0.92f * fade + 0.05f;
+                    through *= 0.9f * fade + 0.05f;
                 }
                 else
                 {
@@ -323,8 +332,9 @@ public sealed class PathTracer
                         return color;
                     case Mat.Metal:
                     {
-                        rd = Vector3.Normalize(Reflect(rd, n) + RandomInSphere(ref seed) * _rough[hit]);
+                        // Fresnel (Schlick) mit dem Einfallswinkel; Metall färbt seine Spiegelung mit der eigenen Farbe
                         float cos = MathF.Max(0, -Vector3.Dot(rd, n));
+                        rd = Vector3.Normalize(Reflect(rd, n) + RandomInSphere(ref seed) * _rough[hit]);
                         through *= alb + (Vector3.One - alb) * MathF.Pow(1 - cos, 5);
                         if (Vector3.Dot(rd, n) <= 0) return color;
                         break;
@@ -346,8 +356,15 @@ public sealed class PathTracer
                         break;
                     }
                     case Mat.Glass:
+                    case Mat.Tint:
                     {
                         bool inside = Vector3.Dot(rd, n) > 0;
+                        // farbiges Glas schluckt auf dem Weg durch die Kugel die übrigen Farben (Beer-Lambert)
+                        if (inside && _mat[hit] == Mat.Tint)
+                        {
+                            var k = (Vector3.One - alb) * (3.2f / _radius[hit]);
+                            through *= new Vector3(MathF.Exp(-k.X * tMin), MathF.Exp(-k.Y * tMin), MathF.Exp(-k.Z * tMin));
+                        }
                         var nn = inside ? -n : n;
                         float eta = inside ? 1.5f : 1 / 1.5f;
                         float cos = MathF.Min(1, -Vector3.Dot(rd, nn));
@@ -362,7 +379,7 @@ public sealed class PathTracer
                         else
                         {
                             rd = Vector3.Normalize(eta * rd + (eta * cos - MathF.Sqrt(1 - sin2)) * nn);
-                            if (inside) through *= new Vector3(0.96f, 0.98f, 1f);
+                            if (inside && _mat[hit] == Mat.Glass) through *= new Vector3(0.96f, 0.98f, 1f);
                         }
                         break;
                     }
@@ -401,19 +418,22 @@ public sealed class PathTracer
             float h = b * b - c;
             if (h > 0 && -b - MathF.Sqrt(h) > 1e-3f) return Vector3.Zero;
         }
-        return new Vector3(4.2f, 2.9f, 2.0f) * ndl;
+        return new Vector3(4.6f, 3.3f, 2.2f) * ndl;
     }
 
     private static Vector3 Sky(Vector3 d)
     {
         float y = MathF.Max(-0.2f, d.Y);
-        var horizon = new Vector3(1.05f, 0.55f, 0.42f);
-        var zenith = new Vector3(0.10f, 0.12f, 0.32f);
-        var col = Vector3.Lerp(horizon, zenith, MathF.Pow(MathF.Max(0, y), 0.45f));
+        // tiefes Blauviolett oben, kühles Violett am Horizont, Abendglühen nur in Richtung der Sonne
+        var zenith = new Vector3(0.025f, 0.04f, 0.14f);
+        var horizon = new Vector3(0.22f, 0.17f, 0.36f);
+        var col = Vector3.Lerp(horizon, zenith, MathF.Pow(MathF.Max(0, y), 0.4f));
+        var flat = Vector3.Normalize(new Vector3(d.X, 0, d.Z) + new Vector3(1e-4f, 0, 0));
+        var sunFlat = Vector3.Normalize(new Vector3(SunDir.X, 0, SunDir.Z));
+        float glow = MathF.Pow(MathF.Max(0, Vector3.Dot(flat, sunFlat)), 4) * MathF.Exp(-MathF.Max(0, y) * 6);
+        col += new Vector3(1.5f, 0.62f, 0.22f) * glow;
         float sun = MathF.Max(0, Vector3.Dot(d, SunDir));
-        col += new Vector3(1.6f, 0.9f, 0.5f) * MathF.Pow(sun, 24) + new Vector3(40, 30, 20) * MathF.Pow(sun, 2200);
-        // Lila Schimmer gegenüber der Sonne
-        col += new Vector3(0.18f, 0.06f, 0.3f) * MathF.Pow(MathF.Max(0, -Vector3.Dot(d, SunDir)), 3);
+        col += new Vector3(1.4f, 0.8f, 0.4f) * MathF.Pow(sun, 32) + new Vector3(40, 30, 20) * MathF.Pow(sun, 2200);
         return col;
     }
 

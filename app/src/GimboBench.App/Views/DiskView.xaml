@@ -14,6 +14,7 @@
                         <TextBlock Text="{local:T 'Laufwerk testen', 'Test drive'}" />
                     </StackPanel>
                 </Button>
+                <ContentControl Margin="0,0,16,0" VerticalAlignment="Center" DockPanel.Dock="Right" Content="{Binding Categories[3]}" ContentTemplate="{StaticResource CategoryHead}" Focusable="False" />
                 <StackPanel>
                     <TextBlock Style="{StaticResource Caps}" Foreground="{StaticResource DiskBrush}" Text="{local:T 'LAUFWERK', 'STORAGE'}" />
                     <TextBlock Style="{StaticResource PageTitle}" Text="{Binding DriveDevice}" />
@@ -27,6 +28,7 @@
                     <ColumnDefinition Width="340" />
                 </Grid.ColumnDefinitions>
                 <Border Style="{StaticResource Card}">
+                    <StackPanel>
                     <ItemsControl ItemsSource="{Binding DiskRows}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
@@ -47,6 +49,8 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
+                    <ContentControl Style="{StaticResource RefLegend}" />
+                    </StackPanel>
                 </Border>
                 <Border Grid.Column="2" VerticalAlignment="Top" Style="{StaticResource Card}">
                     <StackPanel>
@@ -74,7 +78,7 @@
                                     <TextBlock Style="{StaticResource Num}" Text="{Binding LiveRateText}" />
                                     <TextBlock Margin="5,0,0,4" VerticalAlignment="Bottom" Style="{StaticResource Caps}" Text="MB/s" />
                                 </StackPanel>
-                                <c:LineChart Height="80" Margin="0,8,0,0" Values="{Binding LiveRate}" Stroke="{StaticResource DiskBrush}" />
+                                <c:LineChart Height="80" Margin="0,8,0,0" Values="{Binding LiveRate}" Unit="{Binding LiveRateUnit}" Label="Live" Stroke="{StaticResource DiskBrush}" />
                             </StackPanel>
                         </Border>
                     </StackPanel>

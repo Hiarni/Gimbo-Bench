@@ -56,6 +56,8 @@
                     <RadioButton Content="{local:T 'Einstellungen', 'Settings'}" Style="{StaticResource Nav}" Tag="{x:Static ui:SymbolRegular.Settings24}"
                                  Command="{Binding NavigateCommand}" CommandParameter="settings"
                                  IsChecked="{Binding Page, Mode=OneWay, Converter={StaticResource Eq}, ConverterParameter=settings}" />
+                    <RadioButton Content="{local:T 'Beenden', 'Exit'}" Style="{StaticResource Nav}" GroupName="exit" Tag="{x:Static ui:SymbolRegular.Power24}"
+                                 Click="Exit_Click" ToolTip="{local:T 'Gimbo Bench ganz beenden, auch im Infobereich', 'Exit Gimbo Bench completely, including the notification area'}" />
                 </StackPanel>
                 <StackPanel>
                     <RadioButton Content="{local:T 'Übersicht', 'Overview'}" Style="{StaticResource Nav}" Tag="{x:Static ui:SymbolRegular.Gauge24}"
@@ -191,7 +193,7 @@
                 </StackPanel>
 
                 <StackPanel Grid.Column="2" VerticalAlignment="Top" Orientation="Horizontal">
-                    <Button Click="Screenshot_Click" Content="&#xE722;" FontSize="13" Style="{StaticResource Caption}" ToolTip="{local:T 'Bildschirmfoto dieser Seite: in die Zwischenablage und unter Bilder\Gimbo Bench', 'Screenshot of this page: to the clipboard and Pictures\Gimbo Bench'}" />
+                    <Button Click="Screenshot_Click" Content="&#xE722;" FontSize="13" Style="{StaticResource Caption}" ToolTip="{local:T 'Bildschirmfoto dieser Seite: in die Zwischenablage und unter Bilder\\Gimbo Bench', 'Screenshot of this page: to the clipboard and Pictures\\Gimbo Bench'}" />
                     <Button Click="Minimize_Click" Content="&#xE921;" Style="{StaticResource Caption}" />
                     <Button x:Name="MaxButton" Click="Maximize_Click" Content="&#xE922;" Style="{StaticResource Caption}" />
                     <Button Click="Close_Click" Content="&#xE8BB;" Style="{StaticResource CaptionClose}" />

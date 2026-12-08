@@ -19,6 +19,12 @@ public readonly record struct SensorSnapshot(
     double VramUsedGb,
     double VramTotalGb)
 {
+    /// <summary>Last je logischem Prozessor in % (Reihenfolge wie Windows sie zählt), sonst null.</summary>
+    public double[]? CoreLoad { get; init; }
+
+    /// <summary>Takt je logischem Prozessor in MHz (aus der Leistung gegenüber dem Grundtakt), sonst null.</summary>
+    public double[]? CoreMhz { get; init; }
+
     public static SensorSnapshot Empty => new(DateTime.Now, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN);
 }
 
@@ -44,6 +50,8 @@ public sealed class SensorHub : IDisposable
         _baseMhz = baseMhz;
         _nvml = Nvml.TryOpen();
         _pdh.Add("perf", @"\Processor Information(_Total)\% Processor Performance");
+        _pdh.Add("coreUtil", @"\Processor Information(*)\% Processor Utility", wildcardSum: true);
+        _pdh.Add("corePerf", @"\Processor Information(*)\% Processor Performance", wildcardSum: true);
         _pdh.Add("gpu3d", @"\GPU Engine(*engtype_3D)\Utilization Percentage", wildcardSum: true);
         _pdh.Add("vram", @"\GPU Adapter Memory(*)\Dedicated Usage", wildcardSum: true, max: true);
         _pdh.Collect();
@@ -125,10 +133,27 @@ public sealed class SensorHub : IDisposable
             vTotal = v.VramTotal;
         }
         if (!double.IsNaN(gLoad)) gLoad = Math.Min(100, gLoad);
-        var s = new SensorSnapshot(DateTime.Now, Math.Clamp(load, 0, 100), mhz, used, totalGb, gLoad, gTemp, gMhz, gMem, gPow, gFan, vUsed, vTotal);
+        var s = new SensorSnapshot(DateTime.Now, Math.Clamp(load, 0, 100), mhz, used, totalGb, gLoad, gTemp, gMhz, gMem, gPow, gFan, vUsed, vTotal)
+        {
+            CoreLoad = PerCore(_pdh.Instances("coreUtil"), v => Math.Clamp(v, 0, 100)),
+            CoreMhz = _baseMhz > 0 ? PerCore(_pdh.Instances("corePerf"), v => _baseMhz * v / 100) : null,
+        };
         if (double.IsNaN(load)) s = s with { CpuLoad = double.NaN };
         Latest = s;
         return s;
+    }
+
+    /// <summary>Instanzen „Gruppe,Nummer“ nach Gruppe und Nummer sortiert in ein Feld.</summary>
+    private static double[]? PerCore(Dictionary<string, double> inst, Func<double, double> map)
+    {
+        if (inst.Count == 0) return null;
+        static (int G, int N) Key(string n)
+        {
+            var p = n.Split(',');
+            return p.Length == 2 && int.TryParse(p[0], out var g) && int.TryParse(p[1], out var i) ? (g, i) : (int.MaxValue, int.MaxValue);
+        }
+        return inst.Select(kv => (Key: Key(kv.Key), kv.Value)).Where(x => x.Key.G != int.MaxValue)
+            .OrderBy(x => x.Key.G).ThenBy(x => x.Key.N).Select(x => map(x.Value)).ToArray();
     }
 
     public void Dispose()
@@ -215,6 +240,33 @@ internal sealed class Pdh : IDisposable
         {
             Marshal.FreeHGlobal(buf);
         }
+    }
+
+    /// <summary>Werte je Instanz (z. B. je logischem Prozessor „0,5“), ohne Summen-Instanzen („_Total“).</summary>
+    public unsafe Dictionary<string, double> Instances(string key)
+    {
+        var result = new Dictionary<string, double>();
+        if (!_counters.TryGetValue(key, out var c)) return result;
+        uint size = 0, count = 0;
+        PdhGetFormattedCounterArray(c.Counter, 0x200 | 0x8000, ref size, ref count, 0);
+        if (size == 0) return result;
+        var buf = Marshal.AllocHGlobal((int)size);
+        try
+        {
+            if (PdhGetFormattedCounterArray(c.Counter, 0x200 | 0x8000, ref size, ref count, buf) != 0) return result;
+            var items = (PdhItem*)buf;
+            for (int i = 0; i < count; i++)
+            {
+                var name = Marshal.PtrToStringUni(items[i].Name) ?? "";
+                if (items[i].Value.Status != 0 || name.Contains("_Total", StringComparison.Ordinal)) continue;
+                result[name] = items[i].Value.Value;
+            }
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(buf);
+        }
+        return result;
     }
 
     public void Dispose()
@@ -351,15 +403,38 @@ public sealed class Nvml : IDisposable
             list.Add(("PCI Express", "PCI Express", Util.L.T($"{b}.0 x{d} (gerade {a}.0 x{c})", $"{b}.0 x{d} (now {a}.0 x{c})")));
         if (NativeLibrary.TryGetExport(_lib, "nvmlDeviceGetEnforcedPowerLimit", out var pl) && ((delegate* unmanaged<nint, uint*, int>)pl)(_dev, &a) == 0)
             list.Add(("Leistungsgrenze", "Power limit", $"{a / 1000} W"));
+        uint lo = 0, hi = 0;
+        if (NativeLibrary.TryGetExport(_lib, "nvmlDeviceGetPowerManagementDefaultLimit", out var dl) && ((delegate* unmanaged<nint, uint*, int>)dl)(_dev, &b) == 0
+            && NativeLibrary.TryGetExport(_lib, "nvmlDeviceGetPowerManagementLimitConstraints", out var lc) && ((delegate* unmanaged<nint, uint*, uint*, int>)lc)(_dev, &lo, &hi) == 0)
+            list.Add(("Leistungsgrenze (Standard / Bereich)", "Power limit (default / range)", $"{b / 1000} W / {lo / 1000}–{hi / 1000} W"));
         if (NativeLibrary.TryGetExport(_lib, "nvmlDeviceGetMaxClockInfo", out var mc))
         {
             var f = (delegate* unmanaged<nint, int, uint*, int>)mc;
-            if (f(_dev, 0, &a) == 0 && f(_dev, 2, &b) == 0) list.Add(("Höchsttakt (Grafik / Speicher)", "Max clock (graphics / memory)", $"{a} / {b} MHz"));
+            if (f(_dev, 0, &a) == 0) list.Add(("Höchsttakt Grafik", "Max graphics clock", $"{Util.Fmt.N0(a)} MHz"));
+            if (f(_dev, 2, &b) == 0) list.Add(("Höchsttakt Speicher", "Max memory clock", $"{Util.Fmt.N0(b)} MHz"));
         }
         ulong* bar = stackalloc ulong[3];
         ulong* mem = stackalloc ulong[3];
         if (NativeLibrary.TryGetExport(_lib, "nvmlDeviceGetBAR1MemoryInfo", out var b1) && ((delegate* unmanaged<nint, ulong*, int>)b1)(_dev, bar) == 0 && _mem(_dev, mem) == 0)
             list.Add(("Resizable BAR", "Resizable BAR", bar[0] >= mem[0] / 2 ? Util.L.T("an", "on") : Util.L.T("aus", "off")));
+        // Aufbau des Grafikchips (nur neuere Treiber kennen alle Abfragen)
+        if (NativeLibrary.TryGetExport(_lib, "nvmlDeviceGetArchitecture", out var ar) && ((delegate* unmanaged<nint, uint*, int>)ar)(_dev, &a) == 0)
+        {
+            var arch = a switch { 2 => "Kepler", 3 => "Maxwell", 4 => "Pascal", 5 => "Volta", 6 => "Turing", 7 => "Ampere", 8 => "Ada Lovelace", 9 => "Hopper", 10 => "Blackwell", _ => "" };
+            if (arch.Length > 0) list.Add(("Architektur", "Architecture", arch));
+        }
+        int maj = 0, min = 0;
+        if (NativeLibrary.TryGetExport(_lib, "nvmlDeviceGetCudaComputeCapability", out var cc) && ((delegate* unmanaged<nint, int*, int*, int>)cc)(_dev, &maj, &min) == 0)
+            list.Add(("CUDA-Fähigkeit", "CUDA compute capability", $"{maj}.{min}"));
+        if (NativeLibrary.TryGetExport(_lib, "nvmlDeviceGetNumGpuCores", out var nc) && ((delegate* unmanaged<nint, uint*, int>)nc)(_dev, &a) == 0 && a > 0)
+            list.Add(("Recheneinheiten (CUDA-Kerne)", "Shader units (CUDA cores)", Util.Fmt.N0(a)));
+        if (_mem(_dev, mem) == 0 && mem[0] > 0)
+        {
+            var text = Util.Fmt.Bytes(mem[0]);
+            if (NativeLibrary.TryGetExport(_lib, "nvmlDeviceGetMemoryBusWidth", out var bw) && ((delegate* unmanaged<nint, uint*, int>)bw)(_dev, &a) == 0 && a > 0)
+                text += $" · {a} Bit";
+            list.Insert(Math.Min(1, list.Count), ("Grafikspeicher", "Video memory", text));
+        }
         return list;
     }
 

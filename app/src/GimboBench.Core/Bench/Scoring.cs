@@ -10,39 +10,40 @@ public static class Scoring
     public const double Base = 10_000;
 
     /// <summary>Stand der Tests und der Bezugswerte. Erhöhen, sobald sich Messung oder Punkte ändern.</summary>
-    public const int TestVersion = 1;
+    public const int TestVersion = 2;
 
     /// <summary>Messwert, bei dem ein Test 10 000 Punkte gibt. Bezugs-PC: Ryzen 7 5700X (8 Kerne, 16 Threads), 2 × 32 GB DDR4-3200,
-    /// GeForce RTX 4070 SUPER, NVMe-SSD (PCIe 4.0, ohne DRAM-Cache).</summary>
+    /// GeForce RTX 4070 SUPER, MSI M450 1 TB (NVMe, PCIe 4.0, ohne DRAM-Cache). Gemessen am 07.12.2026 mit Testversion 2:
+    /// Median aus drei Durchläufen mit den Vorgaben des Programms (Werkzeug: Gimbo-Bench-Tools, Ordner refmeasure).</summary>
     public static readonly IReadOnlyDictionary<string, double> Reference = new Dictionary<string, double>
     {
         // CPU (Arbeit je Sekunde)
-        ["cpu.render.1"] = 0.9,     // Pfadverfolgung: Millionen Abtastungen/s, ein Kern
-        ["cpu.render.n"] = 7.0,      // alle Kerne
-        ["cpu.lz.1"] = 115,           // Kompression + Entpacken: MB/s
-        ["cpu.lz.n"] = 850,
-        ["cpu.nbody.1"] = 50,         // Vektor-Physik: GFLOPS
-        ["cpu.nbody.n"] = 350,
-        ["cpu.crypto.1"] = 3600,      // AES-GCM + SHA-256: MB/s
-        ["cpu.crypto.n"] = 36000,
+        ["cpu.render.1"] = 0.875,     // Pfadverfolgung: Millionen Abtastungen/s, ein Kern
+        ["cpu.render.n"] = 6.90,      // alle Kerne
+        ["cpu.lz.1"] = 123,           // Kompression + Entpacken: MB/s
+        ["cpu.lz.n"] = 891,
+        ["cpu.nbody.1"] = 59.4,         // Vektor-Physik: GFLOPS
+        ["cpu.nbody.n"] = 408,
+        ["cpu.crypto.1"] = 3728,      // AES-GCM + SHA-256: MB/s
+        ["cpu.crypto.n"] = 41130,
         // Arbeitsspeicher
-        ["mem.read"] = 40,            // GB/s
-        ["mem.write"] = 25,
-        ["mem.copy"] = 38,
-        ["mem.latency"] = 90,         // ns (kleiner ist besser)
+        ["mem.read"] = 41.7,            // GB/s
+        ["mem.write"] = 25.4,
+        ["mem.copy"] = 39.7,
+        ["mem.latency"] = 86.8,         // ns (kleiner ist besser)
         // Datenträger (MB/s)
-        ["disk.seq.q8.read"] = 3300,
-        ["disk.seq.q8.write"] = 2800,
-        ["disk.seq.q1.read"] = 1700,
-        ["disk.seq.q1.write"] = 1800,
-        ["disk.rnd.q32.read"] = 850,
-        ["disk.rnd.q32.write"] = 1100,
-        ["disk.rnd.q1.read"] = 46,
-        ["disk.rnd.q1.write"] = 90,
+        ["disk.seq.q8.read"] = 3151,
+        ["disk.seq.q8.write"] = 1297,
+        ["disk.seq.q1.read"] = 1696,
+        ["disk.seq.q1.write"] = 1276,
+        ["disk.rnd.q32.read"] = 788,
+        ["disk.rnd.q32.write"] = 1058,
+        ["disk.rnd.q1.read"] = 47.0,
+        ["disk.rnd.q1.write"] = 85.7,
         // Grafik
         // 3D-Welten bringen ihren Bezugswert (Bilder/s) in ihrer Beschreibung mit, siehe WorldInfo.ReferenceFps
-        ["gpu.flops"] = 37,           // TFLOPS FP32
-        ["gpu.bandwidth"] = 430,     // GB/s
+        ["gpu.flops"] = 39.1,           // TFLOPS FP32
+        ["gpu.bandwidth"] = 500,     // GB/s
     };
 
     /// <summary>Gewichtung der Kategorien im Gesamtwert.</summary>
@@ -53,6 +54,9 @@ public static class Scoring
         BenchCategory.Memory => 0.15,
         _ => 0.20,
     };
+
+    /// <summary>Tests, bei denen weniger besser ist (Latenz).</summary>
+    public static bool LowerIsBetter(string key) => key == "mem.latency";
 
     public static double Points(string key, double value, bool higherIsBetter = true)
     {
