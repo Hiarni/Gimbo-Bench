@@ -8,7 +8,7 @@
 
 **How fast is your PC really? Measure, compare and check stability.**
 
-Processor · Graphics · Memory · Drive · Points for every test · Comparison with earlier runs and other PCs · Stability test with live sensors · Detailed system info
+Processor · Graphics · Memory · Drive · Points for every test · Comparison with earlier runs, other PCs and all users online · Stability test with live sensors · Detailed system info
 
 [Download](../../releases/latest) · [Quick start](#quick-start) · [Features](#features) · [Points](#how-the-points-work) · [Changelog](CHANGELOG.en.md)
 
@@ -23,7 +23,8 @@ Processor · Graphics · Memory · Drive · Points for every test · Comparison 
 1. Download **`Gimbo-Bench-Setup-….exe`** from [Releases](../../releases/latest) and run it: it installs for your user account without administrator rights, with a Start menu entry and uninstaller. Prefer no installation? Unzip `Gimbo-Bench-….zip` and run `Gimbo Bench.exe`. winget works too: `winget install Hiarni.GimboBench` (once Microsoft has approved the package).
 2. Click **Run full benchmark**. Processor, graphics, memory and drive run one after another, which takes a few minutes.
 3. **Results** lists every test with its measurement and points, compared with the reference PC, an earlier run or another PC.
-4. Does the PC stay stable under sustained load? The **Stability test** loads single parts or everything at once and shows load, clock, temperature and power live.
+4. Where do you stand? The **Online** page shows the results of all users, the overview shows similar systems. Share your own results under *Results › Share online*.
+5. Does the PC stay stable under sustained load? The **Stability test** loads single parts or everything at once and shows load, clock, temperature and power live.
 
 > For clean numbers, close other programs and leave the PC alone while it measures.
 > If Windows shows a SmartScreen warning: *More info* → *Run anyway*.
@@ -33,11 +34,12 @@ Processor · Graphics · Memory · Drive · Points for every test · Comparison 
 | Area | What it does |
 |---|---|
 | **Processor** | Four real workloads, each on one core and on all cores: path tracing with a live image, compression and decompression, vector physics (AVX), encryption (AES, SHA). Every result is verified |
-| **Graphics** | Compute power (FP32) and video memory bandwidth via DirectX 11, selectable when there are several graphics cards |
+| **Graphics** | Compute power (FP32) and video memory bandwidth via DirectX 11, selectable when there are several graphics cards. The 3D worlds (Wilderness, Foundry 2050, Neon City, Path tracing) with ray tracing, upscaling and image settings are in development and arrive with one of the next updates |
 | **Memory** | Read, write and copy on all cores, latency and a latency curve across all cache levels |
 | **Drive** | Large files and small 4 KB blocks, each with many or single requests, read and write, bypassing the Windows cache |
 | **Stability** | Processor (several load types), graphics, video memory and drive alone or together, burn-in, fixed or endless duration, calculation errors are detected. Live charts for load, clock, temperature and power |
 | **Results** | History with search and filter. Test-by-test comparison with the reference PC, an earlier run or another PC, expandable with every measurement. The system setup sits side by side with differences highlighted, including clocks during the test. Export, import and share results as an image |
+| **Online** | Results of all users ranked per area, with search by processor, graphics card or memory and your own rank. After each test similar systems (same processor, same graphics card, similar score); one click puts one next to your result, test by test. Sharing via a pre-filled GitHub form, and every result is recalculated automatically. Details in the [results repo](https://github.com/Hiarni/Gimbo-Bench-Results) |
 | **System info** | Processor with generation and caches, memory with speed, channels and voltage, graphics card with power limit, PCIe and Resizable BAR, displays with native resolution, HDR, colour depth and VRR range, mainboard, drives, performance-relevant Windows settings. Live view per thread with preferred cores, search, and *Advanced* with every detail: CPUID, cache layout, instruction sets, ECC, rank |
 | **For overclockers** | All memory timings (primary, secondary, tertiary, command rate, gear down), FCLK, UCLK and MCLK, SoC, VDDP and VDDG voltage, PPT, TDC and EDC power limits and SPD of the modules with chip maker, manufacture date, XMP and EXPO. Read-only, via the free [PawnIO](https://pawnio.eu) driver, AMD Ryzen for now. The values also appear in the comparison |
 | **Explained** | Every test, unit and score has a tooltip, charts show the values under the mouse |
@@ -75,6 +77,10 @@ Processor · Graphics · Memory · Drive · Points for every test · Comparison 
 <td width="50%"><img src="docs/screenshots/en/settings.png" alt="Settings"><br><sub><b>Settings</b></sub></td>
 </tr>
 <tr>
+<td width="50%"><img src="docs/screenshots/en/online.png" alt="Online"><br><sub><b>Online · results of all users</b></sub></td>
+<td width="50%"><img src="docs/screenshots/en/results-similar.png" alt="Similar systems"><br><sub><b>Similar systems online</b></sub></td>
+</tr>
+<tr>
 <td width="50%"><img src="docs/screenshots/en/tray-card.png" alt="Notification area"><br><sub><b>Notification area · live card</b></sub></td>
 <td width="50%"></td>
 </tr>
@@ -86,7 +92,8 @@ Processor · Graphics · Memory · Drive · Points for every test · Comparison 
 
 - Everything is measured on your PC only. Results and settings stay in `%APPDATA%\Gimbo Bench`.
 - Gimbo Bench reads overclocking values only when you click, in a separate process with administrator rights, and read-only.
-- The only network access is the update check: asking GitHub for the latest version. With *Settings › Update › Manual only* it runs only when you click.
+- Network access is limited to the update check (asking GitHub for the latest version; with *Settings › Update › Manual only* it runs only when you click) and the online comparison: it loads the public results list from GitHub and can be switched off under *Settings › History › Online comparison*.
+- Only what you submit yourself is shared online: hardware, measurements, points and performance-relevant settings, without note, PC name, serial numbers or network data. The app shows it first. Your GitHub name is shown publicly with the result; you can remove it any time with a `/remove` comment on the issue.
 - Exported results contain hardware, measurements and performance-relevant settings, but no names, serial numbers or network data.
 
 <p align="center"><img src="docs/banner.png" width="760" alt="Gimbo Bench"></p>

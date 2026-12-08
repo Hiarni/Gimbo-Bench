@@ -1,0 +1,164 @@
+using GimboBench.Core.Bench;
+using GimboBench.Core.Online;
+
+namespace GimboBench.Core.Tests;
+
+/// <summary>Online-Ergebnisse: Teilen (was gesendet wird), Einlesen der Liste und ähnliche Systeme.</summary>
+public class OnlineTests
+{
+    /// <summary>Ein vollständiger Komplett-Test mit allen Tests der aktuellen Testversion (je 1,2-mal so schnell wie der Bezugs-PC).</summary>
+    internal static BenchRun FullRun(int threads = 16, double factor = 1.2)
+    {
+        var run = new BenchRun
+        {
+            Kind = "all",
+            AppVersion = "1.1.0",
+            Cpu = "AMD Ryzen 7 7800X3D 8-Core Processor",
+            Gpu = "NVIDIA GeForce RTX 4080 SUPER",
+            Ram = "32 GB DDR5-6000 · 2 Module",
+            Os = "Windows 11 Pro 26H2",
+            Note = "mein PC im Büro",
+            TestVersion = Scoring.TestVersion,
+            Setup =
+            [
+                new SetupGroup { Key = "cpu", De = "Prozessor", En = "Processor", Headline = "AMD Ryzen 7 7800X3D", Rows = [new SetupRow { De = "Kerne / Threads", En = "Cores / threads", Value = $"8 / {threads}" }] },
+                new SetupGroup { Key = "net", De = "Netzwerk", En = "Network", Rows = [new SetupRow { De = "Adapter", En = "Adapter", Value = "Realtek 2.5GbE" }] },
+            ],
+        };
+        foreach (var (id, reference) in Scoring.Reference)
+        {
+            bool lower = Scoring.LowerIsBetter(id);
+            double value = lower ? reference / factor : reference * factor;
+            var cat = id[..id.IndexOf('.')] switch { "cpu" => BenchCategory.Cpu, "gpu" => BenchCategory.Gpu, "mem" => BenchCategory.Memory, _ => BenchCategory.Disk };
+            var t = new TestResult { Id = id, Category = cat, De = id, En = id, Score = Scoring.Points(id, value, !lower), Series = [1, 2, 3] };
+            t.Metrics.Add(Metric.Of("rate", "Wert", "Value", value, "x", !lower));
+            if (id.StartsWith("cpu.") && id.EndsWith(".n")) t.Metrics.Add(Metric.Of("threads", "Threads", "Threads", threads, ""));
+            run.Tests.Add(t);
+        }
+        return run;
+    }
+
+    [Fact]
+    public void SharedRunLeavesOutPrivateParts()
+    {
+        var run = FullRun();
+        run.Tests.Add(new TestResult { Id = "disk.extra", Category = BenchCategory.Disk, Error = @"Zugriff verweigert: C:\Users\max\AppData" });
+        var shared = OnlineResults.ForSharing(run);
+        Assert.Equal("", shared.Note);
+        Assert.DoesNotContain(shared.Setup, g => g.Key == "net");
+        Assert.All(shared.Tests, t => Assert.Null(t.Series));
+        Assert.DoesNotContain(shared.Tests, t => t.Error != null);
+        Assert.Equal(Scoring.Reference.Count, shared.Tests.Count);
+        // das Original bleibt unverändert
+        Assert.Equal("mein PC im Büro", run.Note);
+        Assert.NotNull(run.Tests[0].Series);
+    }
+
+    [Fact]
+    public void EncodedRunRoundTrips()
+    {
+        var shared = OnlineResults.ForSharing(FullRun());
+        var data = OnlineResults.Encode(shared);
+        Assert.StartsWith(OnlineResults.Prefix, data);
+        Assert.Matches("^GB1\\.[A-Za-z0-9_-]+$", data);
+        var back = OnlineResults.Decode("### Daten\n\n" + data + "\n\n### Einverständnis");
+        Assert.Equal(shared.Id, back.Id);
+        Assert.Equal(shared.Tests.Count, back.Tests.Count);
+        Assert.Equal(shared.Total, back.Total, 6);
+        var file = Environment.GetEnvironmentVariable("GIMBO_BLOB_OUT");
+        if (!string.IsNullOrEmpty(file)) File.WriteAllText(file, "### System\n\n" + OnlineResults.Summary(shared) + "\n\n### Daten · Data\n\n" + data + "\n");
+    }
+
+    [Fact]
+    public void ShareUrlFitsOrFallsBackToClipboard()
+    {
+        var shared = OnlineResults.ForSharing(FullRun());
+        var url = OnlineResults.ShareUrl(shared, OnlineResults.Encode(shared), out bool inUrl);
+        Assert.StartsWith("https://github.com/Hiarni/Gimbo-Bench-Results/issues/new?template=ergebnis.yml", url);
+        Assert.True(inUrl);
+        Assert.Contains("&daten=GB1.", url);
+        var big = OnlineResults.ShareUrl(shared, OnlineResults.Prefix + new string('A', 9000), out inUrl);
+        Assert.False(inUrl);
+        Assert.DoesNotContain("daten=", big);
+    }
+
+    [Fact]
+    public void OnlyCompleteOwnRunsAreShareable()
+    {
+        Assert.Null(OnlineResults.WhyNotShareable(FullRun(), 16));
+        var imported = FullRun();
+        imported.Imported = true;
+        Assert.NotNull(OnlineResults.WhyNotShareable(imported, 16));
+        var old = FullRun();
+        old.TestVersion = 1;
+        Assert.NotNull(OnlineResults.WhyNotShareable(old, 16));
+        var noWrite = FullRun();
+        noWrite.Tests.RemoveAll(t => t.Id.EndsWith(".write") && t.Id.StartsWith("disk."));
+        Assert.NotNull(OnlineResults.WhyNotShareable(noWrite, 16));
+        Assert.NotNull(OnlineResults.WhyNotShareable(FullRun(threads: 8), 16));
+        var cpuOnly = FullRun();
+        cpuOnly.Kind = "cpu";
+        cpuOnly.Tests.RemoveAll(t => t.Category != BenchCategory.Cpu);
+        Assert.Null(OnlineResults.WhyNotShareable(cpuOnly, 16));
+    }
+
+    [Fact]
+    public void IndexDropsBrokenEntries()
+    {
+        var json = """
+            {"v":1,"updated":"2026-12-08T10:00:00Z","count":3,"results":[
+              {"id":"6f1c2d0e-1111-4222-8333-944455556666","kind":"all","tv":2,"cpu":"AMD Ryzen 7 7800X3D","gpu":"RTX","ram":"32 GB DDR5-6000","total":15000,"cat":{"Cpu":12000},"user":"a","issue":1,"added":"2026-12-08T10:00:00Z"},
+              {"id":"kaputt","total":1},
+              null
+            ]}
+            """;
+        var index = OnlineResults.ParseIndex(json);
+        var e = Assert.Single(index.Results);
+        Assert.Equal(12000, e.ScoreFor("cpu"));
+        Assert.Equal(15000, e.ScoreFor("all"));
+        Assert.Equal(0, e.ScoreFor("gpu"));
+        Assert.Throws<InvalidDataException>(() => OnlineResults.ParseIndex("""{"v":7,"results":[]}"""));
+    }
+
+    [Fact]
+    public void ReadsResultFileWrittenByTheAction()
+    {
+        // so schreibt tools/accept.py im Ergebnis-Repo eine Datei (gekürzt auf zwei Tests)
+        var json = """
+            {"meta": {"user": "test", "issue": 0, "added": "2026-12-08T07:03:05Z"}, "run": {"Id": "36776910-03a6-4bdc-a719-487262b0a575", "When": "2026-12-08T08:02:46", "Kind": "all", "AppVersion": "1.1.0", "Cpu": "AMD Ryzen 7 7800X3D 8-Core Processor", "Gpu": "NVIDIA GeForce RTX 4080 SUPER", "Ram": "32 GB DDR5-6000 · 2 Module", "Os": "Windows 11 Pro 26H2", "Note": "", "TestVersion": 2, "Setup": [{"Key": "cpu", "De": "Prozessor", "En": "Processor", "Headline": "AMD Ryzen 7 7800X3D", "Rows": [{"De": "Kerne / Threads", "En": "Cores / threads", "Value": "8 / 16", "Advanced": false}]}], "Imported": true, "Tests": [{"Id": "cpu.render.1", "Category": "Cpu", "De": "cpu.render.1", "En": "cpu.render.1", "Score": 12000.0, "Metrics": [{"Key": "rate", "De": "Wert", "En": "Value", "Value": 1.05, "Unit": "x", "HigherIsBetter": true}], "Seconds": 0}, {"Id": "mem.latency", "Category": "Memory", "De": "mem.latency", "En": "mem.latency", "Score": 12000.0, "Metrics": [{"Key": "rate", "De": "Wert", "En": "Value", "Value": 72.33333333333333, "Unit": "x", "HigherIsBetter": false}], "Seconds": 0}]}}
+            """;
+        var run = OnlineResults.ParseRun(json);
+        Assert.True(run.Imported);
+        Assert.Equal(2, run.Tests.Count);
+        Assert.Equal(BenchCategory.Memory, run.Tests[1].Category);
+        Assert.False(run.Tests[1].Metrics[0].HigherIsBetter);
+        Assert.Equal(new DateTime(2026, 12, 8, 8, 2, 46), run.When);
+        Assert.Equal("8 / 16", run.Setup[0].Rows[0].Value);
+    }
+
+    [Theory]
+    [InlineData("AMD Ryzen 7 7800X3D 8-Core Processor", "ryzen 7 7800x3d")]
+    [InlineData("13th Gen Intel(R) Core(TM) i7-13700K", "13th gen i7-13700k")]
+    [InlineData("NVIDIA GeForce RTX 4080 SUPER", "rtx 4080 super")]
+    [InlineData("AMD Radeon RX 7900 XTX", "rx 7900 xtx")]
+    public void ModelNamesAreNormalized(string name, string model) => Assert.Equal(model, OnlineResults.Model(name));
+
+    [Fact]
+    public void SimilarSystemsPreferSameHardware()
+    {
+        var run = FullRun();
+        OnlineEntry E(string id, string cpu, string gpu, string ram, double total) =>
+            new() { Id = id, Kind = "all", TestVersion = Scoring.TestVersion, Cpu = cpu, Gpu = gpu, Ram = ram, Total = total, Cat = new() { ["Cpu"] = total } };
+        var entries = new[]
+        {
+            E("00000000-0000-4000-8000-000000000001", "Intel Core i5-12400", "NVIDIA GeForce RTX 3060", "16 GB DDR4-3200", run.Total),
+            E("00000000-0000-4000-8000-000000000002", "AMD Ryzen 7 7800X3D 8-Core Processor", "NVIDIA GeForce RTX 4080 SUPER", "32 GB DDR5-6000 · 2 modules", run.Total * 0.7),
+            E("00000000-0000-4000-8000-000000000003", "AMD Ryzen 7 7800X3D 8-Core Processor", "AMD Radeon RX 7900 XTX", "32 GB DDR5-6400", run.Total * 1.05),
+            E("00000000-0000-4000-8000-000000000004", "Intel Core i3-10100", "Intel UHD Graphics 630", "8 GB DDR4-2666", run.Total * 0.2),
+            E(run.Id.ToString(), run.Cpu, run.Gpu, run.Ram, run.Total),
+        };
+        var hits = OnlineResults.Similar(run, entries);
+        Assert.Equal(["00000000-0000-4000-8000-000000000002", "00000000-0000-4000-8000-000000000003", "00000000-0000-4000-8000-000000000001"], hits.Select(h => h.Entry.Id));
+        Assert.DoesNotContain(hits, h => h.Entry.Id == run.Id.ToString());
+    }
+}

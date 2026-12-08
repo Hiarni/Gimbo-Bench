@@ -109,6 +109,7 @@ public sealed partial class MainViewModel
     /// <summary>Name der Gegenseite für Spaltenköpfe („Bezugs-PC“, „vorheriger Lauf“, „anderer PC“).</summary>
     public string CompareName => CompareRun == null ? ""
         : CompareRun.Run.Kind == "ref" ? L.T("Bezugs-PC", "Reference PC")
+        : CompareRun.OnlineUser != null ? "Online · " + CompareRun.OnlineUser
         : CompareRun.Run.Imported ? L.T("Anderer PC", "Other PC")
         : CompareRun.When;
 
@@ -134,6 +135,8 @@ public sealed partial class MainViewModel
         CompareChoices.Clear();
         if (SelectedRun != null) CompareChoices.Add(new RunItem(ReferenceRun(SelectedRun.Run)));
         foreach (var h in History.Where(h => h != SelectedRun)) CompareChoices.Add(h);
+        // in dieser Sitzung geladene Online-Ergebnisse (nicht gespeichert)
+        foreach (var o in _onlineRuns.Values.Where(o => SelectedRun != null && o.Run.Id != SelectedRun.Run.Id)) CompareChoices.Add(o);
         var again = keptRef ? CompareChoices.FirstOrDefault() : CompareChoices.FirstOrDefault(c => c.Run.Id == keep);
         if (again != null && again != CompareRun) CompareRun = again;
         else if (again == null) CompareRun = DefaultCompare();

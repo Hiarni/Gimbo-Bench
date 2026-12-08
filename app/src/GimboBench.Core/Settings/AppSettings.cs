@@ -97,6 +97,9 @@ public sealed class AppSettings
     // Ergebnisse
     public int HistoryKeep { get; set; } = 200;
 
+    /// <summary>Online-Liste (Ergebnisse aller Nutzer) von GitHub laden: Seite „Online“ und ähnliche Systeme.</summary>
+    public bool OnlineResults { get; set; } = true;
+
     [JsonIgnore]
     public bool LoadFailed { get; private set; }
 

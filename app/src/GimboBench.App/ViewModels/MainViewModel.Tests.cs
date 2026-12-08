@@ -339,9 +339,12 @@ public sealed partial class MainViewModel
 
     public bool HasWorlds => Worlds.Count > 0;
 
-    /// <summary>3D-Welten sind in Version 1 noch nicht dabei: Teil der Seite und Laden der Welten aus.</summary>
-    public const bool WorldsEnabled = false;
+    /// <summary>Auswahl der 3D-Welten zeigen. Noch nicht fertige Welten stehen als „in Entwicklung“ darin.</summary>
+    public const bool WorldsEnabled = true;
     public bool ShowWorlds => WorldsEnabled;
+
+    /// <summary>Mindestens eine Welt ist geplant, aber noch nicht zu haben (kleiner Hinweis über den Karten).</summary>
+    public bool HasPlannedWorlds => Worlds.Any(w => w.Planned);
 
     private void LoadGpuAdapters()
     {
@@ -369,8 +372,15 @@ public sealed partial class MainViewModel
     {
         Worlds.Clear();
         if (WorldsEnabled)
-            foreach (var w in WorldCatalog.Load()) Worlds.Add(new WorldCard(w));
+        {
+            var found = WorldCatalog.Load();
+            foreach (var w in found) Worlds.Add(new WorldCard(w));
+            // geplante Welten, die es noch nicht gibt: als Vorschau mit Hinweis „in Entwicklung“
+            foreach (var p in WorldCard.PlannedWorlds().Where(p => !found.Any(f => f.Id.Equals(p.Id, StringComparison.OrdinalIgnoreCase))))
+                Worlds.Add(new WorldCard(p));
+        }
         OnPropertyChanged(nameof(HasWorlds));
+        OnPropertyChanged(nameof(HasPlannedWorlds));
         RefreshPrevious();
     }
 

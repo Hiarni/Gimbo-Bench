@@ -17,6 +17,9 @@ public static class Dialog
 
     public static void Info(string text) => Show(text, "OK", null, false);
 
+    /// <summary>Rückfrage mit eigener Beschriftung des Hauptknopfs (z. B. „Auf GitHub öffnen“).</summary>
+    public static bool Confirm(string text, string yes) => Show(text, yes, L.T("Abbrechen", "Cancel"), false);
+
     public static void Error(string text) => Show(text, "OK", null, true);
 
     private static bool Show(string text, string yes, string? no, bool error)

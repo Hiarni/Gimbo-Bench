@@ -78,6 +78,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             Sensors.Updated += s => _ui.BeginInvoke(() => OnSensors(s));
         }
         RefreshOverview();
+        // Online-Liste im Hintergrund (für „ähnliche Systeme“ auf der Übersicht); aus dem Zwischenspeicher, wenn frisch
+        _ = EnsureOnline();
     }
 
     // ------------------------------------------------------------------ Seiten
@@ -88,6 +90,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         Settings.LastPage = value;
         if (value == "results" && SelectedRun == null && History.Count > 0) SelectedRun = History[0];
+        if (value == "online") _ = EnsureOnline();
     }
 
     [RelayCommand]
@@ -193,6 +196,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         if (results.Count > 0 && !Demo)
         {
             Store.Add(run, Settings.HistoryKeep);
+            // neue Messung: ähnliche Systeme dazu suchen (die Liste wird bei Bedarf neu geladen)
+            _ = EnsureOnline();
             if (Store.SaveError != null)
             {
                 Notice = L.T("Das Ergebnis konnte nicht gespeichert werden: ", "The result could not be saved: ") + Store.SaveError;
@@ -438,6 +443,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     partial void OnSelectedRunChanged(RunItem? value)
     {
         OnPropertyChanged(nameof(HasSelection));
+        OnPropertyChanged(nameof(CanShareSelected));
         SelectedTests.Clear();
         if (value != null)
             foreach (var t in value.Run.Tests.OrderBy(t => t.Category))
@@ -447,6 +453,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 SelectedTests.Add(row);
             }
         RefreshCompareChoices();
+        RefreshSimilar();
     }
 
     internal static Brush CategoryBrush(BenchCategory c) => c switch
@@ -461,7 +468,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         var keep = SelectedRun?.Run.Id;
         History.Clear();
-        foreach (var r in Store.Runs) History.Add(new RunItem(r));
+        foreach (var r in Store.Runs) History.Add(new RunItem(r) { IsShared = !r.Imported && _sharedIds.Contains(r.Id.ToString("D")) });
         SelectedRun = Visible().FirstOrDefault(h => h.Run.Id == keep) ?? Visible().FirstOrDefault();
         OnPropertyChanged(nameof(HasHistory));
         OnPropertyChanged(nameof(HasRecentRuns));
@@ -471,6 +478,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         RefreshOverview();
         RefreshPrevious();
         RefreshCompareChoices();
+        RefreshSimilar();
     }
 
     public bool HasHistory => History.Count > 0;
@@ -604,6 +612,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(IsReferencePreset));
         OnPropertyChanged(nameof(PresetHint));
         OnPropertyChanged(nameof(StressPreset));
+        OnlineSettingChanged();
     }
 
     public int LanguageIndex

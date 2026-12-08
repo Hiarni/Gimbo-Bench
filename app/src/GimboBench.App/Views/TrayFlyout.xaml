@@ -42,7 +42,7 @@
         <StackPanel>
             <!-- Kopf -->
             <DockPanel>
-                <Image Width="26" Height="26" Margin="0,0,10,0" DockPanel.Dock="Left" Source="/Assets/icon-256.png" RenderOptions.BitmapScalingMode="HighQuality" />
+                <Image Width="26" Height="26" Margin="0,0,10,0" DockPanel.Dock="Left" Source="/Assets/icon-small-128.png" RenderOptions.BitmapScalingMode="HighQuality" />
                 <Border DockPanel.Dock="Right" Padding="9,3" VerticalAlignment="Center" Background="{StaticResource Bg3}" CornerRadius="10">
                     <StackPanel Orientation="Horizontal">
                         <Ellipse x:Name="StateDot" Width="7" Height="7" Margin="0,0,6,0" VerticalAlignment="Center" Fill="{StaticResource OkBrush}" />

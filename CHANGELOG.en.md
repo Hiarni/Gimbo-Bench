@@ -12,6 +12,14 @@
 
 </div>
 
+## 1.1.0
+
+- Online comparison: results of all users on the new *Online* page, ranked per area with search by processor, graphics card or memory; one click puts someone else's result next to yours, test by test
+- Similar systems: after each test the overview shows systems online with the same processor, the same graphics card or a similar score, and the results page has its own tab for them
+- Share online: one button opens a pre-filled GitHub form, and the app first shows exactly what is sent (hardware, measurements, points; no note, no PC name, no serial numbers); an automatic check recalculates the points before the result appears in the list; can be switched off in the settings
+- 3D worlds in sight: the graphics page shows the upcoming worlds Wilderness, Foundry 2050, Neon City and Path tracing with their image settings; they are in development and arrive with one of the next updates
+- New app icon: its own color and a large motif, easy to tell apart in the taskbar and notification area
+
 ## 1.0.2
 
 - Thorough bug hunt: measurement, stability test, results, system info and overclocker values reviewed in depth, every finding fixed (list below)

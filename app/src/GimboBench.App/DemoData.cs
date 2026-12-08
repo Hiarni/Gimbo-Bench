@@ -1,6 +1,7 @@
 using GimboBench.Core.Bench;
 using GimboBench.Core.Bench.Cpu;
 using GimboBench.Core.Bench.Disk;
+using GimboBench.Core.Online;
 using GimboBench.Core.SystemInfo;
 using GimboBench.Core.Util;
 
@@ -178,6 +179,66 @@ internal static class DemoData
             run.Tests.Add(Make("gpu.bandwidth", BenchCategory.Gpu, "Grafikspeicher", "Video memory", Scoring.Reference["gpu.bandwidth"] * F("gpu.bandwidth"), "GB/s", true, null));
             return run;
         }
+    }
+
+    // ------------------------------------------------------------------ Online-Liste (Vorführung und Bildschirmfotos)
+
+    /// <summary>Beispiel-Systeme der Online-Liste: Faktoren gegen den Bezugs-PC für einen Kern, alle Kerne, Speicher, Laufwerk, Grafik.</summary>
+    private static readonly (string User, string Cpu, string Gpu, string Ram, string Board, double C1, double Cn, double Mem, double Disk, double G, int Threads)[] OnlinePcs =
+    [
+        ("nachtfalke", "AMD Ryzen 9 9950X3D 16-Core Processor", "NVIDIA GeForce RTX 5090", "64 GB DDR5-6000 · 2 Module", "X870E", 1.56, 2.6, 1.85, 3.2, 2.95, 32),
+        ("pixelschmied", "Intel(R) Core(TM) Ultra 9 285K", "NVIDIA GeForce RTX 5080", "48 GB DDR5-8000 · 2 Module", "Z890", 1.58, 2.4, 2.05, 2.7, 1.95, 24),
+        ("kuehlkopf", "AMD Ryzen 7 9800X3D 8-Core Processor", "NVIDIA GeForce RTX 4090", "32 GB DDR5-6000 · 2 Module", "X870", 1.45, 1.42, 1.62, 2.4, 2.35, 16),
+        ("fjordbyte", "AMD Ryzen 7 7800X3D 8-Core Processor", "AMD Radeon RX 7900 XTX", "32 GB DDR5-6400 · 2 Module", "B650", 1.29, 1.27, 1.58, 2.2, 1.62, 16),
+        ("blaulicht", "AMD Ryzen 7 7800X3D 8-Core Processor", "NVIDIA GeForce RTX 4070 SUPER", "32 GB DDR5-6000 · 2 Module", "B650", 1.28, 1.25, 1.49, 1.9, 1.05, 16),
+        ("taktgeber", "13th Gen Intel(R) Core(TM) i9-13900K", "NVIDIA GeForce RTX 4080 SUPER", "32 GB DDR5-7200 · 2 Module", "Z790", 1.49, 2.15, 1.78, 2.5, 1.47, 32),
+        ("moosbuckel", "AMD Ryzen 5 7600X 6-Core Processor", "NVIDIA GeForce RTX 4080 SUPER", "32 GB DDR5-6000 · 2 Module", "B650", 1.31, 0.98, 1.47, 1.8, 1.44, 12),
+        ("drehzahl", "13th Gen Intel(R) Core(TM) i5-13600K", "NVIDIA GeForce RTX 4070", "32 GB DDR5-5600 · 2 Module", "Z790", 1.36, 1.32, 1.38, 1.7, 0.92, 20),
+        ("feldlerche", "AMD Ryzen 7 5800X3D 8-Core Processor", "NVIDIA GeForce RTX 3080", "32 GB DDR4-3600 · 2 Module", "X570", 1.05, 1.02, 1.12, 1.4, 0.98, 16),
+        ("eisbach", "AMD Ryzen 5 5600 6-Core Processor", "NVIDIA GeForce RTX 3060", "16 GB DDR4-3200 · 2 Module", "B550", 0.98, 0.76, 1.0, 1.0, 0.52, 12),
+        ("lochkarte", "Intel(R) Core(TM) i3-12100F", "AMD Radeon RX 6600", "16 GB DDR4-3200 · 2 Module", "B660", 1.08, 0.55, 0.98, 0.85, 0.48, 8),
+    ];
+
+    private static BenchRun OnlinePcRun(int i)
+    {
+        var p = OnlinePcs[i];
+        double Factor(string id) => id.StartsWith("cpu.") ? (id.EndsWith(".1") ? p.C1 : p.Cn) : id.StartsWith("mem.") ? p.Mem : id.StartsWith("disk.") ? p.Disk : p.G;
+        var setup = new List<SetupGroup>
+        {
+            new() { Key = "cpu", De = "Prozessor", En = "Processor", Headline = p.Cpu, Rows = [new SetupRow { De = "Kerne / Threads", En = "Cores / threads", Value = $"{p.Threads / 2} / {p.Threads}" }] },
+            new() { Key = "ram", De = "Arbeitsspeicher", En = "Memory", Headline = p.Ram, Rows = [] },
+            new() { Key = "gpu", De = "Grafik", En = "Graphics", Headline = p.Gpu, Rows = [] },
+            new() { Key = "board", De = "Mainboard und Firmware", En = "Motherboard and firmware", Headline = p.Board, Rows = [] },
+        };
+        var run = Run(DateTime.Today.AddDays(-1 - i * 2).AddHours(19 + i % 4), Factor, 100 + i, p.Cpu, p.Gpu, p.Ram, "Windows 11 Pro 25H2", setup);
+        run.Id = new Guid($"00000000-0000-4000-8000-{i + 1:D12}");
+        run.Imported = true;
+        return run;
+    }
+
+    private static OnlineEntry Entry(BenchRun run, string user, int issue, string board) => new()
+    {
+        Id = run.Id.ToString("D"), When = run.When.ToString("s"), Kind = run.Kind, TestVersion = run.TestVersion, App = run.AppVersion,
+        Cpu = run.Cpu, Gpu = run.Gpu, Ram = run.Ram, Os = run.Os, Board = board, Total = Math.Round(run.Total, 1),
+        Cat = run.Categories.ToDictionary(c => c.ToString(), c => Math.Round(run.CategoryScore(c), 1)),
+        User = user, Issue = issue, Added = run.When.AddMinutes(3).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ"),
+    };
+
+    /// <summary>Online-Liste der Vorführung; der neueste eigene Lauf steht mit drin (als geteilt).</summary>
+    public static OnlineIndex Online(BenchRun? own)
+    {
+        var list = new List<OnlineEntry>();
+        for (int i = 0; i < OnlinePcs.Length; i++) list.Add(Entry(OnlinePcRun(i), OnlinePcs[i].User, 40 + i, OnlinePcs[i].Board));
+        if (own != null) list.Add(Entry(own, "gimbo-fan", 52, "X670E"));
+        return new OnlineIndex { Version = 1, Updated = DateTime.UtcNow.AddMinutes(-7).ToString("yyyy-MM-ddTHH:mm:ssZ"), Results = list };
+    }
+
+    /// <summary>Ein Ergebnis der Vorführungs-Liste vollständig (zum Vergleichen).</summary>
+    public static BenchRun? OnlineRun(string id)
+    {
+        for (int i = 0; i < OnlinePcs.Length; i++)
+            if (string.Equals(id, $"00000000-0000-4000-8000-{i + 1:D12}", StringComparison.OrdinalIgnoreCase)) return OnlinePcRun(i);
+        return null;
     }
 
     private static TestResult Make(string id, BenchCategory c, string de, string en, double v, string unit, bool hib, string? extra)

@@ -50,7 +50,7 @@
         <Border Grid.Column="0" Background="{StaticResource Bg1}" BorderBrush="{StaticResource Stroke}" BorderThickness="0,0,1,0">
             <DockPanel>
                 <Grid Height="76" DockPanel.Dock="Top">
-                    <Image Width="34" Height="34" Source="/Assets/icon-256.png" RenderOptions.BitmapScalingMode="HighQuality" />
+                    <Image Width="34" Height="34" Source="/Assets/icon-small-128.png" RenderOptions.BitmapScalingMode="HighQuality" />
                 </Grid>
                 <StackPanel DockPanel.Dock="Bottom" Margin="0,0,0,10">
                     <RadioButton Content="{local:T 'Einstellungen', 'Settings'}" Style="{StaticResource Nav}" Tag="{x:Static ui:SymbolRegular.Settings24}"
@@ -81,6 +81,9 @@
                     <RadioButton Content="{local:T 'Ergebnisse', 'Results'}" Style="{StaticResource Nav}" Tag="{x:Static ui:SymbolRegular.DataHistogram24}"
                                  Command="{Binding NavigateCommand}" CommandParameter="results"
                                  IsChecked="{Binding Page, Mode=OneWay, Converter={StaticResource Eq}, ConverterParameter=results}" />
+                    <RadioButton Content="Online" Style="{StaticResource Nav}" Tag="{x:Static ui:SymbolRegular.Globe24}"
+                                 Command="{Binding NavigateCommand}" CommandParameter="online"
+                                 IsChecked="{Binding Page, Mode=OneWay, Converter={StaticResource Eq}, ConverterParameter=online}" />
                     <RadioButton Content="System" Style="{StaticResource Nav}" Tag="{x:Static ui:SymbolRegular.Desktop24}"
                                  Command="{Binding NavigateCommand}" CommandParameter="system"
                                  IsChecked="{Binding Page, Mode=OneWay, Converter={StaticResource Eq}, ConverterParameter=system}" />

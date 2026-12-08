@@ -12,8 +12,8 @@
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <AssemblyName>GimboBench</AssemblyName>
     <RootNamespace>GimboBench.App</RootNamespace>
-    <Version>1.0.2</Version>
-    <InformationalVersion>1.0.2</InformationalVersion>
+    <Version>1.1.0</Version>
+    <InformationalVersion>1.1.0</InformationalVersion>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <Product>Gimbo Bench</Product>
     <AssemblyTitle>Gimbo Bench</AssemblyTitle>
@@ -43,6 +43,7 @@
     <Resource Include="Assets\GimboBench-tray.ico" />
     <Resource Include="Assets\icon-256.png" />
     <Resource Include="Assets\icon-32.png" />
+    <Resource Include="Assets\icon-small-128.png" />
     <Resource Include="Assets\tray-64.png" />
   </ItemGroup>
 

@@ -56,6 +56,7 @@ public partial class MainWindow : Window
                 "disk" => new DiskView(),
                 "stress" => new StressView(),
                 "results" => new ResultsView(),
+                "online" => new OnlineView(),
                 "system" => new SystemView(),
                 "settings" => new SettingsView(),
                 _ => new HomeView(),

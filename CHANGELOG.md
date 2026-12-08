@@ -12,6 +12,14 @@
 
 </div>
 
+## 1.1.0
+
+- Online-Vergleich: Ergebnisse aller Nutzer auf der neuen Seite *Online*, als Rangliste je Bereich mit Suche nach Prozessor, Grafikkarte oder Speicher; ein Klick stellt ein fremdes Ergebnis Test für Test neben dein eigenes
+- Ähnliche Systeme: nach jedem Test zeigt die Übersicht online Systeme mit gleichem Prozessor, gleicher Grafikkarte oder ähnlicher Punktzahl, die Ergebnisseite hat dafür einen eigenen Reiter
+- Online teilen: ein Knopf öffnet ein fertig ausgefülltes GitHub-Formular, vorher zeigt die App genau, was gesendet wird (Hardware, Messwerte, Punkte; keine Notiz, kein PC-Name, keine Seriennummern); eine automatische Prüfung rechnet die Punkte nach, bevor das Ergebnis in der Liste steht; abschaltbar in den Einstellungen
+- 3D-Welten in Sicht: die Grafikseite zeigt die kommenden Welten Wildnis, Gießerei 2050, Neon-Stadt und Pfad-Raytracing samt Bildeinstellungen; sie sind in Entwicklung und kommen mit einem der nächsten Updates
+- Neues App-Icon: eigene Farbe und großes Motiv, in Taskleiste und Infobereich klar zu unterscheiden
+
 ## 1.0.2
 
 - Große Fehlerprüfung: Messung, Stabilitätstest, Ergebnisse, Systeminfo und Werte für Übertakter gründlich durchgesehen, alle Funde behoben (Liste unten)

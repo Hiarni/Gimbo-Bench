@@ -393,14 +393,14 @@ public partial class App : Application
             await _vm!.StartAsync();
             _vm.ApplyDemoLive();
             string suffix = L.German ? "" : "-en";
-            foreach (var shot in new[] { "home", "cpu", "gpu", "mem", "disk", "stress", "results", "results-system", "results-compare", "system", "system-oc", "settings" })
+            foreach (var shot in new[] { "home", "cpu", "gpu", "mem", "disk", "stress", "results", "results-system", "results-compare", "results-similar", "online", "system", "system-oc", "settings" })
             {
                 var page = shot.Split('-')[0];
                 w.ShowPageNow(page);
                 if (page == "results")
                 {
                     _vm.SelectedRun = _vm.History.FirstOrDefault();
-                    _vm.DetailTab = shot.EndsWith("-system") ? 1 : 0;
+                    _vm.DetailTab = shot.EndsWith("-system") ? 1 : shot.EndsWith("-similar") ? 2 : 0;
                     _vm.CompareRun = shot.EndsWith("-compare")
                         ? _vm.CompareChoices.FirstOrDefault(c => c.IsImported) ?? _vm.CompareRun
                         : _vm.CompareChoices.FirstOrDefault();

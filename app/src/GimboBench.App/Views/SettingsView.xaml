@@ -109,6 +109,9 @@
                             <ComboBoxItem Content="1000" Tag="1000" />
                         </ComboBox>
                     </c:SettingCard>
+                    <c:SettingCard Icon="Globe24" Header="{local:T 'Online-Vergleich', 'Online comparison'}" Description="{local:T 'Lädt die Liste geteilter Ergebnisse von GitHub: Seite „Online“ und ähnliche Systeme nach jedem Test. Gesendet wird dabei nichts.', 'Loads the list of shared results from GitHub: the “Online” page and similar systems after every test. Nothing is sent.'}">
+                        <ui:ToggleSwitch IsChecked="{Binding Settings.OnlineResults}" />
+                    </c:SettingCard>
                 </c:SettingGroup>
             </StackPanel>
 

@@ -150,6 +150,50 @@
                     </StackPanel>
                 </Border>
             </Grid>
+
+            <!-- ============================== Ähnliche Systeme online -->
+            <Border Margin="0,20,14,0" Style="{StaticResource Card}" Visibility="{Binding HasHomeSimilar, Converter={StaticResource Vis}}">
+                <StackPanel>
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Height="28" Command="{Binding NavigateCommand}" CommandParameter="online" Content="{local:T 'Alle online', 'All online'}" Style="{StaticResource Ghost}" />
+                        <ui:SymbolIcon Margin="0,0,10,0" VerticalAlignment="Center" FontSize="18" Foreground="{StaticResource Text2}" Symbol="Globe24" />
+                        <TextBlock VerticalAlignment="Center" Style="{StaticResource H2}" Text="{Binding HomeSimilarTitle}" />
+                    </DockPanel>
+                    <ItemsControl Margin="0,10,0,0" ItemsSource="{Binding HomeSimilar}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid MinHeight="48">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <Border Grid.ColumnSpan="3" BorderBrush="{StaticResource Stroke}" BorderThickness="0,0,0,1" />
+                                    <StackPanel Margin="0,6" VerticalAlignment="Center">
+                                        <TextBlock Style="{StaticResource Body}" Text="{Binding Title}" />
+                                        <TextBlock Style="{StaticResource Muted}" FontSize="12" Text="{Binding Sub}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Margin="16,0,18,0" VerticalAlignment="Center">
+                                        <TextBlock HorizontalAlignment="Right" Style="{StaticResource Num}" FontSize="17" Text="{Binding ScoreText}" />
+                                        <TextBlock x:Name="Delta" HorizontalAlignment="Right" FontSize="11.5" Foreground="{StaticResource Text3}" Text="{Binding DeltaWords}" />
+                                    </StackPanel>
+                                    <Button Grid.Column="2" Height="30" VerticalAlignment="Center" Style="{StaticResource Ghost}"
+                                            Command="{Binding DataContext.CompareOnlineCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding Entry}"
+                                            Content="{local:T 'Vergleichen', 'Compare'}" />
+                                </Grid>
+                                <DataTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding Tone}" Value="1">
+                                        <Setter TargetName="Delta" Property="Foreground" Value="{StaticResource OkBrush}" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Tone}" Value="-1">
+                                        <Setter TargetName="Delta" Property="Foreground" Value="{StaticResource WarnBrush}" />
+                                    </DataTrigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

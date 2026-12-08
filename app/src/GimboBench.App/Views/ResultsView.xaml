@@ -12,7 +12,10 @@
         </Grid.RowDefinitions>
         <DockPanel Margin="0,0,0,22">
             <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center" Orientation="Horizontal">
-                <Button Command="{Binding CopyShareImageCommand}" Style="{StaticResource Ghost}" IsEnabled="{Binding HasSelection}" ToolTip="{local:T 'Ergebnis als Bild in die Zwischenablage, zum Einfügen in Chat oder Forum', 'Result as an image on the clipboard, to paste into a chat or forum'}">
+                <Button Command="{Binding ShareOnlineCommand}" Style="{StaticResource Ghost}" IsEnabled="{Binding CanShareSelected}" Visibility="{Binding OnlineEnabled, Converter={StaticResource Vis}}" ToolTip="{local:T 'Ergebnis in die öffentliche Online-Liste stellen (über ein GitHub-Formular, mit Vorschau was gesendet wird)', 'Put the result into the public online list (via a GitHub form, with a preview of what is sent)'}">
+                    <StackPanel Orientation="Horizontal"><ui:SymbolIcon Margin="0,0,6,0" FontSize="14" Symbol="Globe24" /><TextBlock Text="{local:T 'Online teilen', 'Share online'}" /></StackPanel>
+                </Button>
+                <Button Margin="8,0,0,0" Command="{Binding CopyShareImageCommand}" Style="{StaticResource Ghost}" IsEnabled="{Binding HasSelection}" ToolTip="{local:T 'Ergebnis als Bild in die Zwischenablage, zum Einfügen in Chat oder Forum', 'Result as an image on the clipboard, to paste into a chat or forum'}">
                     <StackPanel Orientation="Horizontal"><ui:SymbolIcon Margin="0,0,6,0" FontSize="14" Symbol="Share24" /><TextBlock Text="{local:T 'Bild kopieren', 'Copy image'}" /></StackPanel>
                 </Button>
                 <Button Margin="8,0,0,0" Command="{Binding SaveShareImageCommand}" Style="{StaticResource Ghost}" IsEnabled="{Binding HasSelection}">
@@ -96,6 +99,9 @@
                                             <TextBlock Style="{StaticResource Body}" FontWeight="SemiBold" Text="{Binding KindName}" />
                                             <Border Margin="8,1,0,0" Padding="6,1" VerticalAlignment="Center" CornerRadius="4" Background="#264F8BEF" Visibility="{Binding IsImported, Converter={StaticResource Vis}}">
                                                 <TextBlock FontSize="10.5" FontWeight="SemiBold" Foreground="#8FB4FF" Text="{local:T 'ANDERER PC', 'OTHER PC'}" />
+                                            </Border>
+                                            <Border Margin="8,1,0,0" Padding="6,1" VerticalAlignment="Center" CornerRadius="4" Background="#2638C6A0" Visibility="{Binding IsShared, Converter={StaticResource Vis}}" ToolTip="{local:T 'Steht in der Online-Liste', 'Is in the online list'}">
+                                                <TextBlock FontSize="10.5" FontWeight="SemiBold" Foreground="#6FE3C1" Text="ONLINE" />
                                             </Border>
                                         </StackPanel>
                                         <TextBlock Style="{StaticResource Muted}" FontSize="12" Text="{Binding Sub}" />
@@ -189,6 +195,7 @@
                         <StackPanel Margin="0,18,0,0" Orientation="Horizontal">
                             <RadioButton Content="{local:T 'Tests im Vergleich', 'Tests compared'}" GroupName="detail" Style="{StaticResource PageTab}" IsChecked="{Binding DetailTab, Converter={StaticResource Eq}, ConverterParameter=0}" />
                             <RadioButton Content="{local:T 'System-Setup', 'System setup'}" GroupName="detail" Style="{StaticResource PageTab}" IsChecked="{Binding DetailTab, Converter={StaticResource Eq}, ConverterParameter=1}" />
+                            <RadioButton Content="{local:T 'Ähnliche Systeme', 'Similar systems'}" GroupName="detail" Style="{StaticResource PageTab}" IsChecked="{Binding DetailTab, Converter={StaticResource Eq}, ConverterParameter=2}" Visibility="{Binding OnlineEnabled, Converter={StaticResource Vis}}" />
                         </StackPanel>
                         <Rectangle Height="1" Fill="{StaticResource Stroke}" />
                     </StackPanel>
@@ -368,6 +375,52 @@
                                                     </MultiDataTrigger.Conditions>
                                                     <Setter TargetName="Row" Property="Visibility" Value="Collapsed" />
                                                 </MultiDataTrigger>
+                                            </DataTemplate.Triggers>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <!-- Ähnliche Systeme: Online-Ergebnisse mit gleichem Prozessor, gleicher Grafikkarte oder ähnlicher Punktzahl -->
+                        <ScrollViewer Margin="0,12,0,0" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" Visibility="{Binding DetailTab, Converter={StaticResource EqVis}, ConverterParameter=2}">
+                            <StackPanel Margin="0,0,16,0">
+                                <TextBlock Margin="2,0,0,10" Style="{StaticResource Muted}" TextWrapping="Wrap" TextTrimming="None" Text="{local:T 'Ergebnisse anderer Nutzer mit gleichem Prozessor, gleicher Grafikkarte oder ähnlicher Punktzahl. „Vergleichen“ stellt eines direkt neben dieses Ergebnis.', 'Results of other users with the same processor, the same graphics card or a similar score. “Compare” puts one right next to this result.'}" />
+                                <TextBlock Margin="2,4,0,10" Style="{StaticResource Body}" Foreground="{StaticResource Text2}" TextWrapping="Wrap" TextTrimming="None" Text="{Binding SimilarStatus}" Visibility="{Binding SimilarStatus, Converter={StaticResource Vis}}" />
+                                <ItemsControl ItemsSource="{Binding SimilarItems}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Margin="0,0,0,8" Padding="16,12" CornerRadius="10" Background="#08FFFFFF" BorderBrush="{StaticResource Stroke}" BorderThickness="1">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <StackPanel VerticalAlignment="Center">
+                                                        <TextBlock Style="{StaticResource Body}" FontWeight="SemiBold" Text="{Binding Title}" />
+                                                        <TextBlock Style="{StaticResource Muted}" FontSize="12" Text="{Binding Sub}" />
+                                                        <Border Margin="0,6,0,0" Padding="6,1" HorizontalAlignment="Left" CornerRadius="4" Background="#14FFFFFF">
+                                                            <TextBlock FontSize="11" Foreground="{StaticResource Text2}" Text="{Binding Why}" />
+                                                        </Border>
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column="1" Margin="16,0,20,0" VerticalAlignment="Center">
+                                                        <TextBlock HorizontalAlignment="Right" Style="{StaticResource Num}" FontSize="22" Text="{Binding ScoreText}" />
+                                                        <TextBlock x:Name="Delta" HorizontalAlignment="Right" FontSize="12" Foreground="{StaticResource Text3}" Text="{Binding DeltaWords}" />
+                                                    </StackPanel>
+                                                    <Button Grid.Column="2" VerticalAlignment="Center" Style="{StaticResource Ghost}"
+                                                            Command="{Binding DataContext.CompareOnlineCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding Entry}">
+                                                        <StackPanel Orientation="Horizontal"><ui:SymbolIcon Margin="0,0,6,0" FontSize="14" Symbol="ArrowSwap24" /><TextBlock Text="{local:T 'Vergleichen', 'Compare'}" /></StackPanel>
+                                                    </Button>
+                                                </Grid>
+                                            </Border>
+                                            <DataTemplate.Triggers>
+                                                <DataTrigger Binding="{Binding Tone}" Value="1">
+                                                    <Setter TargetName="Delta" Property="Foreground" Value="{StaticResource OkBrush}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding Tone}" Value="-1">
+                                                    <Setter TargetName="Delta" Property="Foreground" Value="{StaticResource WarnBrush}" />
+                                                </DataTrigger>
                                             </DataTemplate.Triggers>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>

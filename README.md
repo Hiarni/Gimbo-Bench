@@ -8,7 +8,7 @@
 
 **Wie schnell ist dein PC wirklich? Messen, vergleichen und auf Stabilität prüfen.**
 
-Prozessor · Grafik · Arbeitsspeicher · Laufwerk · Punkte für jeden Test · Vergleich mit früheren Läufen und anderen PCs · Stabilitätstest mit Live-Sensoren · ausführliche Systeminfo
+Prozessor · Grafik · Arbeitsspeicher · Laufwerk · Punkte für jeden Test · Vergleich mit früheren Läufen, anderen PCs und allen Nutzern online · Stabilitätstest mit Live-Sensoren · ausführliche Systeminfo
 
 [Download](../../releases/latest) · [Schnellstart](#schnellstart) · [Funktionen](#funktionen) · [Punkte](#so-entstehen-die-punkte) · [Änderungen](CHANGELOG.md)
 
@@ -23,7 +23,8 @@ Prozessor · Grafik · Arbeitsspeicher · Laufwerk · Punkte für jeden Test · 
 1. Aus [Releases](../../releases/latest) **`Gimbo-Bench-Setup-….exe`** laden und ausführen: installiert für dein Benutzerkonto, ohne Administratorrechte, mit Startmenü-Eintrag und Deinstallation. Lieber ohne Installation? `Gimbo-Bench-….zip` entpacken und `Gimbo Bench.exe` starten. Mit winget geht es auch: `winget install Hiarni.GimboBench` (sobald Microsoft das Paket freigegeben hat).
 2. **Komplett-Test starten**. Prozessor, Grafik, Arbeitsspeicher und Laufwerk laufen nacheinander, das dauert ein paar Minuten.
 3. Unter **Ergebnisse** steht jeder Test mit Messwert und Punkten, verglichen mit dem Bezugs-PC, einem früheren Lauf oder einem anderen PC.
-4. Läuft der PC auch unter Dauerlast sauber? Der **Stabilitätstest** belastet einzelne Bauteile oder alles zusammen und zeigt Last, Takt, Temperatur und Leistung live.
+4. Wo stehst du? Die Seite **Online** zeigt die Ergebnisse aller Nutzer, die Übersicht ähnliche Systeme. Eigene Ergebnisse teilst du unter *Ergebnisse › Online teilen*.
+5. Läuft der PC auch unter Dauerlast sauber? Der **Stabilitätstest** belastet einzelne Bauteile oder alles zusammen und zeigt Last, Takt, Temperatur und Leistung live.
 
 > Für saubere Werte andere Programme schließen und den PC nicht nebenbei benutzen.
 > Zeigt Windows eine SmartScreen-Warnung: *Weitere Informationen* → *Trotzdem ausführen*.
@@ -33,11 +34,12 @@ Prozessor · Grafik · Arbeitsspeicher · Laufwerk · Punkte für jeden Test · 
 | Bereich | Was es tut |
 |---|---|
 | **Prozessor** | Vier echte Arbeitslasten, je mit einem Kern und mit allen Kernen: Pfadverfolgung mit Live-Bild, Packen und Entpacken, Vektor-Physik (AVX), Verschlüsselung (AES, SHA). Jedes Ergebnis wird geprüft |
-| **Grafik** | Rechenleistung (FP32) und Bandbreite des Grafikspeichers über DirectX 11, bei mehreren Grafikkarten wählbar |
+| **Grafik** | Rechenleistung (FP32) und Bandbreite des Grafikspeichers über DirectX 11, bei mehreren Grafikkarten wählbar. Die 3D-Welten (Wildnis, Gießerei 2050, Neon-Stadt, Pfad-Raytracing) mit Raytracing, Hochskalierung und Bildeinstellungen sind in Entwicklung und kommen mit einem der nächsten Updates |
 | **Arbeitsspeicher** | Lesen, Schreiben und Kopieren mit allen Kernen, Latenz und Latenz-Kurve über alle Cache-Stufen |
 | **Laufwerk** | Große Dateien und kleine 4-KB-Blöcke, je mit vielen oder einzelnen Aufträgen, Lesen und Schreiben, direkt am Windows-Zwischenspeicher vorbei |
 | **Stabilität** | Prozessor (mehrere Lastarten), Grafik, Grafikspeicher und Laufwerk einzeln oder zusammen, Burn-in, feste oder endlose Dauer, Rechenfehler werden erkannt. Live-Kurven für Last, Takt, Temperatur und Leistung |
 | **Ergebnisse** | Verlauf mit Suche und Filter. Vergleich Test für Test mit dem Bezugs-PC, einem früheren Lauf oder einem anderen PC, aufklappbar mit allen Messwerten. Das System-Setup steht Seite an Seite, Unterschiede sind hervorgehoben, auch der Takt während der Messung. Ergebnisse exportieren, importieren und als Bild teilen |
+| **Online** | Ergebnisse aller Nutzer als Rangliste je Bereich, mit Suche nach Prozessor, Grafikkarte oder Speicher und deinem Platz. Nach jedem Test ähnliche Systeme (gleicher Prozessor, gleiche Grafikkarte, ähnliche Punktzahl), ein Klick stellt eines Test für Test neben dein Ergebnis. Teilen über ein fertig ausgefülltes GitHub-Formular, jedes Ergebnis wird automatisch nachgerechnet. Details im [Ergebnis-Repo](https://github.com/Hiarni/Gimbo-Bench-Results) |
 | **Systeminfo** | Prozessor mit Generation und Caches, Arbeitsspeicher mit Takt, Kanälen und Spannung, Grafikkarte mit Leistungsgrenze, PCIe und Resizable BAR, Bildschirme mit nativer Auflösung, HDR, Farbtiefe und VRR-Bereich, Mainboard, Laufwerke, leistungsrelevante Windows-Einstellungen. Live-Ansicht je Thread mit bevorzugten Kernen, Suche, und mit *Erweitert* alle Details: CPUID, Cache-Aufbau, Befehlssätze, ECC, Rang |
 | **Für Übertakter** | Alle Speicher-Timings (primär, sekundär, tertiär, Command Rate, Gear Down), FCLK, UCLK und MCLK, SoC-, VDDP- und VDDG-Spannung, Leistungsgrenzen PPT, TDC und EDC sowie SPD der Module mit Chip-Hersteller, Herstellungsdatum, XMP und EXPO. Nur lesend, über den freien Treiber [PawnIO](https://pawnio.eu), bisher für AMD Ryzen. Die Werte stehen auch im Vergleich |
 | **Erklärt** | Jeder Test, jede Einheit und jede Punktzahl hat einen Hinweis unter dem Mauszeiger, Diagramme zeigen die Werte unter der Maus |
@@ -75,6 +77,10 @@ Prozessor · Grafik · Arbeitsspeicher · Laufwerk · Punkte für jeden Test · 
 <td width="50%"><img src="docs/screenshots/settings.png" alt="Einstellungen"><br><sub><b>Einstellungen</b></sub></td>
 </tr>
 <tr>
+<td width="50%"><img src="docs/screenshots/online.png" alt="Online"><br><sub><b>Online · Ergebnisse aller Nutzer</b></sub></td>
+<td width="50%"><img src="docs/screenshots/results-similar.png" alt="Ähnliche Systeme"><br><sub><b>Ähnliche Systeme online</b></sub></td>
+</tr>
+<tr>
 <td width="50%"><img src="docs/screenshots/tray-card.png" alt="Infobereich"><br><sub><b>Infobereich · Live-Karte</b></sub></td>
 <td width="50%"></td>
 </tr>
@@ -86,7 +92,8 @@ Prozessor · Grafik · Arbeitsspeicher · Laufwerk · Punkte für jeden Test · 
 
 - Gemessen wird nur auf deinem PC. Ergebnisse und Einstellungen bleiben in `%APPDATA%\Gimbo Bench`.
 - Werte für Übertakter liest Gimbo Bench nur auf Knopfdruck, in einem eigenen Prozess mit Administratorrechten und nur lesend.
-- Ins Netz geht nur die Update-Suche: Abfrage der neuesten Version bei GitHub. Unter *Einstellungen › Update › Nur von Hand* nur noch auf Knopfdruck.
+- Ins Netz gehen nur die Update-Suche (Abfrage der neuesten Version bei GitHub; unter *Einstellungen › Update › Nur von Hand* nur noch auf Knopfdruck) und der Online-Vergleich: er lädt die öffentliche Ergebnisliste von GitHub und lässt sich unter *Einstellungen › Verlauf › Online-Vergleich* abschalten.
+- Online geteilt wird nur, was du selbst absendest: Hardware, Messwerte, Punkte und leistungsrelevante Einstellungen, ohne Notiz, PC-Name, Seriennummern und Netzwerkdaten. Die App zeigt es vorher. Dein GitHub-Name steht öffentlich beim Ergebnis; entfernen kannst du es jederzeit mit `/entfernen` als Kommentar im Issue.
 - Exportierte Ergebnisse enthalten Hardware, Messwerte und leistungsrelevante Einstellungen, aber keine Namen, Seriennummern oder Netzwerkdaten.
 
 <p align="center"><img src="docs/banner.png" width="760" alt="Gimbo Bench"></p>

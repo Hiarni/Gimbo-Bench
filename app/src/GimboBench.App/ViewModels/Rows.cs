@@ -163,12 +163,19 @@ public sealed class RunItem
     public string Kind => Run.Kind;
     public bool IsImported => Run.Imported;
 
+    /// <summary>Aus der Online-Liste geladen: GitHub-Name des Teilenden, sonst null.</summary>
+    public string? OnlineUser { get; init; }
+
+    /// <summary>Eigenes Ergebnis, das schon in der Online-Liste steht.</summary>
+    public bool IsShared { get; init; }
+
     /// <summary>Zweite Zeile in der Liste: Datum, bei eingelesenen Ergebnissen der Prozessor des anderen PCs.</summary>
     public string Sub => Run.Imported ? $"{When} · {Short(Run.Cpu)}" : When;
 
     /// <summary>Für die Vergleichsauswahl: Art, Datum, Wert und bei fremden Ergebnissen die Hardware.</summary>
     public string Label => Run.Kind == "ref"
         ? L.T("Bezugs-PC · 10 000 Punkte je Test · Ryzen 7 5700X / RTX 4070 SUPER", "Reference PC · 10,000 points per test · Ryzen 7 5700X / RTX 4070 SUPER")
+        : OnlineUser != null ? $"Online · {OnlineUser} · {KindName} · {Total} · {Short(Run.Cpu)} / {Short(Run.Gpu)}"
         : $"{KindName} · {When} · {Total}" + (Run.Imported ? $" · {Short(Run.Cpu)} / {Short(Run.Gpu)}" : "");
 
     private static string Short(string s) => s.Replace("(R)", "").Replace("(TM)", "").Replace(" Processor", "").Replace("NVIDIA GeForce ", "").Replace("AMD Radeon ", "Radeon ").Trim();
@@ -229,6 +236,57 @@ public sealed partial class WorldCard : ObservableObject
     }
 
     public Core.Bench.Worlds.WorldInfo Info { get; }
+
+    /// <summary>Noch nicht zu haben: Karte als Vorschau, ohne Start.</summary>
+    public bool Planned => !Info.Installed && string.IsNullOrEmpty(Info.DownloadUrl);
+
+    /// <summary>Farbstimmung der Karte, solange es kein Vorschaubild gibt.</summary>
+    public Brush Art => Arts.TryGetValue(Info.Id, out var a) ? a.Brush : Arts["wildnis"].Brush;
+
+    /// <summary>Großes Sinnbild auf der Karte ohne Vorschaubild.</summary>
+    public Wpf.Ui.Controls.SymbolRegular Symbol => Arts.TryGetValue(Info.Id, out var a) ? a.Symbol : Wpf.Ui.Controls.SymbolRegular.Cube24;
+
+    public bool ShowArt => Preview == null;
+
+    private static readonly Dictionary<string, (Brush Brush, Wpf.Ui.Controls.SymbolRegular Symbol)> Arts = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["wildnis"] = (MakeArt("#1F7A4D", "#0E3B3A", "#0B1418"), Wpf.Ui.Controls.SymbolRegular.LeafTwo24),
+        ["giesserei"] = (MakeArt("#C2541B", "#5A1E12", "#120B0B"), Wpf.Ui.Controls.SymbolRegular.Fire24),
+        ["neon"] = (MakeArt("#B5179E", "#1B3A8C", "#0A0B1A"), Wpf.Ui.Controls.SymbolRegular.City24),
+        ["pfad"] = (MakeArt("#6D4AE0", "#2A1F6B", "#0C0A1A"), Wpf.Ui.Controls.SymbolRegular.Lightbulb24),
+    };
+
+    private static Brush MakeArt(string a, string b, string c)
+    {
+        var brush = new LinearGradientBrush { StartPoint = new System.Windows.Point(0, 0), EndPoint = new System.Windows.Point(1, 1) };
+        brush.GradientStops.Add(new GradientStop((Color)ColorConverter.ConvertFromString(a), 0));
+        brush.GradientStops.Add(new GradientStop((Color)ColorConverter.ConvertFromString(b), 0.55));
+        brush.GradientStops.Add(new GradientStop((Color)ColorConverter.ConvertFromString(c), 1));
+        brush.Freeze();
+        return brush;
+    }
+
+    /// <summary>Die geplanten Welten (Name, Beschreibung, Technik). Fertige Welten bringen dieselben Angaben in ihrer world.json mit.</summary>
+    public static IEnumerable<Core.Bench.Worlds.WorldInfo> PlannedWorlds() =>
+    [
+        new() { Id = "wildnis", De = "Wildnis", En = "Wilderness",
+            DescDe = "Dichter Wald, Fluss und wechselndes Wetter mit Wind, Regen und Nebel. Hunderttausende Pflanzen, Licht durch die Baumkronen und Spiegelungen im Wasser: die anspruchsvollste Welt.",
+            DescEn = "Dense forest, a river and changing weather with wind, rain and fog. Hundreds of thousands of plants, light through the treetops and reflections in the water: the most demanding world.",
+            Tech = ["Nanite", "Lumen", "Raytracing", L.T("Volumetrischer Nebel", "Volumetric fog")] },
+        new() { Id = "giesserei", De = "Gießerei 2050", En = "Foundry 2050",
+            DescDe = "Hightech-Halle mit glühendem Metall, Funkenflug und Robotern. Heiße Lichtquellen, Rauch und spiegelnde Flächen.",
+            DescEn = "High-tech hall with glowing metal, flying sparks and robots. Hot light sources, smoke and reflective surfaces.",
+            Tech = [L.T("Partikel", "Particles"), "Lumen", "Raytracing"] },
+        new() { Id = "neon", De = "Neon-Stadt", En = "Neon City",
+            DescDe = "Nächtliche Stadt im Regen, Leuchtreklamen spiegeln sich in nassen Straßen. Sehr viele Lichtquellen und dichter Verkehr.",
+            DescEn = "A city at night in the rain, neon signs reflecting in wet streets. A great many light sources and dense traffic.",
+            Tech = [L.T("RT-Spiegelungen", "RT reflections"), "Lumen", "DLSS"] },
+        new() { Id = "pfad", De = "Pfad-Raytracing", En = "Path tracing",
+            DescDe = "Ein Raum, ganz mit Pfadverfolgung berechnet: Jeder Lichtstrahl springt, bis das Bild steht. Zeigt die rohe Raytracing-Leistung der Grafikkarte.",
+            DescEn = "A room computed entirely with path tracing: every light ray bounces until the image settles. Shows the raw ray tracing power of the graphics card.",
+            Tech = ["Path Tracing", "Hardware-RT", "DLSS"] },
+    ];
+
     public string Name => Info.Name;
     public string Description => Info.Description;
     public IReadOnlyList<string> Tech => Info.Tech;
