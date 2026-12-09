@@ -108,6 +108,9 @@
                                             <Border Margin="8,1,0,0" Padding="6,1" VerticalAlignment="Center" CornerRadius="4" Background="#2638C6A0" Visibility="{Binding IsShared, Converter={StaticResource Vis}}" ToolTip="{local:T 'Von dir geteilt: steht in der Online-Liste', 'Shared by you: in the online list'}">
                                                 <StackPanel Orientation="Horizontal"><ui:SymbolIcon Margin="0,0,4,0" FontSize="11" Foreground="#6FE3C1" Symbol="Share24" /><TextBlock FontSize="10.5" FontWeight="SemiBold" Foreground="#6FE3C1" Text="{local:T 'GETEILT', 'SHARED'}" /></StackPanel>
                                             </Border>
+                                            <Border Margin="8,1,0,0" Padding="6,1" VerticalAlignment="Center" CornerRadius="4" Background="#2660A5FA" Visibility="{Binding IsPending, Converter={StaticResource Vis}}" ToolTip="{local:T 'Gesendet: Die automatische Prüfung nimmt es gleich in die Online-Liste auf', 'Sent: the automatic check will add it to the online list shortly'}">
+                                                <StackPanel Orientation="Horizontal"><ui:SymbolIcon Margin="0,0,4,0" FontSize="11" Foreground="#93C5FD" Symbol="Clock24" /><TextBlock FontSize="10.5" FontWeight="SemiBold" Foreground="#93C5FD" Text="{local:T 'WIRD GEPRÜFT', 'BEING CHECKED'}" /></StackPanel>
+                                            </Border>
                                         </StackPanel>
                                         <TextBlock Style="{StaticResource Muted}" FontSize="12" Text="{Binding Sub}" />
                                     </StackPanel>
@@ -357,7 +360,7 @@
                                 <ToggleButton Margin="0,0,0,14" Style="{StaticResource AdvancedBand}" IsChecked="{Binding ShowAdvanced}" Tag="{Binding CompareAdvancedHint}" />
                                 <Grid Margin="0,0,0,8">
                                     <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="190" />
+                                        <ColumnDefinition Width="235" />
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="16" />
                                         <ColumnDefinition Width="*" />
@@ -373,12 +376,12 @@
                                                     <ContentControl Content="{Binding}" ContentTemplate="{StaticResource HintTip}" />
                                                 </Grid.ToolTip>
                                                 <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="190" />
+                                                    <ColumnDefinition Width="235" />
                                                     <ColumnDefinition Width="*" />
                                                     <ColumnDefinition Width="16" />
                                                     <ColumnDefinition Width="*" />
                                                 </Grid.ColumnDefinitions>
-                                                <TextBlock x:Name="Nm" Style="{StaticResource Muted}"><Run Text="{Binding Name, Mode=OneWay}" /><InlineUIContainer BaselineAlignment="Center"><ui:SymbolIcon Margin="5,0,0,0" FontSize="12.5" Foreground="{StaticResource Text3}" Symbol="Info16" Visibility="{Binding HasHint, Converter={StaticResource Vis}}" /></InlineUIContainer></TextBlock>
+                                                <TextBlock x:Name="Nm" Margin="0,0,14,0" Style="{StaticResource Muted}" TextWrapping="Wrap" TextTrimming="None"><Run Text="{Binding Name, Mode=OneWay}" /><InlineUIContainer BaselineAlignment="Center"><ui:SymbolIcon Margin="5,0,0,0" FontSize="12.5" Foreground="{StaticResource Text3}" Symbol="Info16" Visibility="{Binding HasHint, Converter={StaticResource Vis}}" /></InlineUIContainer></TextBlock>
                                                 <TextBlock x:Name="A" Grid.Column="1" Style="{StaticResource Body}" Foreground="{StaticResource Text2}" TextWrapping="Wrap" TextTrimming="None" Text="{Binding A}" />
                                                 <TextBlock x:Name="B" Grid.Column="3" Style="{StaticResource Body}" Foreground="{StaticResource Text2}" TextWrapping="Wrap" TextTrimming="None" Text="{Binding B}" />
                                             </Grid>

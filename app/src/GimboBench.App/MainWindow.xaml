@@ -175,6 +175,8 @@
                             <TextBlock Style="{StaticResource SensorLabel}" Text="CPU" />
                             <TextBlock Style="{StaticResource SensorValue}" Text="{Binding SensorCpu}" />
                             <TextBlock Margin="8,0,0,0" Style="{StaticResource SensorValue}" Foreground="{StaticResource Text2}" Text="{Binding SensorCpuClock}" />
+                            <TextBlock Margin="8,0,0,0" Style="{StaticResource SensorValue}" Foreground="{StaticResource Text2}" Text="{Binding SensorCpuTemp}" Visibility="{Binding SensorCpuTemp, Converter={StaticResource Vis}}" />
+                            <TextBlock Margin="8,0,0,0" Style="{StaticResource SensorValue}" Foreground="{StaticResource Text2}" Text="{Binding SensorCpuPower}" Visibility="{Binding SensorCpuPower, Converter={StaticResource Vis}}" />
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource Chip}" Margin="0,0,8,0" Padding="10,4">

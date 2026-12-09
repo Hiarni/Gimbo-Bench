@@ -1,0 +1,1092 @@
+[
+  {
+    "Key": "clock",
+    "De": "Takt während der Messung",
+    "En": "Clocks during the test",
+    "Headline": "3.92 / 4.29 GHz",
+    "Rows": [
+      {
+        "De": "Prozessor (Schnitt / Spitze)",
+        "En": "Processor (average / peak)",
+        "Value": "3.92 / 4.29 GHz",
+        "Advanced": false,
+        "Section": null
+      },
+      {
+        "De": "Prozessor-Temperatur (höchste)",
+        "En": "Processor temperature (highest)",
+        "Value": "66 °C",
+        "Advanced": false,
+        "Section": null
+      },
+      {
+        "De": "Prozessor-Leistung (höchste)",
+        "En": "Processor power (highest)",
+        "Value": "78 W",
+        "Advanced": false,
+        "Section": null
+      },
+      {
+        "De": "Kernspannung (höchste)",
+        "En": "Core voltage (highest)",
+        "Value": "1.288 V",
+        "Advanced": true,
+        "Section": null
+      },
+      {
+        "De": "Grafik (Schnitt / Spitze)",
+        "En": "Graphics (average / peak)",
+        "Value": "2,492 / 2,850 MHz",
+        "Advanced": false,
+        "Section": null
+      },
+      {
+        "De": "Grafikspeicher",
+        "En": "Video memory",
+        "Value": "12,007 MHz",
+        "Advanced": true,
+        "Section": null
+      },
+      {
+        "De": "Grafik-Temperatur (höchste)",
+        "En": "Graphics temperature (highest)",
+        "Value": "80 °C",
+        "Advanced": false,
+        "Section": null
+      },
+      {
+        "De": "Grafik-Leistung (höchste)",
+        "En": "Graphics power (highest)",
+        "Value": "200 W",
+        "Advanced": true,
+        "Section": null
+      }
+    ]
+  },
+  {
+    "Key": "cpu",
+    "De": "Prozessor",
+    "En": "Processor",
+    "Headline": "AMD Ryzen 7 5700X 8-Core Processor",
+    "Rows": [
+      {
+        "De": "Hersteller",
+        "En": "Manufacturer",
+        "Value": "AMD",
+        "Advanced": false,
+        "Section": null
+      },
+      {
+        "De": "Kerne / Threads",
+        "En": "Cores / threads",
+        "Value": "8 / 16",
+        "Advanced": false,
+        "Section": null
+      },
+      {
+        "De": "Grundtakt",
+        "En": "Base clock",
+        "Value": "3,401 MHz",
+        "Advanced": false,
+        "Section": null
+      },
+      {
+        "De": "Sockel",
+        "En": "Socket",
+        "Value": "AM4",
+        "Advanced": false,
+        "Section": null
+      },
+      {
+        "De": "Spannung (laut Firmware)",
+        "En": "Voltage (as reported by firmware)",
+        "Value": "1.1 V",
+        "Advanced": true,
+        "Section": null
+      },
+      {
+        "De": "Virtualisierung",
+        "En": "Virtualization",
+        "Value": "enabled",
+        "Advanced": true,
+        "Section": null
+      },
+      {
+        "De": "Generation",
+        "En": "Generation",
+        "Value": "Zen 3 (Vermeer)",
+        "Advanced": false,
+        "Section": null
+      },
+      {
+        "De": "Aufbau",
+        "En": "Layout",
+        "Value": "8 cores sharing one L3",
+        "Advanced": false,
+        "Section": null
+      },
+      {
+        "De": "Bevorzugte Kerne",
+        "En": "Preferred cores",
+        "Value": "core 1, 2 (the fastest, Windows uses them first)",
+        "Advanced": true,
+        "Section": null
+      },
+      {
+        "De": "Referenztakt",
+        "En": "Reference clock",
+        "Value": "100 MHz (as reported by firmware)",
+        "Advanced": true,
+        "Section": null
+      },
+      {
+        "De": "Familie / Modell / Stepping",
+        "En": "Family / model / stepping",
+        "Value": "19h / 21h / 2 · CPUID A20F12",
+        "Advanced": true,
+        "Section": null
+      },
+      {
+        "De": "Microcode",
+        "En": "Microcode",
+        "Value": "0xA201213",
+        "Advanced": true,
+        "Section": null
+      },
+      {
+        "De": "L2-Cache",
+        "En": "L2 cache",
+        "Value": "4.00 MB",
+        "Advanced": false,
+        "Section": null
+      },
+      {
+        "De": "L3-Cache",
+        "En": "L3 cache",
+        "Value": "32.0 MB",
+        "Advanced": false,
+        "Section": null
+      },
+      {
+        "De": "Cache-Aufbau",
+        "En": "Cache layout",
+        "Value": "L1D  8 × 32 KB · 8-way · 64 B\r\nL1I  8 × 32 KB · 8-way · 64 B\r\nL2  8 × 512 KB · 8-way · 64 B\r\nL3  32 MB · 16-way · 64 B",
+        "Advanced": true,
+        "Section": null
+      },
+      {
+        "De": "Befehlssätze",
+        "En": "Instruction sets",
+        "Value": "x86-64 · MMX · SSE · SSE2 · SSE3 · SSSE3 · SSE4.1 · SSE4.2 · SSE4A · AVX · AVX2 · FMA3 · AES · VAES · CLMUL · SHA · F16C · BMI1 · BMI2 · ADX · POPCNT · LZCNT · MOVBE · RDRAND · RDSEED",
+        "Advanced": true,
+        "Section": null
+      }
+    ]
+  },
+  {
+    "Key": "ram",
+    "De": "Arbeitsspeicher",
+    "En": "Memory",
+    "Headline": "64 GB DDR4-3200 · 2 modules",
+    "Rows": [
+      {
+        "De": "Gesamt",
+        "En": "Total",
+        "Value": "63.9 GB",
+        "Advanced": false,
+        "Section": null
+      },
+      {
+        "De": "Steckplätze belegt",
+        "En": "Slots used",
+        "Value": "2 / 2",
+        "Advanced": false,
+        "Section": null
+      },
+      {
+        "De": "Höchstausbau",
+        "En": "Maximum capacity",
+        "Value": "128 GB",
+        "Advanced": true,
+        "Section": null
+      },
+      {
+        "De": "Speichertakt",
+        "En": "Memory speed",
+        "Value": "DDR4-3200 · 1,600 MHz",
+        "Advanced": false,
+        "Section": null
+      },
+      {
+        "De": "Timings (eingestellt)",
+        "En": "Timings (configured)",
+        "Value": "16-18-18-38 · 1T",
+        "Advanced": false,
+        "Section": null
+      },
+      {
+        "De": "Infinity Fabric (FCLK)",
+        "En": "Infinity Fabric (FCLK)",
+        "Value": "1,600 MHz · in sync with memory",
+        "Advanced": false,
+        "Section": null
+      },
+      {
+        "De": "Betriebsart",
+        "En": "Channel mode",
+        "Value": "Dual-Channel",
+        "Advanced": false,
+        "Section": null
+      },
+      {
+        "De": "Bestückung",
+        "En": "Population",
+        "Value": "2 different kits mixed (may limit speed and timings)",
+        "Advanced": true,
+        "Section": null
+      },
+      {
+        "De": "Bauform",
+        "En": "Form factor",
+        "Value": "DIMM",
+        "Advanced": true,
+        "Section": null
+      },
+      {
+        "De": "Spannung",
+        "En": "Voltage",
+        "Value": "1.200 V",
+        "Advanced": false,
+        "Section": null
+      },
+      {
+        "De": "ECC",
+        "En": "ECC",
+        "Value": "no",
+        "Advanced": true,
+        "Section": null
+      },
+      {
+        "De": "Spannung der Module (min / max)",
+        "En": "Module voltage (min / max)",
+        "Value": "1.200 / 1.200 V",
+        "Advanced": true,
+        "Section": null
+      },
+      {
+        "De": "Kanal A DIMM 0",
+        "En": "Channel A DIMM 0",
+        "Value": "32.0 GB · DDR4 3200 MT/s · Dual Rank · Lexar LD4AU032G-3200ST",
+        "Advanced": true,
+        "Section": null
+      },
+      {
+        "De": "Kanal B DIMM 0",
+        "En": "Channel B DIMM 0",
+        "Value": "32.0 GB · DDR4 3200 MT/s · Dual Rank · Crucial CT32G4DFD832A.C16FF",
+        "Advanced": true,
+        "Section": null
+      }
+    ]
+  },
+  {
+    "Key": "gpu",
+    "De": "Grafik",
+    "En": "Graphics",
+    "Headline": "NVIDIA GeForce RTX 4070 SUPER",
+    "Rows": [
+      {
+        "De": "Grafikkarte",
+        "En": "Graphics card",
+        "Value": "NVIDIA GeForce RTX 4070 SUPER",
+        "Advanced": false,
+        "Section": null
+      },
+      {
+        "De": "Treiberversion (Windows)",
+        "En": "Driver version (Windows)",
+        "Value": "32.0.16.2147 (28 Nov 2026)",
+        "Advanced": true,
+        "Section": null
+      },
+      {
+        "De": "Grafikspeicher",
+        "En": "Video memory",
+        "Value": "12.0 GB · 192 Bit",
+        "Advanced": false,
+        "Section": null
+      },
+      {
+        "De": "Speichertakt",
+        "En": "Memory clock",
+        "Value": "10,501 MHz · 21.0 Gbps per pin",
+        "Advanced": false,
+        "Section": null
+      },
+      {
+        "De": "Speicherbandbreite",
+        "En": "Memory bandwidth",
+        "Value": "504 GB/s",
+        "Advanced": false,
+        "Section": null
+      },
+      {
+        "De": "Basistakt",
+        "En": "Base clock",
+        "Value": "1,980 MHz",
+        "Advanced": false,
+        "Section": null
+      },
+      {
+        "De": "Boost-Takt",
+        "En": "Boost clock",
+        "Value": "2,475 MHz (as rated, usually higher in practice)",
+        "Advanced": false,
+        "Section": null
+      },
+      {
+        "De": "Höchsttakt Grafik",
+        "En": "Max graphics clock",
+        "Value": "3,105 MHz",
+        "Advanced": true,
+        "Section": null
+      },
+      {
+        "De": "Übertaktung (Versatz)",
+        "En": "Overclock (offset)",
+        "Value": "none, stock settings",
+        "Advanced": false,
+        "Section": null
+      },
+      {
+        "De": "Shader (CUDA-Kerne)",
+        "En": "Shaders (CUDA cores)",
+        "Value": "7,168 · 56 SM",
+        "Advanced": false,
+        "Section": null
+      },
+      {
+        "De": "RT-Kerne / Tensor-Kerne",
+        "En": "RT cores / Tensor cores",
+        "Value": "56 / 224",
+        "Advanced": false,
+        "Section": null
+      },
+      {
+        "De": "Textureinheiten (TMU)",
+        "En": "Texture units (TMU)",
+        "Value": "224",
+        "Advanced": true,
+        "Section": null
+      },
+      {
+        "De": "Architektur",
+        "En": "Architecture",
+        "Value": "Ada Lovelace",
+        "Advanced": false,
+        "Section": null
+      },
+      {
+        "De": "CUDA-Fähigkeit",
+        "En": "CUDA compute capability",
+        "Value": "8.9",
+        "Advanced": true,
+        "Section": null
+      },
+      {
+        "De": "Leistungsgrenze",
+        "En": "Power limit",
+        "Value": "200 W",
+        "Advanced": false,
+        "Section": null
+      },
+      {
+        "De": "Leistungsgrenze (Standard / Bereich)",
+        "En": "Power limit (default / range)",
+        "Value": "220 W / 100–220 W",
+        "Advanced": true,
+        "Section": null
+      },
+      {
+        "De": "Temperaturgrenze",
+        "En": "Temperature limit",
+        "Value": "throttles from 90 °C · emergency shutdown 101 °C",
+        "Advanced": true,
+        "Section": null
+      },
+      {
+        "De": "PCI Express",
+        "En": "PCI Express",
+        "Value": "3.0 x16",
+        "Advanced": false,
+        "Section": null
+      },
+      {
+        "De": "Resizable BAR",
+        "En": "Resizable BAR",
+        "Value": "on",
+        "Advanced": false,
+        "Section": null
+      },
+      {
+        "De": "Treiber",
+        "En": "Driver",
+        "Value": "621.47",
+        "Advanced": false,
+        "Section": null
+      },
+      {
+        "De": "vBIOS",
+        "En": "vBIOS",
+        "Value": "95.04.69.40.17",
+        "Advanced": true,
+        "Section": null
+      },
+      {
+        "De": "Lüfter",
+        "En": "Fans",
+        "Value": "2",
+        "Advanced": true,
+        "Section": null
+      }
+    ]
+  },
+  {
+    "Key": "board",
+    "De": "Mainboard und Firmware",
+    "En": "Motherboard and firmware",
+    "Headline": "Micro-Star International Co., Ltd. A520M-A PRO (MS-7C96)",
+    "Rows": [
+      {
+        "De": "System",
+        "En": "System",
+        "Value": "Micro-Star International Co., Ltd. MS-7C96",
+        "Advanced": true,
+        "Section": null
+      },
+      {
+        "De": "Mainboard",
+        "En": "Motherboard",
+        "Value": "Micro-Star International Co., Ltd. A520M-A PRO (MS-7C96)",
+        "Advanced": false,
+        "Section": null
+      },
+      {
+        "De": "Revision",
+        "En": "Revision",
+        "Value": "1.0",
+        "Advanced": true,
+        "Section": null
+      },
+      {
+        "De": "BIOS",
+        "En": "BIOS",
+        "Value": "American Megatrends International, LLC. 1.L0 (16 Nov 2026)",
+        "Advanced": false,
+        "Section": null
+      },
+      {
+        "De": "SMBIOS",
+        "En": "SMBIOS",
+        "Value": "2.8",
+        "Advanced": true,
+        "Section": null
+      },
+      {
+        "De": "Startmodus",
+        "En": "Boot mode",
+        "Value": "UEFI",
+        "Advanced": true,
+        "Section": null
+      },
+      {
+        "De": "Secure Boot",
+        "En": "Secure Boot",
+        "Value": "on",
+        "Advanced": true,
+        "Section": null
+      }
+    ]
+  },
+  {
+    "Key": "disk",
+    "De": "Laufwerke",
+    "En": "Drives",
+    "Headline": "Test drive C:",
+    "Rows": [
+      {
+        "De": "C:",
+        "En": "C:",
+        "Value": "MSI M450 1TB · 932 GB · SSD NVMe · FW EJFMC0.0 · GPT · healthy",
+        "Advanced": false,
+        "Section": null
+      }
+    ]
+  },
+  {
+    "Key": "os",
+    "De": "Windows",
+    "En": "Windows",
+    "Headline": "Windows 11 Pro 26H2 (26300)",
+    "Rows": [
+      {
+        "De": "Ausgabe",
+        "En": "Edition",
+        "Value": "Windows 11 Pro",
+        "Advanced": false,
+        "Section": null
+      },
+      {
+        "De": "Version",
+        "En": "Version",
+        "Value": "26H2",
+        "Advanced": false,
+        "Section": null
+      },
+      {
+        "De": "Build",
+        "En": "Build",
+        "Value": "26300.10248",
+        "Advanced": false,
+        "Section": null
+      },
+      {
+        "De": "Architektur",
+        "En": "Architecture",
+        "Value": "64 Bit (x64)",
+        "Advanced": true,
+        "Section": null
+      },
+      {
+        "De": "Auslagerungsdatei",
+        "En": "Page file",
+        "Value": "64.0 GB",
+        "Advanced": true,
+        "Section": null
+      },
+      {
+        "De": ".NET",
+        "En": ".NET",
+        "Value": ".NET 10.0.16",
+        "Advanced": true,
+        "Section": null
+      }
+    ]
+  },
+  {
+    "Key": "perf",
+    "De": "Leistungsrelevante Einstellungen",
+    "En": "Performance-relevant settings",
+    "Headline": "",
+    "Rows": [
+      {
+        "De": "Energiesparplan",
+        "En": "Power plan",
+        "Value": "Ultimative Leistung",
+        "Advanced": false,
+        "Section": null
+      },
+      {
+        "De": "Hardwarebeschleunigte GPU-Planung",
+        "En": "Hardware-accelerated GPU scheduling",
+        "Value": "on",
+        "Advanced": false,
+        "Section": null
+      },
+      {
+        "De": "Spielmodus",
+        "En": "Game Mode",
+        "Value": "on",
+        "Advanced": false,
+        "Section": null
+      },
+      {
+        "De": "Speicher-Integrität (HVCI)",
+        "En": "Memory integrity (HVCI)",
+        "Value": "on (costs some performance)",
+        "Advanced": false,
+        "Section": null
+      },
+      {
+        "De": "Virtualisierungsbasierte Sicherheit",
+        "En": "Virtualization-based security",
+        "Value": "running",
+        "Advanced": false,
+        "Section": null
+      },
+      {
+        "De": "Stromversorgung",
+        "En": "Power source",
+        "Value": "AC power",
+        "Advanced": false,
+        "Section": null
+      }
+    ]
+  },
+  {
+    "Key": "timings",
+    "De": "Speicher-Timings",
+    "En": "Memory timings",
+    "Headline": "16-18-18-38 · 1T",
+    "Rows": [
+      {
+        "De": "tCL",
+        "En": "tCL",
+        "Value": "16",
+        "Advanced": true,
+        "Section": "Primary"
+      },
+      {
+        "De": "tRCDRD",
+        "En": "tRCDRD",
+        "Value": "18",
+        "Advanced": true,
+        "Section": "Primary"
+      },
+      {
+        "De": "tRCDWR",
+        "En": "tRCDWR",
+        "Value": "18",
+        "Advanced": true,
+        "Section": "Primary"
+      },
+      {
+        "De": "tRP",
+        "En": "tRP",
+        "Value": "18",
+        "Advanced": true,
+        "Section": "Primary"
+      },
+      {
+        "De": "tRAS",
+        "En": "tRAS",
+        "Value": "38",
+        "Advanced": true,
+        "Section": "Primary"
+      },
+      {
+        "De": "tRC",
+        "En": "tRC",
+        "Value": "56",
+        "Advanced": true,
+        "Section": "Primary"
+      },
+      {
+        "De": "tRFC",
+        "En": "tRFC",
+        "Value": "600 (375 ns)",
+        "Advanced": true,
+        "Section": "Primary"
+      },
+      {
+        "De": "tRFC2",
+        "En": "tRFC2",
+        "Value": "560 (350 ns)",
+        "Advanced": true,
+        "Section": "Primary"
+      },
+      {
+        "De": "tRFC4",
+        "En": "tRFC4",
+        "Value": "416 (260 ns)",
+        "Advanced": true,
+        "Section": "Primary"
+      },
+      {
+        "De": "tRRDS",
+        "En": "tRRDS",
+        "Value": "4",
+        "Advanced": true,
+        "Section": "Secondary"
+      },
+      {
+        "De": "tRRDL",
+        "En": "tRRDL",
+        "Value": "6",
+        "Advanced": true,
+        "Section": "Secondary"
+      },
+      {
+        "De": "tFAW",
+        "En": "tFAW",
+        "Value": "24",
+        "Advanced": true,
+        "Section": "Secondary"
+      },
+      {
+        "De": "tWTRS",
+        "En": "tWTRS",
+        "Value": "4",
+        "Advanced": true,
+        "Section": "Secondary"
+      },
+      {
+        "De": "tWTRL",
+        "En": "tWTRL",
+        "Value": "8",
+        "Advanced": true,
+        "Section": "Secondary"
+      },
+      {
+        "De": "tWR",
+        "En": "tWR",
+        "Value": "14",
+        "Advanced": true,
+        "Section": "Secondary"
+      },
+      {
+        "De": "tRTP",
+        "En": "tRTP",
+        "Value": "7",
+        "Advanced": true,
+        "Section": "Secondary"
+      },
+      {
+        "De": "tCWL",
+        "En": "tCWL",
+        "Value": "14",
+        "Advanced": true,
+        "Section": "Secondary"
+      },
+      {
+        "De": "tREFI",
+        "En": "tREFI",
+        "Value": "12480",
+        "Advanced": true,
+        "Section": "Secondary"
+      },
+      {
+        "De": "tMOD",
+        "En": "tMOD",
+        "Value": "24",
+        "Advanced": true,
+        "Section": "Secondary"
+      },
+      {
+        "De": "tMRD",
+        "En": "tMRD",
+        "Value": "8",
+        "Advanced": true,
+        "Section": "Secondary"
+      },
+      {
+        "De": "tRDRDSCL",
+        "En": "tRDRDSCL",
+        "Value": "5",
+        "Advanced": true,
+        "Section": "Tertiary"
+      },
+      {
+        "De": "tRDRDSC",
+        "En": "tRDRDSC",
+        "Value": "1",
+        "Advanced": true,
+        "Section": "Tertiary"
+      },
+      {
+        "De": "tRDRDSD",
+        "En": "tRDRDSD",
+        "Value": "5",
+        "Advanced": true,
+        "Section": "Tertiary"
+      },
+      {
+        "De": "tRDRDDD",
+        "En": "tRDRDDD",
+        "Value": "4",
+        "Advanced": true,
+        "Section": "Tertiary"
+      },
+      {
+        "De": "tWRWRSCL",
+        "En": "tWRWRSCL",
+        "Value": "5",
+        "Advanced": true,
+        "Section": "Tertiary"
+      },
+      {
+        "De": "tWRWRSC",
+        "En": "tWRWRSC",
+        "Value": "1",
+        "Advanced": true,
+        "Section": "Tertiary"
+      },
+      {
+        "De": "tWRWRSD",
+        "En": "tWRWRSD",
+        "Value": "7",
+        "Advanced": true,
+        "Section": "Tertiary"
+      },
+      {
+        "De": "tWRWRDD",
+        "En": "tWRWRDD",
+        "Value": "6",
+        "Advanced": true,
+        "Section": "Tertiary"
+      },
+      {
+        "De": "tRDWR",
+        "En": "tRDWR",
+        "Value": "9",
+        "Advanced": true,
+        "Section": "Tertiary"
+      },
+      {
+        "De": "tWRRD",
+        "En": "tWRRD",
+        "Value": "2",
+        "Advanced": true,
+        "Section": "Tertiary"
+      },
+      {
+        "De": "Command Rate",
+        "En": "Command rate",
+        "Value": "1T",
+        "Advanced": true,
+        "Section": "Mode"
+      },
+      {
+        "De": "Gear Down Mode",
+        "En": "Gear Down Mode",
+        "Value": "off",
+        "Advanced": true,
+        "Section": "Mode"
+      },
+      {
+        "De": "Power Down",
+        "En": "Power Down",
+        "Value": "off",
+        "Advanced": true,
+        "Section": "Mode"
+      }
+    ]
+  },
+  {
+    "Key": "oc",
+    "De": "Takte, Spannungen und Grenzen",
+    "En": "Clocks, voltages and limits",
+    "Headline": "FCLK 1,600 MHz",
+    "Rows": [
+      {
+        "De": "Speichertakt (MCLK)",
+        "En": "Memory clock (MCLK)",
+        "Value": "1,600 MHz",
+        "Advanced": true,
+        "Section": null
+      },
+      {
+        "De": "Speichercontroller (UCLK)",
+        "En": "Memory controller (UCLK)",
+        "Value": "1,600 MHz · 1:1",
+        "Advanced": true,
+        "Section": null
+      },
+      {
+        "De": "Infinity Fabric (FCLK)",
+        "En": "Infinity Fabric (FCLK)",
+        "Value": "1,600 MHz · in sync with memory",
+        "Advanced": true,
+        "Section": null
+      },
+      {
+        "De": "SoC-Spannung (VSOC)",
+        "En": "SoC voltage (VSOC)",
+        "Value": "0.9931 V",
+        "Advanced": true,
+        "Section": null
+      },
+      {
+        "De": "VDDP",
+        "En": "VDDP",
+        "Value": "0.9002 V",
+        "Advanced": true,
+        "Section": null
+      },
+      {
+        "De": "VDDG IOD",
+        "En": "VDDG IOD",
+        "Value": "0.9002 V",
+        "Advanced": true,
+        "Section": null
+      },
+      {
+        "De": "VDDG CCD",
+        "En": "VDDG CCD",
+        "Value": "0.9002 V",
+        "Advanced": true,
+        "Section": null
+      },
+      {
+        "De": "PPT (Leistung des Sockels)",
+        "En": "PPT (package power)",
+        "Value": "76 W (now 76 W)",
+        "Advanced": true,
+        "Section": null
+      },
+      {
+        "De": "TDC (Dauerstrom)",
+        "En": "TDC (sustained current)",
+        "Value": "60 A (now 48 A)",
+        "Advanced": true,
+        "Section": null
+      },
+      {
+        "De": "EDC (Spitzenstrom)",
+        "En": "EDC (peak current)",
+        "Value": "90 A (now 90 A)",
+        "Advanced": true,
+        "Section": null
+      },
+      {
+        "De": "Temperaturgrenze",
+        "En": "Temperature limit",
+        "Value": "95 °C",
+        "Advanced": true,
+        "Section": null
+      },
+      {
+        "De": "SMU-Firmware",
+        "En": "SMU firmware",
+        "Value": "56.78.0",
+        "Advanced": true,
+        "Section": null
+      },
+      {
+        "De": "PM-Tabelle",
+        "En": "PM table",
+        "Value": "0x380905",
+        "Advanced": true,
+        "Section": null
+      }
+    ]
+  },
+  {
+    "Key": "spd1",
+    "De": "Speichermodul 1 (SPD)",
+    "En": "Memory module 1 (SPD)",
+    "Headline": "Lexar LD4AU032G-3200ST",
+    "Rows": [
+      {
+        "De": "Steckplatz",
+        "En": "Slot",
+        "Value": "Channel A DIMM 0",
+        "Advanced": true,
+        "Section": null
+      },
+      {
+        "De": "Modulhersteller",
+        "En": "Module maker",
+        "Value": "Lexar",
+        "Advanced": true,
+        "Section": null
+      },
+      {
+        "De": "Teilenummer",
+        "En": "Part number",
+        "Value": "LD4AU032G-3200ST",
+        "Advanced": true,
+        "Section": null
+      },
+      {
+        "De": "Hergestellt",
+        "En": "Manufactured",
+        "Value": "week 48 / 2023",
+        "Advanced": true,
+        "Section": null
+      },
+      {
+        "De": "Speicherchips",
+        "En": "DRAM chips",
+        "Value": "SK hynix · 16 Gbit · x8",
+        "Advanced": true,
+        "Section": null
+      },
+      {
+        "De": "Aufbau",
+        "En": "Organization",
+        "Value": "Dual Rank · 32 GB",
+        "Advanced": true,
+        "Section": null
+      },
+      {
+        "De": "Bauart",
+        "En": "Type",
+        "Value": "UDIMM",
+        "Advanced": true,
+        "Section": null
+      },
+      {
+        "De": "JEDEC-Grundwerte",
+        "En": "JEDEC base",
+        "Value": "DDR4-3200 · 22-22-22 · 1.200 V",
+        "Advanced": true,
+        "Section": null
+      }
+    ]
+  },
+  {
+    "Key": "spd2",
+    "De": "Speichermodul 2 (SPD)",
+    "En": "Memory module 2 (SPD)",
+    "Headline": "Crucial CT32G4DFD832A.C16FF",
+    "Rows": [
+      {
+        "De": "Steckplatz",
+        "En": "Slot",
+        "Value": "Channel B DIMM 0",
+        "Advanced": true,
+        "Section": null
+      },
+      {
+        "De": "Modulhersteller",
+        "En": "Module maker",
+        "Value": "Crucial",
+        "Advanced": true,
+        "Section": null
+      },
+      {
+        "De": "Teilenummer",
+        "En": "Part number",
+        "Value": "CT32G4DFD832A.C16FF",
+        "Advanced": true,
+        "Section": null
+      },
+      {
+        "De": "Hergestellt",
+        "En": "Manufactured",
+        "Value": "week 9 / 2024",
+        "Advanced": true,
+        "Section": null
+      },
+      {
+        "De": "Speicherchips",
+        "En": "DRAM chips",
+        "Value": "Micron · 16 Gbit · x8",
+        "Advanced": true,
+        "Section": null
+      },
+      {
+        "De": "Aufbau",
+        "En": "Organization",
+        "Value": "Dual Rank · 32 GB",
+        "Advanced": true,
+        "Section": null
+      },
+      {
+        "De": "Bauart",
+        "En": "Type",
+        "Value": "UDIMM",
+        "Advanced": true,
+        "Section": null
+      },
+      {
+        "De": "JEDEC-Grundwerte",
+        "En": "JEDEC base",
+        "Value": "DDR4-3200 · 22-22-22 · 1.200 V",
+        "Advanced": true,
+        "Section": null
+      }
+    ]
+  }
+]

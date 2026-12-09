@@ -76,6 +76,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         {
             Sensors = await Task.Run(() => new SensorHub(m.BaseMhz, TimeSpan.FromSeconds(1)));
             Sensors.Updated += s => _ui.BeginInvoke(() => OnSensors(s));
+            _ = StartHelperAsync();
         }
         RefreshOverview();
         // Online-Liste im Hintergrund (für „ähnliche Systeme“ auf der Übersicht); aus dem Zwischenspeicher, wenn frisch
@@ -286,6 +287,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     [ObservableProperty] private string _sensorCpu = "–";
     [ObservableProperty] private string _sensorCpuClock = "";
+    [ObservableProperty] private string _sensorCpuTemp = "";
+    [ObservableProperty] private string _sensorCpuPower = "";
     [ObservableProperty] private string _sensorGpu = "–";
     [ObservableProperty] private string _sensorGpuTemp = "";
     [ObservableProperty] private string _sensorRam = "–";
@@ -311,6 +314,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         Latest = s;
         SensorCpu = double.IsNaN(s.CpuLoad) ? "–" : $"{s.CpuLoad:0} %";
         SensorCpuClock = double.IsNaN(s.CpuMhz) ? "" : $"{s.CpuMhz / 1000:0.00} GHz".Replace('.', L.Culture.NumberFormat.NumberDecimalSeparator[0]);
+        SensorCpuTemp = double.IsNaN(s.CpuTemp) ? "" : $"{s.CpuTemp:0} °C";
+        SensorCpuPower = double.IsNaN(s.CpuPower) ? "" : $"{s.CpuPower:0} W";
         SensorGpu = double.IsNaN(s.GpuLoad) ? "–" : $"{s.GpuLoad:0} %";
         SensorGpuTemp = double.IsNaN(s.GpuTemp) ? "" : $"{s.GpuTemp:0} °C";
         SensorPower = double.IsNaN(s.GpuPower) ? "" : $"{s.GpuPower:0} W";
@@ -470,7 +475,12 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         var keep = SelectedRun?.Run.Id;
         History.Clear();
-        foreach (var r in Store.Runs) History.Add(new RunItem(r) { IsShared = !r.Imported && _sharedIds.Contains(r.Id.ToString("D")) });
+        foreach (var r in Store.Runs)
+        {
+            var id = r.Id.ToString("D");
+            bool shared = !r.Imported && _sharedIds.Contains(id);
+            History.Add(new RunItem(r) { IsShared = shared, IsPending = !r.Imported && !shared && IsPending(id) });
+        }
         SelectedRun = Visible().FirstOrDefault(h => h.Run.Id == keep) ?? Visible().FirstOrDefault();
         OnPropertyChanged(nameof(HasHistory));
         OnPropertyChanged(nameof(HasRecentRuns));
@@ -685,6 +695,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public void Dispose()
     {
         try { _cts?.Cancel(); } catch { }
+        _helper?.Dispose();
         Sensors?.Dispose();
         _tracerTimer?.Stop();
     }

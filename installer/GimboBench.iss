@@ -1,6 +1,6 @@
 ; Gimbo Bench - Setup (Inno Setup 6)
 ; Gebaut im GitHub-Workflow nach "dotnet publish":
-;   iscc /DAppVersion=1.2.1 /DSourceDir=..\publish installer\GimboBench.iss
+;   iscc /DAppVersion=1.3.0 /DSourceDir=..\publish installer\GimboBench.iss
 ; Ergebnis: setup-out\Gimbo-Bench-Setup.exe (der Workflow benennt sie mit Version um).
 ; Die AppId ist fest: sie steht auch in app\src\GimboBench.App\Services\InstallInfo.cs und spaeter im winget-Manifest (ProductCode).
 
@@ -72,6 +72,14 @@ Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags
 [UninstallRun]
 ; laufendes Gimbo Bench beenden und den Autostart-Eintrag entfernen. Ergebnisse und Einstellungen bleiben.
 Filename: "{app}\{#AppExe}"; Parameters: "--deinstallieren"; Flags: runhidden waituntilterminated skipifdoesntexist; RunOnceId: "GimboAufraeumen"
+; Sensor-Helfer (geschuetzte Kopie unter Programme und Windows-Aufgabe) entfernen, nur wenn er eingerichtet ist: fragt einmal nach Adminrechten
+Filename: "{app}\{#AppExe}"; Parameters: "--uninstall-sensors --user ""{username}"""; Verb: "runas"; Flags: shellexec waituntilterminated skipifdoesntexist; Check: SensorHelperInstalled; RunOnceId: "GimboSensoren"
+
+[Code]
+function SensorHelperInstalled: Boolean;
+begin
+  Result := DirExists(ExpandConstant('{commonpf64}\Gimbo Bench\Sensoren'));
+end;
 
 [UninstallDelete]
 ; Reste eines Updates aus dem Programm heraus

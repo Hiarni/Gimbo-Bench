@@ -38,9 +38,33 @@ public sealed class AmdZen : IDisposable
     /// <summary>Warum die PM-Tabelle fehlt (für die Anzeige), sonst null.</summary>
     public string? PmError { get; private set; }
 
+    /// <summary>
+    /// Liest die PM-Tabelle. Die Firmware lehnt das Auffrischen gelegentlich ab („Interner Fehler“), etwa wenn gerade ein
+    /// anderes Programm mit ihr spricht oder sie beschäftigt ist: dann kurz warten und erneut versuchen.
+    /// </summary>
     public PmTable? ReadPmTable()
     {
-        try
+        Exception? last = null;
+        for (int attempt = 0; attempt < 8; attempt++)
+        {
+            if (attempt > 0) Thread.Sleep(40 * attempt);
+            try
+            {
+                var t = ReadPmTableOnce();
+                PmError = null;
+                return t;
+            }
+            catch (Exception ex)
+            {
+                last = ex;
+            }
+        }
+        PmError = last?.Message;
+        return null;
+    }
+
+    private PmTable ReadPmTableOnce()
+    {
         {
             _smu ??= PawnIo.Open("RyzenSMU");
             return PawnIo.Locked(PawnIo.PciMutex, () =>
@@ -59,11 +83,6 @@ public sealed class AmdZen : IDisposable
                 }
                 return new PmTable(version, f);
             });
-        }
-        catch (Exception ex)
-        {
-            PmError = ex.Message;
-            return null;
         }
     }
 

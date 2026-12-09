@@ -140,7 +140,7 @@
                     </Border>
                 </StackPanel>
                 <TextBlock Margin="0,14,0,0" DockPanel.Dock="Top" FontFamily="{StaticResource HeadFont}" FontWeight="SemiBold" FontSize="36" Foreground="{StaticResource Text1}" TextWrapping="Wrap" Text="{local:T 'Ein Lauf. Vier Welten.', 'One run. Four worlds.'}" />
-                <TextBlock Margin="0,10,0,0" DockPanel.Dock="Top" Style="{StaticResource Muted}" FontSize="13.5" LineHeight="20" TextWrapping="Wrap" TextTrimming="None" Text="{local:T 'Die Kamera fliegt ohne Pause durch Wald, Gießerei, Neon-Stadt und einen pfadverfolgten Raum. Am Ende steht ein Gesamtergebnis und darunter jede Welt im Detail: Bildrate, Ruckler und die Stellen, an denen es eng wurde.', 'The camera flies without a break through forest, foundry, neon city and a path-traced room. At the end you get one overall result and every world in detail below it: frame rate, stutters and the spots where things got tight.'}" />
+                <TextBlock Margin="0,10,0,0" DockPanel.Dock="Top" Style="{StaticResource Muted}" FontSize="13.5" LineHeight="20" TextWrapping="Wrap" TextTrimming="None" Text="{local:T 'Ein Kameraflug ohne Ladepause: vom Bergwald durch die Gießerei und die Neon-Stadt bis ins Raytracing-Atelier. Danach siehst du eine Gesamtpunktzahl und für jede Welt, wie flüssig sie lief und an welchen Stellen es gehakt hat.', 'One camera flight with no loading breaks: from the mountain forest through the foundry and the neon city into the ray tracing studio. Afterwards you get one overall score and, for each world, how smoothly it ran and where it hitched.'}" />
                 <WrapPanel Margin="0,14,0,0" DockPanel.Dock="Top">
                     <Border Style="{StaticResource Chip}" Background="#22000000"><TextBlock Style="{StaticResource Caps}" Foreground="{StaticResource Text1}" Text="Unreal Engine 5" /></Border>
                     <Border Style="{StaticResource Chip}" Background="#22000000"><TextBlock Style="{StaticResource Caps}" Foreground="{StaticResource Text1}" Text="Lumen" /></Border>
@@ -206,7 +206,7 @@
                 <ui:SymbolIcon Margin="0,0,12,0" VerticalAlignment="Top" FontSize="18" Foreground="#C4B5FD" Symbol="Sparkle24" />
                 <TextBlock Style="{StaticResource Muted}" Foreground="{StaticResource Text2}" TextWrapping="Wrap" TextTrimming="None" LineHeight="19">
                     <Run FontWeight="SemiBold" Foreground="{StaticResource Text1}" Text="{local:T 'Das ist erst der Anfang.', 'This is only the beginning.'}" />
-                    <Run Text="{local:T 'Weitere Welten, ein kurzer Schnelltest oder ganz andere 3D-Tests können später dazukommen. Was es genau wird, zeigt die Entwicklung. Bis dahin misst „Grafik testen“ die Rechenleistung unten.', 'More worlds, a short quick test or entirely different 3D tests may follow later. Development will show what exactly. Until then, “Test graphics” measures the compute power below.'}" />
+                    <Run Text="{local:T 'Später können weitere Welten, ein kurzer Schnelltest oder ganz andere 3D-Tests dazukommen. Bis die Welten fertig sind, misst „Grafik testen“ die reine Rechenleistung deiner Karte, siehe unten.', 'More worlds, a short quick test or entirely different 3D tests may follow later. Until the worlds are ready, “Test graphics” measures the raw compute power of your card, see below.'}" />
                 </TextBlock>
             </DockPanel>
         </Border>

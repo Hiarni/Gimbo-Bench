@@ -25,6 +25,24 @@ public static class CpuDetails
 
     public static bool IsAmd => Vendor() == "AuthenticAMD";
 
+    public static bool IsIntel => Vendor() == "GenuineIntel";
+
+    /// <summary>Name des Prozessors laut CPUID (Leaf 0x80000002–4), z. B. „AMD Ryzen 7 5700X 8-Core Processor“.</summary>
+    public static string Name()
+    {
+        if (Id(0x80000000).A < 0x80000004) return "";
+        var bytes = new byte[48];
+        for (uint i = 0; i < 3; i++)
+        {
+            var (a, b, c, d) = Id(0x80000002 + i);
+            BitConverter.TryWriteBytes(bytes.AsSpan((int)i * 16), a);
+            BitConverter.TryWriteBytes(bytes.AsSpan((int)i * 16 + 4), b);
+            BitConverter.TryWriteBytes(bytes.AsSpan((int)i * 16 + 8), c);
+            BitConverter.TryWriteBytes(bytes.AsSpan((int)i * 16 + 12), d);
+        }
+        return System.Text.Encoding.ASCII.GetString(bytes).TrimEnd('\0', ' ').Trim();
+    }
+
     public static string Vendor()
     {
         var (_, b, c, d) = Id(0);

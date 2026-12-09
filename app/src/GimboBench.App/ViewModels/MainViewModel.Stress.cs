@@ -233,6 +233,12 @@ public sealed partial class MainViewModel
             StressDetail = st.FirstError ?? "";
             if (Settings.StressStopOnError) _stressCts?.Cancel();
         }
+        if (!double.IsNaN(s.CpuTemp) && s.CpuTemp >= Settings.StressCpuTempLimit)
+        {
+            _stressAbortReason = L.T($"Prozessor erreichte {s.CpuTemp:0} °C (Grenze {Settings.StressCpuTempLimit} °C).",
+                                     $"Processor reached {s.CpuTemp:0} °C (limit {Settings.StressCpuTempLimit} °C).");
+            _stressCts?.Cancel();
+        }
         if ((StressGpu || StressVram) && !double.IsNaN(s.GpuTemp) && s.GpuTemp >= Settings.StressGpuTempLimit)
         {
             _stressAbortReason = L.T($"Grafikkarte erreichte {s.GpuTemp:0} °C (Grenze {Settings.StressGpuTempLimit} °C).",

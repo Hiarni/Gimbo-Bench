@@ -60,6 +60,36 @@ public partial class App : Application
             return;
         }
 
+        // Sensor-Helfer (über die Windows-Aufgabe mit Adminrechten gestartet): bedient die App, bis keine mehr verbunden ist
+        if (args.Contains("--sensors"))
+        {
+            GimboBench.Core.LowLevel.SensorService.Run(ViewModels.MainViewModel.AppVersion);
+            Shutdown();
+            return;
+        }
+
+        // Einmalige Freigabe für den Sensor-Helfer (Prozess mit Adminrechten): Kopie und Aufgabe anlegen bzw. entfernen
+        if (Arg(args, "--install-sensors") is { } sid)
+        {
+            int rc = 0;
+            try
+            {
+                GimboBench.Core.LowLevel.SensorSetup.Install(ExePath, ViewModels.MainViewModel.AppVersion, sid, Arg(args, "--user") ?? Environment.UserName);
+            }
+            catch
+            {
+                rc = 1;
+            }
+            Shutdown(rc);
+            return;
+        }
+        if (args.Contains("--uninstall-sensors"))
+        {
+            GimboBench.Core.LowLevel.SensorSetup.Uninstall(Arg(args, "--user") ?? Environment.UserName);
+            Shutdown();
+            return;
+        }
+
         if (args.Contains("--deinstallieren"))
         {
             InstallInfo.Cleanup(ExePath);
@@ -198,6 +228,8 @@ public partial class App : Application
         {
             var c = VisualTreeHelper.GetChild(root, i);
             if (c is FrameworkElement { Name: var n } fe && n == name) return fe;
+            // „group:gpu“: die Karte einer Gruppe der Systemseite
+            if (name.StartsWith("group:", StringComparison.Ordinal) && c is System.Windows.Controls.ContentPresenter { Content: Core.SystemInfo.InfoGroup g } cp && g.Key == name[6..]) return cp;
             if (FindNamed(c, name) is { } hit) return hit;
         }
         return null;
@@ -394,7 +426,7 @@ public partial class App : Application
             await _vm!.StartAsync();
             _vm.ApplyDemoLive();
             string suffix = L.German ? "" : "-en";
-            foreach (var shot in new[] { "home", "cpu", "gpu", "gpu-tour", "gpu-worlds", "mem", "disk", "stress", "results", "results-system", "results-compare", "results-similar", "online", "system", "system-adv", "system-oc", "settings" })
+            foreach (var shot in new[] { "home", "cpu", "gpu", "gpu-tour", "gpu-worlds", "mem", "disk", "stress", "results", "results-system", "results-compare", "results-similar", "online", "system", "system-adv", "system-oc", "system-gpu", "system-smart", "settings" })
             {
                 var page = shot.Split('-')[0];
                 w.ShowPageNow(page);
@@ -406,9 +438,9 @@ public partial class App : Application
                         ? _vm.CompareChoices.FirstOrDefault(c => c.IsImported) ?? _vm.CompareRun
                         : _vm.CompareChoices.FirstOrDefault();
                 }
-                _vm.ShowAdvanced = shot is "system-oc" or "system-adv";
+                _vm.ShowAdvanced = shot is "system-oc" or "system-adv" or "system-gpu";
                 // zu einer bestimmten Karte blättern: „Für Übertakter“, Ergebnis der Weltenreise, Welten im Detail
-                string? target = shot switch { "system-oc" => "OcCard", "gpu-tour" => "TourResult", "gpu-worlds" => "TourParts", _ => null };
+                string? target = shot switch { "system-oc" => "OcCard", "system-gpu" => "group:gpu", "system-smart" => "group:smart", "gpu-tour" => "TourResult", "gpu-worlds" => "TourParts", _ => null };
                 if (target != null)
                 {
                     await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);

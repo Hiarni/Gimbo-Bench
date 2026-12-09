@@ -202,6 +202,9 @@ public sealed class RunItem
     /// <summary>Eigenes Ergebnis, das schon in der Online-Liste steht.</summary>
     public bool IsShared { get; init; }
 
+    /// <summary>Gesendet, aber die Prüfung hat es noch nicht in die Online-Liste aufgenommen.</summary>
+    public bool IsPending { get; init; }
+
     /// <summary>Zweite Zeile in der Liste: Datum, bei eingelesenen Ergebnissen der Prozessor des anderen PCs.</summary>
     public string Sub => Run.Imported ? $"{When} · {Short(Run.Cpu)}" : When;
 
@@ -332,20 +335,20 @@ public sealed partial class WorldCard : ObservableObject
     public static IEnumerable<Core.Bench.Worlds.WorldInfo> PlannedWorlds() =>
     [
         new() { Id = "wildnis", De = "Wildnis", En = "Wilderness",
-            DescDe = "Dichter Wald, Fluss und wechselndes Wetter mit Wind, Regen und Nebel. Hunderttausende Pflanzen, Licht durch die Baumkronen und Spiegelungen im Wasser: die anspruchsvollste Welt.",
-            DescEn = "Dense forest, a river and changing weather with wind, rain and fog. Hundreds of thousands of plants, light through the treetops and reflections in the water: the most demanding world.",
+            DescDe = "Früher Morgen an einem Bergfluss. Die Kamera folgt dem Wasser durch dichten Mischwald, Wind fährt durch Farn und Äste, dann zieht Regen auf und Nebel bleibt zwischen den Stämmen hängen. Jedes Blatt wirft Schatten und der Fluss spiegelt den Wald: die schwerste der vier Welten.",
+            DescEn = "Early morning at a mountain river. The camera follows the water through dense mixed forest, wind moves through ferns and branches, then rain sets in and fog hangs between the trunks. Every leaf casts a shadow and the river reflects the forest: the heaviest of the four worlds.",
             Tech = ["Nanite", "Lumen", "Raytracing", L.T("Volumetrischer Nebel", "Volumetric fog")] },
         new() { Id = "giesserei", De = "Gießerei 2050", En = "Foundry 2050",
-            DescDe = "Hightech-Halle mit glühendem Metall, Funkenflug und Robotern. Heiße Lichtquellen, Rauch und spiegelnde Flächen.",
-            DescEn = "High-tech hall with glowing metal, flying sparks and robots. Hot light sources, smoke and reflective surfaces.",
+            DescDe = "Nachtschicht in einer Gießerei ohne Menschen. Roboterarme gießen glühenden Stahl, Funken springen über den Boden, Rauch zieht unter das Hallendach. Das flüssige Metall ist das hellste Licht im Raum, und jede Stahlfläche wirft sein Glühen zurück.",
+            DescEn = "Night shift in a foundry with no people in it. Robot arms pour glowing steel, sparks skip across the floor, smoke drifts up under the roof. The molten metal is the brightest light in the hall, and every steel surface throws its glow back.",
             Tech = [L.T("Partikel", "Particles"), "Lumen", "Raytracing"] },
         new() { Id = "neon", De = "Neon-Stadt", En = "Neon City",
-            DescDe = "Nächtliche Stadt im Regen, Leuchtreklamen spiegeln sich in nassen Straßen. Sehr viele Lichtquellen und dichter Verkehr.",
-            DescEn = "A city at night in the rain, neon signs reflecting in wet streets. A great many light sources and dense traffic.",
+            DescDe = "Regennacht zwischen engen Hochhäusern. Leuchtreklamen in allen Farben, Pfützen auf dem Asphalt, darüber eine Hochbahn und Verkehr auf mehreren Ebenen. Hunderte Lichter auf einmal und Spiegelungen auf jeder nassen Fläche halten die Raytracing-Kerne beschäftigt.",
+            DescEn = "A rainy night between cramped high-rises. Neon signs in every colour, puddles on the asphalt, an elevated railway above and traffic on several levels. Hundreds of lights at once and reflections on every wet surface keep the ray tracing cores busy.",
             Tech = [L.T("RT-Spiegelungen", "RT reflections"), "Lumen", "DLSS"] },
         new() { Id = "pfad", De = "Pfad-Raytracing", En = "Path tracing",
-            DescDe = "Ein Raum, ganz mit Pfadverfolgung berechnet: Jeder Lichtstrahl springt, bis das Bild steht. Zeigt die rohe Raytracing-Leistung der Grafikkarte.",
-            DescEn = "A room computed entirely with path tracing: every light ray bounces until the image settles. Shows the raw ray tracing power of the graphics card.",
+            DescDe = "Ein stilles Atelier mit Glas, Messing und Samt, ganz ohne klassisches Rastern: Jedes Pixel entsteht aus Lichtstrahlen, die mehrmals durch den Raum springen. Klein und kurz, zeigt aber ohne Umweg, wie viel Raytracing deine Karte schafft.",
+            DescEn = "A quiet studio full of glass, brass and velvet, without any classic rasterising: every pixel comes from light rays bouncing through the room several times. Small and short, but it shows directly how much ray tracing your card can handle.",
             Tech = ["Path Tracing", "Hardware-RT", "DLSS"] },
     ];
 

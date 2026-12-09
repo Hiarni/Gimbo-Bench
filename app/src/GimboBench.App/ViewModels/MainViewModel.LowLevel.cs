@@ -41,11 +41,20 @@ public partial class MainViewModel
     private void ApplyLowLevel()
     {
         foreach (var old in SystemGroups.Where(g => LowLevelStore.IsLowLevelKey(g.Key)).ToList()) SystemGroups.Remove(old);
+        // eingestellte Timings und FCLK auch beim Arbeitsspeicher (dieselbe Gruppe landet im Ergebnis), nur wenn aktuell
+        LowLevelStore.MergeIntoRam(SystemGroups, _lowLevel is { } cur && (Demo || LowLevelStore.IsCurrent(cur)) ? cur : null);
         if (_lowLevel is { Groups.Count: > 0 } r)
         {
             int at = SystemGroups.IndexOf(SystemGroups.FirstOrDefault(g => g.Key == "ram")!) + 1;
             if (at <= 0) at = Math.Min(2, SystemGroups.Count);
-            foreach (var g in LowLevelStore.ToGroups(r)) SystemGroups.Insert(at++, g);
+            var groups = LowLevelStore.ToGroups(r);
+            foreach (var g in groups.Where(g => g.Key != "smart")) SystemGroups.Insert(at++, g);
+            // Laufwerkszustand direkt hinter die Laufwerke
+            if (groups.FirstOrDefault(g => g.Key == "smart") is { } smart)
+            {
+                int d = SystemGroups.IndexOf(SystemGroups.FirstOrDefault(g => g.Key == "disk")!);
+                SystemGroups.Insert(d >= 0 ? d + 1 : SystemGroups.Count, smart);
+            }
             bool current = Demo || LowLevelStore.IsCurrent(r);
             bool otherLang = !Demo && r.Lang != null && r.Lang != (L.German ? "de" : "en");
             LowLevelStatus = L.T("Stand: " + r.Time.ToString("dd.MM.yyyy · HH:mm", L.Culture), "As of " + r.Time.ToString("dd MMM yyyy · HH:mm", L.Culture)) +
@@ -69,16 +78,25 @@ public partial class MainViewModel
         }
         LowLevelBusy = true;
         LowLevelStatusIsError = false;
-        LowLevelStatus = L.T("Lese aus … (Windows fragt nach Administratorrechten)", "Reading … (Windows asks for administrator rights)");
+        LowLevelStatus = HelperInstalled ? L.T("Lese aus …", "Reading …") : L.T("Lese aus … (Windows fragt nach Administratorrechten)", "Reading … (Windows asks for administrator rights)");
         var tmp = Path.Combine(Path.GetTempPath(), $"gimbo-lowlevel-{Guid.NewGuid():N}.json");
         try
         {
-            var exe = Environment.ProcessPath ?? throw new InvalidOperationException("exe");
-            using (var p = Process.Start(new ProcessStartInfo(exe, $"--lowlevel \"{tmp}\" --lang {(L.German ? "de" : "en")}") { UseShellExecute = true, Verb = "runas" }))
+            // mit Freigabe über den Sensor-Helfer (ohne Rückfrage), sonst einmalig mit Adminrechten
+            LowLevelReport? rep = null;
+            if (HelperInstalled)
             {
-                if (p != null) await p.WaitForExitAsync();
+                try { rep = await SensorClient.ReadLowLevelAsync(); } catch { rep = null; }
             }
-            var rep = File.Exists(tmp) ? JsonSerializer.Deserialize<LowLevelReport>(await File.ReadAllTextAsync(tmp)) : null;
+            if (rep == null)
+            {
+                var exe = Environment.ProcessPath ?? throw new InvalidOperationException("exe");
+                using (var p = Process.Start(new ProcessStartInfo(exe, $"--lowlevel \"{tmp}\" --lang {(L.German ? "de" : "en")}") { UseShellExecute = true, Verb = "runas" }))
+                {
+                    if (p != null) await p.WaitForExitAsync();
+                }
+                rep = File.Exists(tmp) ? JsonSerializer.Deserialize<LowLevelReport>(await File.ReadAllTextAsync(tmp)) : null;
+            }
             if (rep == null) throw new InvalidOperationException(L.T("Keine Antwort vom Auslesen.", "No answer from reading."));
             if (rep.Groups.Count == 0)
             {

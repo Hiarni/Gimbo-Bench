@@ -98,6 +98,28 @@
                             <ComboBoxItem Content="95 °C" Tag="95" />
                         </ComboBox>
                     </c:SettingCard>
+                    <c:SettingCard Icon="Temperature24" Header="{local:T 'Temperaturgrenze des Prozessors', 'Processor temperature limit'}" Description="{local:T 'Wird sie erreicht, endet der Test zum Schutz (braucht die Freigabe für Sensoren)', 'When reached, the test ends for protection (needs the sensor permission)'}">
+                        <ComboBox Width="200" SelectedValue="{Binding Settings.StressCpuTempLimit}" SelectedValuePath="Tag">
+                            <ComboBoxItem Content="85 °C" Tag="85" />
+                            <ComboBoxItem Content="90 °C" Tag="90" />
+                            <ComboBoxItem Content="95 °C" Tag="95" />
+                            <ComboBoxItem Content="100 °C" Tag="100" />
+                        </ComboBox>
+                    </c:SettingCard>
+                </c:SettingGroup>
+
+                <TextBlock Style="{StaticResource GroupTitle}" Text="{local:T 'Sensoren', 'Sensors'}" />
+                <c:SettingGroup>
+                    <c:SettingCard Wide="True" Icon="ShieldKeyhole24" Header="{local:T 'Prozessor-Temperatur, Watt und Laufwerkszustand', 'Processor temperature, watts and drive health'}" Description="{local:T 'Braucht eine einmalige Freigabe mit Administratorrechten. Ein kleiner Helfer liegt dann geschützt unter „Programme“ und startet über eine Windows-Aufgabe ohne weitere Rückfrage. Er liest nur.', 'Needs a one-time permission with administrator rights. A small helper then sits protected under Program Files and starts via a Windows task without asking again. It only reads.'}">
+                        <StackPanel HorizontalAlignment="Right">
+                            <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
+                                <Button Margin="0,0,8,0" Command="{Binding SetupHelperCommand}" IsEnabled="{Binding HelperBusy, Converter={StaticResource Not}}" Style="{StaticResource Ghost}" Content="{local:T 'Einmal freigeben', 'Enable once'}" Visibility="{Binding HelperInstalled, Converter={StaticResource NotVis}}" />
+                                <Button Margin="0,0,8,0" Command="{Binding SetupHelperCommand}" IsEnabled="{Binding HelperBusy, Converter={StaticResource Not}}" Style="{StaticResource Ghost}" Content="{local:T 'Auffrischen', 'Refresh'}" Visibility="{Binding HelperOutdated, Converter={StaticResource Vis}}" />
+                                <Button Command="{Binding RemoveHelperCommand}" IsEnabled="{Binding HelperBusy, Converter={StaticResource Not}}" Style="{StaticResource Ghost}" Content="{local:T 'Entfernen', 'Remove'}" Visibility="{Binding HelperInstalled, Converter={StaticResource Vis}}" />
+                            </StackPanel>
+                            <TextBlock Margin="0,6,0,0" HorizontalAlignment="Right" Style="{StaticResource Muted}" FontSize="11.5" Text="{Binding HelperStatus}" />
+                        </StackPanel>
+                    </c:SettingCard>
                 </c:SettingGroup>
 
                 <TextBlock Style="{StaticResource GroupTitle}" Text="{local:T 'Verlauf', 'History'}" />

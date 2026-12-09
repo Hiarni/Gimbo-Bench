@@ -18,4 +18,9 @@
     <EmbeddedResource Include="LowLevel\Modules\*.bin" LogicalName="PawnIO.%(Filename)%(Extension)" />
   </ItemGroup>
 
+  <!-- Systemangaben des Referenz-PCs (erzeugt mit Gimbo-Bench-Toolsefsetup) -->
+  <ItemGroup>
+    <EmbeddedResource Include="Bench\ReferenceSetup.*.json" LogicalName="GimboBench.%(Filename)%(Extension)" WithCulture="false" />
+  </ItemGroup>
+
 </Project>

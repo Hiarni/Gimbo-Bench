@@ -25,7 +25,8 @@ public static class L
     public static string T(string de, string en) => German ? de : en;
 
     /// <summary>Fest geschriebene Zahl mit Dezimalkomma (Demo-Werte) in der eingestellten Sprache.</summary>
-    public static string Dec(string de) => German ? de : de.Replace(',', '.');
+    /// <summary>Deutsche Zahl im Text für Englisch umschreiben: Dezimalkomma wird Punkt, Tausender-Leerzeichen wird Komma.</summary>
+    public static string Dec(string de) => German ? de : System.Text.RegularExpressions.Regex.Replace(de.Replace(',', '.'), @"(?<=\d)[ \u00A0\u202F](?=\d{3}(?!\d))", ",");
 
     public static void Set(UiLanguage lang) => German = lang switch
     {

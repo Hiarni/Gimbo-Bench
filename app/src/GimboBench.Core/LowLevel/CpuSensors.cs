@@ -1,0 +1,183 @@
+using GimboBench.Core.SystemInfo;
+
+namespace GimboBench.Core.LowLevel;
+
+/// <summary>Ein Messpunkt der Prozessor-Sensoren. NaN = nicht verfügbar.</summary>
+public sealed record CpuReading(double Temp, double Power, double Vcore, double Vsoc, double[] CcdTemps)
+{
+    public static CpuReading Empty => new(double.NaN, double.NaN, double.NaN, double.NaN, []);
+}
+
+/// <summary>
+/// Temperatur, Leistungsaufnahme und Spannung des Prozessors über PawnIO, nur lesend (braucht Adminrechte).
+/// AMD Zen: Tctl und CCD-Temperaturen aus dem Temperaturregister (SMN 0x59800), Leistung aus dem Energiezähler (RAPL),
+/// Kern- und SoC-Spannung aus der SVI2-Telemetrie (Zen 2 und 3 am Desktop).
+/// Intel: Paket-Temperatur und Leistung aus den MSR (IA32_PACKAGE_THERM_STATUS, RAPL), Kernspannung aus IA32_PERF_STATUS.
+/// </summary>
+public sealed class CpuSensors : IDisposable
+{
+    private readonly PawnIo _io;
+    private readonly bool _amd;
+    private readonly int _family, _model;
+    private readonly double _tctlOffset;
+    private readonly uint _ccdBase;
+    private readonly int _ccdCount;
+    private readonly uint _sviCore, _sviSoc;
+    private readonly double _energyUnit;
+    private readonly int _tjMax;
+    private ulong _lastEnergy;
+    private long _lastTicks;
+
+    private CpuSensors(PawnIo io, bool amd)
+    {
+        _io = io;
+        _amd = amd;
+        var sig = CpuDetails.Signature();
+        _family = sig.Family;
+        _model = sig.Model;
+        if (amd)
+        {
+            _tctlOffset = TctlOffset(CpuDetails.Name());
+            (_ccdBase, _ccdCount) = CcdLayout(_family, _model);
+            (_sviCore, _sviSoc) = SviPlanes(_family, _model);
+            _energyUnit = Math.Pow(0.5, (Msr(0xC0010299) >> 8) & 0x1F);
+        }
+        else
+        {
+            _tjMax = (int)((Msr(0x1A2) >> 16) & 0xFF) is var t && t is > 50 and < 130 ? t : 100;
+            _energyUnit = Math.Pow(0.5, (Msr(0x606) >> 8) & 0x1F);
+        }
+    }
+
+    /// <summary>Öffnet den passenden Zugang oder gibt null zurück (kein PawnIO, keine Adminrechte, Prozessor unbekannt).</summary>
+    public static CpuSensors? TryOpen()
+    {
+        if (PawnIo.InstalledVersion() is null) return null;
+        try
+        {
+            if (CpuDetails.IsAmd)
+            {
+                if (CpuDetails.Signature().Family < 0x17) return null;
+                return new CpuSensors(PawnIo.Open("AMDFamily17"), true);
+            }
+            if (CpuDetails.IsIntel) return new CpuSensors(PawnIo.Open("IntelMSR"), false);
+        }
+        catch
+        {
+            // ohne Zugang keine Prozessor-Sensoren
+        }
+        return null;
+    }
+
+    public void Dispose() => _io.Dispose();
+
+    private ulong Msr(uint index) => _io.Execute("ioctl_read_msr", [index], 1)[0];
+
+    private uint Smn(uint addr) => PawnIo.Locked(PawnIo.PciMutex, () => (uint)_io.Execute("ioctl_read_smn", [addr], 1)[0]);
+
+    public CpuReading Read()
+    {
+        double temp = double.NaN, power = double.NaN, vcore = double.NaN, vsoc = double.NaN;
+        var ccds = new List<double>();
+        if (_amd)
+        {
+            Try(() =>
+            {
+                uint t = Smn(0x59800);
+                double c = (t >> 21) * 0.125 - ((t & 0x80000) != 0 ? 49 : 0) - _tctlOffset;
+                if (c is > -20 and < 125) temp = c;
+            });
+            if (_ccdCount > 0)
+                Try(() =>
+                {
+                    for (int i = 0; i < _ccdCount; i++)
+                    {
+                        uint v = Smn(_ccdBase + (uint)i * 4);
+                        if ((v & 0x800) == 0) continue;
+                        double c = (v & 0x7FF) * 0.125 - 49;
+                        if (c is > -20 and < 125) ccds.Add(c);
+                    }
+                });
+            if (_sviCore != 0)
+                Try(() =>
+                {
+                    vcore = Svi(Smn(_sviCore));
+                    vsoc = Svi(Smn(_sviSoc));
+                });
+            Try(() => power = Energy(Msr(0xC001029B) & 0xFFFFFFFF));
+        }
+        else
+        {
+            Try(() =>
+            {
+                ulong s = Msr(0x1B1);
+                if ((s & 0x80000000) != 0 || ((s >> 16) & 0x7F) > 0) temp = _tjMax - (int)((s >> 16) & 0x7F);
+            });
+            Try(() => power = Energy(Msr(0x611) & 0xFFFFFFFF));
+            Try(() =>
+            {
+                double v = ((Msr(0x198) >> 32) & 0xFFFF) / 8192.0;
+                if (v is > 0.3 and < 2.0) vcore = v;
+            });
+        }
+        return new CpuReading(temp, power, vcore, vsoc, [.. ccds]);
+    }
+
+    private static void Try(Action a)
+    {
+        try { a(); } catch { /* dieser Wert fehlt dann */ }
+    }
+
+    /// <summary>Leistung aus dem Energiezähler (32 Bit, läuft über): Unterschied zum letzten Aufruf durch die vergangene Zeit.</summary>
+    private double Energy(ulong raw)
+    {
+        long now = System.Diagnostics.Stopwatch.GetTimestamp();
+        double w = double.NaN;
+        if (_lastTicks != 0)
+        {
+            ulong delta = raw >= _lastEnergy ? raw - _lastEnergy : raw + 0x100000000UL - _lastEnergy;
+            double sec = (now - _lastTicks) / (double)System.Diagnostics.Stopwatch.Frequency;
+            if (sec > 0.05) w = delta * _energyUnit / sec;
+            if (w is < 0 or > 1500) w = double.NaN;
+        }
+        _lastEnergy = raw;
+        _lastTicks = now;
+        return w;
+    }
+
+    /// <summary>SVI2-Telemetrie: VID in Bit 23..16, Spannung = 1,55 V − VID · 6,25 mV.</summary>
+    internal static double Svi(uint reg)
+    {
+        double v = 1.55 - ((reg >> 16) & 0xFF) * 0.00625;
+        return v is > 0.2 and < 2.0 ? v : double.NaN;
+    }
+
+    /// <summary>Manche frühen Ryzen melden Tctl absichtlich höher als die echte Temperatur (für die Lüftersteuerung).</summary>
+    internal static double TctlOffset(string name)
+    {
+        string[] plus20 = ["1600X", "1700X", "1800X"];
+        string[] plus27 = ["1900X", "1920X", "1950X", "2920X", "2950X", "2970WX", "2990WX"];
+        if (plus27.Any(name.Contains)) return 27;
+        if (plus20.Any(name.Contains)) return 20;
+        if (name.Contains("2700X")) return 10;
+        return 0;
+    }
+
+    /// <summary>Lage der CCD-Temperaturen: Zen 2 und 3 ab 0x59954, Zen 4 und 5 ab 0x59B00 (je CCD 4 Byte).</summary>
+    internal static (uint Base, int Count) CcdLayout(int family, int model) => (family, model) switch
+    {
+        (0x17, 0x31 or 0x71) => (0x59954, 8),
+        (0x19, <= 0x0F or 0x21) => (0x59954, 8),
+        (0x19, >= 0x60 and <= 0x7F) or (0x19, >= 0x10 and <= 0x1F) or (0x19, >= 0xA0 and <= 0xAF) => (0x59B00, 12),
+        (0x1A, <= 0x2F or (>= 0x40 and <= 0x4F)) => (0x59B00, 12),
+        _ => (0, 0),
+    };
+
+    /// <summary>SVI2-Ebenen (Kern, SoC) für Zen 2 und 3 am Desktop; Zen 4 und 5 nutzen SVI3 ohne diese Telemetrie.</summary>
+    internal static (uint Core, uint Soc) SviPlanes(int family, int model) => (family, model) switch
+    {
+        (0x17, 0x71) or (0x19, 0x21) => (0x5A010, 0x5A00C),
+        (0x17, 0x01 or 0x08) => (0x5A00C, 0x5A010),
+        _ => (0, 0),
+    };
+}

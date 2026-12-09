@@ -94,6 +94,9 @@ public sealed class AppSettings
     public int StressMemPercent { get; set; } = 70;
     public int StressGpuTempLimit { get; set; } = 90;
 
+    /// <summary>Stabilitätstest endet, wenn der Prozessor so heiß wird (nur mit Sensor-Helfer messbar).</summary>
+    public int StressCpuTempLimit { get; set; } = 95;
+
     // Ergebnisse
     public int HistoryKeep { get; set; } = 200;
 
@@ -171,6 +174,7 @@ public sealed class AppSettings
         StressCpuMode = Math.Clamp(StressCpuMode, 0, 2);
         StressMemPercent = Math.Clamp(StressMemPercent, 10, 90);
         StressGpuTempLimit = Math.Clamp(StressGpuTempLimit, 60, 105);
+        StressCpuTempLimit = Math.Clamp(StressCpuTempLimit, 60, 110);
         HistoryKeep = Math.Clamp(HistoryKeep, 10, 5000);
     }
 

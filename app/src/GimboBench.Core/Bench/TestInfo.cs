@@ -15,48 +15,24 @@ public static class TestInfo
 
     public static string ReferenceLine => L.T("Referenz-PC: ", "Reference PC: ") + ReferencePc;
 
-    /// <summary>Systemangaben des Referenz-PCs, wie sie die Systemseite bei der Referenzmessung (07.12.2026) gelesen hat.</summary>
+    /// <summary>
+    /// Systemangaben des Referenz-PCs, vollständig wie auf der Systemseite (mit Timings, Fabric-Takt, Spannungen und SPD)
+    /// und mit Takt, Temperatur und Leistung unter Last. Erzeugt auf dem Referenz-PC mit dem Werkzeug refsetup und als
+    /// ReferenceSetup.de.json / .en.json eingebettet; ohne Bildschirme, Netzwerk und Zusatzlaufwerke.
+    /// </summary>
     public static List<SetupGroup> ReferenceSetup()
     {
-        SetupGroup G(string key, string de, string en, string head, params (string De, string En, string V, bool Adv)[] rows) => new()
+        var name = $"GimboBench.ReferenceSetup.{(L.German ? "de" : "en")}.json";
+        try
         {
-            Key = key, De = de, En = en, Headline = head,
-            Rows = rows.Select(r => new SetupRow { De = r.De, En = r.En, Value = r.V, Advanced = r.Adv }).ToList(),
-        };
-        return
-        [
-            G("cpu", "Prozessor", "Processor", "AMD Ryzen 7 5700X 8-Core Processor",
-              ("Hersteller", "Manufacturer", "AMD", false), ("Kerne / Threads", "Cores / threads", "8 / 16", false),
-              ("Grundtakt", "Base clock", "3 401 MHz", false), ("Sockel", "Socket", "AM4", false),
-              ("Generation", "Generation", "Zen 3 (Vermeer)", false),
-              ("Familie / Modell / Stepping", "Family / model / stepping", L.T("Familie 25 Model 33 Stepping 2", "Family 25 Model 33 Stepping 2"), true),
-              ("L1-Cache", "L1 cache", "512 KB", true), ("L2-Cache", "L2 cache", L.Dec("4,00 MB"), false), ("L3-Cache", "L3 cache", L.Dec("32,0 MB"), false),
-              ("Befehlssätze", "Instruction sets", "SSE3 · SSSE3 · SSE4.1 · SSE4.2 · AVX · AVX2 · FMA3 · AES-NI · CLMUL · BMI1 · BMI2 · POPCNT · LZCNT", true)),
-            G("ram", "Arbeitsspeicher", "Memory", L.T("64 GB DDR4-3200 · 2 Module", "64 GB DDR4-3200 · 2 modules"),
-              ("Gesamt", "Total", L.Dec("63,9 GB"), false), ("Steckplätze belegt", "Slots used", "2 / 2", false),
-              ("Speichertakt", "Memory speed", "DDR4-3200 · 1 600 MHz", false), ("Betriebsart", "Channel mode", "Dual-Channel", false),
-              ("Bauform", "Form factor", "DIMM", true), ("Spannung", "Voltage", L.Dec("1,200 V"), false),
-              ("Kanal A DIMM 0", "Channel A DIMM 0", L.Dec("32,0 GB · DDR4 3200 MT/s · Dual Rank"), true),
-              ("Kanal B DIMM 0", "Channel B DIMM 0", L.Dec("32,0 GB · DDR4 3200 MT/s · Dual Rank"), true)),
-            G("gpu", "Grafik", "Graphics", "NVIDIA GeForce RTX 4070 SUPER",
-              ("Grafikkarte", "Graphics card", "NVIDIA GeForce RTX 4070 SUPER", false), ("Treiber", "Driver", "621.47", false),
-              ("Grafikspeicher", "Video memory", L.Dec("12,0 GB · 192 Bit"), false), ("PCI Express", "PCI Express", "3.0 x16", false),
-              ("Leistungsgrenze", "Power limit", "200 W", false), ("Leistungsgrenze (Standard / Bereich)", "Power limit (default / range)", "220 W / 100–220 W", true),
-              ("Höchsttakt Grafik", "Max graphics clock", "3 105 MHz", false), ("Höchsttakt Speicher", "Max memory clock", "10 501 MHz", true),
-              ("Resizable BAR", "Resizable BAR", L.T("an", "on"), false), ("Architektur", "Architecture", "Ada Lovelace", false),
-              ("Recheneinheiten (CUDA-Kerne)", "Shader units (CUDA cores)", "7 168", false)),
-            G("board", "Mainboard und Firmware", "Motherboard and firmware", "MSI A520M-A PRO (MS-7C96)",
-              ("Mainboard", "Motherboard", "MSI A520M-A PRO (MS-7C96)", false), ("Startmodus", "Boot mode", "UEFI", true)),
-            G("disk", "Laufwerke", "Drives", L.T("Testlaufwerk", "Test drive"),
-              ("C:", "C:", L.T("MSI M450 1TB · 932 GB · SSD NVMe · PCIe 4.0 · ohne DRAM-Cache", "MSI M450 1TB · 932 GB · SSD NVMe · PCIe 4.0 · no DRAM cache"), false)),
-            G("os", "Windows", "Windows", "Windows 11 Pro 26H2", ("Ausgabe", "Edition", "Windows 11 Pro", false), ("Version", "Version", "26H2", false)),
-            G("perf", "Leistungsrelevante Einstellungen", "Performance-relevant settings", "",
-              ("Energiesparplan", "Power plan", L.T("Ultimative Leistung", "Ultimate Performance"), false),
-              ("Hardwarebeschleunigte GPU-Planung", "Hardware-accelerated GPU scheduling", L.T("an", "on"), false),
-              ("Spielmodus", "Game Mode", L.T("an", "on"), false),
-              ("Speicher-Integrität (HVCI)", "Memory integrity (HVCI)", L.T("an (kostet etwas Leistung)", "on (costs some performance)"), false),
-              ("Virtualisierungsbasierte Sicherheit", "Virtualization-based security", L.T("läuft", "running"), false)),
-        ];
+            using var s = typeof(TestInfo).Assembly.GetManifestResourceStream(name);
+            if (s != null && System.Text.Json.JsonSerializer.Deserialize<List<SetupGroup>>(s) is { Count: > 0 } list) return list;
+        }
+        catch
+        {
+            // ohne Angaben: der Vergleich zeigt dann nur die Punkte
+        }
+        return [];
     }
 
     /// <summary>Was der Test misst, in ein bis zwei Sätzen.</summary>
@@ -64,35 +40,35 @@ public static class TestInfo
     {
         string text = Base(id) switch
         {
-            "cpu.render" => L.T("Pfadverfolgung: Jeder Lichtstrahl springt zwischen Glas, Metall und Flächen hin und her, bis das Bild entsteht. Gleitkomma-Rechnen und Speicherzugriffe gemischt, wie beim Rendern in 3D-Programmen.",
-                                "Path tracing: every light ray bounces between glass, metal and surfaces until the image forms. Floating-point math mixed with memory access, like rendering in 3D software."),
-            "cpu.lz" => L.T("Packt Daten mit einem LZ-Verfahren und entpackt sie wieder, das Ergebnis wird geprüft. Viel Ganzzahl-Arbeit und Sprünge, wie beim Packen von Archiven oder beim Laden von Spielen.",
-                            "Packs data with an LZ method and unpacks it again; the result is verified. Lots of integer work and branches, like packing archives or loading games."),
-            "cpu.nbody" => L.T("Berechnet die Anziehung von 1 024 Körpern untereinander mit breiten Vektorbefehlen (AVX). Zeigt die reine Rechenkraft für Simulationen und Wissenschaft.",
-                               "Computes the attraction of 1,024 bodies to each other with wide vector instructions (AVX). Shows raw compute power for simulations and science."),
-            "cpu.crypto" => L.T("Verschlüsselt mit AES-256-GCM und prüft mit SHA-256, wie bei verschlüsselten Laufwerken, VPN und HTTPS. Nutzt die Krypto-Befehle des Prozessors.",
-                                "Encrypts with AES-256-GCM and hashes with SHA-256, like encrypted drives, VPN and HTTPS. Uses the processor's crypto instructions."),
-            "mem.read" => L.T("Liest einen Block, der größer ist als jeder Cache, mit allen Kernen gleichzeitig.", "Reads a block larger than any cache with all cores at once."),
-            "mem.write" => L.T("Schreibt einen Block, der größer ist als jeder Cache, mit allen Kernen gleichzeitig.", "Writes a block larger than any cache with all cores at once."),
-            "mem.copy" => L.T("Kopiert einen Block, der größer ist als jeder Cache, innerhalb des Arbeitsspeichers.", "Copies a block larger than any cache within memory."),
-            "mem.latency" => L.T("Wie lange ein einzelner Zugriff an eine zufällige Stelle des Arbeitsspeichers dauert. Zählt besonders in Spielen.",
-                                 "How long a single access to a random place in memory takes. Matters especially in games."),
-            "disk.seq.q8" => L.T("Große Dateien am Stück (1-MB-Blöcke), 8 Aufträge gleichzeitig. Wie beim Kopieren großer Dateien oder Videos.",
-                                 "Large files in one go (1 MB blocks), 8 requests at once. Like copying large files or videos."),
-            "disk.seq.q1" => L.T("Große Dateien am Stück (1-MB-Blöcke), ein Auftrag nach dem anderen.", "Large files in one go (1 MB blocks), one request after another."),
-            "disk.rnd.q32" => L.T("Kleine 4-KB-Blöcke an zufälligen Stellen, 32 Aufträge gleichzeitig. Wie bei Datenbanken oder vielen Programmen auf einmal.",
-                                  "Small 4 KB blocks at random places, 32 requests at once. Like databases or many programs at the same time."),
-            "disk.rnd.q1" => L.T("Kleine 4-KB-Blöcke an zufälligen Stellen, einzeln. Das ist das Gefühl im Alltag: Windows-Start, Programme öffnen, Spiele laden.",
-                                 "Small 4 KB blocks at random places, one at a time. This is how the PC feels day to day: booting Windows, opening programs, loading games."),
-            "gpu.flops" => L.T("Reine Rechenleistung der Grafikkarte mit 32-Bit-Gleitkommazahlen in einem Compute-Shader.", "Raw compute power of the graphics card with 32-bit floating point numbers in a compute shader."),
-            "gpu.bandwidth" => L.T("Wie schnell die Grafikkarte ihren eigenen Speicher (VRAM) liest und schreibt.", "How fast the graphics card reads and writes its own memory (VRAM)."),
-            _ when id.StartsWith("gpu.world.", StringComparison.Ordinal) => L.T("Eine 3D-Welt mit fester Kamerafahrt in der Referenzeinstellung.", "A 3D world with a fixed camera path at the reference setting."),
+            "cpu.render" => L.T("Der Prozessor berechnet ein Bild mit Glas, Metall und matten Flächen per Pfadverfolgung, Lichtstrahl für Lichtstrahl. Das ist dieselbe Mischung aus Gleitkomma-Rechnen und Speicherzugriffen wie beim Rendern in Blender oder Cinema 4D.",
+                                "The processor renders an image of glass, metal and matte surfaces with path tracing, one light ray at a time. The same mix of floating-point math and memory access as rendering in Blender or Cinema 4D."),
+            "cpu.lz" => L.T("Packt Daten mit einem LZ-Verfahren und entpackt sie wieder, danach wird jedes Byte verglichen. Kaum Gleitkomma, dafür viele Vergleiche und Sprünge: so arbeitet der Prozessor beim Entpacken von Archiven, bei Updates und beim Laden von Spielständen.",
+                            "Packs data with an LZ method and unpacks it again, then compares every byte. Hardly any floating point, but lots of comparisons and branches: this is how the processor works when unpacking archives, installing updates or loading save games."),
+            "cpu.nbody" => L.T("Simuliert 1 024 Himmelskörper, die sich gegenseitig anziehen, mit breiten Vektorbefehlen (AVX). Hier zählt fast nur die rohe Rechenkraft, wie bei Physik-Simulationen, KI auf dem Prozessor oder wissenschaftlichen Programmen.",
+                               "Simulates 1,024 celestial bodies pulling on each other, using wide vector instructions (AVX). Almost only raw compute counts here, as in physics simulations, AI on the processor or scientific software."),
+            "cpu.crypto" => L.T("Verschlüsselt Daten mit AES-256-GCM und bildet SHA-256-Prüfsummen. Das passiert ständig im Hintergrund, bei BitLocker, VPN und jeder HTTPS-Seite. Moderne Prozessoren haben dafür eigene Befehle, die hier mitgemessen werden.",
+                                "Encrypts data with AES-256-GCM and computes SHA-256 checksums. This happens all the time in the background, with BitLocker, VPN and every HTTPS page. Modern processors have dedicated instructions for it, which are measured here too."),
+            "mem.read" => L.T("Alle Kerne lesen gleichzeitig einen Block, der zu groß für jeden Cache ist. Das zeigt, wie viele Daten pro Sekunde wirklich aus dem Arbeitsspeicher kommen.", "All cores read a block too big for any cache at the same time. This shows how much data per second really comes out of memory."),
+            "mem.write" => L.T("Alle Kerne schreiben gleichzeitig in einen Block, der zu groß für jeden Cache ist. Schreiben ist meist etwas langsamer als Lesen.", "All cores write into a block too big for any cache at the same time. Writing is usually a little slower than reading."),
+            "mem.copy" => L.T("Kopiert einen großen Block innerhalb des Arbeitsspeichers, also Lesen und Schreiben zugleich. So sieht es aus, wenn Programme große Datenmengen umschichten.", "Copies a large block within memory, so reading and writing at once. This is what it looks like when programs shuffle large amounts of data around."),
+            "mem.latency" => L.T("Wie lange der Prozessor wartet, bis ein einzelner Wert von einer zufälligen Stelle im Arbeitsspeicher da ist. Straffe Timings und ein schneller Fabric-Takt drücken diesen Wert, in Spielen merkt man das an den tiefen Bildraten.",
+                                 "How long the processor waits for a single value from a random place in memory. Tight timings and a fast fabric clock push this down; in games you notice it in the low frame rates."),
+            "disk.seq.q8" => L.T("Große Dateien am Stück in 1-MB-Blöcken, 8 Aufträge gleichzeitig. Das ist die Zahl auf der Verpackung und das, was du beim Kopieren von Videos oder Spielordnern siehst.",
+                                 "Large files in one go in 1 MB blocks, 8 requests at once. This is the number on the box and what you see when copying videos or game folders."),
+            "disk.seq.q1" => L.T("Große Dateien am Stück in 1-MB-Blöcken, aber immer nur ein Auftrag. So liest zum Beispiel ein einzelnes Programm eine große Datei ein.", "Large files in one go in 1 MB blocks, but only one request at a time. Like a single program reading in one large file."),
+            "disk.rnd.q32" => L.T("Kleine 4-KB-Blöcke an zufälligen Stellen, 32 Aufträge gleichzeitig. Das schafft eine SSD nur unter Volllast, etwa bei Datenbanken oder wenn viele Programme gleichzeitig laden.",
+                                  "Small 4 KB blocks at random places, 32 requests at once. An SSD only gets there under full load, such as databases or many programs loading at the same time."),
+            "disk.rnd.q1" => L.T("Kleine 4-KB-Blöcke an zufälligen Stellen, immer nur einer. Dieser Wert bestimmt, wie flott sich der PC im Alltag anfühlt: Windows starten, Programme öffnen, Spiele laden.",
+                                 "Small 4 KB blocks at random places, only one at a time. This value decides how snappy the PC feels day to day: starting Windows, opening programs, loading games."),
+            "gpu.flops" => L.T("Die Grafikkarte rechnet in einem Compute-Shader so viele 32-Bit-Gleitkommazahlen wie möglich. Das ist ihre Rohleistung, bevor Spiel, Treiber und Bildausgabe dazukommen.", "The graphics card crunches as many 32-bit floating-point numbers as it can in a compute shader. That is its raw power before game, driver and display output get involved."),
+            "gpu.bandwidth" => L.T("Wie schnell die Grafikkarte ihren eigenen Speicher liest und schreibt. Hohe Auflösungen und große Texturen brauchen davon viel.", "How fast the graphics card reads and writes its own memory. High resolutions and large textures need a lot of it."),
+            _ when id.StartsWith("gpu.world.", StringComparison.Ordinal) => L.T("Eine 3D-Welt mit immer derselben Kamerafahrt und denselben Einstellungen, damit Ergebnisse vergleichbar bleiben.", "A 3D world with the same camera path and settings every time, so results stay comparable."),
             _ => "",
         };
         if (id.EndsWith(".1", StringComparison.Ordinal))
-            text += L.T(" Hier mit einem Kern: zählt für Spiele und die meisten Programme.", " Here on one core: matters for games and most programs.");
+            text += L.T(" Hier mit nur einem Kern: Das zählt für Spiele und die meisten Alltagsprogramme, die selten alle Kerne nutzen.", " Here on just one core: this counts for games and most everyday programs, which rarely use all cores.");
         else if (id.EndsWith(".n", StringComparison.Ordinal))
-            text += L.T(" Hier mit allen Kernen: zählt für Rendern, Packen und Videos umwandeln.", " Here on all cores: matters for rendering, packing and converting videos.");
+            text += L.T(" Hier mit allen Kernen: Das zählt beim Rendern, Packen und Umwandeln von Videos.", " Here on all cores: this counts for rendering, packing and converting videos.");
         else if (id.EndsWith(".read", StringComparison.Ordinal))
             text += L.T(" Hier: Lesen.", " Here: reading.");
         else if (id.EndsWith(".write", StringComparison.Ordinal))

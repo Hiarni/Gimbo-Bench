@@ -62,8 +62,58 @@ public static class LowLevelReader
         {
             // ohne SPD weiter
         }
+        try
+        {
+            AddCpuSensors(groups);
+        }
+        catch
+        {
+            // ohne Prozessor-Sensoren weiter
+        }
+        try
+        {
+            var disks = DiskHealth.ReadAll();
+            if (DiskHealth.ToGroup(disks) is { } dg) groups.Add(dg);
+            if (Dump && _current != null)
+                _current.PmDump += Environment.NewLine + string.Join(Environment.NewLine, disks.Where(d => d.RawAttributes != null)
+                    .Select(d => d.Model + ": " + string.Join(" ", d.RawAttributes!.OrderBy(a => a.Key).Select(a => $"{a.Key}={a.Value.Current}/{a.Value.Raw}"))));
+        }
+        catch
+        {
+            // ohne Laufwerkszustand weiter
+        }
         rep.Groups = groups.Select(ToSetup).ToList();
         return rep;
+    }
+
+    /// <summary>
+    /// Temperatur, Spannung und Leistung des Prozessors als Momentaufnahme in die Gruppe „Takte, Spannungen und Grenzen“
+    /// (bei Intel eine eigene Gruppe, dort gibt es die übrigen Werte noch nicht).
+    /// </summary>
+    private static void AddCpuSensors(List<InfoGroup> groups)
+    {
+        using var s = CpuSensors.TryOpen();
+        if (s == null) return;
+        s.Read();
+        Thread.Sleep(500); // Leistung braucht zwei Messpunkte
+        var r = s.Read();
+        var g = groups.FirstOrDefault(x => x.Key == "oc");
+        bool own = g == null;
+        g ??= new InfoGroup { Key = "oc", De = "Takte, Spannungen und Grenzen", En = "Clocks, voltages and limits", Advanced = true };
+        var rows = new List<InfoRow>();
+        void A(string de, string en, string? v)
+        {
+            if (!string.IsNullOrEmpty(v)) rows.Add(new InfoRow(de, en, v));
+        }
+        A(CpuDetails.IsAmd ? "Prozessor-Temperatur (Tctl)" : "Prozessor-Temperatur (Paket)", CpuDetails.IsAmd ? "Processor temperature (Tctl)" : "Processor temperature (package)",
+          double.IsFinite(r.Temp) ? $"{r.Temp:0.0} °C".Replace(".", L.Culture.NumberFormat.NumberDecimalSeparator) : null);
+        if (r.CcdTemps.Length > 0)
+            A("CCD-Temperaturen", "CCD temperatures", string.Join(" · ", r.CcdTemps.Select((t, i) => $"CCD{i + 1} {t:0} °C")));
+        A("Kernspannung (VCORE)", "Core voltage (VCORE)", V((float)r.Vcore));
+        if (!g.Rows.Any(x => x.De.StartsWith("SoC-Spannung", StringComparison.Ordinal))) A("SoC-Spannung (VSOC)", "SoC voltage (VSOC)", V((float)r.Vsoc));
+        A("Leistungsaufnahme gerade", "Power draw right now", double.IsFinite(r.Power) ? $"{Fmt.N0(r.Power)} W" : null);
+        g.Rows.InsertRange(0, rows);
+        if (own && g.Rows.Count > 0) groups.Add(g);
     }
 
     private static SetupGroup ToSetup(InfoGroup g) => new()
@@ -112,6 +162,7 @@ public static class LowLevelReader
             if (o.Tdc >= 0) clk.Add("TDC (Dauerstrom)", "TDC (sustained current)", W(pm.At(o.Tdc), pm.At(o.Tdc + 4), "A"));
             if (o.Edc >= 0) clk.Add("EDC (Spitzenstrom)", "EDC (peak current)", W(pm.At(o.Edc), pm.At(o.Edc + 4), "A"));
             if (o.Thm >= 0) clk.Add("Temperaturgrenze", "Temperature limit", pm.At(o.Thm) is var t && t is > 40 and < 120 ? $"{t:0} °C" : "");
+            if (o.Fmax >= 0 && pm.At(o.Fmax) is var fm && fm is > 2.5f and < 7f) clk.Add("Boost-Grenze (Fmax)", "Boost limit (Fmax)", Fmt.N0(Math.Round(fm * 1000)) + " MHz");
         }
         if (zen.SmuVersion() is { } smu) clk.Add("SMU-Firmware", "SMU firmware", smu);
         if (pm == null && zen.PmError is { } pe) clk.Add("PM-Tabelle", "PM table", L.T("nicht lesbar: ", "not readable: ") + pe);

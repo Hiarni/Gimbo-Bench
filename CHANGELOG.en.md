@@ -12,6 +12,34 @@
 
 </div>
 
+## 1.3.0
+
+- Processor temperature, watts and core voltage: after a one-time permission they show in the top bar next to the graphics card and in the result of every run (highest temperature, power and voltage). The stress test stops at an adjustable processor temperature
+- Drive health (SMART) for NVMe and SATA SSDs: condition, temperature, life left, power-on hours, data written and error counters, each drive side by side
+- More graphics card detail: base and boost clock, overclock (offset), memory clock and bandwidth, shaders with SM, RT and Tensor cores, texture units, temperature limits and fans
+- Memory shows the timings actually configured and the fabric clock right in its group, not just the JEDEC base values; they also go into the result
+- The reference PC now has its full system setup: clocks, temperature and power under load, all timings, voltages and modules, just like your own results
+- Texts reworked: tests and 3D worlds are described more concretely and naturally
+- Shared results carry a “BEING CHECKED” badge until they are added; the app checks by itself and then shows “SHARED”
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-en-8.svg" alt="8 bug fixes – Show list"></picture></summary>
+
+<br>
+
+| Area | What is better now |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/System_info-10B981?style=flat-square" alt="System info"></picture> | “Clocks, voltages and limits” often showed only “PM table: internal error”; reading now retries and delivers clocks, voltages and limits |
+| <picture><img src="https://img.shields.io/badge/Sensors-14B8A6?style=flat-square" alt="Sensors"></picture> | The highest processor peak in a result could be absurdly high on single outliers (e.g. 10.40 GHz); measurement errors of single cores are now filtered out |
+| <picture><img src="https://img.shields.io/badge/System_info-10B981?style=flat-square" alt="System info"></picture> | Memory only showed the JEDEC base values even when tighter timings were configured |
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | In the system setup comparison long names like “Processor temperature (highest)” ran into the value; the column is wider and wraps |
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | Comparing with the reference PC showed almost no system setup details |
+| <picture><img src="https://img.shields.io/badge/Online_sharing-D946EF?style=flat-square" alt="Online sharing"></picture> | A shared result often took a long time to appear under Online; the app now checks by itself every 2 minutes while something is waiting |
+| <picture><img src="https://img.shields.io/badge/System_info-10B981?style=flat-square" alt="System info"></picture> | PCI Express read “idling at 1.0 x8 right now”, which looked like a fault; now simply “now 1.0 x8” |
+| <picture><img src="https://img.shields.io/badge/Setup-64748B?style=flat-square" alt="Setup"></picture> | Uninstalling leaves nothing behind: the sensor helper (copy under Program Files and Windows task) is removed too |
+
+</details>
+
 ## 1.2.1
 
 - Clear names when comparing: the fixed yardstick is now called the reference PC; every result shows where it comes from (this PC, from file, shared), the comparison choice is grouped that way, and every difference says what it is compared with (“28 % faster than Reference PC”)

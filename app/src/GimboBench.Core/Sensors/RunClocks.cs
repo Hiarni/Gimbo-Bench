@@ -9,8 +9,12 @@ namespace GimboBench.Core.Sensors;
 /// </summary>
 public sealed class RunClocks
 {
-    private double _cpuSum, _cpuMax, _gpuSum, _gpuMax, _memMax, _tempMax, _powerMax;
+    private double _cpuSum, _cpuMax, _gpuSum, _gpuMax, _memMax, _tempMax, _powerMax, _cpuTempMax, _cpuPowerMax, _cpuVoltMax;
     private int _cpuN, _gpuN;
+    private double[]? _prevCore;
+
+    /// <summary>Höchster glaubwürdiger Takt: darüber liegt nur ein Messfehler (Kerne melden beim Aufwachen kurz Unsinn).</summary>
+    private const double MaxPlausibleMhz = 6500;
 
     public void Add(SensorSnapshot s)
     {
@@ -19,11 +23,25 @@ public sealed class RunClocks
             _cpuSum += s.CpuMhz;
             _cpuN++;
         }
-        // Spitze auch aus einzelnen Threads (beim Ein-Kern-Test liegt die Gesamtlast niedrig)
-        if (s.CpuMhz > 0 && s.CpuLoad >= 5) _cpuMax = Math.Max(_cpuMax, s.CpuMhz);
+        // Spitze auch aus einzelnen Threads (beim Ein-Kern-Test liegt die Gesamtlast niedrig). Ein Kern zählt nur, wenn er
+        // in zwei Messungen hintereinander unter Last so schnell war: einzelne Ausreißer beim Aufwachen fallen so heraus.
+        if (s.CpuMhz is > 0 and < MaxPlausibleMhz && s.CpuLoad >= 5) _cpuMax = Math.Max(_cpuMax, s.CpuMhz);
         if (s.CoreMhz != null && s.CoreLoad != null)
-            for (int i = 0; i < Math.Min(s.CoreMhz.Length, s.CoreLoad.Length); i++)
-                if (s.CoreLoad[i] >= 50 && s.CoreMhz[i] > 0) _cpuMax = Math.Max(_cpuMax, s.CoreMhz[i]);
+        {
+            if (_prevCore != null && _prevCore.Length == s.CoreMhz.Length)
+                for (int i = 0; i < Math.Min(s.CoreMhz.Length, s.CoreLoad.Length); i++)
+                {
+                    double steady = Math.Min(s.CoreMhz[i], _prevCore[i]);
+                    if (s.CoreLoad[i] >= 50 && steady is > 0 and < MaxPlausibleMhz) _cpuMax = Math.Max(_cpuMax, steady);
+                }
+            _prevCore = (double[])s.CoreMhz.Clone();
+        }
+        if (s.CpuLoad >= 50)
+        {
+            if (s.CpuTemp > 0) _cpuTempMax = Math.Max(_cpuTempMax, s.CpuTemp);
+            if (s.CpuPower > 0) _cpuPowerMax = Math.Max(_cpuPowerMax, s.CpuPower);
+            if (s.CpuVolt > 0) _cpuVoltMax = Math.Max(_cpuVoltMax, s.CpuVolt);
+        }
         if (s.GpuLoad >= 50)
         {
             if (s.GpuMhz > 0)
@@ -49,6 +67,9 @@ public sealed class RunClocks
         if (_cpuN > 0 || _cpuMax > 0)
             Add("Prozessor (Schnitt / Spitze)", "Processor (average / peak)",
                 (_cpuN > 0 ? Ghz(_cpuSum / _cpuN) : "–") + " / " + (_cpuMax > 0 ? Ghz(_cpuMax) : "–") + " GHz");
+        if (_cpuTempMax > 0) Add("Prozessor-Temperatur (höchste)", "Processor temperature (highest)", $"{_cpuTempMax:0} °C");
+        if (_cpuPowerMax > 0) Add("Prozessor-Leistung (höchste)", "Processor power (highest)", $"{_cpuPowerMax:0} W");
+        if (_cpuVoltMax > 0) Add("Kernspannung (höchste)", "Core voltage (highest)", _cpuVoltMax.ToString("0.000", L.Culture) + " V", true);
         if (_gpuN > 0)
             Add("Grafik (Schnitt / Spitze)", "Graphics (average / peak)", $"{Fmt.N0(_gpuSum / _gpuN)} / {Fmt.N0(_gpuMax)} MHz");
         if (_memMax > 0) Add("Grafikspeicher", "Video memory", $"{Fmt.N0(_memMax)} MHz", true);

@@ -379,7 +379,32 @@ public sealed partial class MainViewModel
     // ------------------------------------------------------------------ teilen
 
     /// <summary>So lange gilt ein gesendetes Ergebnis als „wird geprüft“; taucht es bis dahin nicht auf, wurde es abgelehnt.</summary>
-    private static readonly TimeSpan PendingFor = TimeSpan.FromHours(2);
+    private static readonly TimeSpan PendingFor = TimeSpan.FromHours(6);
+
+    private bool _pendingWatch;
+
+    /// <summary>Solange etwas auf die Prüfung wartet, alle 2 Minuten die Online-Liste neu holen, damit „GETEILT“ von selbst erscheint.</summary>
+    private async void WatchPending()
+    {
+        if (_pendingWatch) return;
+        _pendingWatch = true;
+        try
+        {
+            while (Settings.OnlinePending.Count > 0 && OnlineEnabled)
+            {
+                await Task.Delay(TimeSpan.FromMinutes(2));
+                await EnsureOnline(force: true);
+            }
+        }
+        catch
+        {
+            // nächster Versuch beim nächsten Öffnen
+        }
+        finally
+        {
+            _pendingWatch = false;
+        }
+    }
 
     /// <summary>Gesendet, aber noch nicht in der Online-Liste (Einträge „Kennung|Zeit UTC“).</summary>
     private bool IsPending(string id) => Settings.OnlinePending.Any(p =>
@@ -392,7 +417,12 @@ public sealed partial class MainViewModel
     {
         int before = Settings.OnlinePending.Count;
         Settings.OnlinePending.RemoveAll(p => _sharedIds.Contains(p.Split('|')[0]) || !IsPending(p.Split('|')[0]));
-        if (Settings.OnlinePending.Count != before) Settings.Save();
+        if (Settings.OnlinePending.Count != before)
+        {
+            Settings.Save();
+            LoadHistory();
+        }
+        if (Settings.OnlinePending.Count > 0) WatchPending();
     }
 
     [RelayCommand]
@@ -413,8 +443,8 @@ public sealed partial class MainViewModel
         }
         if (IsPending(id))
         {
-            Dialog.Info(L.T("Dieses Ergebnis ist schon gesendet. Die Prüfung läuft alle paar Minuten, danach steht es unter Online.",
-                            "This result has already been sent. The check runs every few minutes, then it shows up under Online."));
+            Dialog.Info(L.T("Dieses Ergebnis ist schon gesendet und wartet auf die Prüfung. Sobald es aufgenommen ist, steht es unter Online und bekommt hier das Abzeichen „GETEILT“.",
+                            "This result has already been sent and is waiting for the check. Once it has been added, it shows up under Online and gets the “SHARED” badge here."));
             return;
         }
         if (OnlineResults.WhyNotShareable(run, Environment.ProcessorCount) is { } why)
@@ -438,6 +468,8 @@ public sealed partial class MainViewModel
         Settings.OnlinePending.RemoveAll(p => p.StartsWith(id + "|", StringComparison.OrdinalIgnoreCase));
         Settings.OnlinePending.Add(id + "|" + DateTime.UtcNow.ToString("o", System.Globalization.CultureInfo.InvariantCulture));
         Settings.Save();
+        LoadHistory();
+        WatchPending();
         Notice = L.T("Gesendet. Nach der Prüfung steht dein Ergebnis unter Online, meist innerhalb von 10 Minuten.",
                      "Sent. Once checked, your result shows up under Online, usually within 10 minutes.");
         NoticeIsError = false;

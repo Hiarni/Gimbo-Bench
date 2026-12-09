@@ -25,6 +25,15 @@ public readonly record struct SensorSnapshot(
     /// <summary>Takt je logischem Prozessor in MHz (aus der Leistung gegenüber dem Grundtakt), sonst null.</summary>
     public double[]? CoreMhz { get; init; }
 
+    /// <summary>Prozessor-Temperatur in °C (nur mit eingerichtetem Sensor-Helfer), sonst NaN.</summary>
+    public double CpuTemp { get; init; } = double.NaN;
+
+    /// <summary>Leistungsaufnahme des Prozessors in W (nur mit Sensor-Helfer), sonst NaN.</summary>
+    public double CpuPower { get; init; } = double.NaN;
+
+    /// <summary>Kernspannung in V (nur mit Sensor-Helfer, nicht auf jedem Prozessor), sonst NaN.</summary>
+    public double CpuVolt { get; init; } = double.NaN;
+
     public static SensorSnapshot Empty => new(DateTime.Now, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN);
 }
 
@@ -60,6 +69,9 @@ public sealed class SensorHub : IDisposable
     }
 
     public string? GpuName => _nvml?.Name;
+
+    /// <summary>Prozessor-Werte vom Sensor-Helfer (Temperatur, Leistung, Spannung); null = keine.</summary>
+    public Func<LowLevel.CpuReading>? CpuSource { get; set; }
 
     public bool HasGpuTemp => _nvml != null;
 
@@ -142,8 +154,12 @@ public sealed class SensorHub : IDisposable
             vTotal = v.VramTotal;
         }
         if (!double.IsNaN(gLoad)) gLoad = Math.Min(100, gLoad);
+        var cpu = CpuSource?.Invoke() ?? LowLevel.CpuReading.Empty;
         var s = new SensorSnapshot(DateTime.Now, Math.Clamp(load, 0, 100), mhz, used, totalGb, gLoad, gTemp, gMhz, gMem, gPow, gFan, vUsed, vTotal)
         {
+            CpuTemp = cpu.Temp,
+            CpuPower = cpu.Power,
+            CpuVolt = cpu.Vcore,
             CoreLoad = PerCore(_pdh.Instances("coreUtil"), v => Math.Clamp(v, 0, 100)),
             CoreMhz = _baseMhz > 0 ? PerCore(_pdh.Instances("corePerf"), v => _baseMhz * v / 100) : null,
         };
@@ -397,58 +413,102 @@ public sealed class Nvml : IDisposable
         return new Values(load, temp, mhz, memMhz, power, fan, used, total);
     }
 
-    /// <summary>Feste Angaben der Grafikkarte für die Systeminfo (Treiber, vBIOS, PCIe, Leistungsgrenze, Höchsttakt, Resizable BAR).</summary>
-    public unsafe List<(string De, string En, string Value)> Details()
+    /// <summary>
+    /// Feste Angaben der Grafikkarte für die Systeminfo: Speicher und Bandbreite, Basis-, Boost- und Höchsttakt, Übertaktung,
+    /// Aufbau des Chips (Shader, SM, RT- und Tensor-Kerne, Textureinheiten), Leistungs- und Temperaturgrenzen, PCIe, Treiber.
+    /// Das vierte Feld sagt, ob die Zeile nur in der erweiterten Ansicht steht.
+    /// </summary>
+    public unsafe List<(string De, string En, string Value, bool Advanced)> Details()
     {
-        var list = new List<(string, string, string)>();
+        var list = new List<(string, string, string, bool)>();
+        void Add(string de, string en, string v, bool adv = false) => list.Add((de, en, v, adv));
         var buf = stackalloc byte[96];
         string Text() => Encoding.ASCII.GetString(buf, new ReadOnlySpan<byte>(buf, 96).IndexOf((byte)0) is var n and >= 0 ? n : 96);
-        if (NativeLibrary.TryGetExport(_lib, "nvmlSystemGetDriverVersion", out var drv) && ((delegate* unmanaged<byte*, uint, int>)drv)(buf, 96) == 0)
-            list.Add(("Treiber", "Driver", Text()));
-        if (NativeLibrary.TryGetExport(_lib, "nvmlDeviceGetVbiosVersion", out var vb) && ((delegate* unmanaged<nint, byte*, uint, int>)vb)(_dev, buf, 96) == 0)
-            list.Add(("vBIOS", "vBIOS", Text()));
+        bool Get(string name, out nint f) => NativeLibrary.TryGetExport(_lib, name, out f);
+        string Mhz(double v) => $"{Util.Fmt.N0(v)} MHz";
         uint a = 0, b = 0, c = 0, d = 0;
-        if (NativeLibrary.TryGetExport(_lib, "nvmlDeviceGetCurrPcieLinkGeneration", out var g1)
-            && NativeLibrary.TryGetExport(_lib, "nvmlDeviceGetMaxPcieLinkGeneration", out var g2)
-            && NativeLibrary.TryGetExport(_lib, "nvmlDeviceGetCurrPcieLinkWidth", out var w1)
-            && NativeLibrary.TryGetExport(_lib, "nvmlDeviceGetMaxPcieLinkWidth", out var w2)
+
+        // Speicher: Größe, Busbreite, Takt und Bandbreite (GDDR überträgt zweimal je gemeldetem Takt)
+        ulong* mem = stackalloc ulong[3];
+        uint bus = 0, memMax = 0;
+        if (Get("nvmlDeviceGetMemoryBusWidth", out var bw)) ((delegate* unmanaged<nint, uint*, int>)bw)(_dev, &bus);
+        if (Get("nvmlDeviceGetMaxClockInfo", out var mc)) ((delegate* unmanaged<nint, int, uint*, int>)mc)(_dev, 2, &memMax);
+        if (_mem(_dev, mem) == 0 && mem[0] > 0)
+            Add("Grafikspeicher", "Video memory", Util.Fmt.Bytes(mem[0]) + (bus > 0 ? $" · {bus} Bit" : ""));
+        if (memMax > 0)
+        {
+            double gbps = memMax * 2 / 1000.0;
+            Add("Speichertakt", "Memory clock", Mhz(memMax) + Util.L.T($" · {gbps.ToString("0.0", Util.L.Culture)} Gbit/s je Pin", $" · {gbps.ToString("0.0", Util.L.Culture)} Gbps per pin"));
+            if (bus > 0) Add("Speicherbandbreite", "Memory bandwidth", $"{Util.Fmt.N0(gbps * bus / 8)} GB/s");
+        }
+
+        // Takte: Basis und Boost laut Karte (NVAPI), Höchsttakt laut Treiber, Übertaktungs-Versatz
+        var clocks = NvApi.ReadClocks();
+        if (clocks is { BaseMhz: > 0 }) Add("Basistakt", "Base clock", Mhz(clocks.BaseMhz));
+        if (clocks is { BoostMhz: > 0 }) Add("Boost-Takt", "Boost clock", Mhz(clocks.BoostMhz) + Util.L.T(" (laut Karte, real meist höher)", " (as rated, usually higher in practice)"));
+        if (mc != 0 && ((delegate* unmanaged<nint, int, uint*, int>)mc)(_dev, 0, &a) == 0 && a > 0)
+            Add("Höchsttakt Grafik", "Max graphics clock", Mhz(a), true);
+        if (NvApi.ReadOffsets() is { } off)
+            Add("Übertaktung (Versatz)", "Overclock (offset)", off.GpuMhz == 0 && off.MemMhz == 0
+                ? Util.L.T("keine, Werkseinstellung", "none, stock settings")
+                : Util.L.T($"Grafik {off.GpuMhz:+0;-0;0} MHz · Speicher {off.MemMhz:+0;-0;0} MHz", $"graphics {off.GpuMhz:+0;-0;0} MHz · memory {off.MemMhz:+0;-0;0} MHz"));
+
+        // Aufbau des Chips: Shader je SM hängen von der Architektur ab, RT-Kerne, Tensor-Kerne und TMUs je SM ebenso
+        uint arch = 0;
+        if (Get("nvmlDeviceGetArchitecture", out var ar)) ((delegate* unmanaged<nint, uint*, int>)ar)(_dev, &arch);
+        var archName = arch switch { 2 => "Kepler", 3 => "Maxwell", 4 => "Pascal", 5 => "Volta", 6 => "Turing", 7 => "Ampere", 8 => "Ada Lovelace", 9 => "Hopper", 10 => "Blackwell", _ => "" };
+        if (Get("nvmlDeviceGetNumGpuCores", out var nc) && ((delegate* unmanaged<nint, uint*, int>)nc)(_dev, &a) == 0 && a > 0)
+        {
+            int perSm = arch switch { 6 => 64, 3 or 4 or 7 or 8 or 10 => 128, _ => 0 };
+            int sm = perSm > 0 && a % perSm == 0 ? (int)a / perSm : 0;
+            Add("Shader (CUDA-Kerne)", "Shaders (CUDA cores)", Util.Fmt.N0(a) + (sm > 0 ? $" · {sm} SM" : ""));
+            if (sm > 0)
+            {
+                if (arch >= 6) Add("RT-Kerne / Tensor-Kerne", "RT cores / Tensor cores", $"{sm} / {Util.Fmt.N0(sm * (arch == 6 ? 8 : 4))}");
+                Add("Textureinheiten (TMU)", "Texture units (TMU)", Util.Fmt.N0(sm * (arch >= 6 ? 4 : 8)), true);
+            }
+        }
+        if (archName.Length > 0) Add("Architektur", "Architecture", archName);
+        int maj = 0, min = 0;
+        if (Get("nvmlDeviceGetCudaComputeCapability", out var cc) && ((delegate* unmanaged<nint, int*, int*, int>)cc)(_dev, &maj, &min) == 0)
+            Add("CUDA-Fähigkeit", "CUDA compute capability", $"{maj}.{min}", true);
+
+        // Grenzen
+        if (Get("nvmlDeviceGetEnforcedPowerLimit", out var pl) && ((delegate* unmanaged<nint, uint*, int>)pl)(_dev, &a) == 0)
+            Add("Leistungsgrenze", "Power limit", $"{a / 1000} W");
+        uint lo = 0, hi = 0;
+        if (Get("nvmlDeviceGetPowerManagementDefaultLimit", out var dl) && ((delegate* unmanaged<nint, uint*, int>)dl)(_dev, &b) == 0
+            && Get("nvmlDeviceGetPowerManagementLimitConstraints", out var lc) && ((delegate* unmanaged<nint, uint*, uint*, int>)lc)(_dev, &lo, &hi) == 0)
+            Add("Leistungsgrenze (Standard / Bereich)", "Power limit (default / range)", $"{b / 1000} W / {lo / 1000}–{hi / 1000} W", true);
+        if (Get("nvmlDeviceGetTemperatureThreshold", out var tt))
+        {
+            var f = (delegate* unmanaged<nint, int, uint*, int>)tt;
+            uint gpuMax = 0, shutdown = 0;
+            f(_dev, 3, &gpuMax);
+            f(_dev, 0, &shutdown);
+            if (gpuMax is > 40 and < 130 || shutdown is > 40 and < 130)
+                Add("Temperaturgrenze", "Temperature limit", string.Join(" · ", new[]
+                {
+                    gpuMax is > 40 and < 130 ? Util.L.T($"drosselt ab {gpuMax} °C", $"throttles from {gpuMax} °C") : "",
+                    shutdown is > 40 and < 130 ? Util.L.T($"Notabschaltung {shutdown} °C", $"emergency shutdown {shutdown} °C") : "",
+                }.Where(x => x.Length > 0)), true);
+        }
+
+        // Anbindung und Treiber
+        if (Get("nvmlDeviceGetCurrPcieLinkGeneration", out var g1) && Get("nvmlDeviceGetMaxPcieLinkGeneration", out var g2)
+            && Get("nvmlDeviceGetCurrPcieLinkWidth", out var w1) && Get("nvmlDeviceGetMaxPcieLinkWidth", out var w2)
             && ((delegate* unmanaged<nint, uint*, int>)g1)(_dev, &a) == 0 && ((delegate* unmanaged<nint, uint*, int>)g2)(_dev, &b) == 0
             && ((delegate* unmanaged<nint, uint*, int>)w1)(_dev, &c) == 0 && ((delegate* unmanaged<nint, uint*, int>)w2)(_dev, &d) == 0)
-            list.Add(("PCI Express", "PCI Express", Util.L.T($"{b}.0 x{d} (gerade {a}.0 x{c})", $"{b}.0 x{d} (now {a}.0 x{c})")));
-        if (NativeLibrary.TryGetExport(_lib, "nvmlDeviceGetEnforcedPowerLimit", out var pl) && ((delegate* unmanaged<nint, uint*, int>)pl)(_dev, &a) == 0)
-            list.Add(("Leistungsgrenze", "Power limit", $"{a / 1000} W"));
-        uint lo = 0, hi = 0;
-        if (NativeLibrary.TryGetExport(_lib, "nvmlDeviceGetPowerManagementDefaultLimit", out var dl) && ((delegate* unmanaged<nint, uint*, int>)dl)(_dev, &b) == 0
-            && NativeLibrary.TryGetExport(_lib, "nvmlDeviceGetPowerManagementLimitConstraints", out var lc) && ((delegate* unmanaged<nint, uint*, uint*, int>)lc)(_dev, &lo, &hi) == 0)
-            list.Add(("Leistungsgrenze (Standard / Bereich)", "Power limit (default / range)", $"{b / 1000} W / {lo / 1000}–{hi / 1000} W"));
-        if (NativeLibrary.TryGetExport(_lib, "nvmlDeviceGetMaxClockInfo", out var mc))
-        {
-            var f = (delegate* unmanaged<nint, int, uint*, int>)mc;
-            if (f(_dev, 0, &a) == 0) list.Add(("Höchsttakt Grafik", "Max graphics clock", $"{Util.Fmt.N0(a)} MHz"));
-            if (f(_dev, 2, &b) == 0) list.Add(("Höchsttakt Speicher", "Max memory clock", $"{Util.Fmt.N0(b)} MHz"));
-        }
+            Add("PCI Express", "PCI Express", Util.L.T($"{b}.0 x{d} (gerade {a}.0 x{c})", $"{b}.0 x{d} (now {a}.0 x{c})"));
         ulong* bar = stackalloc ulong[3];
-        ulong* mem = stackalloc ulong[3];
-        if (NativeLibrary.TryGetExport(_lib, "nvmlDeviceGetBAR1MemoryInfo", out var b1) && ((delegate* unmanaged<nint, ulong*, int>)b1)(_dev, bar) == 0 && _mem(_dev, mem) == 0)
-            list.Add(("Resizable BAR", "Resizable BAR", bar[0] >= mem[0] / 2 ? Util.L.T("an", "on") : Util.L.T("aus", "off")));
-        // Aufbau des Grafikchips (nur neuere Treiber kennen alle Abfragen)
-        if (NativeLibrary.TryGetExport(_lib, "nvmlDeviceGetArchitecture", out var ar) && ((delegate* unmanaged<nint, uint*, int>)ar)(_dev, &a) == 0)
-        {
-            var arch = a switch { 2 => "Kepler", 3 => "Maxwell", 4 => "Pascal", 5 => "Volta", 6 => "Turing", 7 => "Ampere", 8 => "Ada Lovelace", 9 => "Hopper", 10 => "Blackwell", _ => "" };
-            if (arch.Length > 0) list.Add(("Architektur", "Architecture", arch));
-        }
-        int maj = 0, min = 0;
-        if (NativeLibrary.TryGetExport(_lib, "nvmlDeviceGetCudaComputeCapability", out var cc) && ((delegate* unmanaged<nint, int*, int*, int>)cc)(_dev, &maj, &min) == 0)
-            list.Add(("CUDA-Fähigkeit", "CUDA compute capability", $"{maj}.{min}"));
-        if (NativeLibrary.TryGetExport(_lib, "nvmlDeviceGetNumGpuCores", out var nc) && ((delegate* unmanaged<nint, uint*, int>)nc)(_dev, &a) == 0 && a > 0)
-            list.Add(("Recheneinheiten (CUDA-Kerne)", "Shader units (CUDA cores)", Util.Fmt.N0(a)));
-        if (_mem(_dev, mem) == 0 && mem[0] > 0)
-        {
-            var text = Util.Fmt.Bytes(mem[0]);
-            if (NativeLibrary.TryGetExport(_lib, "nvmlDeviceGetMemoryBusWidth", out var bw) && ((delegate* unmanaged<nint, uint*, int>)bw)(_dev, &a) == 0 && a > 0)
-                text += $" · {a} Bit";
-            list.Insert(Math.Min(1, list.Count), ("Grafikspeicher", "Video memory", text));
-        }
+        if (Get("nvmlDeviceGetBAR1MemoryInfo", out var b1) && ((delegate* unmanaged<nint, ulong*, int>)b1)(_dev, bar) == 0 && _mem(_dev, mem) == 0)
+            Add("Resizable BAR", "Resizable BAR", bar[0] >= mem[0] / 2 ? Util.L.T("an", "on") : Util.L.T("aus", "off"));
+        if (Get("nvmlSystemGetDriverVersion", out var drv) && ((delegate* unmanaged<byte*, uint, int>)drv)(buf, 96) == 0)
+            Add("Treiber", "Driver", Text());
+        if (Get("nvmlDeviceGetVbiosVersion", out var vb) && ((delegate* unmanaged<nint, byte*, uint, int>)vb)(_dev, buf, 96) == 0)
+            Add("vBIOS", "vBIOS", Text(), true);
+        if (Get("nvmlDeviceGetNumFans", out var nf) && ((delegate* unmanaged<nint, uint*, int>)nf)(_dev, &a) == 0 && a > 0)
+            Add("Lüfter", "Fans", a.ToString(), true);
         return list;
     }
 

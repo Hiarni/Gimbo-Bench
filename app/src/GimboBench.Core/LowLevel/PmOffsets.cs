@@ -6,7 +6,7 @@ namespace GimboBench.Core.LowLevel;
 /// Grenzen (Ppt, Tdc, Edc, Thm): Grenzwert am Offset, aktueller Wert 4 Byte dahinter.
 /// </summary>
 public sealed record PmOffsets(bool Known, int Fclk = -1, int Uclk = -1, int Mclk = -1, int Vsoc = -1, int Vddp = -1, int VddgIod = -1, int VddgCcd = -1,
-                               int Vmisc = -1, int Ppt = -1, int Tdc = -1, int Edc = -1, int Thm = -1)
+                               int Vmisc = -1, int Ppt = -1, int Tdc = -1, int Edc = -1, int Thm = -1, int Fmax = -1)
 {
     public static PmOffsets For(int family, uint version)
     {
@@ -21,6 +21,7 @@ public sealed record PmOffsets(bool Known, int Fclk = -1, int Uclk = -1, int Mcl
                 _ => new PmOffsets(false),
             },
             // Zen 3 Vermeer (Ryzen 5000)
+            // (0x238 sieht nach Fmax aus, schwankt aber mit der Last: bewusst nicht genutzt)
             0x38 => new PmOffsets(true, Fclk: 0xC0, Uclk: 0xC8, Mclk: 0xCC, Vsoc: 0xB4, Vddp: 0x224, VddgIod: 0x228, VddgCcd: 0x22C,
                                   Ppt: 0x00, Tdc: 0x08, Edc: 0x20, Thm: 0x10),
             // Zen 4 Raphael (Ryzen 7000); 0x540208 ist um 4 Byte verschoben

@@ -58,6 +58,33 @@
                     </ItemsControl>
                 </StackPanel>
             </Border>
+            <!-- Sensoren mit einmaliger Freigabe: Prozessor-Temperatur und -Leistung, Laufwerkszustand (immer sichtbar, solange nicht eingerichtet) -->
+            <Border Margin="0,0,16,16" Style="{StaticResource Card}" Visibility="{Binding HelperMissing, Converter={StaticResource Vis}}">
+                <DockPanel>
+                    <Button Margin="24,0,0,0" DockPanel.Dock="Right" VerticalAlignment="Center" Command="{Binding SetupHelperCommand}" IsEnabled="{Binding HelperBusy, Converter={StaticResource Not}}" Style="{StaticResource GoButton}">
+                        <StackPanel Orientation="Horizontal">
+                            <ui:SymbolIcon Margin="0,0,8,0" FontSize="15" Symbol="ShieldKeyhole24" />
+                            <TextBlock Text="{local:T 'Einmal freigeben', 'Enable once'}" />
+                        </StackPanel>
+                    </Button>
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource Caps}" Text="{local:T 'Mehr Sensoren', 'More sensors'}" />
+                        <TextBlock Margin="0,4,0,4" Style="{StaticResource H2}" FontSize="18" Text="{local:T 'Prozessor-Temperatur, Watt und Laufwerkszustand', 'Processor temperature, watts and drive health'}" />
+                        <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" TextTrimming="None" Text="{local:T 'Diese Werte rückt Windows nur mit Administratorrechten heraus. Nach einer einmaligen Freigabe zeigt Gimbo Bench oben laufend Temperatur und Leistungsaufnahme des Prozessors, hält sie bei jeder Messung fest und liest den SMART-Zustand der Laufwerke. Dafür legt die Freigabe einen kleinen Helfer geschützt unter „Programme“ ab, den eine Windows-Aufgabe ohne weitere Rückfrage startet. Er liest nur und lässt sich in den Einstellungen jederzeit wieder entfernen.', 'Windows only hands these values out with administrator rights. After a one-time permission, Gimbo Bench shows processor temperature and power draw at the top, records them with every test and reads the SMART health of your drives. The permission places a small helper in a protected spot under Program Files, started by a Windows task without asking again. It only reads, and you can remove it in Settings at any time.'}" />
+                        <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" TextTrimming="None" Text="{Binding HelperStatus}" Visibility="{Binding HelperStatus, Converter={StaticResource Vis}}">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource Muted}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding HelperStatusIsError}" Value="True">
+                                            <Setter Property="Foreground" Value="{StaticResource WarnBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </StackPanel>
+                </DockPanel>
+            </Border>
             <!-- Für Übertakter: Timings, Fabric-Takt, Spannungen und SPD über PawnIO (nur mit „Erweitert“) -->
             <Border x:Name="OcCard" Margin="0,0,16,16" Style="{StaticResource Card}" Visibility="{Binding ShowAdvanced, Converter={StaticResource Vis}}">
                 <DockPanel>
@@ -78,7 +105,7 @@
                     <StackPanel>
                         <TextBlock Style="{StaticResource Caps}" Text="{local:T 'Für Übertakter', 'For overclockers'}" />
                         <TextBlock Margin="0,4,0,4" Style="{StaticResource H2}" FontSize="18" Text="{local:T 'Timings, Fabric-Takt, Spannungen und SPD', 'Timings, fabric clock, voltages and SPD'}" />
-                        <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" TextTrimming="None" Text="{local:T 'Liest alle Speicher-Timings, FCLK, UCLK und MCLK, SoC-, VDDP- und VDDG-Spannung, die Leistungsgrenzen PPT, TDC und EDC sowie die Daten der Speichermodule (Chips, Herstellung, XMP und EXPO) direkt aus Prozessor und Modulen. Nur lesend, nichts wird verstellt. Braucht den freien Treiber PawnIO und fragt dafür einmal nach Administratorrechten.', 'Reads all memory timings, FCLK, UCLK and MCLK, SoC, VDDP and VDDG voltage, the PPT, TDC and EDC power limits and the memory module data (chips, manufacture, XMP and EXPO) directly from the processor and modules. Read-only, nothing is changed. Needs the free PawnIO driver and asks once for administrator rights.'}" />
+                        <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" TextTrimming="None" Text="{local:T 'Holt alle Speicher-Timings, FCLK, UCLK und MCLK, Kern-, SoC-, VDDP- und VDDG-Spannung, die Grenzen PPT, TDC und EDC sowie die Daten der Speichermodule (Chips, Herstellung, XMP, EXPO) direkt aus Prozessor und Modulen. Es wird nur gelesen, nichts verstellt. Dafür braucht es den freien Treiber PawnIO; mit erteilter Freigabe geht es ohne Rückfrage, sonst fragt Windows jedes Mal nach Administratorrechten.', 'Fetches every memory timing, FCLK, UCLK and MCLK, core, SoC, VDDP and VDDG voltage, the PPT, TDC and EDC limits and the memory module data (chips, manufacture, XMP, EXPO) straight from the processor and modules. It only reads, nothing is changed. This needs the free PawnIO driver; with the permission granted it runs without asking, otherwise Windows asks for administrator rights every time.'}" />
                         <TextBlock Margin="0,8,0,0" Style="{StaticResource Muted}" TextWrapping="Wrap" TextTrimming="None" Text="{local:T 'PawnIO ist nicht installiert. Nach der Installation hier auslesen.', 'PawnIO is not installed. Read here after installing it.'}" Foreground="{StaticResource WarnBrush}" Visibility="{Binding PawnIoMissing, Converter={StaticResource Vis}}" />
                         <TextBlock x:Name="LowStatus" Margin="0,8,0,0" Style="{StaticResource Muted}" TextWrapping="Wrap" TextTrimming="None" Text="{Binding LowLevelStatus}" />
                     </StackPanel>

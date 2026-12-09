@@ -610,6 +610,8 @@ public sealed partial class MainViewModel
         SensorCpuClock = L.German ? "4,85 GHz" : "4.85 GHz";
         SensorGpu = "98 %";
         SensorGpuTemp = "66 °C";
+        SensorCpuTemp = "75 °C";
+        SensorCpuPower = "89 W";
         SensorPower = "296 W";
         SensorRam = L.German ? "18,6 / 32 GB" : "18.6 / 32 GB";
         SensorGpuClock = "2745 MHz";

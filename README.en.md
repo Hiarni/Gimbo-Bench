@@ -40,7 +40,8 @@ Processor · Graphics · Memory · Drive · Points for every test · Comparison 
 | **Stability** | Processor (several load types), graphics, video memory and drive alone or together, burn-in, fixed or endless duration, calculation errors are detected. Live charts for load, clock, temperature and power |
 | **Results** | History with search and filter. Test-by-test comparison with the reference PC, an earlier run, a result from a file or from the online list (the choice is grouped that way, every result shows where it comes from), expandable with every measurement. The system setup sits side by side with differences highlighted, including clocks during the test. Export, import and share results as an image |
 | **Online** | Results of all users ranked per area, with search by processor, graphics card or memory and your own rank. After each test similar systems (same processor, same graphics card, similar score); one click puts one next to your result, test by test. Sharing with one click, no sign-in and no name; every result is recalculated automatically. Details in the [results repo](https://github.com/Hiarni/Gimbo-Bench-Results) |
-| **System info** | Processor with generation and caches, memory with speed, channels and voltage, graphics card with power limit, PCIe and Resizable BAR, displays with native resolution, HDR, colour depth and VRR range, mainboard, drives, performance-relevant Windows settings. Live view per thread with preferred cores, search, and *Advanced* with every detail: CPUID, cache layout, instruction sets, ECC, rank. Unclear values such as RAM timings explain themselves on hover, including what is best |
+| **System info** | Processor with generation and caches, memory with speed, configured timings, fabric clock, channels and voltage, graphics card with base and boost clock, overclock, shaders, RT and Tensor cores, bandwidth, power and temperature limits, PCIe and Resizable BAR, displays with native resolution, HDR, colour depth and VRR range, mainboard, drives, performance-relevant Windows settings. Live view per thread with preferred cores, search, and *Advanced* with every detail: CPUID, cache layout, instruction sets, ECC, rank. Unclear values such as RAM timings explain themselves on hover, including what is best |
+| **Sensors** | After a one-time permission: processor temperature, watts and core voltage live in the top bar and in the result of every run, plus drive health (SMART) of NVMe and SATA SSDs with temperature, life left, power-on hours and data written. For this Gimbo Bench sets up a small helper under *Program Files* with one Windows prompt; it can be removed again in the settings |
 | **For overclockers** | All memory timings (primary, secondary, tertiary, command rate, gear down), FCLK, UCLK and MCLK, SoC, VDDP and VDDG voltage, PPT, TDC and EDC power limits and SPD of the modules with chip maker, manufacture date, XMP and EXPO. Read-only, via the free [PawnIO](https://pawnio.eu) driver, AMD Ryzen for now. The values also appear in the comparison |
 | **Explained** | Every test, unit and score has a tooltip, charts show the values under the mouse |
 | **Notification area** | Click shows load, clocks and temperatures live, right-click opens a menu with tests and pages, double-click the window |
@@ -74,7 +75,7 @@ Processor · Graphics · Memory · Drive · Points for every test · Comparison 
 </tr>
 <tr>
 <td width="50%"><img src="docs/screenshots/en/system-oc.png" alt="For overclockers"><br><sub><b>For overclockers · timings, clocks, voltages</b></sub></td>
-<td width="50%"><img src="docs/screenshots/en/settings.png" alt="Settings"><br><sub><b>Settings</b></sub></td>
+<td width="50%"><img src="docs/screenshots/en/system-gpu.png" alt="Graphics card in detail"><br><sub><b>Graphics card · clocks, shaders, limits</b></sub></td>
 </tr>
 <tr>
 <td width="50%"><img src="docs/screenshots/en/online.png" alt="Online"><br><sub><b>Online · results of all users</b></sub></td>
@@ -84,6 +85,10 @@ Processor · Graphics · Memory · Drive · Points for every test · Comparison 
 <td width="50%"><img src="docs/screenshots/en/tray-card.png" alt="Notification area"><br><sub><b>Notification area · live card</b></sub></td>
 <td width="50%"><img src="docs/screenshots/en/gpu-tour.png" alt="World tour"><br><sub><b>World tour · result per world (example)</b></sub></td>
 </tr>
+<tr>
+<td width="50%"><img src="docs/screenshots/en/system-smart.png" alt="Drive health"><br><sub><b>Drive health (SMART)</b></sub></td>
+<td width="50%"><img src="docs/screenshots/en/settings.png" alt="Settings"><br><sub><b>Settings</b></sub></td>
+</tr>
 </table>
 
 <sub>Screenshots with sample data.</sub>
@@ -91,7 +96,7 @@ Processor · Graphics · Memory · Drive · Points for every test · Comparison 
 ## Privacy
 
 - Everything is measured on your PC only. Results and settings stay in `%APPDATA%\Gimbo Bench`.
-- Gimbo Bench reads overclocking values only when you click, in a separate process with administrator rights, and read-only.
+- Gimbo Bench reads overclocking values, processor sensors and SMART read-only, in a separate process with administrator rights: either through the sensor helper you allow once (a protected copy under *Program Files* and a Windows task only your account can reach), or when you click, with a Windows prompt.
 - Network access is limited to the update check (asking GitHub for the latest version; with *Settings › Update › Manual only* it runs only when you click) and the online comparison: it loads the public results list from GitHub and can be switched off under *Settings › History › Online comparison*.
 - Only what you submit yourself is shared online: hardware, measurements, points and performance-relevant settings, without note, PC name, serial numbers or network data. The app shows it first. No account is needed and no name is shown with the result. You can remove it any time with *Remove from online list* in the app.
 - Exported results contain hardware, measurements and performance-relevant settings, but no names, serial numbers or network data.

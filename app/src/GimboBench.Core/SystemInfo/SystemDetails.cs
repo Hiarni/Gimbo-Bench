@@ -20,8 +20,11 @@ public static class SystemDetails
     /// </summary>
     public static List<SetupGroup> Snapshot(IEnumerable<InfoGroup> groups)
     {
-        string[] skipRows = ["Installiert am", "Laufzeit seit Start"];
-        return groups.Where(g => g.Key != "net")
+        // Momentaufnahmen (Temperatur, Spannung und Leistung im Leerlauf, Laufwerkszustand) gehören nicht ins Ergebnis:
+        // unter Last stehen sie im „Takt während der Messung“
+        string[] skipRows = ["Installiert am", "Laufzeit seit Start", "Prozessor-Temperatur (Tctl)", "Prozessor-Temperatur (Paket)", "CCD-Temperaturen",
+                             "Kernspannung (VCORE)", "Leistungsaufnahme gerade"];
+        return groups.Where(g => g.Key is not ("net" or "smart"))
             .Select(g => new SetupGroup
             {
                 Key = g.Key,
@@ -286,7 +289,7 @@ public static class SystemDetails
         }
         using var nv = Sensors.Nvml.TryOpen();
         if (nv != null)
-            foreach (var (de, en, v) in nv.Details()) g.Add(de, en, v, de is "vBIOS" or "CUDA-Fähigkeit" or "Leistungsgrenze (Standard / Bereich)" or "Höchsttakt Speicher");
+            foreach (var (de, en, v, adv) in nv.Details()) g.Add(de, en, v, adv);
         else
             foreach (var (name, bytes) in VideoMemory())
                 g.Add("Grafikspeicher" + (i > 1 ? $" ({name})" : ""), "Video memory" + (i > 1 ? $" ({name})" : ""), Fmt.Bytes(bytes));

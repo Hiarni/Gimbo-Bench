@@ -40,7 +40,8 @@ Prozessor · Grafik · Arbeitsspeicher · Laufwerk · Punkte für jeden Test · 
 | **Stabilität** | Prozessor (mehrere Lastarten), Grafik, Grafikspeicher und Laufwerk einzeln oder zusammen, Burn-in, feste oder endlose Dauer, Rechenfehler werden erkannt. Live-Kurven für Last, Takt, Temperatur und Leistung |
 | **Ergebnisse** | Verlauf mit Suche und Filter. Vergleich Test für Test mit dem Referenz-PC, einem früheren Lauf, einem Ergebnis aus einer Datei oder aus der Online-Liste (die Auswahl ist danach gruppiert, jedes Ergebnis zeigt seine Herkunft), aufklappbar mit allen Messwerten. Das System-Setup steht Seite an Seite, Unterschiede sind hervorgehoben, auch der Takt während der Messung. Ergebnisse exportieren, importieren und als Bild teilen |
 | **Online** | Ergebnisse aller Nutzer als Rangliste je Bereich, mit Suche nach Prozessor, Grafikkarte oder Speicher und deinem Platz. Nach jedem Test ähnliche Systeme (gleicher Prozessor, gleiche Grafikkarte, ähnliche Punktzahl), ein Klick stellt eines Test für Test neben dein Ergebnis. Teilen mit einem Klick, ohne Anmeldung und ohne Namen; jedes Ergebnis wird automatisch nachgerechnet. Details im [Ergebnis-Repo](https://github.com/Hiarni/Gimbo-Bench-Results) |
-| **Systeminfo** | Prozessor mit Generation und Caches, Arbeitsspeicher mit Takt, Kanälen und Spannung, Grafikkarte mit Leistungsgrenze, PCIe und Resizable BAR, Bildschirme mit nativer Auflösung, HDR, Farbtiefe und VRR-Bereich, Mainboard, Laufwerke, leistungsrelevante Windows-Einstellungen. Live-Ansicht je Thread mit bevorzugten Kernen, Suche, und mit *Erweitert* alle Details: CPUID, Cache-Aufbau, Befehlssätze, ECC, Rang. Unklare Werte wie RAM-Timings erklären sich beim Darüberfahren, samt was am besten ist |
+| **Systeminfo** | Prozessor mit Generation und Caches, Arbeitsspeicher mit Takt, eingestellten Timings, Fabric-Takt, Kanälen und Spannung, Grafikkarte mit Basis- und Boost-Takt, Übertaktung, Shadern, RT- und Tensor-Kernen, Bandbreite, Leistungs- und Temperaturgrenze, PCIe und Resizable BAR, Bildschirme mit nativer Auflösung, HDR, Farbtiefe und VRR-Bereich, Mainboard, Laufwerke, leistungsrelevante Windows-Einstellungen. Live-Ansicht je Thread mit bevorzugten Kernen, Suche, und mit *Erweitert* alle Details: CPUID, Cache-Aufbau, Befehlssätze, ECC, Rang. Unklare Werte wie RAM-Timings erklären sich beim Darüberfahren, samt was am besten ist |
+| **Sensoren** | Nach einer einmaligen Freigabe: Prozessor-Temperatur, Watt und Kernspannung live in der Leiste oben und im Ergebnis jedes Laufs, dazu der Laufwerkszustand (SMART) von NVMe- und SATA-SSDs mit Temperatur, Lebensdauer, Betriebsstunden und geschriebener Datenmenge. Dafür richtet Gimbo Bench mit einer Windows-Abfrage einen kleinen Helfer unter *Programme* ein; in den Einstellungen lässt er sich wieder entfernen |
 | **Für Übertakter** | Alle Speicher-Timings (primär, sekundär, tertiär, Command Rate, Gear Down), FCLK, UCLK und MCLK, SoC-, VDDP- und VDDG-Spannung, Leistungsgrenzen PPT, TDC und EDC sowie SPD der Module mit Chip-Hersteller, Herstellungsdatum, XMP und EXPO. Nur lesend, über den freien Treiber [PawnIO](https://pawnio.eu), bisher für AMD Ryzen. Die Werte stehen auch im Vergleich |
 | **Erklärt** | Jeder Test, jede Einheit und jede Punktzahl hat einen Hinweis unter dem Mauszeiger, Diagramme zeigen die Werte unter der Maus |
 | **Infobereich** | Klick zeigt Auslastung, Takt und Temperaturen live, Rechtsklick öffnet ein Menü mit Tests und Seiten, Doppelklick das Fenster |
@@ -74,7 +75,7 @@ Prozessor · Grafik · Arbeitsspeicher · Laufwerk · Punkte für jeden Test · 
 </tr>
 <tr>
 <td width="50%"><img src="docs/screenshots/system-oc.png" alt="Für Übertakter"><br><sub><b>Für Übertakter · Timings, Takte, Spannungen</b></sub></td>
-<td width="50%"><img src="docs/screenshots/settings.png" alt="Einstellungen"><br><sub><b>Einstellungen</b></sub></td>
+<td width="50%"><img src="docs/screenshots/system-gpu.png" alt="Grafikkarte im Detail"><br><sub><b>Grafikkarte · Takte, Shader, Grenzen</b></sub></td>
 </tr>
 <tr>
 <td width="50%"><img src="docs/screenshots/online.png" alt="Online"><br><sub><b>Online · Ergebnisse aller Nutzer</b></sub></td>
@@ -84,6 +85,10 @@ Prozessor · Grafik · Arbeitsspeicher · Laufwerk · Punkte für jeden Test · 
 <td width="50%"><img src="docs/screenshots/tray-card.png" alt="Infobereich"><br><sub><b>Infobereich · Live-Karte</b></sub></td>
 <td width="50%"><img src="docs/screenshots/gpu-tour.png" alt="Weltenreise"><br><sub><b>Weltenreise · Ergebnis je Welt (Beispiel)</b></sub></td>
 </tr>
+<tr>
+<td width="50%"><img src="docs/screenshots/system-smart.png" alt="Laufwerkszustand"><br><sub><b>Laufwerkszustand (SMART)</b></sub></td>
+<td width="50%"><img src="docs/screenshots/settings.png" alt="Einstellungen"><br><sub><b>Einstellungen</b></sub></td>
+</tr>
 </table>
 
 <sub>Bildschirmfotos mit Beispieldaten.</sub>
@@ -91,7 +96,7 @@ Prozessor · Grafik · Arbeitsspeicher · Laufwerk · Punkte für jeden Test · 
 ## Datenschutz
 
 - Gemessen wird nur auf deinem PC. Ergebnisse und Einstellungen bleiben in `%APPDATA%\Gimbo Bench`.
-- Werte für Übertakter liest Gimbo Bench nur auf Knopfdruck, in einem eigenen Prozess mit Administratorrechten und nur lesend.
+- Werte für Übertakter, Prozessor-Sensoren und SMART liest Gimbo Bench nur lesend, in einem eigenen Prozess mit Administratorrechten: entweder über den Sensor-Helfer, den du einmal freigibst (eine geschützte Kopie unter *Programme* und eine Windows-Aufgabe, nur für dein Konto erreichbar), oder auf Knopfdruck mit Windows-Abfrage.
 - Ins Netz gehen nur die Update-Suche (Abfrage der neuesten Version bei GitHub; unter *Einstellungen › Update › Nur von Hand* nur noch auf Knopfdruck) und der Online-Vergleich: er lädt die öffentliche Ergebnisliste von GitHub und lässt sich unter *Einstellungen › Verlauf › Online-Vergleich* abschalten.
 - Online geteilt wird nur, was du selbst absendest: Hardware, Messwerte, Punkte und leistungsrelevante Einstellungen, ohne Notiz, PC-Name, Seriennummern und Netzwerkdaten. Die App zeigt es vorher. Es braucht kein Konto, beim Ergebnis steht kein Name. Entfernen kannst du es jederzeit mit *Aus Online-Liste nehmen* in der App.
 - Exportierte Ergebnisse enthalten Hardware, Messwerte und leistungsrelevante Einstellungen, aber keine Namen, Seriennummern oder Netzwerkdaten.

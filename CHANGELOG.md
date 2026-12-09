@@ -12,6 +12,34 @@
 
 </div>
 
+## 1.3.0
+
+- Prozessor-Temperatur, Watt und Kernspannung: Nach einer einmaligen Freigabe stehen sie oben in der Leiste neben der Grafikkarte und im Ergebnis jedes Laufs (höchste Temperatur, Leistung und Spannung). Der Stresstest bricht bei einer einstellbaren Prozessor-Temperatur ab
+- Laufwerkszustand (SMART) für NVMe- und SATA-SSDs: Zustand, Temperatur, verbleibende Lebensdauer, Betriebsstunden, geschriebene Datenmenge und Fehlerzähler, je Laufwerk nebeneinander
+- Grafikkarte ausführlicher: Basis- und Boost-Takt, Übertaktung (Versatz), Speichertakt und Bandbreite, Shader mit SM, RT- und Tensor-Kernen, Textureinheiten, Temperaturgrenzen und Lüfter
+- Arbeitsspeicher zeigt die tatsächlich eingestellten Timings und den Fabric-Takt direkt in seiner Gruppe, nicht nur die JEDEC-Grundwerte; die Werte gehen auch ins Ergebnis
+- Der Referenz-PC hat jetzt sein vollständiges System-Setup: Takt, Temperatur und Leistung unter Last, alle Timings, Spannungen und Module, so wie bei eigenen Ergebnissen
+- Texte überarbeitet: Tests und 3D-Welten sind konkreter und natürlicher beschrieben
+- Geteilte Ergebnisse tragen bis zur Aufnahme das Abzeichen „WIRD GEPRÜFT“; die App schaut selbst nach und zeigt danach „GETEILT“
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-de-8.svg" alt="8 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Systeminfo-10B981?style=flat-square" alt="Systeminfo"></picture> | „Takte, Spannungen und Grenzen“ zeigte oft nur „PM-Tabelle: interner Fehler“; das Auslesen versucht es jetzt mehrmals und liefert Takte, Spannungen und Grenzen |
+| <picture><img src="https://img.shields.io/badge/Sensoren-14B8A6?style=flat-square" alt="Sensoren"></picture> | Die höchste Prozessor-Spitze im Ergebnis konnte bei einzelnen Ausreißern unsinnig hoch sein (z. B. 10,40 GHz); Messfehler einzelner Kerne werden jetzt herausgefiltert |
+| <picture><img src="https://img.shields.io/badge/Systeminfo-10B981?style=flat-square" alt="Systeminfo"></picture> | Beim Arbeitsspeicher standen nur die JEDEC-Grundwerte, obwohl schärfere Timings eingestellt waren |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Im System-Setup-Vergleich lief ein langer Name wie „Prozessor-Temperatur (höchste)“ in den Wert hinein; die Spalte ist breiter und bricht um |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Beim Vergleich mit dem Referenz-PC fehlten im System-Setup fast alle Angaben |
+| <picture><img src="https://img.shields.io/badge/Online_teilen-D946EF?style=flat-square" alt="Online teilen"></picture> | Ein geteiltes Ergebnis erschien oft lange nicht unter Online; die App fragt jetzt selbst alle 2 Minuten nach, solange etwas auf die Prüfung wartet |
+| <picture><img src="https://img.shields.io/badge/Systeminfo-10B981?style=flat-square" alt="Systeminfo"></picture> | PCI Express nannte im Leerlauf „im Leerlauf gerade 1.0 x8“, was nach einem Fehler aussah; jetzt kurz „gerade 1.0 x8“ |
+| <picture><img src="https://img.shields.io/badge/Setup-64748B?style=flat-square" alt="Setup"></picture> | Beim Deinstallieren bleibt nichts zurück: der Sensor-Helfer (Kopie unter Programme und Windows-Aufgabe) wird mit entfernt |
+
+</details>
+
 ## 1.2.1
 
 - Eindeutige Namen beim Vergleichen: Der feste Maßstab heißt jetzt Referenz-PC; jedes Ergebnis zeigt seine Herkunft (dieser PC, aus Datei, geteilt), die Vergleichsauswahl ist danach gruppiert, und unter jedem Unterschied steht, womit verglichen wird („28 % schneller als Referenz-PC“)
