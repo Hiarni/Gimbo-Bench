@@ -12,6 +12,11 @@
 
 </div>
 
+## 1.2.0
+
+- Online teilen mit einem Klick: ohne Anmeldung, ohne Formular und ohne Namen; die App zeigt vorher, was gesendet wird, eine automatische Prüfung rechnet nach und nimmt das Ergebnis meist innerhalb von 10 Minuten in die Online-Liste auf
+- Eigene Ergebnisse wieder aus der Online-Liste nehmen: derselbe Knopf heißt bei geteilten Ergebnissen „Aus Online-Liste nehmen“; das geht nur von dem PC aus, der es geteilt hat
+
 ## 1.1.3
 
 - Weltenreise für jede Fenstergröße: Banner und Ergebnis auf der Grafikseite passen sich der Breite an; in schmaleren Fenstern überlappen Text und Welten nicht mehr, sehr schmal stehen die Welten als farbige Liste im Banner

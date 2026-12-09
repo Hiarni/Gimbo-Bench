@@ -100,6 +100,12 @@ public sealed class AppSettings
     /// <summary>Online-Liste (Ergebnisse aller Nutzer) von GitHub laden: Seite „Online“ und ähnliche Systeme.</summary>
     public bool OnlineResults { get; set; } = true;
 
+    /// <summary>Geheimer Schlüssel zum Entfernen eigener geteilter Ergebnisse (verlässt den PC nur beim Entfernen).</summary>
+    public string OnlineKey { get; set; } = "";
+
+    /// <summary>Gesendete Ergebnisse, die noch nicht in der Online-Liste stehen (die Prüfung läuft alle paar Minuten).</summary>
+    public List<string> OnlinePending { get; set; } = [];
+
     [JsonIgnore]
     public bool LoadFailed { get; private set; }
 

@@ -49,6 +49,10 @@ public sealed class OnlineIndex
 {
     [JsonPropertyName("v")] public int Version { get; set; }
     [JsonPropertyName("updated")] public string Updated { get; set; } = "";
+
+    /// <summary>Adresse des Eingangs (Cloudflare-Worker), an den „Online teilen“ sendet; steht in der Liste, damit sie sich ohne Update ändern lässt.</summary>
+    [JsonPropertyName("api")] public string Api { get; set; } = "";
+
     [JsonPropertyName("results")] public List<OnlineEntry> Results { get; set; } = [];
 
     /// <summary>Aus dem Zwischenspeicher, weil GitHub gerade nicht erreichbar war.</summary>
@@ -58,19 +62,20 @@ public sealed class OnlineIndex
 /// <summary>Ein ähnliches System aus der Online-Liste, mit Grund der Ähnlichkeit.</summary>
 public sealed record SimilarHit(OnlineEntry Entry, int Match, string Why);
 
+/// <summary>Senden an den Online-Dienst fehlgeschlagen; die Nachricht ist für die Oberfläche gedacht.</summary>
+public sealed class ShareException(string message) : Exception(message);
+
 /// <summary>
 /// Online-Ergebnisse aller Nutzer: Liste und einzelne Ergebnisse kommen aus dem öffentlichen Repo Hiarni/Gimbo-Bench-Results
-/// (kein eigener Server). Teilen öffnet dort ein vorausgefülltes Issue-Formular; eine Action prüft und nimmt auf.
+/// (kein eigener Server). Teilen schickt das Ergebnis mit einem Klick an einen kleinen Eingang (Cloudflare-Worker), ohne Konto;
+/// eine Action holt es dort ab, rechnet nach und nimmt es auf.
 /// </summary>
 public static class OnlineResults
 {
     public const string Repo = "Hiarni/Gimbo-Bench-Results";
 
-    /// <summary>Kennzeichen der Daten im Formular; danach gzip + Base64url des Ergebnisses.</summary>
+    /// <summary>Kennzeichen der Daten; danach gzip + Base64url des Ergebnisses.</summary>
     public const string Prefix = "GB1.";
-
-    /// <summary>Längere Adressen lehnt GitHub ab: dann gehen die Daten über die Zwischenablage.</summary>
-    public const int MaxUrl = 7500;
 
     public static string RepoUrl => $"https://github.com/{Repo}";
 
@@ -153,6 +158,7 @@ public static class OnlineResults
     {
         var index = JsonSerializer.Deserialize<OnlineIndex>(json, Json) ?? throw new InvalidDataException("empty index");
         if (index.Version != 1) throw new InvalidDataException("unknown index version " + index.Version);
+        index.Api = Uri.TryCreate(index.Api, UriKind.Absolute, out var api) && api.Scheme == Uri.UriSchemeHttps ? api.ToString().TrimEnd('/') : "";
         index.Results = (index.Results ?? []).Where(e => e != null && Guid.TryParse(e.Id, out _) && double.IsFinite(e.Total)).ToList();
         foreach (var e in index.Results)
         {
@@ -308,19 +314,52 @@ public static class OnlineResults
         + " · " + Math.Round(run.Total).ToString("N0", System.Globalization.CultureInfo.InvariantCulture).Replace(',', ' ')
         + (run.Kind == "all" ? "" : " (" + run.Kind.ToUpperInvariant() + ")");
 
-    /// <summary>
-    /// Adresse des vorausgefüllten Formulars. Passen die Daten nicht in die Adresse, fehlt das Feld „Daten“
-    /// (<paramref name="dataInUrl"/> = false): dann kommen sie über die Zwischenablage.
-    /// </summary>
-    public static string ShareUrl(BenchRun shared, string data, out bool dataInUrl)
+    /// <summary>Geheimer Schlüssel dieser Installation (zum späteren Entfernen); wird beim ersten Teilen erzeugt.</summary>
+    public static string NewKey() => Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+
+    /// <summary>So steht der Besitzer beim Ergebnis: Hash aus Schlüssel und Kennung, je Ergebnis anders und nicht zurückzurechnen.</summary>
+    public static string Owner(string key, Guid id) =>
+        Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes($"{key}:{id:D}")));
+
+    /// <summary>Ergebnis an den Eingang schicken. Wirft <see cref="ShareException"/> mit einem Text für die Oberfläche.</summary>
+    public static Task SubmitAsync(HttpClient http, string api, BenchRun shared, string key, CancellationToken ct = default) =>
+        PostAsync(http, api + "/teilen", new { data = Encode(shared), owner = Owner(key, shared.Id) }, ct);
+
+    /// <summary>Eigenes Ergebnis wieder aus der Liste nehmen (nur mit dem Schlüssel, mit dem es geteilt wurde).</summary>
+    public static Task RemoveAsync(HttpClient http, string api, Guid id, string key, CancellationToken ct = default) =>
+        PostAsync(http, api + "/entfernen", new { id = id.ToString("D"), key }, ct);
+
+    private static async Task PostAsync(HttpClient http, string url, object body, CancellationToken ct)
     {
-        var title = "Ergebnis: " + Summary(shared);
-        string Url(bool withData) =>
-            $"{RepoUrl}/issues/new?template=ergebnis.yml&title={Uri.EscapeDataString(title)}&system={Uri.EscapeDataString(Summary(shared))}"
-            + (withData ? "&daten=" + Uri.EscapeDataString(data) : "");
-        var full = Url(true);
-        dataInUrl = full.Length <= MaxUrl;
-        return dataInUrl ? full : Url(false);
+        HttpResponseMessage res;
+        try
+        {
+            res = await http.PostAsync(url, new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json"), ct);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
+        {
+            throw new ShareException(L.T("Keine Verbindung zum Online-Dienst. Bitte später noch einmal versuchen.", "No connection to the online service. Please try again later."));
+        }
+        using (res)
+        {
+            if (res.IsSuccessStatusCode) return;
+            string code = "";
+            try
+            {
+                using var doc = JsonDocument.Parse(await res.Content.ReadAsStringAsync(ct));
+                code = doc.RootElement.TryGetProperty("error", out var e) ? e.GetString() ?? "" : "";
+            }
+            catch (JsonException)
+            {
+            }
+            throw new ShareException(code switch
+            {
+                "slow_down" => L.T("Zu viele Anfragen kurz hintereinander. Bitte in einer Minute noch einmal.", "Too many requests in a row. Please try again in a minute."),
+                "daily_limit" => L.T("Für heute ist das Limit erreicht. Bitte morgen noch einmal.", "The limit for today has been reached. Please try again tomorrow."),
+                "too_large" => L.T("Das Ergebnis ist zu groß zum Senden.", "The result is too large to send."),
+                _ => L.T($"Der Online-Dienst hat abgelehnt ({(int)res.StatusCode}{(code.Length > 0 ? ", " + code : "")}).", $"The online service declined ({(int)res.StatusCode}{(code.Length > 0 ? ", " + code : "")})."),
+            });
+        }
     }
 
     // ------------------------------------------------------------------ ähnliche Systeme

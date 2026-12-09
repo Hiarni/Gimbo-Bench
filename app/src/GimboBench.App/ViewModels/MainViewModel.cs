@@ -444,6 +444,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         OnPropertyChanged(nameof(HasSelection));
         OnPropertyChanged(nameof(CanShareSelected));
+        OnPropertyChanged(nameof(SelectedIsShared));
         SelectedTests.Clear();
         if (value != null)
             foreach (var t in value.Run.Tests.OrderBy(t => t.Category))

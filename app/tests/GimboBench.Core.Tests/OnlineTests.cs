@@ -70,16 +70,39 @@ public class OnlineTests
     }
 
     [Fact]
-    public void ShareUrlFitsOrFallsBackToClipboard()
+    public void OwnerHashMatchesTheAction()
     {
+        // gleiche Rechnung wie owner_of() in tools/accept.py des Ergebnis-Repos
+        var id = Guid.Parse("31da1015-28a8-4e56-9a7d-ebb70613a809");
+        // Wert aus Python: hashlib.sha256(b'geheim:31da1015-28a8-4e56-9a7d-ebb70613a809').hexdigest()
+        Assert.Equal("9512327aec755986ca0a9fef171650b0a3c80a8ae1ff208c59f5bb22945c012b", OnlineResults.Owner("geheim", id));
+        Assert.NotEqual(OnlineResults.Owner("geheim", id), OnlineResults.Owner("geheim", Guid.NewGuid()));
+        var key = OnlineResults.NewKey();
+        Assert.Matches("^[A-Za-z0-9_-]{43}$", key);
+        Assert.NotEqual(key, OnlineResults.NewKey());
+    }
+
+    [Fact]
+    public async Task SubmitAndRemoveReachTheWorker()
+    {
+        // nur mit laufendem Worker (npx wrangler dev im Ordner worker/ des Ergebnis-Repos): GIMBO_WORKER_URL=http://localhost:8799
+        var api = Environment.GetEnvironmentVariable("GIMBO_WORKER_URL");
+        if (string.IsNullOrEmpty(api)) return;
+        using var http = OnlineResults.CreateClient();
         var shared = OnlineResults.ForSharing(FullRun());
-        var url = OnlineResults.ShareUrl(shared, OnlineResults.Encode(shared), out bool inUrl);
-        Assert.StartsWith("https://github.com/Hiarni/Gimbo-Bench-Results/issues/new?template=ergebnis.yml", url);
-        Assert.True(inUrl);
-        Assert.Contains("&daten=GB1.", url);
-        var big = OnlineResults.ShareUrl(shared, OnlineResults.Prefix + new string('A', 9000), out inUrl);
-        Assert.False(inUrl);
-        Assert.DoesNotContain("daten=", big);
+        await OnlineResults.SubmitAsync(http, api, shared, "e2e-schluessel-e2e-schluessel-e2e-schluessel");
+        await OnlineResults.RemoveAsync(http, api, shared.Id, "e2e-schluessel-e2e-schluessel-e2e-schluessel");
+        var bad = await Assert.ThrowsAsync<ShareException>(() => OnlineResults.RemoveAsync(http, api, shared.Id, "kurz"));
+        Assert.Contains("400", bad.Message);
+        File.WriteAllText(Path.Combine(Path.GetTempPath(), "gimbo-e2e-id.txt"), shared.Id.ToString("D"));
+    }
+
+    [Fact]
+    public void IndexKeepsOnlyHttpsApi()
+    {
+        Assert.Equal("https://gimbo-bench.example.workers.dev", OnlineResults.ParseIndex("""{"v":1,"api":"https://gimbo-bench.example.workers.dev/","results":[]}""").Api);
+        Assert.Equal("", OnlineResults.ParseIndex("""{"v":1,"api":"http://evil.example","results":[]}""").Api);
+        Assert.Equal("", OnlineResults.ParseIndex("""{"v":1,"results":[]}""").Api);
     }
 
     [Fact]

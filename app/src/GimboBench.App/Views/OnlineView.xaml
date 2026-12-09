@@ -125,7 +125,7 @@
                                         <Button Command="{Binding DataContext.CompareOnlineCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" CommandParameter="{Binding Entry}" Style="{StaticResource Ghost}" ToolTip="{local:T 'Test für Test neben dein eigenes Ergebnis stellen', 'Put it next to your own result, test by test'}">
                                             <StackPanel Orientation="Horizontal"><ui:SymbolIcon Margin="0,0,6,0" FontSize="14" Symbol="ArrowSwap24" /><TextBlock Text="{local:T 'Vergleichen', 'Compare'}" /></StackPanel>
                                         </Button>
-                                        <Button Margin="6,0,0,0" Command="{Binding DataContext.OpenOnlineIssueCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" CommandParameter="{Binding Entry}" Style="{StaticResource Ghost}" ToolTip="{local:T 'Eintrag auf GitHub', 'Entry on GitHub'}">
+                                        <Button Margin="6,0,0,0" Command="{Binding DataContext.OpenOnlineIssueCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" CommandParameter="{Binding Entry}" Style="{StaticResource Ghost}" Visibility="{Binding HasIssue, Converter={StaticResource Vis}}" ToolTip="{local:T 'Eintrag auf GitHub', 'Entry on GitHub'}">
                                             <ui:SymbolIcon FontSize="14" Symbol="Open24" />
                                         </Button>
                                     </StackPanel>

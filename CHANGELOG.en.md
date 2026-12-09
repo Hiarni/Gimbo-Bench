@@ -12,6 +12,11 @@
 
 </div>
 
+## 1.2.0
+
+- Share online with one click: no sign-in, no form and no name; the app shows beforehand what is sent, an automatic check recalculates it and adds the result to the online list, usually within 10 minutes
+- Take your own results off the online list again: for shared results the same button reads “Remove from online list”; this only works from the PC that shared it
+
 ## 1.1.3
 
 - World tour for every window size: banner and result on the graphics page adapt to the width; in narrower windows text and worlds no longer overlap, and when very narrow the worlds appear as a coloured list in the banner

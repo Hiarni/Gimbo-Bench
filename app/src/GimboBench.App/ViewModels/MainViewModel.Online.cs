@@ -25,6 +25,7 @@ public sealed class OnlineItem
     public string ScoreText => Fmt.Score(Score);
     public string Title => OnlineText.Short(Entry.Cpu);
     public string Sub => string.Join(" · ", new[] { OnlineText.Short(Entry.Gpu), OnlineText.Ram(Entry.Ram) }.Where(s => s.Length > 0));
+    public bool HasIssue => Entry.Issue > 0;
     public string Meta => string.Join(" · ", new[] { Entry.User, OnlineText.Date(Entry.WhenTime), Entry.Kind == "all" ? "" : OnlineText.KindName(Entry.Kind) }.Where(s => s.Length > 0));
 }
 
@@ -148,6 +149,7 @@ public sealed partial class MainViewModel
                 _sharedIds = shared;
                 LoadHistory();
             }
+            TidyPending();
         }
         catch (Exception ex)
         {
@@ -376,8 +378,25 @@ public sealed partial class MainViewModel
 
     // ------------------------------------------------------------------ teilen
 
+    /// <summary>So lange gilt ein gesendetes Ergebnis als „wird geprüft“; taucht es bis dahin nicht auf, wurde es abgelehnt.</summary>
+    private static readonly TimeSpan PendingFor = TimeSpan.FromHours(2);
+
+    /// <summary>Gesendet, aber noch nicht in der Online-Liste (Einträge „Kennung|Zeit UTC“).</summary>
+    private bool IsPending(string id) => Settings.OnlinePending.Any(p =>
+        p.StartsWith(id + "|", StringComparison.OrdinalIgnoreCase)
+        && DateTime.TryParse(p[(id.Length + 1)..], System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal, out var t)
+        && DateTime.UtcNow - t < PendingFor);
+
+    /// <summary>Wartende Einträge aufräumen: aufgenommene und zu alte fallen weg.</summary>
+    private void TidyPending()
+    {
+        int before = Settings.OnlinePending.Count;
+        Settings.OnlinePending.RemoveAll(p => _sharedIds.Contains(p.Split('|')[0]) || !IsPending(p.Split('|')[0]));
+        if (Settings.OnlinePending.Count != before) Settings.Save();
+    }
+
     [RelayCommand]
-    private void ShareOnline()
+    private async Task ShareOnline()
     {
         var run = SelectedRun?.Run;
         if (run == null) return;
@@ -386,41 +405,103 @@ public sealed partial class MainViewModel
             Dialog.Info(L.T("In der Vorführung lässt sich nichts teilen.", "Nothing can be shared in the demo."));
             return;
         }
+        var id = run.Id.ToString("D");
+        if (_sharedIds.Contains(id))
+        {
+            await UnshareOnline(run);
+            return;
+        }
+        if (IsPending(id))
+        {
+            Dialog.Info(L.T("Dieses Ergebnis ist schon gesendet. Die Prüfung läuft alle paar Minuten, danach steht es unter Online.",
+                            "This result has already been sent. The check runs every few minutes, then it shows up under Online."));
+            return;
+        }
         if (OnlineResults.WhyNotShareable(run, Environment.ProcessorCount) is { } why)
         {
             Dialog.Info(why);
             return;
         }
-        if (_sharedIds.Contains(run.Id.ToString("D")))
-        {
-            Dialog.Info(L.T("Dieses Ergebnis steht schon in der Online-Liste.", "This result is already in the online list."));
-            return;
-        }
+        if (await OnlineApi() is not { } api) return;
         var shared = OnlineResults.ForSharing(run);
-        var data = OnlineResults.Encode(shared);
-        var url = OnlineResults.ShareUrl(shared, data, out bool inUrl);
         var groups = string.Join(", ", shared.Setup.Where(g => g.Key != "clock").Select(g => g.Title).Take(8));
         var text = L.T(
-            $"Online teilen\n\nGesendet wird:\n• {OnlineResults.Summary(shared)}\n• {shared.Tests.Count} Tests mit Messwerten und Punkten, Testversion {shared.TestVersion}\n• System-Setup: {groups}\n\nNicht gesendet: deine Notiz, PC-Name, Seriennummern, Netzwerk und Pfade.\n\nGitHub öffnet sich mit dem fertig ausgefüllten Formular. Zum Absenden brauchst du ein GitHub-Konto; dein GitHub-Name steht dann öffentlich beim Ergebnis. Eine automatische Prüfung rechnet die Punkte nach und nimmt das Ergebnis in die Online-Liste auf.",
-            $"Share online\n\nWhat is sent:\n• {OnlineResults.Summary(shared)}\n• {shared.Tests.Count} tests with measurements and points, test version {shared.TestVersion}\n• System setup: {groups}\n\nNot sent: your note, PC name, serial numbers, network and paths.\n\nGitHub opens with the form already filled in. Submitting needs a GitHub account; your GitHub name will then be shown publicly with the result. An automatic check recalculates the points and adds the result to the online list.");
-        if (!inUrl)
-            text += L.T("\n\nDie Daten sind zu lang für die Adresse: Sie kommen in die Zwischenablage. Im Formular bei „Daten“ einfügen (Strg+V).",
-                        "\n\nThe data is too long for the address: it goes to the clipboard. Paste it into “Data” in the form (Ctrl+V).");
-        if (!Dialog.Confirm(text, L.T("Auf GitHub öffnen", "Open on GitHub"))) return;
-        if (!inUrl)
+            $"Online teilen\n\nGesendet wird:\n• {OnlineResults.Summary(shared)}\n• {shared.Tests.Count} Tests mit Messwerten und Punkten, Testversion {shared.TestVersion}\n• System-Setup: {groups}\n\nNicht gesendet: deine Notiz, PC-Name, Seriennummern, Netzwerk und Pfade.\n\nOhne Anmeldung und ohne Namen: In der Liste stehen nur Hardware und Punkte. Eine automatische Prüfung rechnet die Punkte nach und nimmt das Ergebnis auf, meist innerhalb von 10 Minuten. Entfernen kannst du es jederzeit wieder hier.",
+            $"Share online\n\nWhat is sent:\n• {OnlineResults.Summary(shared)}\n• {shared.Tests.Count} tests with measurements and points, test version {shared.TestVersion}\n• System setup: {groups}\n\nNot sent: your note, PC name, serial numbers, network and paths.\n\nNo sign-in and no name: the list only shows hardware and points. An automatic check recalculates the points and adds the result, usually within 10 minutes. You can remove it again here at any time.");
+        if (!Dialog.Confirm(text, L.T("Teilen", "Share"))) return;
+        if (Settings.OnlineKey.Length < 32)
         {
-            try { Clipboard.SetText(data); }
-            catch (Exception ex)
-            {
-                Dialog.Error(ex.Message);
-                return;
-            }
+            Settings.OnlineKey = OnlineResults.NewKey();
+            Settings.Save();
         }
-        Open(url);
-        Notice = L.T("Formular auf GitHub geöffnet. Nach dem Absenden und der Prüfung steht dein Ergebnis unter Online (meist nach ein, zwei Minuten).",
-                     "Form opened on GitHub. Once submitted and checked, your result shows up under Online (usually after a minute or two).");
+        if (!await Send(() => OnlineResults.SubmitAsync(_onlineHttp!, api, shared, Settings.OnlineKey))) return;
+        Settings.OnlinePending.RemoveAll(p => p.StartsWith(id + "|", StringComparison.OrdinalIgnoreCase));
+        Settings.OnlinePending.Add(id + "|" + DateTime.UtcNow.ToString("o", System.Globalization.CultureInfo.InvariantCulture));
+        Settings.Save();
+        Notice = L.T("Gesendet. Nach der Prüfung steht dein Ergebnis unter Online, meist innerhalb von 10 Minuten.",
+                     "Sent. Once checked, your result shows up under Online, usually within 10 minutes.");
         NoticeIsError = false;
     }
+
+    /// <summary>Eigenes Ergebnis wieder aus der Online-Liste nehmen.</summary>
+    private async Task UnshareOnline(BenchRun run)
+    {
+        var entry = _online?.Results.FirstOrDefault(e => e.Id.Equals(run.Id.ToString("D"), StringComparison.OrdinalIgnoreCase));
+        if (entry is { Issue: > 0 })
+        {
+            // vor Version 1.2 über ein GitHub-Formular geteilt: dort entfernen
+            if (Dialog.Confirm(L.T("Dieses Ergebnis wurde über GitHub geteilt. Zum Entfernen im Eintrag auf GitHub „/entfernen“ kommentieren.",
+                                   "This result was shared via GitHub. To remove it, comment “/remove” on its GitHub entry."), L.T("Auf GitHub öffnen", "Open on GitHub")))
+                Open($"{OnlineResults.RepoUrl}/issues/{entry.Issue}");
+            return;
+        }
+        if (Settings.OnlineKey.Length < 32)
+        {
+            Dialog.Info(L.T("Dieses Ergebnis wurde von einer anderen Installation geteilt und lässt sich hier nicht entfernen.",
+                            "This result was shared from another installation and cannot be removed here."));
+            return;
+        }
+        if (!Dialog.Confirm(L.T("Ergebnis aus der Online-Liste nehmen? Es verschwindet nach der nächsten Prüfung, meist innerhalb von 10 Minuten.",
+                                "Remove the result from the online list? It disappears after the next check, usually within 10 minutes."), L.T("Entfernen", "Remove"))) return;
+        if (await OnlineApi() is not { } api) return;
+        if (!await Send(() => OnlineResults.RemoveAsync(_onlineHttp!, api, run.Id, Settings.OnlineKey))) return;
+        Notice = L.T("Wird entfernt. Nach der nächsten Prüfung ist es aus der Online-Liste verschwunden.",
+                     "Being removed. After the next check it is gone from the online list.");
+        NoticeIsError = false;
+    }
+
+    /// <summary>Adresse des Eingangs aus der Online-Liste; ohne sie geht Teilen gerade nicht.</summary>
+    private async Task<string?> OnlineApi()
+    {
+        await EnsureOnline();
+        if (_online?.Api is { Length: > 0 } api) return api;
+        Dialog.Info(L.T("Teilen ist gerade nicht möglich: Der Online-Dienst ist nicht erreichbar. Bitte später noch einmal versuchen.",
+                        "Sharing is not possible right now: the online service cannot be reached. Please try again later."));
+        return null;
+    }
+
+    private async Task<bool> Send(Func<Task> send)
+    {
+        _onlineHttp ??= OnlineResults.CreateClient();
+        OnlineBusy = true;
+        try
+        {
+            await send();
+            return true;
+        }
+        catch (ShareException ex)
+        {
+            Dialog.Error(ex.Message);
+            return false;
+        }
+        finally
+        {
+            OnlineBusy = false;
+        }
+    }
+
+    /// <summary>Das gewählte Ergebnis steht schon in der Online-Liste: der Knopf nimmt es wieder heraus.</summary>
+    public bool SelectedIsShared => SelectedRun is { IsShared: true };
 
     /// <summary>„Online teilen“ für das gewählte Ergebnis möglich? (Knopf ausgrauen; den Grund nennt der Klick.)</summary>
     public bool CanShareSelected => SelectedRun is { IsImported: false } s && s.Kind != "ref";
