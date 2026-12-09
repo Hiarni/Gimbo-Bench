@@ -12,6 +12,11 @@
 
 </div>
 
+## 1.2.1
+
+- Clear names when comparing: the fixed yardstick is now called the reference PC; every result shows where it comes from (this PC, from file, shared), the comparison choice is grouped that way, and every difference says what it is compared with (“28 % faster than Reference PC”)
+- New “Shared” filter in the results; “Mine” and “Other PCs” are now “This PC” and “From file”
+
 ## 1.2.0
 
 - Share online with one click: no sign-in, no form and no name; the app shows beforehand what is sent, an automatic check recalculates it and adds the result to the online list, usually within 10 minutes

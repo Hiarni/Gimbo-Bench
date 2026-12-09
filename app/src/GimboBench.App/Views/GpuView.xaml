@@ -207,7 +207,7 @@
                         <Border Margin="0,18,0,0" Style="{StaticResource Inset}" Visibility="{Binding ShowWorlds, Converter={StaticResource Vis}}">
                             <StackPanel>
                                 <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" TextTrimming="None" Text="{Binding PresetHint}" />
-                                <Button Margin="0,10,0,0" HorizontalAlignment="Left" Height="30" Command="{Binding UseReferencePresetCommand}" Content="{local:T 'Bezugseinstellung wählen', 'Use reference settings'}" Style="{StaticResource Ghost}" Visibility="{Binding IsReferencePreset, Converter={StaticResource NotVis}}" />
+                                <Button Margin="0,10,0,0" HorizontalAlignment="Left" Height="30" Command="{Binding UseReferencePresetCommand}" Content="{local:T 'Referenzeinstellung wählen', 'Use reference settings'}" Style="{StaticResource Ghost}" Visibility="{Binding IsReferencePreset, Converter={StaticResource NotVis}}" />
                             </StackPanel>
                         </Border>
                     </StackPanel>

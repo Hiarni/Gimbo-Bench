@@ -6,7 +6,7 @@ namespace GimboBench.Core.Tests;
 /// <summary>Online-Ergebnisse: Teilen (was gesendet wird), Einlesen der Liste und ähnliche Systeme.</summary>
 public class OnlineTests
 {
-    /// <summary>Ein vollständiger Komplett-Test mit allen Tests der aktuellen Testversion (je 1,2-mal so schnell wie der Bezugs-PC).</summary>
+    /// <summary>Ein vollständiger Komplett-Test mit allen Tests der aktuellen Testversion (je 1,2-mal so schnell wie der Referenz-PC).</summary>
     internal static BenchRun FullRun(int threads = 16, double factor = 1.2)
     {
         var run = new BenchRun

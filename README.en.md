@@ -22,7 +22,7 @@ Processor · Graphics · Memory · Drive · Points for every test · Comparison 
 
 1. Download **`Gimbo-Bench-Setup-….exe`** from [Releases](../../releases/latest) and run it: it installs for your user account without administrator rights, with a Start menu entry and uninstaller. Prefer no installation? Unzip `Gimbo-Bench-….zip` and run `Gimbo Bench.exe`. winget works too: `winget install Hiarni.GimboBench` (once Microsoft has approved the package).
 2. Click **Run full benchmark**. Processor, graphics, memory and drive run one after another, which takes a few minutes.
-3. **Results** lists every test with its measurement and points, compared with the reference PC, an earlier run or another PC.
+3. **Results** lists every test with its measurement and points, compared with the reference PC, an earlier run, a result from a file or from the online list.
 4. Where do you stand? The **Online** page shows the results of all users, the overview shows similar systems. Share your own results under *Results › Share online*.
 5. Does the PC stay stable under sustained load? The **Stability test** loads single parts or everything at once and shows load, clock, temperature and power live.
 
@@ -38,7 +38,7 @@ Processor · Graphics · Memory · Drive · Points for every test · Comparison 
 | **Memory** | Read, write and copy on all cores, latency and a latency curve across all cache levels |
 | **Drive** | Large files and small 4 KB blocks, each with many or single requests, read and write, bypassing the Windows cache |
 | **Stability** | Processor (several load types), graphics, video memory and drive alone or together, burn-in, fixed or endless duration, calculation errors are detected. Live charts for load, clock, temperature and power |
-| **Results** | History with search and filter. Test-by-test comparison with the reference PC, an earlier run or another PC, expandable with every measurement. The system setup sits side by side with differences highlighted, including clocks during the test. Export, import and share results as an image |
+| **Results** | History with search and filter. Test-by-test comparison with the reference PC, an earlier run, a result from a file or from the online list (the choice is grouped that way, every result shows where it comes from), expandable with every measurement. The system setup sits side by side with differences highlighted, including clocks during the test. Export, import and share results as an image |
 | **Online** | Results of all users ranked per area, with search by processor, graphics card or memory and your own rank. After each test similar systems (same processor, same graphics card, similar score); one click puts one next to your result, test by test. Sharing with one click, no sign-in and no name; every result is recalculated automatically. Details in the [results repo](https://github.com/Hiarni/Gimbo-Bench-Results) |
 | **System info** | Processor with generation and caches, memory with speed, channels and voltage, graphics card with power limit, PCIe and Resizable BAR, displays with native resolution, HDR, colour depth and VRR range, mainboard, drives, performance-relevant Windows settings. Live view per thread with preferred cores, search, and *Advanced* with every detail: CPUID, cache layout, instruction sets, ECC, rank. Unclear values such as RAM timings explain themselves on hover, including what is best |
 | **For overclockers** | All memory timings (primary, secondary, tertiary, command rate, gear down), FCLK, UCLK and MCLK, SoC, VDDP and VDDG voltage, PPT, TDC and EDC power limits and SPD of the modules with chip maker, manufacture date, XMP and EXPO. Read-only, via the free [PawnIO](https://pawnio.eu) driver, AMD Ryzen for now. The values also appear in the comparison |
@@ -47,7 +47,7 @@ Processor · Graphics · Memory · Drive · Points for every test · Comparison 
 
 ## How the points work
 
-- The reference PC scores **10,000 points** per test: Ryzen 7 5700X, GeForce RTX 4070 SUPER, 64 GB DDR4-3200, MSI M450 (NVMe, PCIe 4.0).
+- The reference PC scores **10,000 points** per test, a fixed yardstick measured on 7 Dec 2026: Ryzen 7 5700X, GeForce RTX 4070 SUPER, 64 GB DDR4-3200, MSI M450 (NVMe, PCIe 4.0).
 - Twice as fast gives 20,000 points, half as fast 5,000. For latency, less time counts as faster.
 - **Category** (processor, graphics, memory, drive): geometric mean of its tests, so no single outlier decides everything.
 - **Total:** weighted mean of the categories: graphics 35 %, processor 30 %, drive 20 %, memory 15 %.

@@ -1,18 +1,18 @@
 namespace GimboBench.Core.Bench;
 
 /// <summary>
-/// Punktzahlen: Jeder Test rechnet seinen Messwert gegen einen festen Bezugswert um (Bezug = 10 000 Punkte),
+/// Punktzahlen: Jeder Test rechnet seinen Messwert gegen einen festen Referenzwert um (Bezug = 10 000 Punkte),
 /// doppelte Leistung gibt doppelte Punkte. Kategorie und Gesamtwert sind geometrische Mittel, damit ein einzelner
-/// Ausreißer nicht alles bestimmt. Die Bezugswerte ändern sich nie, sonst wären alte Ergebnisse nicht mehr vergleichbar.
+/// Ausreißer nicht alles bestimmt. Die Referenzwerte ändern sich nie, sonst wären alte Ergebnisse nicht mehr vergleichbar.
 /// </summary>
 public static class Scoring
 {
     public const double Base = 10_000;
 
-    /// <summary>Stand der Tests und der Bezugswerte. Erhöhen, sobald sich Messung oder Punkte ändern.</summary>
+    /// <summary>Stand der Tests und der Referenzwerte. Erhöhen, sobald sich Messung oder Punkte ändern.</summary>
     public const int TestVersion = 2;
 
-    /// <summary>Messwert, bei dem ein Test 10 000 Punkte gibt. Bezugs-PC: Ryzen 7 5700X (8 Kerne, 16 Threads), 2 × 32 GB DDR4-3200,
+    /// <summary>Messwert, bei dem ein Test 10 000 Punkte gibt. Referenz-PC: Ryzen 7 5700X (8 Kerne, 16 Threads), 2 × 32 GB DDR4-3200,
     /// GeForce RTX 4070 SUPER, MSI M450 1 TB (NVMe, PCIe 4.0, ohne DRAM-Cache). Gemessen am 07.12.2026 mit Testversion 2:
     /// Median aus drei Durchläufen mit den Vorgaben des Programms (Werkzeug: Gimbo-Bench-Tools, Ordner refmeasure).</summary>
     public static readonly IReadOnlyDictionary<string, double> Reference = new Dictionary<string, double>
@@ -41,7 +41,7 @@ public static class Scoring
         ["disk.rnd.q1.read"] = 47.0,
         ["disk.rnd.q1.write"] = 85.7,
         // Grafik
-        // 3D-Welten bringen ihren Bezugswert (Bilder/s) in ihrer Beschreibung mit, siehe WorldInfo.ReferenceFps
+        // 3D-Welten bringen ihren Referenzwert (Bilder/s) in ihrer Beschreibung mit, siehe WorldInfo.ReferenceFps
         ["gpu.flops"] = 39.1,           // TFLOPS FP32
         ["gpu.bandwidth"] = 500,     // GB/s
     };
@@ -64,7 +64,7 @@ public static class Scoring
         return higherIsBetter ? Base * value / r : Base * r / value;
     }
 
-    /// <summary>Punkte gegen einen ausdrücklich angegebenen Bezugswert (3D-Welten).</summary>
+    /// <summary>Punkte gegen einen ausdrücklich angegebenen Referenzwert (3D-Welten).</summary>
     public static double PointsFor(double reference, double value) =>
         value <= 0 || reference <= 0 || !double.IsFinite(value) ? 0 : Base * value / reference;
 
@@ -97,7 +97,7 @@ public static class Scoring
         return w == 0 ? 0 : Math.Exp(sum / w);
     }
 
-    /// <summary>Einstufung für die Anzeige (Farbe und Wort), bezogen auf 10 000 = Bezugs-PC.</summary>
+    /// <summary>Einstufung für die Anzeige (Farbe und Wort), bezogen auf 10 000 = Referenz-PC.</summary>
     public static int Tier(double score) => score switch
     {
         <= 0 => 0,

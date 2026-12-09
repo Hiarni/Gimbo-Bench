@@ -8,14 +8,14 @@ namespace GimboBench.Core.Bench;
 /// </summary>
 public static class TestInfo
 {
-    /// <summary>Der Bezugs-PC in einer Zeile (10 000 Punkte je Test).</summary>
+    /// <summary>Der Referenz-PC in einer Zeile (10 000 Punkte je Test).</summary>
     public static string ReferencePc => L.T(
         "Ryzen 7 5700X · RTX 4070 SUPER · 64 GB DDR4-3200 · NVMe-SSD (PCIe 4.0)",
         "Ryzen 7 5700X · RTX 4070 SUPER · 64 GB DDR4-3200 · NVMe SSD (PCIe 4.0)");
 
-    public static string ReferenceLine => L.T("Bezugs-PC: ", "Reference PC: ") + ReferencePc;
+    public static string ReferenceLine => L.T("Referenz-PC: ", "Reference PC: ") + ReferencePc;
 
-    /// <summary>Systemangaben des Bezugs-PCs, wie sie die Systemseite bei der Referenzmessung (07.12.2026) gelesen hat.</summary>
+    /// <summary>Systemangaben des Referenz-PCs, wie sie die Systemseite bei der Referenzmessung (07.12.2026) gelesen hat.</summary>
     public static List<SetupGroup> ReferenceSetup()
     {
         SetupGroup G(string key, string de, string en, string head, params (string De, string En, string V, bool Adv)[] rows) => new()
@@ -86,7 +86,7 @@ public static class TestInfo
                                  "Small 4 KB blocks at random places, one at a time. This is how the PC feels day to day: booting Windows, opening programs, loading games."),
             "gpu.flops" => L.T("Reine Rechenleistung der Grafikkarte mit 32-Bit-Gleitkommazahlen in einem Compute-Shader.", "Raw compute power of the graphics card with 32-bit floating point numbers in a compute shader."),
             "gpu.bandwidth" => L.T("Wie schnell die Grafikkarte ihren eigenen Speicher (VRAM) liest und schreibt.", "How fast the graphics card reads and writes its own memory (VRAM)."),
-            _ when id.StartsWith("gpu.world.", StringComparison.Ordinal) => L.T("Eine 3D-Welt mit fester Kamerafahrt in der Bezugseinstellung.", "A 3D world with a fixed camera path at the reference setting."),
+            _ when id.StartsWith("gpu.world.", StringComparison.Ordinal) => L.T("Eine 3D-Welt mit fester Kamerafahrt in der Referenzeinstellung.", "A 3D world with a fixed camera path at the reference setting."),
             _ => "",
         };
         if (id.EndsWith(".1", StringComparison.Ordinal))
@@ -115,16 +115,16 @@ public static class TestInfo
         _ => "",
     };
 
-    /// <summary>Bezugswert und Rechenweg der Punkte, z. B. „Bezugs-PC: 7,0 MS/s = 10 000 Punkte …“.</summary>
+    /// <summary>Referenzwert und Rechenweg der Punkte, z. B. „Referenz-PC: 7,0 MS/s = 10 000 Punkte …“.</summary>
     public static string Points(string id, string unit)
     {
         if (!Scoring.Reference.TryGetValue(id, out var r)) return "";
         bool lower = Scoring.LowerIsBetter(id);
         var refText = Fmt.Sig(r) + " " + unit;
         return lower
-            ? L.T($"Bezugs-PC: {refText} = 10 000 Punkte. Halb so lange = 20 000 Punkte, doppelt so lange = 5 000.",
+            ? L.T($"Referenz-PC: {refText} = 10 000 Punkte. Halb so lange = 20 000 Punkte, doppelt so lange = 5 000.",
                   $"Reference PC: {refText} = 10,000 points. Half as long = 20,000 points, twice as long = 5,000.")
-            : L.T($"Bezugs-PC: {refText} = 10 000 Punkte. Doppelt so schnell = 20 000 Punkte, halb so schnell = 5 000.",
+            : L.T($"Referenz-PC: {refText} = 10 000 Punkte. Doppelt so schnell = 20 000 Punkte, halb so schnell = 5 000.",
                   $"Reference PC: {refText} = 10,000 points. Twice as fast = 20,000 points, half as fast = 5,000.");
     }
 

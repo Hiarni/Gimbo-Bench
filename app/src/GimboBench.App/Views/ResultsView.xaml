@@ -58,8 +58,9 @@
                             <RadioButton Margin="0,0,4,4" Padding="10,4" FontSize="12" Content="{local:T 'Grafik', 'Graphics'}" Style="{StaticResource Segment}" GroupName="hf" IsChecked="{Binding HistoryFilter, Converter={StaticResource Eq}, ConverterParameter=gpu}" />
                             <RadioButton Margin="0,0,4,4" Padding="10,4" FontSize="12" Content="{local:T 'Speicher', 'Memory'}" Style="{StaticResource Segment}" GroupName="hf" IsChecked="{Binding HistoryFilter, Converter={StaticResource Eq}, ConverterParameter=mem}" />
                             <RadioButton Margin="0,0,4,4" Padding="10,4" FontSize="12" Content="{local:T 'Laufwerk', 'Storage'}" Style="{StaticResource Segment}" GroupName="hf" IsChecked="{Binding HistoryFilter, Converter={StaticResource Eq}, ConverterParameter=disk}" />
-                            <RadioButton Margin="0,0,4,4" Padding="10,4" FontSize="12" Content="{local:T 'Eigene', 'Mine'}" Style="{StaticResource Segment}" GroupName="hf" IsChecked="{Binding HistoryFilter, Converter={StaticResource Eq}, ConverterParameter=own}" />
-                            <RadioButton Margin="0,0,4,4" Padding="10,4" FontSize="12" Content="{local:T 'Andere PCs', 'Other PCs'}" Style="{StaticResource Segment}" GroupName="hf" IsChecked="{Binding HistoryFilter, Converter={StaticResource Eq}, ConverterParameter=imported}" />
+                            <RadioButton Margin="0,0,4,4" Padding="10,4" FontSize="12" Content="{local:T 'Dieser PC', 'This PC'}" Style="{StaticResource Segment}" GroupName="hf" IsChecked="{Binding HistoryFilter, Converter={StaticResource Eq}, ConverterParameter=own}" ToolTip="{local:T 'Auf diesem PC gemessen', 'Measured on this PC'}" />
+                            <RadioButton Margin="0,0,4,4" Padding="10,4" FontSize="12" Content="{local:T 'Aus Datei', 'From file'}" Style="{StaticResource Segment}" GroupName="hf" IsChecked="{Binding HistoryFilter, Converter={StaticResource Eq}, ConverterParameter=imported}" ToolTip="{local:T 'Von einem anderen PC eingelesen (Importieren)', 'Read in from another PC (Import)'}" />
+                            <RadioButton Margin="0,0,4,4" Padding="10,4" FontSize="12" Content="{local:T 'Geteilt', 'Shared'}" Style="{StaticResource Segment}" GroupName="hf" IsChecked="{Binding HistoryFilter, Converter={StaticResource Eq}, ConverterParameter=shared}" ToolTip="{local:T 'Eigene Ergebnisse, die in der Online-Liste stehen', 'Your results that are in the online list'}" />
                         </WrapPanel>
                         <TextBlock Margin="2,2,0,4" Style="{StaticResource Muted}" FontSize="11.5" Text="{Binding HistoryCountText}" />
                     </StackPanel>
@@ -101,11 +102,11 @@
                                     <StackPanel Grid.Column="1" Margin="12,0,0,0">
                                         <StackPanel Orientation="Horizontal">
                                             <TextBlock Style="{StaticResource Body}" FontWeight="SemiBold" Text="{Binding KindName}" />
-                                            <Border Margin="8,1,0,0" Padding="6,1" VerticalAlignment="Center" CornerRadius="4" Background="#264F8BEF" Visibility="{Binding IsImported, Converter={StaticResource Vis}}">
-                                                <TextBlock FontSize="10.5" FontWeight="SemiBold" Foreground="#8FB4FF" Text="{local:T 'ANDERER PC', 'OTHER PC'}" />
+                                            <Border Margin="8,1,0,0" Padding="6,1" VerticalAlignment="Center" CornerRadius="4" Background="#26F59E0B" Visibility="{Binding IsImported, Converter={StaticResource Vis}}" ToolTip="{local:T 'Aus einer Datei eingelesen, gemessen auf einem anderen PC', 'Read from a file, measured on another PC'}">
+                                                <StackPanel Orientation="Horizontal"><ui:SymbolIcon Margin="0,0,4,0" FontSize="11" Foreground="#FCD34D" Symbol="Document24" /><TextBlock FontSize="10.5" FontWeight="SemiBold" Foreground="#FCD34D" Text="{local:T 'DATEI', 'FILE'}" /></StackPanel>
                                             </Border>
-                                            <Border Margin="8,1,0,0" Padding="6,1" VerticalAlignment="Center" CornerRadius="4" Background="#2638C6A0" Visibility="{Binding IsShared, Converter={StaticResource Vis}}" ToolTip="{local:T 'Steht in der Online-Liste', 'Is in the online list'}">
-                                                <TextBlock FontSize="10.5" FontWeight="SemiBold" Foreground="#6FE3C1" Text="ONLINE" />
+                                            <Border Margin="8,1,0,0" Padding="6,1" VerticalAlignment="Center" CornerRadius="4" Background="#2638C6A0" Visibility="{Binding IsShared, Converter={StaticResource Vis}}" ToolTip="{local:T 'Von dir geteilt: steht in der Online-Liste', 'Shared by you: in the online list'}">
+                                                <StackPanel Orientation="Horizontal"><ui:SymbolIcon Margin="0,0,4,0" FontSize="11" Foreground="#6FE3C1" Symbol="Share24" /><TextBlock FontSize="10.5" FontWeight="SemiBold" Foreground="#6FE3C1" Text="{local:T 'GETEILT', 'SHARED'}" /></StackPanel>
                                             </Border>
                                         </StackPanel>
                                         <TextBlock Style="{StaticResource Muted}" FontSize="12" Text="{Binding Sub}" />
@@ -125,7 +126,25 @@
                         <DockPanel>
                             <StackPanel DockPanel.Dock="Right" VerticalAlignment="Top" Orientation="Horizontal">
                                 <TextBlock Margin="0,0,10,0" VerticalAlignment="Center" Style="{StaticResource Muted}" Text="{local:T 'Vergleichen mit', 'Compare with'}" />
-                                <ComboBox Width="340" DisplayMemberPath="Label" ItemsSource="{Binding CompareChoices}" SelectedItem="{Binding CompareRun}" />
+                                <ComboBox Width="380" ItemsSource="{Binding CompareChoices}" SelectedItem="{Binding CompareRun}">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <DockPanel ToolTip="{Binding Tip}" Background="Transparent">
+                                                <TextBlock DockPanel.Dock="Right" Margin="12,0,0,0" Foreground="{StaticResource Text2}" Text="{Binding ChoicePoints}" />
+                                                <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
+                                            </DockPanel>
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                    <ComboBox.GroupStyle>
+                                        <GroupStyle>
+                                            <GroupStyle.HeaderTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Margin="10,8,0,2" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource Text3}" Text="{Binding Name, Converter={StaticResource Upper}}" />
+                                                </DataTemplate>
+                                            </GroupStyle.HeaderTemplate>
+                                        </GroupStyle>
+                                    </ComboBox.GroupStyle>
+                                </ComboBox>
                                 <Button Margin="8,0,0,0" Command="{Binding SwapCompareCommand}" Style="{StaticResource Ghost}" IsEnabled="{Binding CompareIsReference, Converter={StaticResource Not}}" ToolTip="{local:T 'Seiten tauschen', 'Swap sides'}">
                                     <ui:SymbolIcon FontSize="14" Symbol="ArrowSwap24" />
                                 </Button>
@@ -163,7 +182,7 @@
                                         </TextBlock.Style>
                                     </TextBlock>
                                     <TextBlock Style="{StaticResource Muted}" FontSize="11.5">
-                                        <Run Text="{Binding CompareName, Mode=OneWay}" /><Run Text=": " /><Run Text="{Binding CompareTotal.BText, Mode=OneWay}" />
+                                        <Run Text="{Binding CompareTotal.Than, Mode=OneWay}" /><Run Text=" " /><Run Text="{Binding CompareName, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding CompareTotal.BText, Mode=OneWay}" />
                                     </TextBlock>
                                 </StackPanel>
                             </Border>
@@ -183,7 +202,7 @@
                                                 <c:Meter Height="5" Margin="0,4,0,6" Value="{Binding Bar20A}" Fill="{Binding Color}" Mark="0.5" />
                                                 <TextBlock x:Name="D" Style="{StaticResource Muted}" FontSize="12" FontWeight="SemiBold" Text="{Binding DeltaWords}" />
                                                 <TextBlock Style="{StaticResource Muted}" FontSize="11" Foreground="{StaticResource Text3}">
-                                                    <Run Text="{Binding DataContext.CompareName, RelativeSource={RelativeSource AncestorType=ItemsControl}, Mode=OneWay}" /><Run Text=": " /><Run Text="{Binding BText, Mode=OneWay}" />
+                                                    <Run Text="{Binding Than, Mode=OneWay}" /><Run Text=" " /><Run Text="{Binding DataContext.CompareName, RelativeSource={RelativeSource AncestorType=ItemsControl}, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding BText, Mode=OneWay}" />
                                                 </TextBlock>
                                             </StackPanel>
                                         </Border>
@@ -218,7 +237,7 @@
                                 <TextBlock Style="{StaticResource Caps}" Text="TEST" />
                                 <TextBlock Grid.Column="1" HorizontalAlignment="Right" Style="{StaticResource Caps}" Text="{local:T 'MESSWERT', 'VALUE'}" />
                                 <TextBlock Grid.Column="2" HorizontalAlignment="Right" Style="{StaticResource Caps}" Foreground="{StaticResource Text1}" Text="{local:T 'PUNKTE', 'POINTS'}" />
-                                <TextBlock Grid.Column="3" HorizontalAlignment="Right" Style="{StaticResource Caps}" Text="{Binding CompareName, Converter={StaticResource Upper}}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Grid.Column="3" Margin="8,0,0,0" TextAlignment="Right" ToolTip="{Binding CompareRun.Tip}" Style="{StaticResource Caps}" Text="{Binding CompareName, Converter={StaticResource Upper}}" TextTrimming="CharacterEllipsis" />
                                 <TextBlock Grid.Column="4" HorizontalAlignment="Right" Style="{StaticResource Caps}" Text="{local:T 'UNTERSCHIED', 'DIFFERENCE'}" />
                             </Grid>
                             <ContentControl DockPanel.Dock="Bottom" Style="{StaticResource RefLegend}" />

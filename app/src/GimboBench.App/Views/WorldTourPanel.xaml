@@ -239,7 +239,7 @@
                         <ColumnDefinition Width="0" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Margin="0,0,40,0" VerticalAlignment="Center">
-                        <TextBlock Style="{StaticResource StatCap}" Text="{local:T 'PUNKTE GESAMT', 'TOTAL POINTS'}" ToolTip="{local:T 'Mittel der Punkte aller Welten (geometrisch, damit keine Welt alles überdeckt). 10.000 Punkte entsprechen dem Bezugs-PC, 20.000 sind doppelt so schnell.', 'Mean of the points of all worlds (geometric, so no single world dominates). 10,000 points equal the reference PC, 20,000 are twice as fast.'}" />
+                        <TextBlock Style="{StaticResource StatCap}" Text="{local:T 'PUNKTE GESAMT', 'TOTAL POINTS'}" ToolTip="{local:T 'Mittel der Punkte aller Welten (geometrisch, damit keine Welt alles überdeckt). 10.000 Punkte entsprechen dem Referenz-PC, 20.000 sind doppelt so schnell.', 'Mean of the points of all worlds (geometric, so no single world dominates). 10,000 points equal the reference PC, 20,000 are twice as fast.'}" />
                         <TextBlock Style="{StaticResource Num}" FontSize="58" Foreground="{StaticResource GpuBrush}" Text="{Binding TotalText}" />
                     </StackPanel>
                     <UniformGrid Style="{StaticResource StatsRow}" VerticalAlignment="Center">

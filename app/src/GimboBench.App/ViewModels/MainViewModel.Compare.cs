@@ -61,6 +61,9 @@ public sealed partial class CompareRow : ObservableObject
         }
     }
 
+    /// <summary>Anschluss für die Zeile darunter: „als“ (bzw. „wie“ bei gleich schnell) + Name des Gegenübers.</summary>
+    public string Than => A > 0 && B > 0 && Math.Abs((A / B - 1) * 100) < 0.5 ? L.T("wie", "as") : L.T("als", "than");
+
     /// <summary>In Worten: „12 % schneller als B“.</summary>
     public string DeltaWords
     {
@@ -106,15 +109,11 @@ public sealed partial class MainViewModel
     public ObservableCollection<CompareRow> CompareCats { get; } = [];
     public ObservableCollection<CompareSetupRow> CompareSetup { get; } = [];
 
-    /// <summary>Verglichen wird mit dem Bezugs-PC (keine Systemangaben Seite an Seite).</summary>
+    /// <summary>Verglichen wird mit dem Referenz-PC (keine Systemangaben Seite an Seite).</summary>
     public bool CompareIsReference => CompareRun?.Run.Kind == "ref";
 
-    /// <summary>Name der Gegenseite für Spaltenköpfe („Bezugs-PC“, „vorheriger Lauf“, „anderer PC“).</summary>
-    public string CompareName => CompareRun == null ? ""
-        : CompareRun.Run.Kind == "ref" ? L.T("Bezugs-PC", "Reference PC")
-        : CompareRun.OnlineUser != null ? "Online · " + CompareRun.OnlineUser
-        : CompareRun.Run.Imported ? L.T("Anderer PC", "Other PC")
-        : CompareRun.When;
+    /// <summary>Name der Gegenseite für Spaltenköpfe und „schneller als …“: Referenz-PC, Datum eines früheren Laufs oder Prozessor des anderen PCs.</summary>
+    public string CompareName => CompareRun?.ShortName ?? "";
 
     /// <summary>Systemangaben des gewählten Ergebnisses.</summary>
     public IReadOnlyList<SetupGroup> SelectedSetup => SelectedRun?.Run.Setup ?? [];
@@ -137,9 +136,13 @@ public sealed partial class MainViewModel
         bool keptRef = CompareRun?.Run.Kind == "ref";
         CompareChoices.Clear();
         if (SelectedRun != null) CompareChoices.Add(new RunItem(ReferenceRun(SelectedRun.Run)));
-        foreach (var h in History.Where(h => h != SelectedRun)) CompareChoices.Add(h);
+        // nach Herkunft geordnet, wie die Gruppen der Auswahl: dieser PC, aus Datei, online
+        foreach (var h in History.Where(h => h != SelectedRun && !h.IsImported)) CompareChoices.Add(h);
+        foreach (var h in History.Where(h => h != SelectedRun && h.IsImported)) CompareChoices.Add(h);
         // in dieser Sitzung geladene Online-Ergebnisse (nicht gespeichert)
         foreach (var o in _onlineRuns.Values.Where(o => SelectedRun != null && o.Run.Id != SelectedRun.Run.Id)) CompareChoices.Add(o);
+        var view = System.Windows.Data.CollectionViewSource.GetDefaultView(CompareChoices);
+        if (view.GroupDescriptions.Count == 0) view.GroupDescriptions.Add(new System.Windows.Data.PropertyGroupDescription(nameof(RunItem.Group)));
         var again = keptRef ? CompareChoices.FirstOrDefault() : CompareChoices.FirstOrDefault(c => c.Run.Id == keep);
         if (again != null && again != CompareRun) CompareRun = again;
         else if (again == null) CompareRun = DefaultCompare();
@@ -151,7 +154,7 @@ public sealed partial class MainViewModel
 
     /// <summary>
     /// Sinnvollster Gegenpart: ein eingelesenes Ergebnis gleicher Art, sonst der vorige eigene Lauf gleicher Art
-    /// (gleiche Testversion), sonst der Bezugs-PC (steht immer an erster Stelle).
+    /// (gleiche Testversion), sonst der Referenz-PC (steht immer an erster Stelle).
     /// </summary>
     private RunItem? DefaultCompare()
     {
@@ -163,7 +166,7 @@ public sealed partial class MainViewModel
                ?? CompareChoices.FirstOrDefault();
     }
 
-    /// <summary>Der Bezugs-PC als Ergebnis: jeder Test von A mit seinem Bezugswert und 10 000 Punkten.</summary>
+    /// <summary>Der Referenz-PC als Ergebnis: jeder Test von A mit seinem Referenzwert und 10 000 Punkten.</summary>
     private BenchRun ReferenceRun(BenchRun a)
     {
         var run = new BenchRun
@@ -224,7 +227,7 @@ public sealed partial class MainViewModel
         if (a == null || b == null) return;
 
         if (a.TestVersion != b.TestVersion)
-            CompareWarning = L.T("Unterschiedliche Testversionen: Die Punkte sind nur bedingt vergleichbar (die Bezugswerte wurden inzwischen neu gemessen).",
+            CompareWarning = L.T("Unterschiedliche Testversionen: Die Punkte sind nur bedingt vergleichbar (die Referenzwerte wurden inzwischen neu gemessen).",
                                  "Different test versions: points are only roughly comparable (the reference values have been re-measured since).");
 
         // Gesamt und Bereiche

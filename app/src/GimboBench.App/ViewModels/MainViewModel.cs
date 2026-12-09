@@ -232,7 +232,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     };
 
     public string TotalHint => TotalScore > 0
-        ? L.T($"{TotalScore / Scoring.Base * 100:0} % des Bezugs-PCs · {TotalWhen}", $"{TotalScore / Scoring.Base * 100:0} % of the reference PC · {TotalWhen}")
+        ? L.T($"{TotalScore / Scoring.Base * 100:0} % des Referenz-PCs · {TotalWhen}", $"{TotalScore / Scoring.Base * 100:0} % of the reference PC · {TotalWhen}")
         : L.T("Starte den Komplett-Test, er dauert rund vier Minuten.", "Start the full benchmark, it takes about four minutes.");
 
     partial void OnTotalScoreChanged(double value)
@@ -388,7 +388,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     /// <summary>Suchtext für die Ergebnisliste (Prozessor, Grafikkarte, Speicher, Notiz, Datum).</summary>
     [ObservableProperty] private string _historySearch = "";
 
-    /// <summary>Art-Filter: "" alle, "all" Komplett-Tests, "cpu", "gpu", "mem", "disk", "own" eigene, "imported" andere PCs.</summary>
+    /// <summary>Art-Filter: "" alle, "all" Komplett-Tests, "cpu", "gpu", "mem", "disk", "own" auf diesem PC gemessen, "imported" aus Datei, "shared" online geteilt.</summary>
     [ObservableProperty] private string _historyFilter = "";
 
     partial void OnHistorySearchChanged(string value) => RefreshHistoryView();
@@ -419,6 +419,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 "" => true,
                 "own" => !r.IsImported,
                 "imported" => r.IsImported,
+                "shared" => r.IsShared,
                 _ => r.Kind == kind,
             };
             if (!kindOk) return false;

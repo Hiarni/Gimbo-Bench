@@ -22,7 +22,7 @@ Prozessor · Grafik · Arbeitsspeicher · Laufwerk · Punkte für jeden Test · 
 
 1. Aus [Releases](../../releases/latest) **`Gimbo-Bench-Setup-….exe`** laden und ausführen: installiert für dein Benutzerkonto, ohne Administratorrechte, mit Startmenü-Eintrag und Deinstallation. Lieber ohne Installation? `Gimbo-Bench-….zip` entpacken und `Gimbo Bench.exe` starten. Mit winget geht es auch: `winget install Hiarni.GimboBench` (sobald Microsoft das Paket freigegeben hat).
 2. **Komplett-Test starten**. Prozessor, Grafik, Arbeitsspeicher und Laufwerk laufen nacheinander, das dauert ein paar Minuten.
-3. Unter **Ergebnisse** steht jeder Test mit Messwert und Punkten, verglichen mit dem Bezugs-PC, einem früheren Lauf oder einem anderen PC.
+3. Unter **Ergebnisse** steht jeder Test mit Messwert und Punkten, verglichen mit dem Referenz-PC, einem früheren Lauf, einem Ergebnis aus einer Datei oder aus der Online-Liste.
 4. Wo stehst du? Die Seite **Online** zeigt die Ergebnisse aller Nutzer, die Übersicht ähnliche Systeme. Eigene Ergebnisse teilst du unter *Ergebnisse › Online teilen*.
 5. Läuft der PC auch unter Dauerlast sauber? Der **Stabilitätstest** belastet einzelne Bauteile oder alles zusammen und zeigt Last, Takt, Temperatur und Leistung live.
 
@@ -38,7 +38,7 @@ Prozessor · Grafik · Arbeitsspeicher · Laufwerk · Punkte für jeden Test · 
 | **Arbeitsspeicher** | Lesen, Schreiben und Kopieren mit allen Kernen, Latenz und Latenz-Kurve über alle Cache-Stufen |
 | **Laufwerk** | Große Dateien und kleine 4-KB-Blöcke, je mit vielen oder einzelnen Aufträgen, Lesen und Schreiben, direkt am Windows-Zwischenspeicher vorbei |
 | **Stabilität** | Prozessor (mehrere Lastarten), Grafik, Grafikspeicher und Laufwerk einzeln oder zusammen, Burn-in, feste oder endlose Dauer, Rechenfehler werden erkannt. Live-Kurven für Last, Takt, Temperatur und Leistung |
-| **Ergebnisse** | Verlauf mit Suche und Filter. Vergleich Test für Test mit dem Bezugs-PC, einem früheren Lauf oder einem anderen PC, aufklappbar mit allen Messwerten. Das System-Setup steht Seite an Seite, Unterschiede sind hervorgehoben, auch der Takt während der Messung. Ergebnisse exportieren, importieren und als Bild teilen |
+| **Ergebnisse** | Verlauf mit Suche und Filter. Vergleich Test für Test mit dem Referenz-PC, einem früheren Lauf, einem Ergebnis aus einer Datei oder aus der Online-Liste (die Auswahl ist danach gruppiert, jedes Ergebnis zeigt seine Herkunft), aufklappbar mit allen Messwerten. Das System-Setup steht Seite an Seite, Unterschiede sind hervorgehoben, auch der Takt während der Messung. Ergebnisse exportieren, importieren und als Bild teilen |
 | **Online** | Ergebnisse aller Nutzer als Rangliste je Bereich, mit Suche nach Prozessor, Grafikkarte oder Speicher und deinem Platz. Nach jedem Test ähnliche Systeme (gleicher Prozessor, gleiche Grafikkarte, ähnliche Punktzahl), ein Klick stellt eines Test für Test neben dein Ergebnis. Teilen mit einem Klick, ohne Anmeldung und ohne Namen; jedes Ergebnis wird automatisch nachgerechnet. Details im [Ergebnis-Repo](https://github.com/Hiarni/Gimbo-Bench-Results) |
 | **Systeminfo** | Prozessor mit Generation und Caches, Arbeitsspeicher mit Takt, Kanälen und Spannung, Grafikkarte mit Leistungsgrenze, PCIe und Resizable BAR, Bildschirme mit nativer Auflösung, HDR, Farbtiefe und VRR-Bereich, Mainboard, Laufwerke, leistungsrelevante Windows-Einstellungen. Live-Ansicht je Thread mit bevorzugten Kernen, Suche, und mit *Erweitert* alle Details: CPUID, Cache-Aufbau, Befehlssätze, ECC, Rang. Unklare Werte wie RAM-Timings erklären sich beim Darüberfahren, samt was am besten ist |
 | **Für Übertakter** | Alle Speicher-Timings (primär, sekundär, tertiär, Command Rate, Gear Down), FCLK, UCLK und MCLK, SoC-, VDDP- und VDDG-Spannung, Leistungsgrenzen PPT, TDC und EDC sowie SPD der Module mit Chip-Hersteller, Herstellungsdatum, XMP und EXPO. Nur lesend, über den freien Treiber [PawnIO](https://pawnio.eu), bisher für AMD Ryzen. Die Werte stehen auch im Vergleich |
@@ -47,11 +47,11 @@ Prozessor · Grafik · Arbeitsspeicher · Laufwerk · Punkte für jeden Test · 
 
 ## So entstehen die Punkte
 
-- **10 000 Punkte** je Test erreicht der Bezugs-PC: Ryzen 7 5700X, GeForce RTX 4070 SUPER, 64 GB DDR4-3200, MSI M450 (NVMe, PCIe 4.0).
+- **10 000 Punkte** je Test erreicht der Referenz-PC, ein fester Maßstab, gemessen am 07.12.2026: Ryzen 7 5700X, GeForce RTX 4070 SUPER, 64 GB DDR4-3200, MSI M450 (NVMe, PCIe 4.0).
 - Doppelt so schnell gibt 20 000 Punkte, halb so schnell 5 000. Bei der Latenz zählt weniger Zeit als schneller.
 - **Bereich** (Prozessor, Grafik, Speicher, Laufwerk): geometrisches Mittel seiner Tests, damit kein einzelner Ausreißer alles bestimmt.
 - **Gesamtwert:** gewichtetes Mittel der Bereiche: Grafik 35 %, Prozessor 30 %, Laufwerk 20 %, Arbeitsspeicher 15 %.
-- Der Strich in jedem Balken markiert den Bezugs-PC, das Balkenende liegt bei 20 000.
+- Der Strich in jedem Balken markiert den Referenz-PC, das Balkenende liegt bei 20 000.
 
 ## Screenshots
 

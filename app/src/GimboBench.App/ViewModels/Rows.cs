@@ -137,10 +137,10 @@ public sealed partial class CategoryCard : ObservableObject
     public string HelpTitle => L.T("Punkte: ", "Points: ") + Name;
 
     public string Help => L.T(
-        $"Geometrisches Mittel aller Tests dieser Kategorie aus dem letzten Lauf. 10 000 Punkte = so schnell wie der Bezugs-PC. Zählt {Scoring.Weight(Category) * 100:0} % im Gesamtwert.",
+        $"Geometrisches Mittel aller Tests dieser Kategorie aus dem letzten Lauf. 10 000 Punkte = so schnell wie der Referenz-PC. Zählt {Scoring.Weight(Category) * 100:0} % im Gesamtwert.",
         $"Geometric mean of all tests in this category from the latest run. 10,000 points = as fast as the reference PC. Counts {Scoring.Weight(Category) * 100:0} % in the total.");
 
-    public string Percent => Score > 0 ? L.T($"{Score / Scoring.Base * 100:0} % des Bezugs-PCs", $"{Score / Scoring.Base * 100:0} % of the reference PC") : L.T("noch nicht gemessen", "not measured yet");
+    public string Percent => Score > 0 ? L.T($"{Score / Scoring.Base * 100:0} % des Referenz-PCs", $"{Score / Scoring.Base * 100:0} % of the reference PC") : L.T("noch nicht gemessen", "not measured yet");
 
     partial void OnScoreChanged(double value)
     {
@@ -163,8 +163,41 @@ public sealed class RunItem
     public string Kind => Run.Kind;
     public bool IsImported => Run.Imported;
 
-    /// <summary>Aus der Online-Liste geladen: GitHub-Name des Teilenden, sonst null.</summary>
+    /// <summary>Aus der Online-Liste geladen (Name des Teilenden, bei neueren Ergebnissen leer); sonst null.</summary>
     public string? OnlineUser { get; init; }
+
+    /// <summary>Herkunft: "ref" Referenz-PC, "here" auf diesem PC gemessen, "file" aus einer Datei eingelesen, "online" aus der Online-Liste.</summary>
+    public string Origin => Run.Kind == "ref" ? "ref" : OnlineUser != null ? "online" : Run.Imported ? "file" : "here";
+
+    /// <summary>Gruppe in der Vergleichsauswahl.</summary>
+    public string Group => Origin switch
+    {
+        "ref" => L.T("Referenz-PC", "Reference PC"),
+        "here" => L.T("Dieser PC · frühere Läufe", "This PC · earlier runs"),
+        "file" => L.T("Aus Datei", "From file"),
+        _ => L.T("Online", "Online"),
+    };
+
+    /// <summary>Kurzname des Gegenübers für „schneller als …“ und Spaltenköpfe: Referenz-PC, Datum oder Prozessor.</summary>
+    public string ShortName => Origin switch
+    {
+        "ref" => L.T("Referenz-PC", "Reference PC"),
+        "here" => Run.When.ToString(L.T("dd.MM.yyyy", "dd MMM yyyy"), L.Culture),
+        _ => Brief(Run.Cpu),
+    };
+
+    /// <summary>Hardware-Name ohne Hersteller und Beiwerk: „AMD Ryzen 9 9950X3D 16-Core Processor“ → „Ryzen 9 9950X3D“.</summary>
+    private static string Brief(string s) => System.Text.RegularExpressions.Regex.Replace(OnlineText.Short(s), @"^(AMD|Intel|NVIDIA)\s+|\s+\d+-Core$", "").Trim();
+
+    /// <summary>Erklärung beim Darüberfahren in der Vergleichsauswahl.</summary>
+    public string Tip => Origin switch
+    {
+        "ref" => L.T($"Referenz-PC: {Core.Bench.TestInfo.ReferencePc}. Gemessen am 07.12.2026, jeder Test zählt dort 10 000 Punkte.",
+                     $"Reference PC: {Core.Bench.TestInfo.ReferencePc}. Measured on 7 Dec 2026, every test scores 10,000 points there."),
+        "here" => L.T("Früherer Lauf auf diesem PC", "Earlier run on this PC"),
+        "file" => L.T($"Aus einer Datei eingelesen: {Run.Cpu} · {Run.Gpu}", $"Read from a file: {Run.Cpu} · {Run.Gpu}"),
+        _ => L.T($"Aus der Online-Liste: {Run.Cpu} · {Run.Gpu}", $"From the online list: {Run.Cpu} · {Run.Gpu}"),
+    };
 
     /// <summary>Eigenes Ergebnis, das schon in der Online-Liste steht.</summary>
     public bool IsShared { get; init; }
@@ -172,11 +205,16 @@ public sealed class RunItem
     /// <summary>Zweite Zeile in der Liste: Datum, bei eingelesenen Ergebnissen der Prozessor des anderen PCs.</summary>
     public string Sub => Run.Imported ? $"{When} · {Short(Run.Cpu)}" : When;
 
-    /// <summary>Für die Vergleichsauswahl: Art, Datum, Wert und bei fremden Ergebnissen die Hardware.</summary>
-    public string Label => Run.Kind == "ref"
-        ? L.T("Bezugs-PC · 10 000 Punkte je Test · Ryzen 7 5700X / RTX 4070 SUPER", "Reference PC · 10,000 points per test · Ryzen 7 5700X / RTX 4070 SUPER")
-        : OnlineUser != null ? $"Online · {OnlineUser} · {KindName} · {Total} · {Short(Run.Cpu)} / {Short(Run.Gpu)}"
-        : $"{KindName} · {When} · {Total}" + (Run.Imported ? $" · {Short(Run.Cpu)} / {Short(Run.Gpu)}" : "");
+    /// <summary>Für die Vergleichsauswahl, in jeder Gruppe gleich aufgebaut: Art · Datum bzw. Hardware (Punkte stehen rechts in <see cref="ChoicePoints"/>).</summary>
+    public string Label => Origin switch
+    {
+        "ref" => L.T("Referenz-PC · Ryzen 7 5700X / RTX 4070 SUPER", "Reference PC · Ryzen 7 5700X / RTX 4070 SUPER"),
+        "here" => $"{KindName} · {When}",
+        _ => $"{KindName} · {Brief(Run.Cpu)} / {Brief(Run.Gpu)}",
+    };
+
+    /// <summary>Punkte rechts in der Vergleichsauswahl.</summary>
+    public string ChoicePoints => Origin == "ref" ? L.T("10 000 je Test", "10,000 per test") : Total;
 
     private static string Short(string s) => s.Replace("(R)", "").Replace("(TM)", "").Replace(" Processor", "").Replace("NVIDIA GeForce ", "").Replace("AMD Radeon ", "Radeon ").Trim();
 
@@ -187,7 +225,7 @@ public sealed class RunItem
         "gpu" => L.T("Grafik", "Graphics"),
         "mem" => L.T("Arbeitsspeicher", "Memory"),
         "disk" => L.T("Laufwerk", "Storage"),
-        "ref" => L.T("Bezugs-PC", "Reference PC"),
+        "ref" => L.T("Referenz-PC", "Reference PC"),
         _ => Run.Kind,
     };
 

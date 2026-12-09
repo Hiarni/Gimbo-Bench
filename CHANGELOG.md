@@ -12,6 +12,11 @@
 
 </div>
 
+## 1.2.1
+
+- Eindeutige Namen beim Vergleichen: Der feste Maßstab heißt jetzt Referenz-PC; jedes Ergebnis zeigt seine Herkunft (dieser PC, aus Datei, geteilt), die Vergleichsauswahl ist danach gruppiert, und unter jedem Unterschied steht, womit verglichen wird („28 % schneller als Referenz-PC“)
+- Neuer Filter „Geteilt“ in den Ergebnissen; „Eigene“ und „Andere PCs“ heißen jetzt „Dieser PC“ und „Aus Datei“
+
 ## 1.2.0
 
 - Online teilen mit einem Klick: ohne Anmeldung, ohne Formular und ohne Namen; die App zeigt vorher, was gesendet wird, eine automatische Prüfung rechnet nach und nimmt das Ergebnis meist innerhalb von 10 Minuten in die Online-Liste auf

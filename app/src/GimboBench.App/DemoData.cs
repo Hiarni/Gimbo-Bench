@@ -7,10 +7,10 @@ using GimboBench.Core.Util;
 
 namespace GimboBench.App;
 
-/// <summary>Beispielergebnisse für die Bildschirmfotos (README) und den Demo-Modus: ein realistischer Spiele-PC gegen den Bezugs-PC.</summary>
+/// <summary>Beispielergebnisse für die Bildschirmfotos (README) und den Demo-Modus: ein realistischer Spiele-PC gegen den Referenz-PC.</summary>
 internal static class DemoData
 {
-    /// <summary>Demo-PC (Ryzen 7 7800X3D, RTX 4080 SUPER, DDR5-6000, Samsung 990 PRO) im Verhältnis zum Bezugs-PC, je Test geschätzt.</summary>
+    /// <summary>Demo-PC (Ryzen 7 7800X3D, RTX 4080 SUPER, DDR5-6000, Samsung 990 PRO) im Verhältnis zum Referenz-PC, je Test geschätzt.</summary>
     private static readonly Dictionary<string, double> ThisPc = new()
     {
         ["cpu.render.1"] = 1.27, ["cpu.lz.1"] = 1.31, ["cpu.nbody.1"] = 1.38, ["cpu.crypto.1"] = 1.24,
@@ -115,7 +115,7 @@ internal static class DemoData
         ];
     }
 
-    /// <summary>Ein Komplett-Test; <paramref name="factor"/> gibt je Test das Verhältnis zum Bezugswert.</summary>
+    /// <summary>Ein Komplett-Test; <paramref name="factor"/> gibt je Test das Verhältnis zum Referenzwert.</summary>
     private static BenchRun Run(DateTime when, Func<string, double> factor, int seed, string cpu, string gpu, string ram, string os, List<SetupGroup> setup)
     {
         {
@@ -183,7 +183,7 @@ internal static class DemoData
 
     // ------------------------------------------------------------------ Online-Liste (Vorführung und Bildschirmfotos)
 
-    /// <summary>Beispiel-Systeme der Online-Liste: Faktoren gegen den Bezugs-PC für einen Kern, alle Kerne, Speicher, Laufwerk, Grafik.</summary>
+    /// <summary>Beispiel-Systeme der Online-Liste: Faktoren gegen den Referenz-PC für einen Kern, alle Kerne, Speicher, Laufwerk, Grafik.</summary>
     private static readonly (string User, string Cpu, string Gpu, string Ram, string Board, double C1, double Cn, double Mem, double Disk, double G, int Threads)[] OnlinePcs =
     [
         ("nachtfalke", "AMD Ryzen 9 9950X3D 16-Core Processor", "NVIDIA GeForce RTX 5090", "64 GB DDR5-6000 · 2 Module", "X870E", 1.56, 2.6, 1.85, 3.2, 2.95, 32),
@@ -252,7 +252,7 @@ internal static class DemoData
     /// <summary>Beispiel einer Weltenreise auf dem Demo-PC (RTX 4080 SUPER, 1440p, Ultra, Raytracing an): Bildzeiten je Welt mit Einbrüchen und einzelnen Rucklern an festen Stellen.</summary>
     public static ViewModels.TourResult Tour(IEnumerable<ViewModels.WorldCard> chapters)
     {
-        // je Welt: Bezugs-FPS, Grund-FPS, Szenen, Einbrüche (Mitte s, Breite s, Anteil), Ruckler (s, ms)
+        // je Welt: Referenz-FPS, Grund-FPS, Szenen, Einbrüche (Mitte s, Breite s, Anteil), Ruckler (s, ms)
         var plan = new Dictionary<string, (double Ref, double Fps, (double, string, string)[] Scenes, (double, double, double)[] Dips, (double, double)[] Hitches)>
         {
             ["wildnis"] = (55, 82, [(0, "Waldrand", "Forest edge"), (14, "Flusslauf", "River"), (32, "Wasserfall", "Waterfall"), (46, "Gewitter", "Thunderstorm")],

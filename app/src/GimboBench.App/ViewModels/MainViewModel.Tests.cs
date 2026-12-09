@@ -400,8 +400,8 @@ public sealed partial class MainViewModel
     public bool IsReferencePreset => Settings.GpuWidth == 2560 && Settings.GpuHeight == 1440 && Settings.GpuQuality == GpuQuality.Ultra && Settings.GpuScaling == 100;
 
     public string PresetHint => IsReferencePreset
-        ? L.T("Bezugseinstellung: Ergebnisse geben Punkte und sind mit anderen PCs vergleichbar.", "Reference settings: results give points and compare with other PCs.")
-        : L.T("Eigene Einstellung: gemessen werden Bilder/s, Punkte gibt es nur in der Bezugseinstellung (2560 × 1440, Ultra, nativ).",
+        ? L.T("Referenzeinstellung: Ergebnisse geben Punkte und sind mit anderen PCs vergleichbar.", "Reference settings: results give points and compare with other PCs.")
+        : L.T("Eigene Einstellung: gemessen werden Bilder/s, Punkte gibt es nur in der Referenzeinstellung (2560 × 1440, Ultra, nativ).",
               "Custom settings: frames per second are measured, points are only given at reference settings (2560 × 1440, Ultra, native).");
 
     [RelayCommand]
@@ -498,7 +498,7 @@ public sealed partial class MainViewModel
         SaveRun("gpu", results);
     });
 
-    /// <summary>Alle Grafiktests: installierte Welten in der Bezugseinstellung, dann die Rechentests.</summary>
+    /// <summary>Alle Grafiktests: installierte Welten in der Referenzeinstellung, dann die Rechentests.</summary>
     private async Task<List<TestResult>> GpuAllCore(CancellationToken ct, double from, double to)
     {
         var list = new List<TestResult>();

@@ -117,7 +117,7 @@ public sealed class ScoreRing : FrameworkElement
     }
 }
 
-/// <summary>Waagrechter Balken mit Anteil (z. B. Punktzahl im Vergleich zum Bezugs-PC). Über 1 wird der Rest heller gezeichnet.</summary>
+/// <summary>Waagrechter Balken mit Anteil (z. B. Punktzahl im Vergleich zum Referenz-PC). Über 1 wird der Rest heller gezeichnet.</summary>
 public sealed class Meter : FrameworkElement
 {
     public static readonly DependencyProperty ValueProperty = DependencyProperty.Register(nameof(Value), typeof(double), typeof(Meter),
@@ -142,7 +142,7 @@ public sealed class Meter : FrameworkElement
         set => SetValue(FillProperty, value);
     }
 
-    /// <summary>Senkrechte Markierung (z. B. Bezugs-PC), 0 … 1; NaN = keine.</summary>
+    /// <summary>Senkrechte Markierung (z. B. Referenz-PC), 0 … 1; NaN = keine.</summary>
     public double Mark
     {
         get => (double)GetValue(MarkProperty);

@@ -1,6 +1,6 @@
 ; Gimbo Bench - Setup (Inno Setup 6)
 ; Gebaut im GitHub-Workflow nach "dotnet publish":
-;   iscc /DAppVersion=1.2.0 /DSourceDir=..\publish installer\GimboBench.iss
+;   iscc /DAppVersion=1.2.1 /DSourceDir=..\publish installer\GimboBench.iss
 ; Ergebnis: setup-out\Gimbo-Bench-Setup.exe (der Workflow benennt sie mit Version um).
 ; Die AppId ist fest: sie steht auch in app\src\GimboBench.App\Services\InstallInfo.cs und spaeter im winget-Manifest (ProductCode).
 
