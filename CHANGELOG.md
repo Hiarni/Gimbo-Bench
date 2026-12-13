@@ -12,6 +12,28 @@
 
 </div>
 
+## 1.5.0
+
+- AMD- und Intel-Grafikkarten zeigen live Temperatur, Takt, Speichertakt, Auslastung, Lüfter und Leistung, AMD auch den Hotspot. Die Werte kommen über die Schnittstelle des Treibers und immer von der Karte, die getestet wird, auch auf Laptops mit zwei Grafikchips
+- Prozessor-Leistung in Watt ohne Sensor-Helfer und ohne Adminrechte, direkt aus der Energiemessung von Windows 11
+- Akku bei Laptops in der Systeminfo: Zustand gegenüber neu, Kapazität, Ladezyklen, Ladestand und aktueller Verbrauch
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-de-6.svg" alt="6 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Sensoren-14B8A6?style=flat-square" alt="Sensoren"></picture> | Ryzen 7000 und 9000: die Temperaturen der einzelnen Chiplets (CCD) kommen von der richtigen Stelle; bisher konnten dort falsche Werte stehen |
+| <picture><img src="https://img.shields.io/badge/Sensoren-14B8A6?style=flat-square" alt="Sensoren"></picture> | Ryzen-Prozessoren mit verschobener Temperaturskala zeigen ihre Temperatur nicht mehr um 49 °C zu hoch |
+| <picture><img src="https://img.shields.io/badge/Sensoren-14B8A6?style=flat-square" alt="Sensoren"></picture> | Ryzen-Laptop-Chips ohne Chiplets (z. B. Strix Point) zeigen keine erfundenen Chiplet-Temperaturen mehr |
+| <picture><img src="https://img.shields.io/badge/Sensoren-14B8A6?style=flat-square" alt="Sensoren"></picture> | Intel-Prozessoren ab der 11. Generation lesen die Pakettemperatur mit der richtigen Bitbreite |
+| <picture><img src="https://img.shields.io/badge/Sensoren-14B8A6?style=flat-square" alt="Sensoren"></picture> | Bei mehreren Grafikkarten oder gewählter Prozessor-Grafik zeigen Auslastung, Grafikspeicher und Temperatur die getestete Karte, nicht die erste NVIDIA-Karte oder die gerade am stärksten genutzte |
+| <picture><img src="https://img.shields.io/badge/Oberfl%C3%A4che-3B82F6?style=flat-square" alt="Oberfläche"></picture> | Hinweise zum Sensor-Helfer sagen jetzt richtig, dass er nur noch für Temperatur und Spannung nötig ist |
+
+</details>
+
 ## 1.4.1
 
 - Punkte verständlicher erklärt, ohne Fachbegriffe: gleich schnell wie der Referenz-PC = 10 000, doppelt so schnell = 20 000; Bereiche und Gesamtwert sind ein Mittelwert, den ein einzelner Ausreißer nicht verzerrt. Überall dieselbe Schreibweise der Zahlen

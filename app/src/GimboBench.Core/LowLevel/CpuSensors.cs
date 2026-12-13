@@ -84,7 +84,8 @@ public sealed class CpuSensors : IDisposable
             Try(() =>
             {
                 uint t = Smn(0x59800);
-                double c = (t >> 21) * 0.125 - ((t & 0x80000) != 0 ? 49 : 0) - _tctlOffset;
+                // −49 °C bei gesetztem Bereichsbit 19 oder TJ_SEL = 11b (Bits 17:16, neuere Zen), wie der Linux-Treiber k10temp
+                double c = (t >> 21) * 0.125 - ((t & 0x80000) != 0 || (t & 0x30000) == 0x30000 ? 49 : 0) - _tctlOffset;
                 if (c is > -20 and < 125) temp = c;
             });
             if (_ccdCount > 0)
@@ -93,7 +94,7 @@ public sealed class CpuSensors : IDisposable
                     for (int i = 0; i < _ccdCount; i++)
                     {
                         uint v = Smn(_ccdBase + (uint)i * 4);
-                        if ((v & 0x800) == 0) continue;
+                        if ((v & 0x800) == 0 || v == 0xFFFFFFFF) continue; // 0xFFFFFFFF = PCI-Fehlerantwort, hat auch Bit 11
                         double c = (v & 0x7FF) * 0.125 - 49;
                         if (c is > -20 and < 125) ccds.Add(c);
                     }
@@ -111,7 +112,9 @@ public sealed class CpuSensors : IDisposable
             Try(() =>
             {
                 ulong s = Msr(0x1B1);
-                if ((s & 0x80000000) != 0 || ((s >> 16) & 0x7F) > 0) temp = _tjMax - (int)((s >> 16) & 0x7F);
+                // Maske 0xFF wie Linux (coretemp) ab Tiger Lake; bei älteren ist Bit 23 reserviert und 0
+                double c = _tjMax - (int)((s >> 16) & 0xFF);
+                if (((s & 0x80000000) != 0 || ((s >> 16) & 0xFF) > 0) && c is > -20 and < 125) temp = c;
             });
             Try(() => power = Energy(Msr(0x611) & 0xFFFFFFFF));
             Try(() =>
@@ -163,13 +166,21 @@ public sealed class CpuSensors : IDisposable
         return 0;
     }
 
-    /// <summary>Lage der CCD-Temperaturen: Zen 2 und 3 ab 0x59954, Zen 4 und 5 ab 0x59B00 (je CCD 4 Byte).</summary>
+    /// <summary>
+    /// Lage der CCD-Temperaturen je Familie und Modell (je CCD 4 Byte), wie der Linux-Treiber k10temp. Chips ohne CCD
+    /// (Strix Point, Krackan, Strix Halo) fehlen; dort gibt es nur Tctl. Ob ein CCD bestückt ist, sagt Bit 11.
+    /// </summary>
     internal static (uint Base, int Count) CcdLayout(int family, int model) => (family, model) switch
     {
-        (0x17, 0x31 or 0x71) => (0x59954, 8),
-        (0x19, <= 0x0F or 0x21) => (0x59954, 8),
-        (0x19, >= 0x60 and <= 0x7F) or (0x19, >= 0x10 and <= 0x1F) or (0x19, >= 0xA0 and <= 0xAF) => (0x59B00, 12),
-        (0x1A, <= 0x2F or (>= 0x40 and <= 0x4F)) => (0x59B00, 12),
+        (0x17, 0x01 or 0x08 or 0x11 or 0x18) => (0x59954, 4),
+        (0x17, 0x31 or 0x47 or 0x60 or 0x68 or 0x71) => (0x59954, 8),
+        (0x17, >= 0xA0 and <= 0xAF) => (0x59B00, 8),
+        (0x19, 0x00 or 0x01 or 0x08 or 0x21) or (0x19, >= 0x50 and <= 0x5F) => (0x59954, 8),
+        (0x19, >= 0x40 and <= 0x4F) => (0x59B00, 8),
+        (0x19, >= 0x60 and <= 0x7F) => (0x59B08, 8),
+        (0x19, >= 0x10 and <= 0x1F) or (0x19, >= 0xA0 and <= 0xAF) => (0x59B00, 12),
+        (0x1A, <= 0x1F) => (0x599F0, 16),
+        (0x1A, >= 0x40 and <= 0x4F) => (0x59B08, 8),
         _ => (0, 0),
     };
 

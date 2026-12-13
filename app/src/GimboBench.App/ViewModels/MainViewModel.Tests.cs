@@ -364,7 +364,15 @@ public sealed partial class MainViewModel
         {
             Settings.GpuAdapter = value;
             SettingsChanged();
+            SelectSensorGpu();
         }
+    }
+
+    /// <summary>Live-Werte von der Karte, die getestet wird (sonst zeigte ein Laptop mit gewählter Prozessor-Grafik die Werte der Grafikkarte).</summary>
+    private void SelectSensorGpu()
+    {
+        if (Sensors is { } s && _adapters.FirstOrDefault(a => a.Index == AdapterIndex) is { } a)
+            Task.Run(() => s.SelectGpu(a.Name, a.VendorId, a.Luid, a.VramBytes));
     }
 
     private int AdapterIndex => Settings.GpuAdapter >= 0 ? Settings.GpuAdapter : (_adapters.Count > 0 ? GpuDevice.Best(_adapters) : 0);

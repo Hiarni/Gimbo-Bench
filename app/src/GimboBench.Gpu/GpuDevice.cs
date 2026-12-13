@@ -8,7 +8,7 @@ using Vortice.DXGI;
 
 namespace GimboBench.Gpu;
 
-public sealed record GpuAdapter(int Index, string Name, long VramBytes, uint VendorId, bool Software)
+public sealed record GpuAdapter(int Index, string Name, long VramBytes, uint VendorId, bool Software, long Luid = 0)
 {
     public string Vendor => VendorId switch
     {
@@ -33,7 +33,7 @@ public static class GpuDevice
             {
                 var d = a.Description1;
                 bool sw = (d.Flags & AdapterFlags.Software) != 0;
-                list.Add(new GpuAdapter((int)i, d.Description.Trim(), (long)(ulong)(nuint)d.DedicatedVideoMemory, d.VendorId, sw));
+                list.Add(new GpuAdapter((int)i, d.Description.Trim(), (long)(ulong)(nuint)d.DedicatedVideoMemory, d.VendorId, sw, (long)d.Luid.HighPart << 32 | d.Luid.LowPart));
             }
         }
         return list;

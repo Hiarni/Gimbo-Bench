@@ -76,6 +76,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         {
             Sensors = await Task.Run(() => new SensorHub(m.BaseMhz, TimeSpan.FromSeconds(1)));
             Sensors.Updated += s => _ui.BeginInvoke(() => OnSensors(s));
+            SelectSensorGpu();
             _ = StartHelperAsync();
         }
         RefreshOverview();
@@ -324,7 +325,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private IReadOnlyList<double>? _historyGpuHotspot;
     [ObservableProperty] private string _sensorGpuHotspot = "";
 
-    /// <summary>Prozessor-Temperatur und Leistung im Stresstest: „71 °C · 86 W“, ohne Sensor-Helfer leer.</summary>
+    /// <summary>Prozessor-Temperatur und Leistung im Stresstest: „71 °C · 86 W“; ohne Sensor-Helfer nur die Leistung (von Windows).</summary>
     public string SensorCpuTempPower => string.Join(" · ", new[] { SensorCpuTemp, SensorCpuPower }.Where(x => x.Length > 0));
     [ObservableProperty] private SensorSnapshot _latest = SensorSnapshot.Empty;
 

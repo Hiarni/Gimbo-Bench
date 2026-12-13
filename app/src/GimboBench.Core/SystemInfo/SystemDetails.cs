@@ -45,6 +45,7 @@ public static class SystemDetails
             Safe("ram", "Arbeitsspeicher", "Memory", m.RamSummary, g => Ram(m, g)),
             Safe("gpu", "Grafik", "Graphics", m.GpuSummary, Gpu),
             Safe("board", "Mainboard und Firmware", "Motherboard and firmware", m.Board, Board),
+            Safe("battery", "Akku", "Battery", "", Battery),
             Safe("disk", "Laufwerke", "Drives", m.Disks.Count > 0 ? L.T($"{m.Disks.Count} Datenträger", $"{m.Disks.Count} drives") : "", Disks),
             Safe("os", "Windows", "Windows", m.Os, Windows),
             Safe("perf", "Leistungsrelevante Einstellungen", "Performance-relevant settings", "", Performance),
@@ -511,6 +512,47 @@ public static class SystemDetails
 
     // ------------------------------------------------------------------ Netzwerk
 
+    // ------------------------------------------------------------------ Akku (Laptops)
+
+    /// <summary>Akku laut Windows (ACPI): Kapazität neu und jetzt, daraus der Zustand, Ladezyklen, Ladestand und Entladung.</summary>
+    private static void Battery(InfoGroup g)
+    {
+        // einzelne Klassen fehlen je nach Gerät; Desktop-PCs haben keine, dann bleibt die Gruppe leer und verschwindet
+        static List<ManagementBaseObject> Wmi(string wql)
+        {
+            try { return Query(wql, @"root\wmi").ToList(); } catch { return []; }
+        }
+        var info = Wmi("SELECT InstanceName, DesignedCapacity, DeviceName, ManufactureName FROM BatteryStaticData");
+        if (info.Count == 0) return;
+        var full = Wmi("SELECT InstanceName, FullChargedCapacity FROM BatteryFullChargedCapacity").ToDictionary(o => Str(o["InstanceName"]), o => Long(o["FullChargedCapacity"]));
+        var cycles = Wmi("SELECT InstanceName, CycleCount FROM BatteryCycleCount").ToDictionary(o => Str(o["InstanceName"]), o => Long(o["CycleCount"]));
+        var status = Wmi("SELECT InstanceName, RemainingCapacity, DischargeRate, PowerOnline FROM BatteryStatus").ToDictionary(o => Str(o["InstanceName"]), o => o);
+        string Wh(long mwh) => (mwh / 1000.0).ToString("0.0", L.Culture) + " Wh";
+        foreach (var o in info)
+        {
+            string id = Str(o["InstanceName"]);
+            string? section = info.Count > 1 ? Str(o["DeviceName"]) : null;
+            long design = Long(o["DesignedCapacity"]), now = full.GetValueOrDefault(id);
+            g.Add("Akku", "Battery", $"{Str(o["ManufactureName"])} {Str(o["DeviceName"])}", section: section);
+            if (design > 0) g.Add("Kapazität neu", "Design capacity", Wh(design), section: section);
+            if (now > 0) g.Add("Kapazität jetzt", "Full charge capacity", Wh(now), section: section);
+            if (design > 0 && now > 0 && now / (double)design is > 0.2 and < 1.3 and var health)
+            {
+                g.Add("Zustand", "Health", L.T($"{health * 100:0} % der ursprünglichen Kapazität", $"{health * 100:0} % of the original capacity"), section: section);
+                g.Headline = L.T($"Zustand {health * 100:0} %", $"Health {health * 100:0} %");
+            }
+            if (cycles.GetValueOrDefault(id) is > 0 and < 100000 and var c) g.Add("Ladezyklen", "Charge cycles", Fmt.N0(c), section: section);
+            if (status.TryGetValue(id, out var s))
+            {
+                long rest = Long(s["RemainingCapacity"]), rate = Long(s["DischargeRate"]);
+                if (now > 0 && rest is > 0 && rest <= now * 1.05) g.Add("Ladestand", "Charge", $"{Math.Min(100, rest * 100.0 / now):0} %", section: section);
+                bool plugged = s["PowerOnline"] is true;
+                g.Add("Stromquelle", "Power source", plugged ? L.T("Netzteil", "Power adapter") : L.T("Akku", "Battery"), section: section);
+                if (!plugged && rate is > 0 and < 500000) g.Add("Verbrauch jetzt", "Draw right now", (rate / 1000.0).ToString("0.0", L.Culture) + " W", section: section);
+            }
+        }
+    }
+
     private static void Network(InfoGroup g)
     {
         foreach (var n in NetworkInterface.GetAllNetworkInterfaces()
@@ -529,9 +571,9 @@ public static class SystemDetails
 
     // ------------------------------------------------------------------ Hilfen
 
-    private static IEnumerable<ManagementBaseObject> Query(string wql)
+    private static IEnumerable<ManagementBaseObject> Query(string wql, string scope = @"root\cimv2")
     {
-        using var s = new ManagementObjectSearcher(wql);
+        using var s = new ManagementObjectSearcher(scope, wql);
         foreach (var o in s.Get()) yield return o;
     }
 

@@ -117,8 +117,8 @@ public partial class MainViewModel
     private async Task RemoveHelper()
     {
         if (HelperBusy || Demo || !HelperInstalled) return;
-        if (!Dialog.Confirm(L.T("Freigabe entfernen? Gimbo Bench zeigt dann keine Prozessor-Temperatur und -Leistung mehr, und der Laufwerkszustand fehlt. Windows fragt dafür noch einmal nach Administratorrechten.",
-                                "Remove the permission? Gimbo Bench then no longer shows processor temperature and power, and drive health is missing. Windows asks for administrator rights once more."),
+        if (!Dialog.Confirm(L.T("Freigabe entfernen? Gimbo Bench zeigt dann keine Prozessor-Temperatur und -Spannung mehr, und der Laufwerkszustand fehlt. Windows fragt dafür noch einmal nach Administratorrechten.",
+                                "Remove the permission? Gimbo Bench then no longer shows processor temperature and voltage, and drive health is missing. Windows asks for administrator rights once more."),
                             L.T("Entfernen", "Remove"))) return;
         HelperBusy = true;
         try

@@ -28,8 +28,12 @@ public class SensorTests
     public void CcdAndSviLayouts()
     {
         Assert.Equal((0x59954u, 8), CpuSensors.CcdLayout(0x19, 0x21)); // Zen 3 Vermeer
-        Assert.Equal((0x59B00u, 12), CpuSensors.CcdLayout(0x19, 0x61)); // Zen 4 Raphael
-        Assert.Equal((0x59B00u, 12), CpuSensors.CcdLayout(0x1A, 0x44)); // Zen 5 Granite Ridge
+        Assert.Equal((0x59B08u, 8), CpuSensors.CcdLayout(0x19, 0x61)); // Zen 4 Raphael
+        Assert.Equal((0x59B08u, 8), CpuSensors.CcdLayout(0x1A, 0x44)); // Zen 5 Granite Ridge
+        Assert.Equal((0x599F0u, 16), CpuSensors.CcdLayout(0x1A, 0x08)); // Zen 5 Threadripper/Turin
+        Assert.Equal((0x59B00u, 12), CpuSensors.CcdLayout(0x19, 0x11)); // Zen 4 Genoa
+        Assert.Equal((0u, 0), CpuSensors.CcdLayout(0x1A, 0x24)); // Strix Point: keine CCD-Register
+        Assert.Equal((0u, 0), CpuSensors.CcdLayout(0x19, 0x0F)); // kein bekanntes Modell
         Assert.Equal((0x5A010u, 0x5A00Cu), CpuSensors.SviPlanes(0x19, 0x21));
         Assert.Equal((0u, 0u), CpuSensors.SviPlanes(0x19, 0x61)); // SVI3: keine Telemetrie
     }
@@ -56,6 +60,9 @@ public class SensorTests
         Assert.True(double.IsNaN(SensorHub.Plausible(10400, 4500)));
         Assert.True(double.IsNaN(SensorHub.Plausible(7200, 4500)));
         Assert.Equal(7250, SensorHub.Plausible(7250, 7200));
+        // Prozessor-Leistung aus der Energiemessung von Windows: nur die Paket-Instanzen, mW in W
+        Assert.Equal(76.5, SensorHub.PackagePower(new() { ["rapl_package0_pkg"] = 76500, ["rapl_package0_core0_core"] = 9000 }), 3);
+        Assert.True(double.IsNaN(SensorHub.PackagePower(new() { ["rapl_package0_core0_core"] = 9000 })));
         Assert.Equal(300 * 33554432.0, DiskHealth.Written("INTEL SSDSC2KW512G8", 300, 0));
         Assert.Equal(2000 * 512.0, DiskHealth.Written("CT1000MX500SSD1", 7, 2000));
     }
@@ -95,5 +102,30 @@ public class SensorTests
         Assert.Contains(setup.First(g => g.Key == "gpu").Rows, r => r.De == "Boost-Takt");
         Assert.DoesNotContain(setup, g => g.Key.StartsWith("display") || g.Key is "net" or "smart");
         L.Set(UiLanguage.German);
+    }
+
+    [Fact]
+    public unsafe void GpuVendorInterfacesMatchTheHeaders()
+    {
+        // AMD ADL: Strukturgrößen laut SDK (AdapterInfo 1572, PMLog 2052 …); sonst bleibt ADL aus
+        Assert.True(Adl.SizesOk);
+        Assert.True(double.IsNaN(Adl.Range(0, 1, 150)));
+        Assert.Equal(65, Adl.Range(65, 1, 150));
+
+        // Intel IGCL: Eintrag 24 Byte (bool @0, Einheit @4, Typ @8, Wert @16), mW in W, nicht unterstützt = leer
+        byte* item = stackalloc byte[24];
+        new Span<byte>(item, 24).Clear();
+        item[0] = 1;
+        *(int*)(item + 4) = 10;  // mW
+        *(int*)(item + 8) = 9;   // double
+        *(double*)(item + 16) = 5000;
+        Assert.Equal(5.0, Igcl.Item(item, 0, out int units));
+        Assert.Equal(10, units);
+        *(int*)(item + 4) = 5;   // °C
+        *(int*)(item + 8) = 5;   // uint32
+        *(uint*)(item + 16) = 71;
+        Assert.Equal(71, Igcl.Item(item, 0, out _));
+        item[0] = 0;
+        Assert.True(double.IsNaN(Igcl.Item(item, 0, out _)));
     }
 }

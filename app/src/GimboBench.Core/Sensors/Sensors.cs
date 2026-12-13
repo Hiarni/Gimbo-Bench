@@ -34,16 +34,17 @@ public readonly record struct SensorSnapshot(
     /// <summary>Kernspannung in V (nur mit Sensor-Helfer, nicht auf jedem Prozessor), sonst NaN.</summary>
     public double CpuVolt { get; init; } = double.NaN;
 
-    /// <summary>Hotspot der Grafikkarte in °C (NVIDIA), sonst NaN.</summary>
+    /// <summary>Hotspot der Grafikkarte in °C (NVIDIA, AMD), sonst NaN.</summary>
     public double GpuHotspot { get; init; } = double.NaN;
 
     public static SensorSnapshot Empty => new(DateTime.Now, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN);
 }
 
 /// <summary>
-/// Liest Last, Takt und Temperaturen ohne eigenen Treiber: CPU über die Leistungsindikatoren von Windows,
-/// NVIDIA-Grafik über die NVML-Bibliothek des Treibers, andere Grafikkarten über die GPU-Indikatoren von Windows
-/// (Last und Grafikspeicher, keine Temperatur). Läuft auf eigenem Takt, Werte stehen in <see cref="Latest"/> und im Verlauf.
+/// Liest Last, Takt, Temperaturen und Leistung ohne eigenen Treiber: CPU über die Leistungsindikatoren und die
+/// Energiemessung von Windows, die Grafikkarte über die Bibliothek ihres Treibers (NVIDIA NVML, AMD ADL, Intel IGCL),
+/// alle anderen über die GPU-Indikatoren von Windows (Last und Grafikspeicher, keine Temperatur).
+/// Läuft auf eigenem Takt, Werte stehen in <see cref="Latest"/> und im Verlauf.
 /// </summary>
 public sealed class SensorHub : IDisposable
 {
@@ -51,7 +52,8 @@ public sealed class SensorHub : IDisposable
 
     private readonly Timer _timer;
     private readonly Pdh _pdh = new();
-    private readonly Nvml? _nvml;
+    private IGpuSensors? _gpu;
+    private string? _gpuLuid;
     private ulong _lastIdle, _lastTotal;
     private double _rawMhz = double.NaN;
     private double[]? _rawCore;
@@ -62,23 +64,50 @@ public sealed class SensorHub : IDisposable
     public SensorHub(int baseMhz, TimeSpan interval)
     {
         _baseMhz = baseMhz;
-        _nvml = Nvml.TryOpen();
         _pdh.Add("perf", @"\Processor Information(_Total)\% Processor Performance");
         _pdh.Add("coreUtil", @"\Processor Information(*)\% Processor Utility", wildcardSum: true);
         _pdh.Add("corePerf", @"\Processor Information(*)\% Processor Performance", wildcardSum: true);
         _pdh.Add("gpu3d", @"\GPU Engine(*engtype_3D)\Utilization Percentage", wildcardSum: true);
         _pdh.Add("vram", @"\GPU Adapter Memory(*)\Dedicated Usage", wildcardSum: true, max: true);
+        // Windows 11 misst die Prozessor-Leistung selbst (RAPL über die Energiemessung, in mW): ohne Adminrechte, für Intel, AMD und ARM
+        _pdh.Add("energy", @"\Energy Meter(*)\Power", wildcardSum: true);
         _pdh.Collect();
         Sample();
         _timer = new Timer(_ => Tick(), null, interval, interval);
     }
 
-    public string? GpuName => _nvml?.Name;
+    /// <summary>
+    /// Live-Werte von der Karte, die auch getestet wird (nach Hersteller: NVIDIA über NVML, AMD über ADL, Intel über IGCL).
+    /// Auslastung und Grafikspeicher kommen sonst aus Windows, ebenfalls nur von dieser Karte.
+    /// </summary>
+    /// <param name="vramBytes">eigener Grafikspeicher laut Windows, als Gesamtgröße, wenn der Hersteller sie nicht meldet</param>
+    public void SelectGpu(string name, uint vendorId, long luid, long vramBytes = 0)
+    {
+        IGpuSensors? next = vendorId switch
+        {
+            0x10DE => Nvml.TryOpen(name),
+            0x1002 => Adl.TryOpen(name),
+            0x8086 => Igcl.TryOpen(name, luid),
+            _ => null, // andere (z. B. Qualcomm): Last und Grafikspeicher aus Windows
+        };
+        lock (_sampleGate)
+        {
+            var old = _gpu;
+            _gpu = next;
+            _gpuLuid = luid != 0 ? $"luid_0x{(uint)(luid >> 32):X8}_0x{(uint)luid:X8}" : null;
+            _vramTotalGb = vramBytes > 0 ? vramBytes / 1073741824.0 : double.NaN;
+            old?.Dispose();
+        }
+    }
+
+    private double _vramTotalGb = double.NaN;
+
+    public string? GpuName => _gpu?.Name;
 
     /// <summary>Prozessor-Werte vom Sensor-Helfer (Temperatur, Leistung, Spannung); null = keine.</summary>
     public Func<LowLevel.CpuReading>? CpuSource { get; set; }
 
-    public bool HasGpuTemp => _nvml != null;
+    public bool HasGpuTemp => _gpu != null;
 
     public SensorSnapshot Latest { get; private set; } = SensorSnapshot.Empty;
 
@@ -149,34 +178,44 @@ public sealed class SensorHub : IDisposable
             used = (mem.TotalPhys - mem.AvailPhys) / 1073741824.0;
         }
 
-        double gLoad = _pdh.Value("gpu3d"), gTemp = double.NaN, gMhz = double.NaN, gMem = double.NaN, gPow = double.NaN, gFan = double.NaN;
-        double vUsed = _pdh.Value("vram") / 1073741824.0, vTotal = double.NaN;
-        if (_nvml is { } n)
+        double gLoad = _pdh.Value("gpu3d", _gpuLuid), gTemp = double.NaN, gMhz = double.NaN, gMem = double.NaN, gPow = double.NaN, gFan = double.NaN;
+        double vUsed = _pdh.Value("vram", _gpuLuid) / 1073741824.0, vTotal = _vramTotalGb, hot = double.NaN;
+        if (_gpu is { } n)
         {
             var v = n.Read();
-            gLoad = v.Load;
+            hot = v.Hotspot;
+            if (!double.IsNaN(v.Load)) gLoad = v.Load; // sonst bleibt die Last von Windows
             gTemp = v.Temp;
             gMhz = v.Mhz;
             gMem = v.MemMhz;
             gPow = v.Power;
             gFan = v.Fan;
             if (!double.IsNaN(v.VramUsed)) vUsed = v.VramUsed;
-            vTotal = v.VramTotal;
+            if (!double.IsNaN(v.VramTotal)) vTotal = v.VramTotal;
         }
         if (!double.IsNaN(gLoad)) gLoad = Math.Min(100, gLoad);
         var cpu = CpuSource?.Invoke() ?? LowLevel.CpuReading.Empty;
         var s = new SensorSnapshot(DateTime.Now, Math.Clamp(load, 0, 100), mhz, used, totalGb, gLoad, gTemp, gMhz, gMem, gPow, gFan, vUsed, vTotal)
         {
             CpuTemp = cpu.Temp,
-            CpuPower = cpu.Power,
+            CpuPower = double.IsNaN(cpu.Power) ? PackagePower(_pdh.Instances("energy")) : cpu.Power,
             CpuVolt = cpu.Vcore,
-            GpuHotspot = _nvml != null ? NvApi.ReadHotspot() : double.NaN,
+            GpuHotspot = hot,
             CoreLoad = PerCore(_pdh.Instances("coreUtil"), v => Math.Clamp(v, 0, 100)),
             CoreMhz = rawCore?.Select((v, i) => Plausible(v, prevCore != null && i < prevCore.Length ? prevCore[i] : double.NaN)).ToArray(),
         };
         if (double.IsNaN(load)) s = s with { CpuLoad = double.NaN };
         Latest = s;
         return s;
+    }
+
+    /// <summary>Leistung aller Prozessor-Pakete aus der Energiemessung von Windows (Instanzen „RAPL_Package0_PKG“, in mW).</summary>
+    // shortcut: nur Instanzen mit „_PKG“ (Intel, AMD); ARM-Geräte benennen ihre Messstellen anders und bleiben leer, bis ein Name belegt ist
+    internal static double PackagePower(Dictionary<string, double> instances)
+    {
+        var pkg = instances.Where(kv => kv.Key.EndsWith("_pkg", StringComparison.OrdinalIgnoreCase)).Select(kv => kv.Value).ToList();
+        double w = pkg.Count > 0 ? pkg.Sum() / 1000 : double.NaN;
+        return w is > 0 and < 1500 ? w : double.NaN;
     }
 
     /// <summary>
@@ -209,7 +248,7 @@ public sealed class SensorHub : IDisposable
             if (_disposed) return;
             _disposed = true;
             _pdh.Dispose();
-            _nvml?.Dispose();
+            _gpu?.Dispose();
         }
     }
 
@@ -256,7 +295,8 @@ internal sealed class Pdh : IDisposable
         if (_query != 0) PdhCollectQueryData(_query);
     }
 
-    public unsafe double Value(string key)
+    /// <param name="adapter">PDH-Kennung einer Karte („luid_0x…_0x…“): nur deren Wert; sonst der größte Adapter.</param>
+    public unsafe double Value(string key, string? adapter = null)
     {
         if (!_counters.TryGetValue(key, out var c)) return double.NaN;
         if (!c.Sum)
@@ -283,6 +323,7 @@ internal sealed class Pdh : IDisposable
                 perAdapter[luid] = perAdapter.GetValueOrDefault(luid) + items[i].Value.Value;
                 sum += items[i].Value.Value;
             }
+            if (adapter != null && perAdapter.TryGetValue(adapter, out var mine)) return mine;
             foreach (var v in perAdapter.Values) best = Math.Max(best, v);
             return c.Max || perAdapter.Count > 0 ? best : sum;
         }
@@ -359,7 +400,17 @@ internal sealed class Pdh : IDisposable
 }
 
 /// <summary>NVIDIA Management Library (liegt jedem NVIDIA-Treiber bei): Temperatur, Takt, Leistungsaufnahme, Lüfter.</summary>
-public sealed class Nvml : IDisposable
+/// <summary>Live-Werte einer Grafikkarte, gleich für jeden Hersteller. NaN = nicht verfügbar.</summary>
+public readonly record struct GpuValues(double Load, double Temp, double Mhz, double MemMhz, double Power, double Fan, double VramUsed, double VramTotal, double Hotspot = double.NaN);
+
+/// <summary>Live-Sensoren einer Grafikkarte über die Schnittstelle ihres Herstellers.</summary>
+public interface IGpuSensors : IDisposable
+{
+    string Name { get; }
+    GpuValues Read();
+}
+
+public sealed class Nvml : IGpuSensors
 {
     private readonly nint _lib;
     private readonly nint _dev;
@@ -373,20 +424,34 @@ public sealed class Nvml : IDisposable
 
     public string Name { get; } = "";
 
-    public readonly record struct Values(double Load, double Temp, double Mhz, double MemMhz, double Power, double Fan, double VramUsed, double VramTotal);
-
-    private unsafe Nvml(nint lib)
+    private unsafe Nvml(nint lib, string? want)
     {
         _lib = lib;
         var init = (delegate* unmanaged<int>)NativeLibrary.GetExport(lib, "nvmlInit_v2");
         if (init() != 0) throw new InvalidOperationException();
         var byIndex = (delegate* unmanaged<uint, nint*, int>)NativeLibrary.GetExport(lib, "nvmlDeviceGetHandleByIndex_v2");
-        nint dev;
-        if (byIndex(0, &dev) != 0) throw new InvalidOperationException();
-        _dev = dev;
+        var count = (delegate* unmanaged<uint*, int>)NativeLibrary.GetExport(lib, "nvmlDeviceGetCount_v2");
         var name = (delegate* unmanaged<nint, byte*, uint, int>)NativeLibrary.GetExport(lib, "nvmlDeviceGetName");
+        uint n = 0;
+        if (count(&n) != 0 || n == 0) throw new InvalidOperationException();
         var buf = stackalloc byte[96];
-        if (name(dev, buf, 96) == 0) Name = Encoding.UTF8.GetString(buf, new ReadOnlySpan<byte>(buf, 96).IndexOf((byte)0));
+        // die Karte mit dem gesuchten Namen; ohne Namen die erste
+        // shortcut: zwei gleiche Karten sind über den Namen nicht zu unterscheiden, dann gilt die erste; Zuordnung über die PCI-Adresse, falls das je jemand meldet
+        bool Match(string s) => want != null && s.Trim().Equals(want.Trim(), StringComparison.OrdinalIgnoreCase);
+        for (uint i = 0; i < n; i++)
+        {
+            nint dev;
+            if (byIndex(i, &dev) != 0) continue;
+            buf[0] = 0;
+            var devName = name(dev, buf, 96) == 0 ? Encoding.UTF8.GetString(buf, new ReadOnlySpan<byte>(buf, 96).IndexOf((byte)0)) : "";
+            if (_dev != 0 && !Match(devName)) continue;
+            _dev = dev;
+            Name = devName;
+            _first = i == 0;
+            if (want == null || Match(devName)) break;
+        }
+        // mehrere Karten und die gesuchte ist nicht dabei: lieber keine Werte als die einer anderen Karte
+        if (_dev == 0 || want != null && n > 1 && !Match(Name)) throw new InvalidOperationException();
         _temp = (delegate* unmanaged<nint, int, uint*, int>)NativeLibrary.GetExport(lib, "nvmlDeviceGetTemperature");
         _clock = (delegate* unmanaged<nint, int, uint*, int>)NativeLibrary.GetExport(lib, "nvmlDeviceGetClockInfo");
         _power = (delegate* unmanaged<nint, uint*, int>)NativeLibrary.GetExport(lib, "nvmlDeviceGetPowerUsage");
@@ -396,14 +461,17 @@ public sealed class Nvml : IDisposable
         _shutdown = (delegate* unmanaged<int>)NativeLibrary.GetExport(lib, "nvmlShutdown");
     }
 
-    public static Nvml? TryOpen()
+    private readonly bool _first;
+
+    /// <param name="name">Name der Karte wie in Windows; null = die erste NVIDIA-Karte.</param>
+    public static Nvml? TryOpen(string? name = null)
     {
         foreach (var path in new[] { "nvml.dll", Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), @"NVIDIA Corporation\NVSMI\nvml.dll") })
         {
             if (!NativeLibrary.TryLoad(path, out var lib)) continue;
             try
             {
-                return new Nvml(lib);
+                return new Nvml(lib, name);
             }
             catch
             {
@@ -413,7 +481,7 @@ public sealed class Nvml : IDisposable
         return null;
     }
 
-    public unsafe Values Read()
+    public unsafe GpuValues Read()
     {
         uint t = 0, c = 0, m = 0, p = 0, f = 0;
         uint* u = stackalloc uint[2];
@@ -430,7 +498,8 @@ public sealed class Nvml : IDisposable
             total = mem[0] / 1073741824.0;
             used = mem[2] / 1073741824.0;
         }
-        return new Values(load, temp, mhz, memMhz, power, fan, used, total);
+        // shortcut: NVAPI liest den Hotspot immer von der ersten NVIDIA-Karte, daher nur für diese
+        return new GpuValues(load, temp, mhz, memMhz, power, fan, used, total, _first ? NvApi.ReadHotspot() : double.NaN);
     }
 
     /// <summary>
