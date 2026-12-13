@@ -14,12 +14,13 @@
 
 ## 1.5.0
 
-- AMD and Intel graphics cards show live temperature, clock, memory clock, load, fan and power, AMD also the hotspot. The values come through the driver's interface and always from the card being tested, also on laptops with two graphics chips
+- AMD and Intel graphics cards show live temperature, clock, memory clock, load, fan and power, AMD also the hotspot, both the video memory temperature. The values come through the driver's interface and always from the card being tested, also on laptops with two graphics chips
 - Processor power in watts without the sensor helper and without admin rights, straight from the Windows 11 energy meter
 - Laptop battery in the system info: health compared to new, capacity, charge cycles, charge level and current draw
+- Intel processors: power limits PL1 with time window and PL2, plus the temperature at which they throttle (via the sensor helper)
 
 <details>
-<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-en-6.svg" alt="6 bug fixes – Show list"></picture></summary>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-en-8.svg" alt="8 bug fixes – Show list"></picture></summary>
 
 <br>
 
@@ -29,6 +30,8 @@
 | <picture><img src="https://img.shields.io/badge/Sensors-14B8A6?style=flat-square" alt="Sensors"></picture> | Ryzen processors with a shifted temperature scale no longer show their temperature 49 °C too high |
 | <picture><img src="https://img.shields.io/badge/Sensors-14B8A6?style=flat-square" alt="Sensors"></picture> | Ryzen laptop chips without chiplets (e.g. Strix Point) no longer show made-up chiplet temperatures |
 | <picture><img src="https://img.shields.io/badge/Sensors-14B8A6?style=flat-square" alt="Sensors"></picture> | Intel processors from the 11th generation read the package temperature with the right bit width |
+| <picture><img src="https://img.shields.io/badge/Sensors-14B8A6?style=flat-square" alt="Sensors"></picture> | Cache layout of newer laptop processors (Intel with P- and E-cores, Ryzen with Zen 5 and Zen 5c) is now right: Windows reports each cache on its own, including different-sized L2 and L3 |
+| <picture><img src="https://img.shields.io/badge/Sensors-14B8A6?style=flat-square" alt="Sensors"></picture> | Built-in laptop screens with HDR no longer show “not supported” on Windows 11 24H2 |
 | <picture><img src="https://img.shields.io/badge/Sensors-14B8A6?style=flat-square" alt="Sensors"></picture> | With several graphics cards or chosen processor graphics, load, video memory and temperature show the tested card, not the first NVIDIA card or the busiest one |
 | <picture><img src="https://img.shields.io/badge/Interface-3B82F6?style=flat-square" alt="Interface"></picture> | Notes about the sensor helper now say correctly that it is only needed for temperature and voltage |
 

@@ -49,8 +49,8 @@ public static class DisplayDetails
             if (t is { HasColor: true })
             {
                 g.Add("Farbtiefe", "Color depth", L.T($"{t.Bits} Bit je Farbe", $"{t.Bits} bit per color") + (t.Encoding switch { 0 => " · RGB", 1 => " · YCbCr 4:4:4", 2 => " · YCbCr 4:2:2", 3 => " · YCbCr 4:2:0", 4 => " · ICtCp", _ => "" }));
-                // Windows meldet „erweiterte Farbe möglich“ auch bei Monitoren ohne HDR; deshalb zählt zusätzlich, was der Monitor selbst angibt
-                bool hdrCapable = t.HdrSupported && (edid == null || edid.HdrFormats.Count > 0);
+                // ältere Windows melden nur „erweiterte Farbe möglich“, auch ohne HDR; dann zählt zusätzlich, was der Monitor selbst angibt
+                bool hdrCapable = t.HdrSupported && (t.HdrExact || edid == null || edid.HdrFormats.Count > 0);
                 g.Add("HDR", "HDR", t.HdrOn ? L.T("an", "on") : hdrCapable ? L.T("möglich, aber aus", "supported, but off") : L.T("nicht möglich", "not supported"));
                 if (t.HdrOn && t.SdrWhite > 0) g.Add("SDR-Helligkeit im HDR-Betrieb", "SDR brightness in HDR mode", $"{t.SdrWhite:0} cd/m²", true);
             }
@@ -165,6 +165,7 @@ public static class DisplayDetails
         public bool HasColor { get; set; }
         public bool HdrSupported { get; set; }
         public bool HdrOn { get; set; }
+        public bool HdrExact { get; set; }
         public int Encoding { get; set; }
         public uint Bits { get; set; }
         public double SdrWhite { get; set; }
@@ -185,8 +186,18 @@ public static class DisplayDetails
                 var name = new TargetName { Header = new Header { Type = 2, Size = (uint)Marshal.SizeOf<TargetName>(), Adapter = tg.Adapter, Id = tg.Id } };
                 if (DisplayConfigGetDeviceInfo(ref name) != 0) continue;
                 var t = new Target(name.DevicePath ?? "", name.FriendlyName ?? "", tg.Output, tg.RefreshNum, tg.RefreshDen);
+                // Windows 11 24H2 und neuer: HDR-Fähigkeit und aktiver Modus direkt (auch für eingebaute Laptop-Bildschirme ohne HDR-Angabe im EDID)
+                var color2 = new ColorInfo2 { Header = new Header { Type = 15, Size = (uint)Marshal.SizeOf<ColorInfo2>(), Adapter = tg.Adapter, Id = tg.Id } };
                 var color = new ColorInfo { Header = new Header { Type = 9, Size = (uint)Marshal.SizeOf<ColorInfo>(), Adapter = tg.Adapter, Id = tg.Id } };
-                if (DisplayConfigGetDeviceInfo(ref color) == 0)
+                if (DisplayConfigGetDeviceInfo(ref color2) == 0)
+                {
+                    t.HasColor = t.HdrExact = true;
+                    t.HdrSupported = (color2.Value & 0x10) != 0; // highDynamicRangeSupported
+                    t.HdrOn = color2.ActiveMode == 2;           // DISPLAYCONFIG_ADVANCED_COLOR_MODE_HDR
+                    t.Encoding = color2.Encoding;
+                    t.Bits = color2.Bits;
+                }
+                else if (DisplayConfigGetDeviceInfo(ref color) == 0)
                 {
                     t.HasColor = true;
                     t.HdrSupported = (color.Value & 1) != 0;
@@ -413,6 +424,17 @@ public static class DisplayDetails
         public uint Bits;
     }
 
+    /// <summary>DISPLAYCONFIG_GET_ADVANCED_COLOR_INFO_2 (wingdi.h, SDK 10.0.26100): Bit 4 HDR möglich, Modus 0 SDR, 1 WCG, 2 HDR.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    private struct ColorInfo2
+    {
+        public Header Header;
+        public uint Value;
+        public int Encoding;
+        public uint Bits;
+        public int ActiveMode;
+    }
+
     [StructLayout(LayoutKind.Sequential)]
     private struct SdrWhite
     {
@@ -446,4 +468,7 @@ public static class DisplayDetails
 
     [DllImport("user32.dll")]
     private static extern int DisplayConfigGetDeviceInfo(ref SdrWhite info);
+
+    [DllImport("user32.dll")]
+    private static extern int DisplayConfigGetDeviceInfo(ref ColorInfo2 info);
 }

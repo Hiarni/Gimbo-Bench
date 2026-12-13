@@ -105,6 +105,16 @@ public class SensorTests
     }
 
     [Fact]
+    public void IntelPowerLimitsDecode()
+    {
+        // Einheiten 0xA0E03: 1/8 W, 1/1024 s. PL1 125 W über 56 s (Y 15, Z 3), PL2 253 W, beide an
+        ulong limit = 1000UL | 0x8000 | 15UL << 17 | 3UL << 22 | 2024UL << 32 | 1UL << 47;
+        var (pl1, tau, pl2) = CpuSensors.DecodePowerLimit(limit, 0xA0E03);
+        Assert.Equal((125.0, 56.0, 253.0), (pl1, tau, pl2));
+        Assert.True(double.IsNaN(CpuSensors.DecodePowerLimit(1000, 0xA0E03).Pl1)); // PL1 aus
+    }
+
+    [Fact]
     public unsafe void GpuVendorInterfacesMatchTheHeaders()
     {
         // AMD ADL: Strukturgrößen laut SDK (AdapterInfo 1572, PMLog 2052 …); sonst bleibt ADL aus

@@ -132,8 +132,55 @@ public static class CpuDetails
         return f;
     }
 
-    /// <summary>Caches je Stufe: Größe je Stück, Assoziativität, Zeilengröße und wie oft es sie gibt (CPUID 4 bzw. 0x8000001D).</summary>
+    /// <summary>
+    /// Caches je Stufe: Größe je Stück, Assoziativität, Zeilengröße und wie oft es sie gibt. Von Windows, das jeden Cache
+    /// einzeln kennt (auch verschiedene L2/L3 bei P-/E-Kernen oder Zen 5/5c); nur wenn das fehlt, aus CPUID 4 bzw. 0x8000001D.
+    /// </summary>
     public static List<Cache> Caches()
+    {
+        try
+        {
+            GetLogicalProcessorInformationEx(RelationCache, null, out uint len);
+            if (len > 0)
+            {
+                var buf = new byte[len];
+                if (GetLogicalProcessorInformationEx(RelationCache, buf, out len) && ParseCaches(buf.AsSpan(0, (int)len)) is { Count: > 0 } fromWindows)
+                    return fromWindows;
+            }
+        }
+        catch { }
+        return CpuidCaches();
+    }
+
+    private const int RelationCache = 2;
+
+    /// <summary>
+    /// Liest SYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX-Einträge (je Cache einer): Art @0, Größe @4, dann CACHE_RELATIONSHIP
+    /// mit Stufe @8, Assoziativität @9 (0xFF = voll), Zeile @10, Größe @12, Typ @16 (0 gemeinsam, 1 Befehle, 2 Daten).
+    /// Gleiche Caches werden gezählt.
+    /// </summary>
+    internal static List<Cache> ParseCaches(ReadOnlySpan<byte> buf)
+    {
+        var count = new Dictionary<(int Level, int Type, long Bytes, int Ways, int Line), int>();
+        for (int off = 0; off + 20 <= buf.Length;)
+        {
+            int size = BitConverter.ToInt32(buf[(off + 4)..]);
+            if (size < 20 || off + size > buf.Length) break;
+            int type = BitConverter.ToInt32(buf[(off + 16)..]);
+            if (BitConverter.ToInt32(buf[off..]) == RelationCache && type is >= 0 and <= 2)
+            {
+                var key = (Level: (int)buf[off + 8], Type: type, Bytes: (long)BitConverter.ToUInt32(buf[(off + 12)..]),
+                    Ways: buf[off + 9] == 0xFF ? 0 : buf[off + 9], Line: (int)BitConverter.ToUInt16(buf[(off + 10)..]));
+                if (key.Level is >= 1 and <= 4 && key.Bytes > 0) count[key] = count.GetValueOrDefault(key) + 1;
+            }
+            off += size;
+        }
+        return count.OrderBy(c => c.Key.Level).ThenByDescending(c => c.Key.Type).ThenByDescending(c => c.Key.Bytes)
+            .Select(c => new Cache(c.Key.Level, c.Key.Type switch { 2 => "D", 1 => "I", _ => "" }, c.Key.Bytes, c.Key.Ways, c.Key.Line, c.Value))
+            .ToList();
+    }
+
+    private static List<Cache> CpuidCaches()
     {
         var list = new List<Cache>();
         uint leaf;
@@ -274,6 +321,9 @@ public static class CpuDetails
         var count = c.Instances > 1 ? $"{c.Instances} × {size}" : c.Instances == 0 ? size + L.T(" je Kern (P/E verschieden)", " per core (P/E differ)") : size;
         return count + $" · {ways} · {c.Line} B";
     }
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool GetLogicalProcessorInformationEx(int relationship, byte[]? buffer, out uint returnedLength);
 
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern bool GetSystemCpuSetInformation(nint information, uint bufferLength, out uint returnedLength, nint process, uint flags);

@@ -14,7 +14,7 @@ public sealed unsafe class Igcl : IGpuSensors
     // ctl_init_args_t 36 Byte, ctl_device_adapter_properties_t 320 Byte, ctl_power_telemetry_t 1024 Byte
     private const int InitSize = 36, PropsSize = 320, TelemetrySize = 1024;
     // Stellen in ctl_power_telemetry_t; jeder Eintrag (ctl_oc_telemetry_item_t) ist 24 Byte: bool @0, Einheit @4, Typ @8, Wert @16
-    private const int TimeStamp = 8, GpuEnergy = 32, GpuClock = 80, GpuTemp = 104, GlobalActivity = 128, VramClock = 256, CardEnergy = 384, Fan0 = 688;
+    private const int TimeStamp = 8, GpuEnergy = 32, GpuClock = 80, GpuTemp = 104, GlobalActivity = 128, VramClock = 256, VramTemp = 352, CardEnergy = 384, Fan0 = 688;
     private const int UnitPercent = 11;
 
     private readonly nint _lib;
@@ -143,7 +143,7 @@ public sealed unsafe class Igcl : IGpuSensors
                 Adl.Range(Item(t, VramClock), 1, 30000),
                 Adl.Range(power, 0.1, 1500),
                 fanUnits == UnitPercent ? Adl.Range(fan, 0, 100.5) : double.NaN,
-                double.NaN, double.NaN);
+                double.NaN, double.NaN, double.NaN, Adl.Range(Item(t, VramTemp), 1, 150));
             return _last;
         }
     }

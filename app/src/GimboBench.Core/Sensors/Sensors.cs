@@ -37,6 +37,9 @@ public readonly record struct SensorSnapshot(
     /// <summary>Hotspot der Grafikkarte in °C (NVIDIA, AMD), sonst NaN.</summary>
     public double GpuHotspot { get; init; } = double.NaN;
 
+    /// <summary>Temperatur des Grafikspeichers in °C (AMD, Intel Arc), sonst NaN.</summary>
+    public double GpuMemTemp { get; init; } = double.NaN;
+
     public static SensorSnapshot Empty => new(DateTime.Now, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN);
 }
 
@@ -179,11 +182,12 @@ public sealed class SensorHub : IDisposable
         }
 
         double gLoad = _pdh.Value("gpu3d", _gpuLuid), gTemp = double.NaN, gMhz = double.NaN, gMem = double.NaN, gPow = double.NaN, gFan = double.NaN;
-        double vUsed = _pdh.Value("vram", _gpuLuid) / 1073741824.0, vTotal = _vramTotalGb, hot = double.NaN;
+        double vUsed = _pdh.Value("vram", _gpuLuid) / 1073741824.0, vTotal = _vramTotalGb, hot = double.NaN, memTemp = double.NaN;
         if (_gpu is { } n)
         {
             var v = n.Read();
             hot = v.Hotspot;
+            memTemp = v.MemTemp;
             if (!double.IsNaN(v.Load)) gLoad = v.Load; // sonst bleibt die Last von Windows
             gTemp = v.Temp;
             gMhz = v.Mhz;
@@ -201,6 +205,7 @@ public sealed class SensorHub : IDisposable
             CpuPower = double.IsNaN(cpu.Power) ? PackagePower(_pdh.Instances("energy")) : cpu.Power,
             CpuVolt = cpu.Vcore,
             GpuHotspot = hot,
+            GpuMemTemp = memTemp,
             CoreLoad = PerCore(_pdh.Instances("coreUtil"), v => Math.Clamp(v, 0, 100)),
             CoreMhz = rawCore?.Select((v, i) => Plausible(v, prevCore != null && i < prevCore.Length ? prevCore[i] : double.NaN)).ToArray(),
         };
@@ -401,7 +406,7 @@ internal sealed class Pdh : IDisposable
 
 /// <summary>NVIDIA Management Library (liegt jedem NVIDIA-Treiber bei): Temperatur, Takt, Leistungsaufnahme, Lüfter.</summary>
 /// <summary>Live-Werte einer Grafikkarte, gleich für jeden Hersteller. NaN = nicht verfügbar.</summary>
-public readonly record struct GpuValues(double Load, double Temp, double Mhz, double MemMhz, double Power, double Fan, double VramUsed, double VramTotal, double Hotspot = double.NaN);
+public readonly record struct GpuValues(double Load, double Temp, double Mhz, double MemMhz, double Power, double Fan, double VramUsed, double VramTotal, double Hotspot = double.NaN, double MemTemp = double.NaN);
 
 /// <summary>Live-Sensoren einer Grafikkarte über die Schnittstelle ihres Herstellers.</summary>
 public interface IGpuSensors : IDisposable

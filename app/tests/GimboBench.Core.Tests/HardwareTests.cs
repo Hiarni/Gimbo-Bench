@@ -80,6 +80,28 @@ public class HardwareTests
         var c = new CpuDetails.Cache(2, "", 512 * 1024, 8, 64, 8);
         Assert.Contains("8 × 512 KB", CpuDetails.Describe(c));
         Assert.Contains("64 B", CpuDetails.Describe(c));
+
+        // Windows-Einträge wie auf Strix Point: zwei verschieden große L3 bleiben getrennt, gleiche werden gezählt
+        static byte[] Entry(byte level, byte ways, uint bytes, int type)
+        {
+            var e = new byte[48];
+            BitConverter.GetBytes(2).CopyTo(e, 0);
+            BitConverter.GetBytes(48).CopyTo(e, 4);
+            e[8] = level;
+            e[9] = ways;
+            BitConverter.GetBytes((ushort)64).CopyTo(e, 10);
+            BitConverter.GetBytes(bytes).CopyTo(e, 12);
+            BitConverter.GetBytes(type).CopyTo(e, 16);
+            return e;
+        }
+        var buf = Entry(3, 16, 16u << 20, 0).Concat(Entry(3, 16, 8u << 20, 0)).Concat(Entry(2, 8, 1u << 20, 0)).Concat(Entry(2, 8, 1u << 20, 0))
+            .Concat(Entry(1, 0xFF, 32768, 2)).ToArray();
+        var list = CpuDetails.ParseCaches(buf);
+        Assert.Equal(4, list.Count);
+        Assert.Equal((1, "D", 0), (list[0].Level, list[0].Kind, list[0].Ways));
+        Assert.Equal(2, list[1].Instances);
+        Assert.Equal((3, 16L << 20, 1), (list[2].Level, list[2].Bytes, list[2].Instances));
+        Assert.Equal(8L << 20, list[3].Bytes);
     }
 
     [Fact]

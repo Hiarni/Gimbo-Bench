@@ -13,7 +13,7 @@ namespace GimboBench.Core.Sensors;
 public sealed unsafe class Adl : IGpuSensors
 {
     private const int MaxSensors = 256;
-    private const int SensorGfxClk = 1, SensorMemClk = 2, SensorTempEdge = 8, SensorFanPercent = 15, SensorActivityGfx = 19,
+    private const int SensorGfxClk = 1, SensorMemClk = 2, SensorTempEdge = 8, SensorTempMem = 9, SensorFanPercent = 15, SensorActivityGfx = 19,
         SensorAsicPower = 23, SensorTempHotspot = 27, SensorTempGfx = 28, SensorBoardPower = 73;
 
     private readonly nint _lib;
@@ -151,7 +151,7 @@ public sealed unsafe class Adl : IGpuSensors
     {
         lock (_gate)
         {
-            double temp = double.NaN, hot = double.NaN, mhz = double.NaN, mem = double.NaN, load = double.NaN, fan = double.NaN, power = double.NaN;
+            double temp = double.NaN, hot = double.NaN, memTemp = double.NaN, mhz = double.NaN, mem = double.NaN, load = double.NaN, fan = double.NaN, power = double.NaN;
             var log = new PmLogOutput();
             if (_pmlog != null && _pmlog(_ctx, _index, &log) == 0)
             {
@@ -159,6 +159,7 @@ public sealed unsafe class Adl : IGpuSensors
                 temp = S(l, SensorTempEdge);
                 if (double.IsNaN(temp)) temp = S(l, SensorTempGfx); // Prozessor-Grafik (APU) hat keinen Edge-Sensor
                 hot = S(l, SensorTempHotspot);
+                memTemp = S(l, SensorTempMem);
                 mhz = S(l, SensorGfxClk);
                 mem = S(l, SensorMemClk);
                 load = S(l, SensorActivityGfx);
@@ -187,7 +188,7 @@ public sealed unsafe class Adl : IGpuSensors
             _load = Smooth(_load, Range(load, 0, 100.5));
             _mhz = Smooth(_mhz, Range(mhz, 1, 10000));
             return new GpuValues(Math.Min(100, _load), Range(temp, 1, 150), _mhz, Range(mem, 1, 20000), Range(power, 0.1, 1500),
-                Range(fan, 0, 100.5), double.NaN, double.NaN, Range(hot, 1, 150));
+                Range(fan, 0, 100.5), double.NaN, double.NaN, Range(hot, 1, 150), Range(memTemp, 1, 150));
         }
     }
 

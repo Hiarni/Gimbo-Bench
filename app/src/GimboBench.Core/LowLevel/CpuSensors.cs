@@ -75,6 +75,41 @@ public sealed class CpuSensors : IDisposable
 
     private uint Smn(uint addr) => PawnIo.Locked(PawnIo.PciMutex, () => (uint)_io.Execute("ioctl_read_smn", [addr], 1)[0]);
 
+    /// <summary>
+    /// Intel: Leistungsgrenzen und Drosselgrenze. PL1/PL2 aus MSR_PKG_POWER_LIMIT (0x610) mit den Einheiten aus 0x606,
+    /// Drosselgrenze = TjMax − TCC-Versatz (0x1A2, Bits 30:24 wie Linux intel_tcc für neuere Modelle). Bei AMD leer.
+    /// shortcut: liest nur die MSR-Grenzen; setzt das BIOS zusätzlich niedrigere über MMIO (MCHBAR), gilt die niedrigere. Nachrüsten, wenn Nutzer abweichende Werte melden.
+    /// </summary>
+    public (double Pl1, double Pl1Seconds, double Pl2, int TjMax, int TccOffset)? IntelLimits()
+    {
+        if (_amd) return null;
+        try
+        {
+            var (pl1, tau, pl2) = DecodePowerLimit(Msr(0x610), Msr(0x606));
+            int offset = (int)((Msr(0x1A2) >> 24) & 0x7F);
+            return (pl1, tau, pl2, _tjMax, offset < _tjMax - 40 ? offset : 0);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// MSR_PKG_POWER_LIMIT laut Intel SDM Bd. 4: PL1 Bits 14:0, an mit Bit 15, Zeitfenster Bits 23:17 (2^Y · (1 + Z/4) Zeiteinheiten);
+    /// PL2 Bits 46:32, an mit Bit 47. Einheiten aus MSR_RAPL_POWER_UNIT: Leistung 1/2^(Bits 3:0) W, Zeit 1/2^(Bits 19:16) s.
+    /// Abgeschaltete Grenzen sind NaN.
+    /// </summary>
+    internal static (double Pl1, double Pl1Seconds, double Pl2) DecodePowerLimit(ulong limit, ulong units)
+    {
+        double pu = Math.Pow(0.5, units & 0xF), tu = Math.Pow(0.5, (units >> 16) & 0xF);
+        double pl1 = (limit & 0x8000) != 0 ? (limit & 0x7FFF) * pu : double.NaN;
+        double pl2 = (limit & (1UL << 47)) != 0 ? ((limit >> 32) & 0x7FFF) * pu : double.NaN;
+        int y = (int)((limit >> 17) & 0x1F), z = (int)((limit >> 22) & 3);
+        double tau = double.IsNaN(pl1) ? double.NaN : Math.Pow(2, y) * (1 + z / 4.0) * tu;
+        return (pl1, tau, pl2);
+    }
+
     public CpuReading Read()
     {
         double temp = double.NaN, power = double.NaN, vcore = double.NaN, vsoc = double.NaN;

@@ -113,6 +113,10 @@ public static class InfoHints
             "Unter der SoC-Spannung, sonst meist Standard.", "Below the SoC voltage, otherwise usually default.");
         H("PPT (Leistung des Sockels)", "Höchste Leistung in Watt, die der Prozessor aus dem Sockel ziehen darf.", "Highest power in watts the processor may draw from the socket.",
             "Höher erlaubt mehr Takt unter Volllast, braucht aber eine gute Kühlung.", "Higher allows more clock under full load but needs good cooling.");
+        H("PL1 (Dauer-Leistungsgrenze)", "Leistung, die ein Intel-Prozessor im Mittel über das Zeitfenster ziehen darf.", "Power an Intel processor may draw on average over the time window.",
+            "Höher hält den Takt unter Dauerlast, braucht aber eine gute Kühlung.", "Higher keeps the clock under sustained load but needs good cooling.");
+        H("PL2 (Kurzzeit-Leistungsgrenze)", "Leistung, die ein Intel-Prozessor kurz als Spitze ziehen darf.", "Power an Intel processor may draw briefly as a peak.");
+        H("Drosselt ab", "Temperatur, ab der der Prozessor den Takt senkt, um sich zu schützen.", "Temperature at which the processor lowers its clock to protect itself.");
         H("TDC (Dauerstrom)", "Strom, den die Spannungsversorgung dauerhaft liefern darf.", "Current the voltage supply may deliver continuously.");
         H("EDC (Spitzenstrom)", "Strom, den die Spannungsversorgung kurz als Spitze liefern darf.", "Current the voltage supply may deliver briefly as a peak.");
         H("SMU-Firmware", "Firmware des Steuerchips im Prozessor, kommt mit dem BIOS.", "Firmware of the control chip in the processor, comes with the BIOS.",

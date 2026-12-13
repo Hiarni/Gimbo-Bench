@@ -340,7 +340,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         SensorCpuPower = double.IsNaN(s.CpuPower) ? "" : $"{s.CpuPower:0} W";
         SensorGpu = double.IsNaN(s.GpuLoad) ? "–" : $"{s.GpuLoad:0} %";
         SensorGpuTemp = double.IsNaN(s.GpuTemp) ? "" : $"{s.GpuTemp:0} °C";
-        SensorGpuHotspot = double.IsNaN(s.GpuHotspot) ? SensorGpuTemp : $"{SensorGpuTemp} · Hotspot {s.GpuHotspot:0} °C";
+        SensorGpuHotspot = (double.IsNaN(s.GpuHotspot) ? SensorGpuTemp : $"{SensorGpuTemp} · Hotspot {s.GpuHotspot:0} °C")
+            + (double.IsNaN(s.GpuMemTemp) ? "" : L.T($" · Speicher {s.GpuMemTemp:0} °C", $" · memory {s.GpuMemTemp:0} °C"));
         OnPropertyChanged(nameof(SensorCpuTempPower));
         SensorPower = double.IsNaN(s.GpuPower) ? "" : $"{s.GpuPower:0} W";
         SensorRam = double.IsNaN(s.RamUsedGb) ? "–" : $"{Fmt.N1(s.RamUsedGb)} / {s.RamTotalGb:0} GB";

@@ -9,7 +9,7 @@ namespace GimboBench.Core.Sensors;
 /// </summary>
 public sealed class RunClocks
 {
-    private double _cpuSum, _cpuMax, _gpuSum, _gpuMax, _memMax, _tempMax, _powerMax, _hotMax, _cpuTempMax, _cpuPowerMax, _cpuVoltMax;
+    private double _cpuSum, _cpuMax, _gpuSum, _gpuMax, _memMax, _tempMax, _powerMax, _hotMax, _memTempMax, _cpuTempMax, _cpuPowerMax, _cpuVoltMax;
     private int _cpuN, _gpuN;
     private double[]? _prevCore;
 
@@ -56,6 +56,7 @@ public sealed class RunClocks
             if (s.GpuMemMhz > 0) _memMax = Math.Max(_memMax, s.GpuMemMhz);
             if (s.GpuTemp > 0) _tempMax = Math.Max(_tempMax, s.GpuTemp);
             if (s.GpuHotspot > 0) _hotMax = Math.Max(_hotMax, s.GpuHotspot);
+            if (s.GpuMemTemp > 0) _memTempMax = Math.Max(_memTempMax, s.GpuMemTemp);
             if (s.GpuPower > 0) _powerMax = Math.Max(_powerMax, s.GpuPower);
         }
     }
@@ -77,7 +78,8 @@ public sealed class RunClocks
         if (_gpuN > 0)
             Add("Grafik (Schnitt / Spitze)", "Graphics (average / peak)", $"{Fmt.N0(_gpuSum / _gpuN)} / {Fmt.N0(_gpuMax)} MHz");
         if (_memMax > 0) Add("Grafikspeicher", "Video memory", $"{Fmt.N0(_memMax)} MHz", true);
-        if (_tempMax > 0) Add("Grafik-Temperatur (höchste)", "Graphics temperature (highest)", $"{_tempMax:0} °C" + (_hotMax > 0 ? L.T($" · Hotspot {_hotMax:0} °C", $" · hotspot {_hotMax:0} °C") : ""));
+        if (_tempMax > 0) Add("Grafik-Temperatur (höchste)", "Graphics temperature (highest)", $"{_tempMax:0} °C" + (_hotMax > 0 ? L.T($" · Hotspot {_hotMax:0} °C", $" · hotspot {_hotMax:0} °C") : "")
+            + (_memTempMax > 0 ? L.T($" · Speicher {_memTempMax:0} °C", $" · memory {_memTempMax:0} °C") : ""));
         if (_powerMax > 0) Add("Grafik-Leistung (höchste)", "Graphics power (highest)", $"{_powerMax:0} W", true);
         if (g.Rows.Count == 0) return null;
         g.Headline = g.Rows[0].Value;

@@ -112,18 +112,14 @@ public static class SystemDetails
             caches[Int(o["Level"])] = caches.GetValueOrDefault(Int(o["Level"])) + Long(o["InstalledSize"]);
         var cpuCaches = CpuDetails.Caches();
         if (cpuCaches.Count == 0 && caches.TryGetValue(3, out var l1)) g.Add("L1-Cache", "L1 cache", Fmt.Bytes(l1 * 1024.0), true);
-        g.Add("L2-Cache", "L2 cache", m.L2Kb > 0 ? Fmt.Bytes(m.L2Kb * 1024.0) : caches.TryGetValue(4, out var l2) ? Fmt.Bytes(l2 * 1024.0) : null);
-        g.Add("L3-Cache", "L3 cache", m.L3Kb > 0 ? Fmt.Bytes(m.L3Kb * 1024.0) : caches.TryGetValue(5, out var l3) ? Fmt.Bytes(l3 * 1024.0) : null);
+        // Summe einer Stufe aus dem Cache-Aufbau, wenn jede Anzahl bekannt ist (sonst WMI)
+        long Total(int level) => cpuCaches.Where(c => c.Level == level).ToList() is { Count: > 0 } l && l.All(c => c.Instances > 0)
+            ? l.Sum(c => c.Bytes * c.Instances) : 0;
+        long l2Sum = Total(2), l3Sum = Total(3);
+        g.Add("L2-Cache", "L2 cache", l2Sum > 0 ? Fmt.Bytes(l2Sum) : m.L2Kb > 0 ? Fmt.Bytes(m.L2Kb * 1024.0) : caches.TryGetValue(4, out var l2) ? Fmt.Bytes(l2 * 1024.0) : null);
+        g.Add("L3-Cache", "L3 cache", l3Sum > 0 ? Fmt.Bytes(l3Sum) : m.L3Kb > 0 ? Fmt.Bytes(m.L3Kb * 1024.0) : caches.TryGetValue(5, out var l3) ? Fmt.Bytes(l3 * 1024.0) : null);
         if (cpuCaches.Count > 0)
-        {
-            // L3 je Kern-Gruppe: die Zahl der Gruppen kennt Windows genauer als CPUID
-            int llcs = topo.Select(t => t.Llc).Distinct().Count();
-            g.Add("Cache-Aufbau", "Cache layout", string.Join(Environment.NewLine, cpuCaches.Select(c =>
-            {
-                if (c.Level == 3 && llcs > 0) c = c with { Instances = llcs };
-                return $"L{c.Level}{c.Kind}  " + CpuDetails.Describe(c);
-            })), true);
-        }
+            g.Add("Cache-Aufbau", "Cache layout", string.Join(Environment.NewLine, cpuCaches.Select(c => $"L{c.Level}{c.Kind}  " + CpuDetails.Describe(c))), true);
         g.Add("Befehlssätze", "Instruction sets", string.Join(" · ", CpuDetails.Features()), true);
     }
 

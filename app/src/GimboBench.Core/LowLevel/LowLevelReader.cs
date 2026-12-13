@@ -112,6 +112,15 @@ public static class LowLevelReader
         A("Kernspannung (VCORE)", "Core voltage (VCORE)", V((float)r.Vcore));
         if (!g.Rows.Any(x => x.De.StartsWith("SoC-Spannung", StringComparison.Ordinal))) A("SoC-Spannung (VSOC)", "SoC voltage (VSOC)", V((float)r.Vsoc));
         A("Leistungsaufnahme gerade", "Power draw right now", double.IsFinite(r.Power) ? $"{Fmt.N0(r.Power)} W" : null);
+        if (s.IntelLimits() is { } lim)
+        {
+            static string? Watts(double w) => w is > 1 and < 5000 ? $"{Fmt.N0(w)} W" : null;
+            A("PL1 (Dauer-Leistungsgrenze)", "PL1 (long-term power limit)", Watts(lim.Pl1) is { } p1
+                ? p1 + (lim.Pl1Seconds is > 0 and < 10000 ? L.T($" für {Fmt.N0(lim.Pl1Seconds)} s gemittelt", $" averaged over {Fmt.N0(lim.Pl1Seconds)} s") : "") : null);
+            A("PL2 (Kurzzeit-Leistungsgrenze)", "PL2 (short-term power limit)", Watts(lim.Pl2));
+            A("Drosselt ab", "Throttles at", $"{lim.TjMax - lim.TccOffset} °C" + (lim.TccOffset > 0
+                ? L.T($" (TjMax {lim.TjMax} °C − {lim.TccOffset} °C Versatz)", $" (TjMax {lim.TjMax} °C − {lim.TccOffset} °C offset)") : " (TjMax)"));
+        }
         g.Rows.InsertRange(0, rows);
         if (own && g.Rows.Count > 0) groups.Add(g);
     }
