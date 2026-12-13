@@ -34,6 +34,9 @@ public readonly record struct SensorSnapshot(
     /// <summary>Kernspannung in V (nur mit Sensor-Helfer, nicht auf jedem Prozessor), sonst NaN.</summary>
     public double CpuVolt { get; init; } = double.NaN;
 
+    /// <summary>Hotspot der Grafikkarte in °C (NVIDIA), sonst NaN.</summary>
+    public double GpuHotspot { get; init; } = double.NaN;
+
     public static SensorSnapshot Empty => new(DateTime.Now, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN);
 }
 
@@ -160,6 +163,7 @@ public sealed class SensorHub : IDisposable
             CpuTemp = cpu.Temp,
             CpuPower = cpu.Power,
             CpuVolt = cpu.Vcore,
+            GpuHotspot = _nvml != null ? NvApi.ReadHotspot() : double.NaN,
             CoreLoad = PerCore(_pdh.Instances("coreUtil"), v => Math.Clamp(v, 0, 100)),
             CoreMhz = _baseMhz > 0 ? PerCore(_pdh.Instances("corePerf"), v => _baseMhz * v / 100) : null,
         };

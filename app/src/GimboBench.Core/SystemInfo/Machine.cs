@@ -34,6 +34,37 @@ public sealed class InfoGroup
     /// <summary>Hinweis unter der Überschrift (z. B. woher die Werte kommen).</summary>
     public string Note { get; set; } = "";
 
+    /// <summary>Nur Zwischenüberschrift eines Bereichs auf der Systemseite (ohne Zeilen).</summary>
+    public bool IsHeading { get; init; }
+
+    /// <summary>Einzige Karte ihres Bereichs: über die ganze Breite, Zeilen in zwei Spalten (sonst bliebe daneben eine Lücke).</summary>
+    public bool Solo { get; set; }
+
+    /// <summary>Über beide Spalten: breite Gruppen, Einzelkarten und Zwischenüberschriften.</summary>
+    public bool Span => Wide || IsHeading || Solo;
+
+    /// <summary>Bereich auf der Systemseite (Filter und Zwischenüberschriften): Prozessor, Speicher, Grafik …</summary>
+    public static string AreaOf(string key) => key switch
+    {
+        "cpu" or "oc" or "clock" => "cpu",
+        "ram" or "timings" => "ram",
+        "gpu" => "gpu",
+        "board" => "board",
+        "disk" or "smart" => "disk",
+        "os" or "perf" => "os",
+        "net" => "net",
+        _ when key.StartsWith("display", StringComparison.Ordinal) => "display",
+        _ when key.StartsWith("spd", StringComparison.Ordinal) => "ram",
+        _ => "other",
+    };
+
+    public static readonly (string Key, string De, string En)[] Areas =
+    [
+        ("cpu", "Prozessor", "Processor"), ("ram", "Arbeitsspeicher", "Memory"), ("gpu", "Grafik", "Graphics"),
+        ("display", "Bildschirme", "Displays"), ("board", "Mainboard und Firmware", "Motherboard and firmware"),
+        ("disk", "Laufwerke", "Drives"), ("os", "Windows", "Windows"), ("net", "Netzwerk", "Network"), ("other", "Weiteres", "More"),
+    ];
+
     /// <summary>Zeilen nach Abschnitt gruppiert (für breite Gruppen wie die Timings).</summary>
     public List<InfoSection> Sections => Rows.GroupBy(r => r.Section ?? "").Select(x => new InfoSection(x.Key, x.ToList())).ToList();
 
@@ -303,7 +334,7 @@ public sealed class Machine
               ("Gesamt", "Total", L.Dec("31,6 GB"), false), ("Steckplätze belegt", "Slots used", "2 / 4", false),
               ("Höchstausbau", "Maximum capacity", "192 GB", true), ("Speichertakt", "Memory speed", "DDR5-6000 · 3 000 MHz", false),
               ("Betriebsart", "Channel mode", "Dual-Channel", false), ("Bauform", "Form factor", "DIMM", true),
-              ("Spannung", "Voltage", L.Dec("1,350 V"), false), ("ECC", "ECC", L.T("nein", "no"), true),
+              ("Spannung (laut BIOS)", "Voltage (as reported by BIOS)", L.Dec("1,350 V"), false), ("ECC", "ECC", L.T("nein", "no"), true),
               ("Spannung der Module (min / max)", "Module voltage (min / max)", L.Dec("1,100 / 1,350 V"), true),
               ("Kanal A DIMM 1", "Channel A DIMM 1", L.Dec("16,0 GB · DDR5 6000 MT/s · Single Rank · G.Skill F5-6000J3038F16G"), true),
               ("Kanal B DIMM 1", "Channel B DIMM 1", L.Dec("16,0 GB · DDR5 6000 MT/s · Single Rank · G.Skill F5-6000J3038F16G"), true)),

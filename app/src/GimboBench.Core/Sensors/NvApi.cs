@@ -61,6 +61,41 @@ public static unsafe class NvApi
         return bas > 0 || boost > 0 ? new Clocks(bas, boost, mem) : null;
     }
 
+    private static nint _thermal;
+    private static uint _thermalMask;
+
+    /// <summary>
+    /// Hotspot (heißeste Stelle des Grafikchips) in °C über NvAPI_GPU_ThermalGetSensors, sonst NaN.
+    /// Aufbau V2 (168 Byte): Version, Maske, 8 reserviert, 32 Werte in 1/256 °C; Wert 1 ist der Hotspot (geprüft auf RTX 4070 SUPER).
+    /// </summary>
+    public static double ReadHotspot()
+    {
+        if (!Init()) return double.NaN;
+        var b = stackalloc uint[42];
+        if (_thermal == 0)
+        {
+            _thermal = Fn(0x65FE3AAD);
+            if (_thermal == 0) return double.NaN;
+            // höchste gültige Maske suchen: jedes Bit einzeln, bis der Treiber ablehnt
+            int bits = 0;
+            for (; bits < 32; bits++)
+            {
+                new Span<uint>(b, 42).Clear();
+                b[0] = 168 | (2u << 16);
+                b[1] = 1u << bits;
+                if (((delegate* unmanaged<nint, uint*, int>)_thermal)(_gpu, b) != 0) break;
+            }
+            _thermalMask = bits >= 32 ? uint.MaxValue : (1u << bits) - 1;
+        }
+        if (_thermalMask < 3) return double.NaN;
+        new Span<uint>(b, 42).Clear();
+        b[0] = 168 | (2u << 16);
+        b[1] = _thermalMask;
+        if (((delegate* unmanaged<nint, uint*, int>)_thermal)(_gpu, b) != 0) return double.NaN;
+        double core = ((int*)b)[10] / 256.0, hot = ((int*)b)[11] / 256.0;
+        return hot is > 10 and < 130 && hot >= core - 1 ? hot : double.NaN;
+    }
+
     /// <summary>Übertaktungs-Versatz im Leistungszustand P0 (MHz), sonst null.</summary>
     public static Offsets? ReadOffsets()
     {

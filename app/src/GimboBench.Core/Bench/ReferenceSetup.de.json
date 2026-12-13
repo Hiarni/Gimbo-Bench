@@ -253,8 +253,8 @@
         "Section": null
       },
       {
-        "De": "Spannung",
-        "En": "Voltage",
+        "De": "Spannung (laut BIOS)",
+        "En": "Voltage (as reported by BIOS)",
         "Value": "1,200 V",
         "Advanced": false,
         "Section": null

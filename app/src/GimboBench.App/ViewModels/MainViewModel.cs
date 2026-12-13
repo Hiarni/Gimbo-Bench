@@ -109,6 +109,20 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private double _busyProgress;
     [ObservableProperty] private string _notice = "";
     [ObservableProperty] private bool _noticeIsError;
+    private int _noticeId;
+
+    /// <summary>Hinweise schließen sich nach 10 Sekunden selbst, Fehler nach 20; ein neuer Hinweis startet die Zeit neu.</summary>
+    partial void OnNoticeChanged(string value)
+    {
+        if (value.Length > 0) HideNoticeLater(++_noticeId);
+    }
+
+    private async void HideNoticeLater(int id)
+    {
+        await Task.Delay(TimeSpan.FromSeconds(10));
+        if (id == _noticeId && NoticeIsError) await Task.Delay(TimeSpan.FromSeconds(10));
+        if (id == _noticeId) Notice = "";
+    }
 
     public bool CanStart => !IsBusy;
 
@@ -305,6 +319,13 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private IReadOnlyList<double>? _historyGpuTemp;
     [ObservableProperty] private IReadOnlyList<double>? _historyGpuPower;
     [ObservableProperty] private IReadOnlyList<double>? _historyCpuClock;
+    [ObservableProperty] private IReadOnlyList<double>? _historyCpuTemp;
+    [ObservableProperty] private IReadOnlyList<double>? _historyCpuPower;
+    [ObservableProperty] private IReadOnlyList<double>? _historyGpuHotspot;
+    [ObservableProperty] private string _sensorGpuHotspot = "";
+
+    /// <summary>Prozessor-Temperatur und Leistung im Stresstest: „71 °C · 86 W“, ohne Sensor-Helfer leer.</summary>
+    public string SensorCpuTempPower => string.Join(" · ", new[] { SensorCpuTemp, SensorCpuPower }.Where(x => x.Length > 0));
     [ObservableProperty] private SensorSnapshot _latest = SensorSnapshot.Empty;
 
     public bool HasGpuTemp => Sensors?.HasGpuTemp == true;
@@ -318,6 +339,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         SensorCpuPower = double.IsNaN(s.CpuPower) ? "" : $"{s.CpuPower:0} W";
         SensorGpu = double.IsNaN(s.GpuLoad) ? "–" : $"{s.GpuLoad:0} %";
         SensorGpuTemp = double.IsNaN(s.GpuTemp) ? "" : $"{s.GpuTemp:0} °C";
+        SensorGpuHotspot = double.IsNaN(s.GpuHotspot) ? SensorGpuTemp : $"{SensorGpuTemp} · Hotspot {s.GpuHotspot:0} °C";
+        OnPropertyChanged(nameof(SensorCpuTempPower));
         SensorPower = double.IsNaN(s.GpuPower) ? "" : $"{s.GpuPower:0} W";
         SensorRam = double.IsNaN(s.RamUsedGb) ? "–" : $"{Fmt.N1(s.RamUsedGb)} / {s.RamTotalGb:0} GB";
         SensorGpuClock = double.IsNaN(s.GpuMhz) ? "" : $"{s.GpuMhz:0} MHz";
@@ -335,6 +358,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             HistoryGpu = h.Select(x => double.IsNaN(x.GpuLoad) ? 0 : x.GpuLoad).ToArray();
             HistoryGpuTemp = h.Select(x => double.IsNaN(x.GpuTemp) ? 0 : x.GpuTemp).ToArray();
             HistoryGpuPower = h.Select(x => double.IsNaN(x.GpuPower) ? 0 : x.GpuPower).ToArray();
+            HistoryCpuTemp = h.Select(x => double.IsNaN(x.CpuTemp) ? 0 : x.CpuTemp).ToArray();
+            HistoryCpuPower = h.Select(x => double.IsNaN(x.CpuPower) ? 0 : x.CpuPower).ToArray();
+            HistoryGpuHotspot = h.Select(x => double.IsNaN(x.GpuHotspot) ? 0 : x.GpuHotspot).ToArray();
         }
         if (s.CoreLoad != null) UpdateCores(s.CoreLoad, s.CoreMhz);
         if (IsBusy) _clocks.Add(s);
@@ -550,6 +576,41 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     partial void OnSystemSearchChanged(string value) => RefreshSystemShown();
 
+    /// <summary>Gewählter Bereich der Systemseite ("" = alle), siehe <see cref="InfoGroup.AreaOf"/>.</summary>
+    [ObservableProperty] private string _systemArea = "";
+
+    partial void OnSystemAreaChanged(string value)
+    {
+        RefreshSystemShown();
+        OnPropertyChanged(nameof(AreaCpu));
+        OnPropertyChanged(nameof(AreaCpuRam));
+        OnPropertyChanged(nameof(AreaCpuDisk));
+    }
+
+    // Karten oben (Live-Kerne, Sensor-Freigabe, Übertakter) gehören zu einem Bereich
+    public bool AreaCpu => SystemArea is "" or "cpu";
+    public bool AreaCpuRam => SystemArea is "" or "cpu" or "ram";
+    public bool AreaCpuDisk => SystemArea is "" or "cpu" or "disk";
+
+    [ObservableProperty] private string _systemCountText = "";
+
+    [RelayCommand]
+    private void CopyGroup(InfoGroup? g)
+    {
+        if (g == null) return;
+        try { Clipboard.SetText(GroupText(g)); } catch { }
+        Notice = L.T($"„{g.Title}“ in die Zwischenablage kopiert.", $"“{g.Title}” copied to the clipboard.");
+        NoticeIsError = false;
+    }
+
+    private static string GroupText(InfoGroup g)
+    {
+        var sb = new System.Text.StringBuilder();
+        sb.AppendLine(g.Headline.Length > 0 ? $"{g.Title}: {g.Headline}" : g.Title);
+        foreach (var r in g.Rows) sb.AppendLine($"  {r.Name}: {r.Value}");
+        return sb.ToString();
+    }
+
     partial void OnShowAdvancedChanged(bool value)
     {
         RefreshSystemShown();
@@ -579,8 +640,12 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         var words = SystemSearch.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         bool Hit(string text) => words.All(w => text.Contains(w, StringComparison.CurrentCultureIgnoreCase));
         SystemGroupsShown.Clear();
-        foreach (var g in SystemGroups)
+        var shown = new List<(string Area, InfoGroup Group)>();
+        int rows = 0;
+        foreach (var g in SystemGroups.OrderBy(g => Array.FindIndex(InfoGroup.Areas, a => a.Key == InfoGroup.AreaOf(g.Key))))
         {
+            var area = InfoGroup.AreaOf(g.Key);
+            if (SystemArea.Length > 0 && area != SystemArea) continue;
             bool groupHit = words.Length > 0 && Hit(g.Title + " " + g.Headline);
             // ganze Gruppen für Übertakter nur mit „Erweitert“ oder bei einem Treffer
             if (g.Advanced && !ShowAdvanced && words.Length == 0) continue;
@@ -590,8 +655,32 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 if (words.Length == 0 ? (!r.Advanced || ShowAdvanced) : (groupHit && (!r.Advanced || ShowAdvanced || g.Advanced)) || Hit(r.Name + " " + r.Value))
                     copy.Rows.Add(r);
             }
-            if (copy.Rows.Count > 0) SystemGroupsShown.Add(copy);
+            if (copy.Rows.Count == 0) continue;
+            shown.Add((area, copy));
+            rows += copy.Rows.Count;
         }
+        foreach (var part in shown.GroupBy(x => x.Area))
+        {
+            // Zwischenüberschrift je Bereich, nur in der Gesamtansicht
+            if (SystemArea.Length == 0)
+            {
+                var a = InfoGroup.Areas.First(x => x.Key == part.Key);
+                SystemGroupsShown.Add(new InfoGroup { Key = "area:" + part.Key, De = a.De, En = a.En, IsHeading = true });
+            }
+            var cards = part.Select(x => x.Group).ToList();
+            // schmale Karten stehen paarweise nebeneinander; bleibt in einer Folge (bis zur nächsten breiten) eine übrig,
+            // geht sie über die ganze Breite, sonst bliebe neben ihr eine Lücke
+            int run = 0;
+            for (int i = 0; i < cards.Count; i++)
+            {
+                if (cards[i].Wide) { run = 0; continue; }
+                run++;
+                if (run % 2 == 1 && (i + 1 == cards.Count || cards[i + 1].Wide)) cards[i].Solo = true;
+            }
+            foreach (var c in cards) SystemGroupsShown.Add(c);
+        }
+        SystemCountText = SystemArea.Length == 0 && words.Length == 0 ? ""
+            : L.T(rows == 1 ? "1 Angabe" : $"{Fmt.N0(rows)} Angaben", rows == 1 ? "1 detail" : $"{Fmt.N0(rows)} details");
         OnPropertyChanged(nameof(SystemNoHits));
         OnPropertyChanged(nameof(AdvancedHint));
     }
@@ -600,11 +689,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private void CopySystem()
     {
         var sb = new System.Text.StringBuilder();
-        foreach (var g in SystemGroups)
-        {
-            sb.AppendLine($"{g.Title}: {g.Headline}");
-            foreach (var r in g.Rows) sb.AppendLine($"  {r.Name}: {r.Value}");
-        }
+        // mit Filter oder Suche nur das Gezeigte, sonst alles (auch die erweiterten Angaben)
+        bool filtered = SystemArea.Length > 0 || SystemSearch.Trim().Length > 0;
+        foreach (var g in filtered ? SystemGroupsShown.Where(g => !g.IsHeading) : SystemGroups) sb.Append(GroupText(g));
         try { Clipboard.SetText(sb.ToString()); } catch { }
         Notice = L.T("Systemangaben in die Zwischenablage kopiert.", "System details copied to the clipboard.");
         NoticeIsError = false;

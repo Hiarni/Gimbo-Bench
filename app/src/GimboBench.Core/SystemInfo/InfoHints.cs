@@ -136,6 +136,9 @@ public static class InfoHints
         H("Speicherchips", "Hersteller der Chips auf dem Modul. Für Übertakter wichtig, weil die Chips bestimmen, wie weit Takt und Timings gehen.",
             "Maker of the chips on the module. Important for overclockers because the chips decide how far clock and timings go.",
             "Bei DDR5 gelten SK hynix (A- und M-Die) als besonders taktfreudig.", "For DDR5, SK hynix (A and M die) is considered especially good for overclocking.");
+        H("Spannung (laut BIOS)", "Die Spannung, die das BIOS in seiner Tabelle meldet: meist Standard oder XMP/EXPO. Eine von Hand eingestellte Spannung steht dort oft nicht, Windows kann sie ohne Mainboard-Sensor nicht messen.",
+            "The voltage the BIOS reports in its table: usually default or XMP/EXPO. A voltage set by hand is often missing there; Windows cannot measure it without a mainboard sensor.",
+            "Standard: DDR4 1,2 V, DDR5 1,1 V. Mit XMP/EXPO üblich: DDR4 bis 1,35 V, DDR5 1,25–1,40 V.", "Default: DDR4 1.2 V, DDR5 1.1 V. Common with XMP/EXPO: DDR4 up to 1.35 V, DDR5 1.25–1.40 V.");
         H("Spannung der Module (min / max)|Spannung (laut Firmware)", "Spannung der Speichermodule.", "Voltage of the memory modules.",
             "Standard: DDR4 1,2 V, DDR5 1,1 V. Mit XMP/EXPO üblich: DDR4 bis 1,35 V, DDR5 1,25–1,40 V.", "Default: DDR4 1.2 V, DDR5 1.1 V. Common with XMP/EXPO: DDR4 up to 1.35 V, DDR5 1.25–1.40 V.");
 

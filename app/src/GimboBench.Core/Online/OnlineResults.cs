@@ -385,7 +385,19 @@ public static class OnlineResults
     /// Die ähnlichsten Systeme zu einem Lauf: gleiche Art, gleiche Testversion; zuerst gleicher Prozessor und gleiche Grafikkarte,
     /// dann gleicher Speicher, zuletzt nach nächstliegenden Punkten.
     /// </summary>
-    public static List<SimilarHit> Similar(BenchRun run, IEnumerable<OnlineEntry> entries, int count = 6)
+    public static List<SimilarHit> Similar(BenchRun run, IEnumerable<OnlineEntry> entries, int count = 6) => SimilarCore(run, BestPerSystem(entries, e => e.ScoreFor(run.Kind)), count);
+
+    /// <summary>
+    /// Je System (gleicher Prozessor, Grafikkarte, Speicher und Mainboard) nur das beste Ergebnis nach <paramref name="score"/>,
+    /// damit ein PC mit Einzel- und Komplett-Test nicht doppelt in einer Rangliste steht.
+    /// </summary>
+    public static List<OnlineEntry> BestPerSystem(IEnumerable<OnlineEntry> entries, Func<OnlineEntry, double> score) =>
+        entries.Where(e => score(e) > 0)
+               .GroupBy(e => string.Join("|", e.Cpu, e.Gpu, e.Ram, e.Board).ToLowerInvariant())
+               .Select(g => g.OrderByDescending(score).ThenByDescending(e => e.Kind == "all").First())
+               .ToList();
+
+    private static List<SimilarHit> SimilarCore(BenchRun run, IEnumerable<OnlineEntry> entries, int count)
     {
         var cpu = Model(run.Cpu);
         var gpu = Model(MainGpu(run.Gpu));

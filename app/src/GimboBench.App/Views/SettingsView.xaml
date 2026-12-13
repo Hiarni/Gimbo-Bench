@@ -71,6 +71,14 @@
                     <c:SettingCard Icon="TopSpeed24" Header="{local:T 'Hohe Priorität während der Tests', 'High priority during tests'}" Description="{local:T 'Weniger Störung durch andere Programme, genauere Werte', 'Less interference from other programs, more exact values'}">
                         <ui:ToggleSwitch IsChecked="{Binding Settings.HighPriority}" />
                     </c:SettingCard>
+                    <c:SettingCard Icon="Temperature24" Header="{local:T 'Aufwärmen vor dem Test', 'Warm-up before the test'}" Description="{local:T 'Prozessor und Grafikkarte erst auf Betriebstemperatur bringen, damit ein kalter Start nicht besser abschneidet als der zweite Lauf', 'Bring processor and graphics card to operating temperature first, so a cold start does not score better than a second run'}">
+                        <ComboBox Width="200" SelectedValue="{Binding Settings.WarmupSeconds}" SelectedValuePath="Tag">
+                            <ComboBoxItem Content="{local:T 'Aus', 'Off'}" Tag="0" />
+                            <ComboBoxItem Content="15 s" Tag="15" />
+                            <ComboBoxItem Content="30 s" Tag="30" />
+                            <ComboBoxItem Content="60 s" Tag="60" />
+                        </ComboBox>
+                    </c:SettingCard>
                     <c:SettingCard Icon="Ram20" Header="{local:T 'Datenmenge im Speichertest', 'Data size in the memory test'}" Description="{local:T 'Größer als jeder Cache, damit wirklich der Arbeitsspeicher gemessen wird', 'Larger than any cache, so the memory itself is measured'}">
                         <ComboBox Width="200" SelectedValue="{Binding Settings.MemSizeMb}" SelectedValuePath="Tag">
                             <ComboBoxItem Content="512 MB" Tag="512" />

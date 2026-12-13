@@ -239,6 +239,7 @@ public sealed partial class MainViewModel
     {
         ResetRows(CpuSingleRows.Concat(CpuMultiRows));
         ResetLive("");
+        await WarmUp(ct, cpu: true, gpu: false);
         var results = await CpuCore(ct, 0, 1);
         SaveRun("cpu", results);
     });
@@ -451,6 +452,7 @@ public sealed partial class MainViewModel
     [RelayCommand]
     private Task RunWorld(WorldCard? card) => card == null || !card.Info.Installed ? Task.CompletedTask : Guard("gpu", card.Info.Name, async ct =>
     {
+        await WarmUp(ct, cpu: false, gpu: true);
         var t = await WorldCore(card, false, ct);
         SaveRun("gpu", [t]);
     });
@@ -494,6 +496,7 @@ public sealed partial class MainViewModel
     {
         ResetRows(ComputeRows);
         ResetLive("");
+        await WarmUp(ct, cpu: false, gpu: true);
         var results = await ComputeCore(ct, 0, 1);
         SaveRun("gpu", results);
     });
@@ -518,9 +521,49 @@ public sealed partial class MainViewModel
     {
         ResetRows(ComputeRows);
         ResetLive("");
+        await WarmUp(ct, cpu: false, gpu: true);
         var results = await GpuAllCore(ct, 0, 1);
         SaveRun("gpu", results);
     });
+
+    // ------------------------------------------------------------------ Aufwärmen
+
+    /// <summary>
+    /// Bringt Prozessor und/oder Grafikkarte vor der Messung auf Betriebstemperatur, damit ein kalter Start nicht
+    /// höher punktet als ein zweiter Lauf direkt danach. Dauer in den Einstellungen, 0 = aus.
+    /// </summary>
+    private async Task WarmUp(CancellationToken ct, bool cpu, bool gpu)
+    {
+        int seconds = Settings.WarmupSeconds;
+        if (seconds <= 0 || Demo) return;
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        var state = new StressState();
+        var tasks = new List<Task>();
+        if (cpu) tasks.Add(Task.Factory.StartNew(() => CpuStress.Run(Environment.ProcessorCount, state, cts.Token), cts.Token, TaskCreationOptions.LongRunning, TaskScheduler.Default));
+        if (gpu)
+        {
+            int adapter = AdapterIndex;
+            tasks.Add(Task.Factory.StartNew(() => { using var gc = new GpuCompute(adapter); gc.ScanLoop(state, 0, cts.Token); }, cts.Token, TaskCreationOptions.LongRunning, TaskScheduler.Default));
+        }
+        try
+        {
+            for (int left = seconds; left > 0; left--)
+            {
+                BusyStatus = L.T($"Aufwärmen, damit die Messung unter Betriebstemperatur läuft … {left} s", $"Warming up so the test runs at operating temperature … {left} s");
+                BusyProgress = 0;
+                await Task.Delay(1000, ct);
+                // Grafikkarte fehlt oder Treiber streikt: dann eben ohne Aufwärmen, die Messung selbst meldet den Fehler
+                if (tasks.All(t => t.IsCompleted)) break;
+            }
+        }
+        finally
+        {
+            cts.Cancel();
+            try { await Task.WhenAll(tasks); } catch { }
+        }
+        // Takt und Temperaturen der Messung ohne die Aufwärmlast
+        _clocks = new RunClocks();
+    }
 
     // ------------------------------------------------------------------ Komplett-Test
 
@@ -555,6 +598,7 @@ public sealed partial class MainViewModel
             }
         }
         ResetLive("");
+        await WarmUp(ct, cpu: true, gpu: true);
         await Phase(BenchCategory.Cpu, () => CpuCore(ct, 0.00, 0.40));
         ResetLive("GB/s");
         await Phase(BenchCategory.Memory, () => MemCore(ct, 0.40, 0.52));
@@ -606,12 +650,17 @@ public sealed partial class MainViewModel
         HistoryGpu = Curve(10, 88, 4).Select(v => Math.Min(100, v)).ToArray();
         HistoryGpuTemp = Curve(41, 30, 0.8);
         HistoryGpuPower = Curve(30, 266, 12);
+        HistoryCpuTemp = Curve(42, 33, 0.8);
+        HistoryCpuPower = Curve(25, 64, 4);
+        HistoryGpuHotspot = Curve(49, 32, 0.8);
         SensorCpu = "99 %";
         SensorCpuClock = L.German ? "4,85 GHz" : "4.85 GHz";
         SensorGpu = "98 %";
         SensorGpuTemp = "66 °C";
         SensorCpuTemp = "75 °C";
         SensorCpuPower = "89 W";
+        SensorGpuHotspot = "66 °C · Hotspot 79 °C";
+        OnPropertyChanged(nameof(SensorCpuTempPower));
         SensorPower = "296 W";
         SensorRam = L.German ? "18,6 / 32 GB" : "18.6 / 32 GB";
         SensorGpuClock = "2745 MHz";

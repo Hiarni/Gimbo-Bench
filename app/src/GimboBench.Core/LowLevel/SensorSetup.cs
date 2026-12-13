@@ -166,7 +166,7 @@ public static class SensorSetup
             <Enabled>true</Enabled>
             <Hidden>true</Hidden>
             <ExecutionTimeLimit>PT0S</ExecutionTimeLimit>
-            <Priority>7</Priority>
+            <Priority>4</Priority>
             <IdleSettings>
               <StopOnIdleEnd>false</StopOnIdleEnd>
               <RestartOnIdle>false</RestartOnIdle>

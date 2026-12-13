@@ -226,7 +226,7 @@ public static class SystemDetails
             g.Add("Bestückung", "Population", L.T($"{parts.Count} verschiedene Modelle gemischt (kann Takt und Timings begrenzen)", $"{parts.Count} different kits mixed (may limit speed and timings)"), true);
         var forms = mods.Select(o => Int(o["FormFactor"]) switch { 8 => "DIMM", 12 => "SO-DIMM", _ => "" }).Where(f => f.Length > 0).Distinct().ToList();
         if (forms.Count > 0) g.Add("Bauform", "Form factor", string.Join(" / ", forms), true);
-        if (volts.Count > 0) g.Add("Spannung", "Voltage", string.Join(" / ", volts.Select(v => (v / 1000.0).ToString("0.000", L.Culture) + " V")));
+        if (volts.Count > 0) g.Add("Spannung (laut BIOS)", "Voltage (as reported by BIOS)", string.Join(" / ", volts.Select(v => (v / 1000.0).ToString("0.000", L.Culture) + " V")));
         var sm2 = Smbios.Read();
         if (sm2 is { Modules.Count: > 0 })
         {

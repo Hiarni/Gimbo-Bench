@@ -48,6 +48,8 @@ public static class SensorService
     /// <summary>Hauptschleife des Helfers. Kehrt zurück, wenn länger keine App verbunden war.</summary>
     public static void Run(string version)
     {
+        // die Aufgabe startet mit niedriger Priorität; unter Volllast (Stresstest, App auf „Hoch“) bekäme der Helfer sonst keine Rechenzeit
+        try { System.Diagnostics.Process.GetCurrentProcess().PriorityClass = System.Diagnostics.ProcessPriorityClass.High; } catch { }
         var sid = CurrentSid;
         using var cpu = CpuSensors.TryOpen();
         var latest = CpuReading.Empty;

@@ -12,6 +12,33 @@
 
 </div>
 
+## 1.4.0
+
+- Aufwärmphase vor Prozessor-, Grafik- und Komplett-Test: Prozessor und Grafikkarte laufen erst warm, damit ein kalter Start nicht besser abschneidet als der zweite Lauf (einstellbar: aus, 15, 30 oder 60 Sekunden, Standard 30)
+- Systemseite neu gegliedert: Bereiche zum Anklicken (Prozessor, Arbeitsspeicher, Grafik, Bildschirme …) mit Trefferzahl, Zwischenüberschriften je Bereich, Einzelkarten über die volle Breite mit zwei Spalten und Kopieren je Karte
+- Stresstest mit Prozessor-Temperatur und -Leistung als Kurve, dazu der Hotspot der Grafikkarte (NVIDIA); den höchsten Hotspot hält auch jedes Ergebnis fest
+- Online-Liste und ähnliche Systeme zeigen jeden PC nur noch einmal, mit seinem besten Ergebnis: Einzel- und Komplett-Test desselben Systems stehen nicht mehr doppelt
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-de-10.svg" alt="10 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Sensoren-14B8A6?style=flat-square" alt="Sensoren"></picture> | Im Stresstest fehlten Prozessor-Temperatur und Watt: Der Sensor-Helfer bekam unter Volllast keine Rechenzeit. Er läuft jetzt mit hoher Priorität (nach dem Update einmal „Auffrischen“ unter Einstellungen › Sensoren) |
+| <picture><img src="https://img.shields.io/badge/Stresstest-EF4444?style=flat-square" alt="Stresstest"></picture> | Der Grafik-Rechenkern im Stresstest lastete die Grafikkarte nur etwa zur Hälfte aus, jetzt nahezu voll |
+| <picture><img src="https://img.shields.io/badge/Vergleich-8B5CF6?style=flat-square" alt="Vergleich"></picture> | Vergleich mit älteren Ergebnissen: umbenannte Zeilen (CUDA-Kerne, Speichertakt, Spannung) stehen wieder in derselben Zeile statt doppelt mit „–“ |
+| <picture><img src="https://img.shields.io/badge/Vergleich-8B5CF6?style=flat-square" alt="Vergleich"></picture> | Unsinnige Spitzentakte aus Ergebnissen vor 1.3.0 (z. B. 10,40 GHz) erscheinen im Vergleich als „–“ |
+| <picture><img src="https://img.shields.io/badge/Vergleich-8B5CF6?style=flat-square" alt="Vergleich"></picture> | Ein Komplett-Test neben einem reinen Grafik-Lauf zeigt nur die Bereiche, die beide gemessen haben, statt lauter „–“ |
+| <picture><img src="https://img.shields.io/badge/Online-D946EF?style=flat-square" alt="Online"></picture> | „stünde auf Platz 3 von 2“: Die Platzangabe stimmt jetzt und sagt bei geteiltem Ergebnis „Dein Ergebnis steht auf Platz …“ |
+| <picture><img src="https://img.shields.io/badge/Online-D946EF?style=flat-square" alt="Online"></picture> | Der Hinweis nach dem Teilen nennt die tatsächliche Wartezeit: meist ein, zwei Minuten statt 10 |
+| <picture><img src="https://img.shields.io/badge/Systeminfo-10B981?style=flat-square" alt="Systeminfo"></picture> | Die Arbeitsspeicher-Spannung heißt jetzt „Spannung (laut BIOS)“: Eine von Hand eingestellte Spannung meldet das BIOS dort oft nicht, die Erklärung beim Darüberfahren sagt das |
+| <picture><img src="https://img.shields.io/badge/Sensoren-14B8A6?style=flat-square" alt="Sensoren"></picture> | Höchste Prozessor-Temperatur und -Leistung im Ergebnis zählen jetzt auch beim Ein-Kern-Test, nicht erst ab 50 % Gesamtlast |
+| <picture><img src="https://img.shields.io/badge/Oberfl%C3%A4che-3B82F6?style=flat-square" alt="Oberfläche"></picture> | Hinweise unten im Fenster schließen sich nach 10 Sekunden selbst, Fehlermeldungen nach 20 |
+
+</details>
+
 ## 1.3.0
 
 - Prozessor-Temperatur, Watt und Kernspannung: Nach einer einmaligen Freigabe stehen sie oben in der Leiste neben der Grafikkarte und im Ergebnis jedes Laufs (höchste Temperatur, Leistung und Spannung). Der Stresstest bricht bei einer einstellbaren Prozessor-Temperatur ab

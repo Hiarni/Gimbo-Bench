@@ -95,7 +95,7 @@ internal static class DemoData
               ("Befehlssätze", "Instruction sets", "SSE4.2 · AVX · AVX2 · FMA3 · AVX-512 · AES-NI · SHA")),
             G("ram", "Arbeitsspeicher", "Memory", "64 GB DDR5-6000 · 2 Module",
               ("Gesamt", "Total", L.Dec("63,6 GB")), ("Steckplätze belegt", "Slots used", "2 / 4"), ("Speichertakt", "Memory speed", "DDR5-6000 · 3 000 MHz"),
-              ("Betriebsart", "Channel mode", "Dual-Channel"), ("Spannung", "Voltage", L.Dec("1,350 V"))),
+              ("Betriebsart", "Channel mode", "Dual-Channel"), ("Spannung (laut BIOS)", "Voltage (as reported by BIOS)", L.Dec("1,350 V"))),
             Adv(G("timings", "Speicher-Timings", "Memory timings", "28-36-36-76 · 1T",
               ("tCL", "tCL", "28"), ("tRCDRD", "tRCDRD", "36"), ("tRCDWR", "tRCDWR", "36"), ("tRP", "tRP", "36"), ("tRAS", "tRAS", "76"),
               ("tRC", "tRC", "112"), ("tRFC", "tRFC", "500 (167 ns)"), ("tRRDS", "tRRDS", "8"), ("tRRDL", "tRRDL", "8"), ("tFAW", "tFAW", "20"),

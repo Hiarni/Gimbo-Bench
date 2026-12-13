@@ -12,6 +12,33 @@
 
 </div>
 
+## 1.4.0
+
+- Warm-up before processor, graphics and full benchmarks: processor and graphics card warm up first, so a cold start does not score better than the second run (adjustable: off, 15, 30 or 60 seconds, default 30)
+- System page reorganised: clickable areas (processor, memory, graphics, displays …) with a hit count, a heading per area, single cards across the full width in two columns, and copy per card
+- Stress test with processor temperature and power as a chart, plus the graphics card hotspot (NVIDIA); every result also records the highest hotspot
+- The online list and similar systems show each PC only once, with its best result: single and full benchmarks of the same system no longer appear twice
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-en-10.svg" alt="10 bug fixes – Show list"></picture></summary>
+
+<br>
+
+| Area | What is better now |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Sensors-14B8A6?style=flat-square" alt="Sensors"></picture> | The stress test showed no processor temperature or watts: the sensor helper got no CPU time under full load. It now runs at high priority (after the update, click “Refresh” once under Settings › Sensors) |
+| <picture><img src="https://img.shields.io/badge/Stress_test-EF4444?style=flat-square" alt="Stress test"></picture> | The graphics compute load in the stress test only used about half the graphics card, now almost all of it |
+| <picture><img src="https://img.shields.io/badge/Compare-8B5CF6?style=flat-square" alt="Compare"></picture> | Comparing with older results: renamed rows (CUDA cores, memory clock, voltage) line up again instead of appearing twice with “–” |
+| <picture><img src="https://img.shields.io/badge/Compare-8B5CF6?style=flat-square" alt="Compare"></picture> | Absurd peak clocks from results before 1.3.0 (e.g. 10.40 GHz) now show as “–” in comparisons |
+| <picture><img src="https://img.shields.io/badge/Compare-8B5CF6?style=flat-square" alt="Compare"></picture> | A full benchmark next to a graphics-only run now shows only the areas both measured instead of rows of “–” |
+| <picture><img src="https://img.shields.io/badge/Online-D946EF?style=flat-square" alt="Online"></picture> | “would be number 3 of 2”: the rank is now correct and says “Your result is number …” once shared |
+| <picture><img src="https://img.shields.io/badge/Online-D946EF?style=flat-square" alt="Online"></picture> | The note after sharing states the real wait: usually a minute or two instead of 10 |
+| <picture><img src="https://img.shields.io/badge/System_info-10B981?style=flat-square" alt="System info"></picture> | The memory voltage is now labelled “Voltage (as reported by BIOS)”: the BIOS often does not report a voltage set by hand there, and the tooltip says so |
+| <picture><img src="https://img.shields.io/badge/Sensors-14B8A6?style=flat-square" alt="Sensors"></picture> | Highest processor temperature and power in a result now also count in the single-core test, not only above 50 % total load |
+| <picture><img src="https://img.shields.io/badge/Interface-3B82F6?style=flat-square" alt="Interface"></picture> | Notices at the bottom of the window close by themselves after 10 seconds, error messages after 20 |
+
+</details>
+
 ## 1.3.0
 
 - Processor temperature, watts and core voltage: after a one-time permission they show in the top bar next to the graphics card and in the result of every run (highest temperature, power and voltage). The stress test stops at an adjustable processor temperature

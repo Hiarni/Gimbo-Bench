@@ -116,6 +116,23 @@ public sealed class SetupRow
 
     [JsonIgnore]
     public string Name => L.T(De, En);
+
+    /// <summary>Ältere Versionen nannten manche Zeilen anders; beim Vergleichen gelten sie als dieselbe Zeile.</summary>
+    public static string Canon(string de) => de switch
+    {
+        "Recheneinheiten (CUDA-Kerne)" => "Shader (CUDA-Kerne)",
+        "Höchsttakt Speicher" => "Speichertakt",
+        "Spannung" => "Spannung (laut BIOS)",
+        _ => de,
+    };
+
+    /// <summary>Spitzentakt über 6,5 GHz stammt aus einem Messfehler vor 1.3.0 (einzelner Kern); er wird als „–“ gezeigt.</summary>
+    public static string CleanClock(string value)
+    {
+        var m = System.Text.RegularExpressions.Regex.Match(value, @"^(.+) / (\d+[.,]\d+) GHz$");
+        return m.Success && double.TryParse(m.Groups[2].Value.Replace(',', '.'), System.Globalization.CultureInfo.InvariantCulture, out var peak) && peak > 6.5
+            ? $"{m.Groups[1].Value} / – GHz" : value;
+    }
 }
 
 /// <summary>Ein Live-Wert während eines Tests (für Kurven und Anzeigen).</summary>

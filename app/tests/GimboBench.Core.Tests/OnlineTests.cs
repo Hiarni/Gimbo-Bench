@@ -184,4 +184,26 @@ public class OnlineTests
         Assert.Equal(["00000000-0000-4000-8000-000000000002", "00000000-0000-4000-8000-000000000003", "00000000-0000-4000-8000-000000000001"], hits.Select(h => h.Entry.Id));
         Assert.DoesNotContain(hits, h => h.Entry.Id == run.Id.ToString());
     }
+
+    [Fact]
+    public void BestPerSystemKeepsOneEntryPerPc()
+    {
+        OnlineEntry E(string id, string kind, double total, double gpu, string cpu = "Ryzen 9 9900X") =>
+            new() { Id = id, Kind = kind, Total = total, Cpu = cpu, Gpu = "RTX 5080", Ram = "64 GB DDR5-6000", Board = "X870E", Cat = new() { ["Gpu"] = gpu } };
+        var list = new[] { E("a", "all", 17729, 14411), E("b", "gpu", 14211, 14211), E("c", "all", 9640, 9000, "Ryzen 7 5700X") };
+        var gpu = OnlineResults.BestPerSystem(list, e => e.ScoreFor("gpu"));
+        Assert.Equal(["a", "c"], gpu.Select(e => e.Id).OrderBy(x => x));
+        // nur Komplett-Tests zählen für den Gesamtwert, der reine Grafik-Lauf fällt dort ohnehin heraus
+        Assert.Equal(2, OnlineResults.BestPerSystem(list, e => e.ScoreFor("all")).Count);
+    }
+
+    [Fact]
+    public void OldSetupRowsMatchTodaysNames()
+    {
+        Assert.Equal("Shader (CUDA-Kerne)", SetupRow.Canon("Recheneinheiten (CUDA-Kerne)"));
+        Assert.Equal("Speichertakt", SetupRow.Canon("Höchsttakt Speicher"));
+        Assert.Equal("4,02 / – GHz", SetupRow.CleanClock("4,02 / 10,40 GHz"));
+        Assert.Equal("4.02 / 4.65 GHz", SetupRow.CleanClock("4.02 / 4.65 GHz"));
+        Assert.Equal("– / 5,63 GHz", SetupRow.CleanClock("– / 5,63 GHz"));
+    }
 }

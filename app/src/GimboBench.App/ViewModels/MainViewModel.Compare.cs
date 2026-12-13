@@ -234,7 +234,9 @@ public sealed partial class MainViewModel
         // Gesamtwert nur bei gleicher Art: ein reiner Prozessor-Lauf hat als „Gesamt“ nur seine Prozessor-Punkte
         if (a.Kind == b.Kind && (a.Total > 0 || b.Total > 0))
             CompareTotal = new CompareRow { Name = L.T("Gesamtwert", "Total score"), Color = Res("AccentGrad"), IsHeader = true, A = a.Total, B = b.Total };
-        var cats = a.Categories.Concat(b.Categories).Distinct().OrderBy(c => c).ToList();
+        // nur Bereiche, die beide gemessen haben: ein reiner Grafik-Lauf gegen einen Komplett-Test zeigt sonst lauter „–“
+        var cats = a.Categories.Intersect(b.Categories).OrderBy(c => c).ToList();
+        if (cats.Count == 0) cats = a.Categories.Concat(b.Categories).Distinct().OrderBy(c => c).ToList();
         foreach (var c in cats)
         {
             double sa = a.CategoryScore(c), sb = b.CategoryScore(c);
@@ -286,13 +288,16 @@ public sealed partial class MainViewModel
             var g0 = ga ?? gb!;
             // Überschrift einer Gruppe, deren Zeilen alle zu „Erweitert“ gehören, verschwindet mit ihnen
             bool allAdv = (ga?.Rows ?? []).Concat(gb?.Rows ?? []).All(r => r.Advanced);
-            CompareSetup.Add(new CompareSetupRow { Name = g0.Title, A = ga?.Headline ?? "", B = gb?.Headline ?? "", IsHeader = true, Advanced = allAdv });
-            var names = (ga?.Rows ?? []).Select(r => r.De).Concat((gb?.Rows ?? []).Select(r => r.De)).Distinct();
+            CompareSetup.Add(new CompareSetupRow { Name = g0.Title, A = SetupRow.CleanClock(ga?.Headline ?? ""), B = SetupRow.CleanClock(gb?.Headline ?? ""), IsHeader = true, Advanced = allAdv });
+            // Reihenfolge der ausführlicheren Seite (meist die neuere Version), alte Zeilennamen auf die heutigen abgebildet
+            var (more, less) = (ga?.Rows.Count ?? 0) >= (gb?.Rows.Count ?? 0) ? (ga, gb) : (gb, ga);
+            var names = (more?.Rows ?? []).Concat(less?.Rows ?? []).Select(r => SetupRow.Canon(r.De)).Distinct();
             foreach (var n in names)
             {
-                var ra = ga?.Rows.FirstOrDefault(r => r.De == n);
-                var rb = gb?.Rows.FirstOrDefault(r => r.De == n);
-                CompareSetup.Add(new CompareSetupRow { Name = (ra ?? rb)!.Name, A = ra?.Value ?? "–", B = rb?.Value ?? "–", Advanced = (ra ?? rb)!.Advanced, Hint = GimboBench.Core.SystemInfo.InfoHints.For(n) });
+                var ra = ga?.Rows.FirstOrDefault(r => SetupRow.Canon(r.De) == n);
+                var rb = gb?.Rows.FirstOrDefault(r => SetupRow.Canon(r.De) == n);
+                var r0 = (n == rb?.De ? rb : ra) ?? rb!;
+                CompareSetup.Add(new CompareSetupRow { Name = r0.Name, A = ra == null ? "–" : SetupRow.CleanClock(ra.Value), B = rb == null ? "–" : SetupRow.CleanClock(rb.Value), Advanced = r0.Advanced, Hint = GimboBench.Core.SystemInfo.InfoHints.For(n) });
             }
         }
         if (CompareSetup.Count == 0)

@@ -426,7 +426,7 @@ public partial class App : Application
             await _vm!.StartAsync();
             _vm.ApplyDemoLive();
             string suffix = L.German ? "" : "-en";
-            foreach (var shot in new[] { "home", "cpu", "gpu", "gpu-tour", "gpu-worlds", "mem", "disk", "stress", "results", "results-system", "results-compare", "results-similar", "online", "system", "system-adv", "system-oc", "system-gpu", "system-smart", "settings" })
+            foreach (var shot in new[] { "home", "cpu", "gpu", "gpu-tour", "gpu-worlds", "mem", "disk", "stress", "results", "results-system", "results-compare", "results-similar", "online", "system", "system-adv", "system-ram", "system-oc", "system-gpu", "system-smart", "settings" })
             {
                 var page = shot.Split('-')[0];
                 w.ShowPageNow(page);
@@ -438,7 +438,8 @@ public partial class App : Application
                         ? _vm.CompareChoices.FirstOrDefault(c => c.IsImported) ?? _vm.CompareRun
                         : _vm.CompareChoices.FirstOrDefault();
                 }
-                _vm.ShowAdvanced = shot is "system-oc" or "system-adv" or "system-gpu";
+                _vm.ShowAdvanced = shot is "system-oc" or "system-adv" or "system-gpu" or "system-ram";
+                _vm.SystemArea = shot == "system-ram" ? "ram" : "";
                 // zu einer bestimmten Karte blättern: „Für Übertakter“, Ergebnis der Weltenreise, Welten im Detail
                 string? target = shot switch { "system-oc" => "OcCard", "system-gpu" => "group:gpu", "system-smart" => "group:smart", "gpu-tour" => "TourResult", "gpu-worlds" => "TourParts", _ => null };
                 if (target != null)

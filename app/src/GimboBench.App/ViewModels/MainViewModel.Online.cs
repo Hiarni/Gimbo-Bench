@@ -201,10 +201,8 @@ public sealed partial class MainViewModel
         if (_online != null && OnlineEnabled)
         {
             var area = OnlineArea;
-            var ranked = _online.Results
-                .Where(e => e.TestVersion == Scoring.TestVersion)
+            var ranked = OnlineResults.BestPerSystem(_online.Results.Where(e => e.TestVersion == Scoring.TestVersion), e => e.ScoreFor(area))
                 .Select(e => (Entry: e, Score: e.ScoreFor(area)))
-                .Where(x => x.Score > 0)
                 .OrderByDescending(x => x.Score)
                 .ToList();
             var words = OnlineSearch.Split(' ', StringSplitOptions.RemoveEmptyEntries);
@@ -232,12 +230,16 @@ public sealed partial class MainViewModel
             var best = Store.Own.Where(r => r.TestVersion == Scoring.TestVersion)
                 .Select(r => area == "all" ? (r.Kind == "all" ? r.Total : 0) : r.CategoryScore(AreaCategory(area)))
                 .DefaultIfEmpty(0).Max();
-            if (best > 0)
+            int own = ranked.FindIndex(x => mine.Contains(x.Entry.Id));
+            if (own >= 0)
+                OnlineMyRank = L.T($"Dein Ergebnis steht auf Platz {own + 1} von {ranked.Count}.", $"Your result is number {own + 1} of {ranked.Count}.");
+            else if (best > 0)
             {
-                int place = ranked.Count(x => x.Score > best) + 1;
-                int of = ranked.Count + (ranked.Any(x => mine.Contains(x.Entry.Id) && Math.Abs(x.Score - best) < 0.5) ? 0 : 1);
-                OnlineMyRank = L.T($"Dein bestes Ergebnis ({Fmt.Score(best)} Punkte) stünde auf Platz {place} von {of}.",
-                                   $"Your best result ({Fmt.Score(best)} points) would be number {place} of {of}.");
+                // gerundet wie in der Online-Liste, sonst landet 9 639,6 hinter 9 640
+                best = Math.Round(best);
+                int place = ranked.Count(x => Math.Round(x.Score) > best) + 1;
+                OnlineMyRank = L.T($"Dein bestes Ergebnis ({Fmt.Score(best)} Punkte) stünde auf Platz {place} von {ranked.Count + 1}.",
+                                   $"Your best result ({Fmt.Score(best)} points) would be number {place} of {ranked.Count + 1}.");
             }
         }
         OnPropertyChanged(nameof(OnlineHasItems));
@@ -470,8 +472,8 @@ public sealed partial class MainViewModel
         Settings.Save();
         LoadHistory();
         WatchPending();
-        Notice = L.T("Gesendet. Nach der Prüfung steht dein Ergebnis unter Online, meist innerhalb von 10 Minuten.",
-                     "Sent. Once checked, your result shows up under Online, usually within 10 minutes.");
+        Notice = L.T("Gesendet. Nach der Prüfung steht dein Ergebnis unter Online, meist nach ein, zwei Minuten.",
+                     "Sent. Once checked, your result shows up under Online, usually within a minute or two.");
         NoticeIsError = false;
     }
 

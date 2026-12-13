@@ -17,9 +17,23 @@
                     <TextBlock Style="{StaticResource PageTitle}" Text="{local:T 'Dein System', 'Your system'}" />
                 </StackPanel>
             </DockPanel>
+            <!-- Bereiche: filtern die Karten; „Alle“ zeigt sie nach Bereich mit Zwischenüberschriften -->
+            <WrapPanel Margin="0,0,0,6">
+                <RadioButton Margin="0,0,4,4" Padding="12,5" FontSize="12.5" Content="{local:T 'Alle', 'All'}" Style="{StaticResource Segment}" GroupName="sysArea" IsChecked="{Binding SystemArea, Converter={StaticResource Eq}, ConverterParameter=''}" />
+                <RadioButton Margin="0,0,4,4" Padding="12,5" FontSize="12.5" Content="{local:T 'Prozessor', 'Processor'}" Style="{StaticResource Segment}" GroupName="sysArea" IsChecked="{Binding SystemArea, Converter={StaticResource Eq}, ConverterParameter=cpu}" />
+                <RadioButton Margin="0,0,4,4" Padding="12,5" FontSize="12.5" Content="{local:T 'Arbeitsspeicher', 'Memory'}" Style="{StaticResource Segment}" GroupName="sysArea" IsChecked="{Binding SystemArea, Converter={StaticResource Eq}, ConverterParameter=ram}" />
+                <RadioButton Margin="0,0,4,4" Padding="12,5" FontSize="12.5" Content="{local:T 'Grafik', 'Graphics'}" Style="{StaticResource Segment}" GroupName="sysArea" IsChecked="{Binding SystemArea, Converter={StaticResource Eq}, ConverterParameter=gpu}" />
+                <RadioButton Margin="0,0,4,4" Padding="12,5" FontSize="12.5" Content="{local:T 'Bildschirme', 'Displays'}" Style="{StaticResource Segment}" GroupName="sysArea" IsChecked="{Binding SystemArea, Converter={StaticResource Eq}, ConverterParameter=display}" />
+                <RadioButton Margin="0,0,4,4" Padding="12,5" FontSize="12.5" Content="{local:T 'Mainboard', 'Motherboard'}" Style="{StaticResource Segment}" GroupName="sysArea" IsChecked="{Binding SystemArea, Converter={StaticResource Eq}, ConverterParameter=board}" />
+                <RadioButton Margin="0,0,4,4" Padding="12,5" FontSize="12.5" Content="{local:T 'Laufwerke', 'Drives'}" Style="{StaticResource Segment}" GroupName="sysArea" IsChecked="{Binding SystemArea, Converter={StaticResource Eq}, ConverterParameter=disk}" />
+                <RadioButton Margin="0,0,4,4" Padding="12,5" FontSize="12.5" Content="{local:T 'Windows', 'Windows'}" Style="{StaticResource Segment}" GroupName="sysArea" IsChecked="{Binding SystemArea, Converter={StaticResource Eq}, ConverterParameter=os}" />
+                <RadioButton Margin="0,0,4,4" Padding="12,5" FontSize="12.5" Content="{local:T 'Netzwerk', 'Network'}" Style="{StaticResource Segment}" GroupName="sysArea" IsChecked="{Binding SystemArea, Converter={StaticResource Eq}, ConverterParameter=net}" />
+                <TextBlock Margin="8,0,0,4" VerticalAlignment="Center" Style="{StaticResource Muted}" FontSize="12" Text="{Binding SystemCountText}" />
+            </WrapPanel>
             <!-- Erweitert: als ganzes Band zum Anklicken, damit man es nicht übersieht -->
             <ToggleButton Style="{StaticResource AdvancedBand}" IsChecked="{Binding ShowAdvanced}" Tag="{Binding AdvancedHint}" />
             <!-- Live: jeder logische Prozessor einzeln -->
+            <StackPanel Visibility="{Binding AreaCpu, Converter={StaticResource Vis}}">
             <Border Margin="0,0,16,16" Style="{StaticResource Card}" Visibility="{Binding HasCores, Converter={StaticResource Vis}}">
                 <StackPanel>
                     <DockPanel>
@@ -58,7 +72,9 @@
                     </ItemsControl>
                 </StackPanel>
             </Border>
+            </StackPanel>
             <!-- Sensoren mit einmaliger Freigabe: Prozessor-Temperatur und -Leistung, Laufwerkszustand (immer sichtbar, solange nicht eingerichtet) -->
+            <StackPanel Visibility="{Binding AreaCpuDisk, Converter={StaticResource Vis}}">
             <Border Margin="0,0,16,16" Style="{StaticResource Card}" Visibility="{Binding HelperMissing, Converter={StaticResource Vis}}">
                 <DockPanel>
                     <Button Margin="24,0,0,0" DockPanel.Dock="Right" VerticalAlignment="Center" Command="{Binding SetupHelperCommand}" IsEnabled="{Binding HelperBusy, Converter={StaticResource Not}}" Style="{StaticResource GoButton}">
@@ -85,7 +101,9 @@
                     </StackPanel>
                 </DockPanel>
             </Border>
+            </StackPanel>
             <!-- Für Übertakter: Timings, Fabric-Takt, Spannungen und SPD über PawnIO (nur mit „Erweitert“) -->
+            <StackPanel Visibility="{Binding AreaCpuRam, Converter={StaticResource Vis}}">
             <Border x:Name="OcCard" Margin="0,0,16,16" Style="{StaticResource Card}" Visibility="{Binding ShowAdvanced, Converter={StaticResource Vis}}">
                 <DockPanel>
                     <StackPanel Margin="24,0,0,0" DockPanel.Dock="Right" VerticalAlignment="Center">
@@ -111,6 +129,7 @@
                     </StackPanel>
                 </DockPanel>
             </Border>
+            </StackPanel>
             <TextBlock Margin="0,0,0,16" Style="{StaticResource Muted}" Text="{local:T 'Nichts gefunden.', 'Nothing found.'}" Visibility="{Binding SystemNoHits, Converter={StaticResource Vis}}" />
             <ItemsControl ItemsSource="{Binding SystemGroupsShown}">
                 <ItemsControl.ItemsPanel>
@@ -120,15 +139,30 @@
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemContainerStyle>
                     <Style TargetType="ContentPresenter">
-                        <Setter Property="c:ColumnsPanel.Span" Value="{Binding Wide}" />
+                        <Setter Property="c:ColumnsPanel.Span" Value="{Binding Span}" />
                     </Style>
                 </ItemsControl.ItemContainerStyle>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <Border Margin="0,0,16,16" Style="{StaticResource Card}">
+                        <Grid>
+                        <!-- Zwischenüberschrift eines Bereichs: Titel und feine Linie über die ganze Breite -->
+                        <DockPanel Margin="2,14,16,12" Visibility="{Binding IsHeading, Converter={StaticResource Vis}}">
+                            <TextBlock Margin="0,0,14,0" VerticalAlignment="Center" Style="{StaticResource H2}" FontSize="15" Text="{Binding Title}" />
+                            <Border Height="1" VerticalAlignment="Center" Background="{StaticResource Stroke}" />
+                        </DockPanel>
+                        <Border Margin="0,0,16,16" Style="{StaticResource Card}" Visibility="{Binding IsHeading, Converter={StaticResource NotVis}}">
                             <StackPanel>
-                                <TextBlock Style="{StaticResource Caps}" Text="{Binding Title}" />
-                                <TextBlock Margin="0,4,0,14" Style="{StaticResource H2}" FontSize="18" Text="{Binding Headline}" />
+                                <DockPanel>
+                                    <Button Margin="8,-6,-8,0" Padding="6" DockPanel.Dock="Right" VerticalAlignment="Top" Style="{StaticResource Ghost}"
+                                            Command="{Binding DataContext.CopyGroupCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"
+                                            ToolTip="{local:T 'Diese Karte kopieren', 'Copy this card'}" AutomationProperties.Name="{local:T 'Diese Karte kopieren', 'Copy this card'}">
+                                        <ui:SymbolIcon FontSize="14" Foreground="{StaticResource Text3}" Symbol="Copy24" />
+                                    </Button>
+                                    <StackPanel>
+                                        <TextBlock Style="{StaticResource Caps}" Text="{Binding Title}" />
+                                        <TextBlock Margin="0,4,0,14" Style="{StaticResource H2}" FontSize="18" TextWrapping="Wrap" TextTrimming="None" Text="{Binding Headline}" />
+                                    </StackPanel>
+                                </DockPanel>
                                 <!-- breite Gruppen (Timings): Abschnitte nebeneinander, kompakte Zeilen -->
                                 <ItemsControl ItemsSource="{Binding Sections}" Visibility="{Binding Wide, Converter={StaticResource Vis}}">
                                     <ItemsControl.ItemsPanel>
@@ -160,9 +194,25 @@
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
                                 <ItemsControl ItemsSource="{Binding Rows}" Visibility="{Binding Wide, Converter={StaticResource NotVis}}">
+                                    <ItemsControl.Style>
+                                        <Style TargetType="ItemsControl">
+                                            <Style.Triggers>
+                                                <!-- Einzelkarte über die ganze Breite: Zeilen in zwei Spalten -->
+                                                <DataTrigger Binding="{Binding Solo}" Value="True">
+                                                    <Setter Property="ItemsPanel">
+                                                        <Setter.Value>
+                                                            <ItemsPanelTemplate>
+                                                                <UniformGrid Columns="2" />
+                                                            </ItemsPanelTemplate>
+                                                        </Setter.Value>
+                                                    </Setter>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </ItemsControl.Style>
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <Grid x:Name="Row" Margin="0,0,0,8" Background="Transparent" ToolTipService.IsEnabled="{Binding HasHint}" ToolTipService.InitialShowDelay="250" ToolTipService.ShowDuration="60000">
+                                            <Grid x:Name="Row" Margin="0,0,24,8" Background="Transparent" ToolTipService.IsEnabled="{Binding HasHint}" ToolTipService.InitialShowDelay="250" ToolTipService.ShowDuration="60000">
                                                 <Grid.ToolTip>
                                                     <ContentControl Content="{Binding}" ContentTemplate="{StaticResource HintTip}" />
                                                 </Grid.ToolTip>
@@ -178,6 +228,7 @@
                                 </ItemsControl>
                             </StackPanel>
                         </Border>
+                        </Grid>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>

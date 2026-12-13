@@ -57,7 +57,7 @@ public class SensorTests
         var ram = new InfoGroup { Key = "ram", De = "Arbeitsspeicher", En = "Memory" };
         ram.Add("Gesamt", "Total", "64 GB");
         ram.Add("Speichertakt", "Memory speed", "DDR4-3200");
-        ram.Add("Spannung", "Voltage", "1,2 V");
+        ram.Add("Spannung (laut BIOS)", "Voltage (as reported by BIOS)", "1,2 V");
         var rep = new LowLevelReport
         {
             Groups =
@@ -68,7 +68,7 @@ public class SensorTests
         };
         LowLevelStore.MergeIntoRam([ram], rep);
         LowLevelStore.MergeIntoRam([ram], rep);
-        Assert.Equal(["Gesamt", "Speichertakt", "Timings (eingestellt)", "Infinity Fabric (FCLK)", "Spannung"], ram.Rows.Select(r => r.De));
+        Assert.Equal(["Gesamt", "Speichertakt", "Timings (eingestellt)", "Infinity Fabric (FCLK)", "Spannung (laut BIOS)"], ram.Rows.Select(r => r.De));
         LowLevelStore.MergeIntoRam([ram], null);
         Assert.Equal(3, ram.Rows.Count);
     }

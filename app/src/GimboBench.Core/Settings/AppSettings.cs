@@ -45,6 +45,9 @@ public sealed class AppSettings
     public bool ShowTrayIcon { get; set; } = true;
     public bool CloseToTray { get; set; }
     public bool HighPriority { get; set; } = true;
+
+    /// <summary>Aufwärmen vor Prozessor-, Grafik- und Komplett-Test in Sekunden; 0 = aus.</summary>
+    public int WarmupSeconds { get; set; } = 30;
     public bool PlaySound { get; set; } = true;
     public bool Animations { get; set; } = true;
     public string LastPage { get; set; } = "home";

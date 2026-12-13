@@ -168,7 +168,9 @@ public sealed class GpuCompute : IDisposable
     /// <param name="core">Rechenkern prüfen; ohne nur Grafikspeicher-Durchgänge (jede Runde).</param>
     public void ScanLoop(StressState state, double vramFraction, CancellationToken ct, bool core = true)
     {
-        const uint count = 4 * 1024 * 1024, rounds = 64;
+        // 2048 Runden je Kette: mit 64 war ein Durchgang so kurz, dass die Grafikkarte beim Zurücklesen halb leer lief (~50 % Last).
+        // Auch schwache Grafikchips bleiben damit weit unter der 2-Sekunden-Grenze, ab der Windows den Treiber neu startet.
+        const uint count = 4 * 1024 * 1024, rounds = 2048;
         using var a = Structured(count, 4, true, true);
         using var b = Structured(count, 4, true, false);
         using var errors = Structured(1, 4, true, false);
@@ -194,6 +196,37 @@ public sealed class GpuCompute : IDisposable
             // weniger Grafikspeicher frei als gedacht: mit dem testen, was da ist
         }
 
+        // Rückleseflächen doppelt: Während die CPU das Ergebnis von Durchgang N liest, rechnet die Grafikkarte schon N+1
+        using var errStage0 = _d.CreateBuffer(new BufferDescription(4, BindFlags.None, ResourceUsage.Staging, CpuAccessFlags.Read));
+        using var errStage1 = _d.CreateBuffer(new BufferDescription(4, BindFlags.None, ResourceUsage.Staging, CpuAccessFlags.Read));
+        using var aStage = core ? _d.CreateBuffer(new BufferDescription(count * 4, BindFlags.None, ResourceUsage.Staging, CpuAccessFlags.Read)) : null;
+        bool pending = false, pendingSample = false;
+        uint pendingSeed = 0;
+        int pendingRound = 0;
+        uint Read(ID3D11Buffer stage)
+        {
+            var m = _c.Map(stage, 0, MapMode.Read, Vortice.Direct3D11.MapFlags.None);
+            uint v = (uint)Marshal.ReadInt32(m.DataPointer);
+            _c.Unmap(stage, 0);
+            return v;
+        }
+        // Ergebnis des vorigen Durchgangs prüfen (Fehlerzähler und, jeden 4., die Stichprobe vom Prozessor)
+        void Check(ID3D11Buffer stage)
+        {
+            var e = Read(stage);
+            if (e > 0) state.GpuError(e, Core.Util.L.T($"{e} falsche Rechenergebnisse auf der Grafikkarte", $"{e} wrong results on the graphics card"));
+            if (pendingSample && aStage != null)
+            {
+                var m = _c.Map(aStage, 0, MapMode.Read, Vortice.Direct3D11.MapFlags.None);
+                long wrong = 0;
+                for (uint i = (uint)(pendingRound % 997); i < count; i += 4099)
+                    if ((uint)Marshal.ReadInt32(m.DataPointer, (int)i * 4) != Chain(i, pendingSeed, rounds)) wrong++;
+                _c.Unmap(aStage, 0);
+                if (wrong > 0) state.GpuError(wrong, Core.Util.L.T("Grafikkarte rechnet anders als der Prozessor (Stichprobe)", "Graphics card calculates differently than the processor (sample)"));
+            }
+            for (int k = 0; k < 8; k++) state.GpuRound();
+        }
+
         uint seed = 1;
         int round = 0;
         try
@@ -203,38 +236,40 @@ public sealed class GpuCompute : IDisposable
                 seed = seed * 1664525 + 1013904223;
                 if (core)
                 {
-                // 1. Ketten in A rechnen, 2. in B rechnen, 3. vergleichen
+                // 8 Runden am Stück in die Warteschlange, erst dann zurücklesen: nach jeder Runde zu warten ließ die Grafikkarte halb leer laufen.
+                // Je Runde: 1. Ketten in A rechnen, 2. in B rechnen, 3. vergleichen (der Fehlerzähler sammelt über alle 8)
                 _c.ClearUnorderedAccessView(eUav, new Vortice.Mathematics.Int4(0, 0, 0, 0));
-                Set(count, rounds, seed);
-                _c.CSSetShader(_chain);
-                _c.CSSetUnorderedAccessView(2, aUav);
-                _c.Dispatch(count / 256, 1, 1);
-                _c.CSSetUnorderedAccessView(2, bUav);
-                _c.Dispatch(count / 256, 1, 1);
-                _c.CSSetShader(_compare);
-                _c.CSSetShaderResource(1, aSrv);
-                _c.CSSetUnorderedAccessView(3, eUav);
-                _c.Dispatch(count / 256, 1, 1);
-                _c.CSSetShaderResource(1, null!);
-                _c.CSSetUnorderedAccessView(2, null!);
-                var e = ReadBack(errors, 1)[0];
-                if (e > 0) state.GpuError(e, Core.Util.L.T($"{e} falsche Rechenergebnisse auf der Grafikkarte", $"{e} wrong results on the graphics card"));
-
-                // Stichprobe vom Prozessor nachrechnen
-                if (round % 4 == 0)
+                for (int k = 0; k < 8; k++)
                 {
-                    var data = ReadBack(a, count);
-                    long wrong = 0;
-                    for (uint i = (uint)(round % 997); i < count; i += 4099)
-                        if (data[i] != Chain(i, seed, rounds)) wrong++;
-                    if (wrong > 0) state.GpuError(wrong, Core.Util.L.T("Grafikkarte rechnet anders als der Prozessor (Stichprobe)", "Graphics card calculates differently than the processor (sample)"));
+                    if (k > 0) seed = seed * 1664525 + 1013904223;
+                    Set(count, rounds, seed);
+                    _c.CSSetShader(_chain);
+                    _c.CSSetUnorderedAccessView(2, aUav);
+                    _c.Dispatch(count / 256, 1, 1);
+                    _c.CSSetUnorderedAccessView(2, bUav);
+                    _c.Dispatch(count / 256, 1, 1);
+                    _c.CSSetShader(_compare);
+                    _c.CSSetShaderResource(1, aSrv);
+                    _c.CSSetUnorderedAccessView(3, eUav);
+                    _c.Dispatch(count / 256, 1, 1);
+                    _c.CSSetShaderResource(1, null!);
+                    _c.CSSetUnorderedAccessView(2, null!);
                 }
+                var stage = round % 2 == 0 ? errStage0 : errStage1;
+                _c.CopyResource(stage, errors);
+                // Stichprobe: A hält die Ketten der letzten Runde; nie zwei Durchgänge hintereinander, damit aStage frei ist
+                bool sample = round % 4 == 0;
+                if (sample) _c.CopyResource(aStage!, a);
+                _c.Flush();
+                if (pending) Check(round % 2 == 0 ? errStage1 : errStage0);
+                (pending, pendingSample, pendingSeed, pendingRound) = (true, sample, seed, round);
                 }
 
                 // Grafikspeicher-Durchgang
-                if ((!core || round % 8 == 0) && blocks.Count > 0)
+                // mit Rechenkern: ein Durchgang je 8 Runden wie bisher, weil jede Schleife jetzt 8 Runden rechnet
+                if (blocks.Count > 0)
                 {
-                    uint pattern = (uint)(core ? round / 8 : round);
+                    uint pattern = (uint)round;
                     _c.ClearUnorderedAccessView(eUav, new Vortice.Mathematics.Int4(0, 0, 0, 0));
                     _c.CSSetUnorderedAccessView(3, eUav);
                     foreach (var (_, uav) in blocks)
@@ -260,9 +295,9 @@ public sealed class GpuCompute : IDisposable
                 {
                     throw new InvalidOperationException(Core.Util.L.T("Kein Grafikspeicher für den Test frei.", "No graphics memory free for the test."));
                 }
-                if (core) state.GpuRound();
                 round++;
             }
+            if (pending) Check(round % 2 == 1 ? errStage0 : errStage1);
         }
         finally
         {
