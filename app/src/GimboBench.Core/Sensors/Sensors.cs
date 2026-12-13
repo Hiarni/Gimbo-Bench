@@ -53,6 +53,8 @@ public sealed class SensorHub : IDisposable
     private readonly Pdh _pdh = new();
     private readonly Nvml? _nvml;
     private ulong _lastIdle, _lastTotal;
+    private double _rawMhz = double.NaN;
+    private double[]? _rawCore;
     private readonly object _gate = new();
     private readonly Queue<SensorSnapshot> _history = new();
     private readonly int _baseMhz;
@@ -132,7 +134,12 @@ public sealed class SensorHub : IDisposable
         }
         _pdh.Collect();
         double perf = _pdh.Value("perf");
-        double mhz = Plausible(double.IsNaN(perf) || _baseMhz <= 0 ? double.NaN : _baseMhz * perf / 100);
+        double rawMhz = double.IsNaN(perf) || _baseMhz <= 0 ? double.NaN : _baseMhz * perf / 100;
+        double mhz = Plausible(rawMhz, _rawMhz);
+        _rawMhz = rawMhz;
+        var rawCore = _baseMhz > 0 ? PerCore(_pdh.Instances("corePerf"), v => _baseMhz * v / 100) : null;
+        var prevCore = _rawCore;
+        _rawCore = rawCore;
 
         var mem = new MemoryStatusEx { Length = (uint)Marshal.SizeOf<MemoryStatusEx>() };
         double used = double.NaN, totalGb = double.NaN;
@@ -165,15 +172,21 @@ public sealed class SensorHub : IDisposable
             CpuVolt = cpu.Vcore,
             GpuHotspot = _nvml != null ? NvApi.ReadHotspot() : double.NaN,
             CoreLoad = PerCore(_pdh.Instances("coreUtil"), v => Math.Clamp(v, 0, 100)),
-            CoreMhz = _baseMhz > 0 ? PerCore(_pdh.Instances("corePerf"), v => Plausible(_baseMhz * v / 100)) : null,
+            CoreMhz = rawCore?.Select((v, i) => Plausible(v, prevCore != null && i < prevCore.Length ? prevCore[i] : double.NaN)).ToArray(),
         };
         if (double.IsNaN(load)) s = s with { CpuLoad = double.NaN };
         Latest = s;
         return s;
     }
 
-    // ein Kern, der gerade aufwacht, meldet kurz Unsinn wie 10,4 GHz: lieber leer als falsch
-    private static double Plausible(double mhz) => mhz is > 0 and < RunClocks.MaxPlausibleMhz ? mhz : double.NaN;
+    /// <summary>
+    /// Ein Kern, der gerade aufwacht, meldet für eine Messung Unsinn wie 10,4 GHz. Bis 6,5 GHz gilt jeder Wert; darüber
+    /// (Übertakter mit Trockeneis oder Stickstoff) nur, wenn schon die Messung davor ähnlich hoch war, denn echter Takt hält an.
+    /// </summary>
+    internal static double Plausible(double mhz, double previous) =>
+        mhz is > 0 and < RunClocks.UsualMaxMhz ? mhz
+        : mhz is >= RunClocks.UsualMaxMhz and < RunClocks.MaxPlausibleMhz && Math.Abs(mhz - previous) <= previous * 0.1 ? mhz
+        : double.NaN;
 
     /// <summary>Instanzen „Gruppe,Nummer“ nach Gruppe und Nummer sortiert in ein Feld.</summary>
     private static double[]? PerCore(Dictionary<string, double> inst, Func<double, double> map)

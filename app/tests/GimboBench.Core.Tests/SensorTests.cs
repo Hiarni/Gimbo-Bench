@@ -1,3 +1,4 @@
+using GimboBench.Core.Sensors;
 using GimboBench.Core.Bench;
 using GimboBench.Core.LowLevel;
 using GimboBench.Core.SystemInfo;
@@ -50,6 +51,11 @@ public class SensorTests
         Assert.Equal(1000 * 512.0, DiskHealth.Written("Samsung SSD 870 EVO", 1000, 0));
         Assert.True(double.IsNaN(DiskHealth.Written("x", 0, 0)));
         Assert.True(double.IsNaN(DiskHealth.Written("Unbekannte SSD 1TB", 5000, 0)));
+        // Takt: einzelner Ausreißer beim Aufwachen fällt weg, anhaltender Übertakter-Takt bleibt
+        Assert.Equal(5200, SensorHub.Plausible(5200, double.NaN));
+        Assert.True(double.IsNaN(SensorHub.Plausible(10400, 4500)));
+        Assert.True(double.IsNaN(SensorHub.Plausible(7200, 4500)));
+        Assert.Equal(7250, SensorHub.Plausible(7250, 7200));
         Assert.Equal(300 * 33554432.0, DiskHealth.Written("INTEL SSDSC2KW512G8", 300, 0));
         Assert.Equal(2000 * 512.0, DiskHealth.Written("CT1000MX500SSD1", 7, 2000));
     }

@@ -203,6 +203,7 @@ public class OnlineTests
         Assert.Equal("Shader (CUDA-Kerne)", SetupRow.Canon("Recheneinheiten (CUDA-Kerne)"));
         Assert.Equal("Speichertakt", SetupRow.Canon("Höchsttakt Speicher"));
         Assert.Equal("4,02 / – GHz", SetupRow.CleanClock("4,02 / 10,40 GHz"));
+        Assert.Equal("6,90 / 7,20 GHz", SetupRow.CleanClock("6,90 / 7,20 GHz")); // Übertakter mit Stickstoff
         Assert.Equal("4.02 / 4.65 GHz", SetupRow.CleanClock("4.02 / 4.65 GHz"));
         Assert.Equal("– / 5,63 GHz", SetupRow.CleanClock("– / 5,63 GHz"));
     }

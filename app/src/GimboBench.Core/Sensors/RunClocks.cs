@@ -13,8 +13,11 @@ public sealed class RunClocks
     private int _cpuN, _gpuN;
     private double[]? _prevCore;
 
-    /// <summary>Höchster glaubwürdiger Takt: darüber liegt nur ein Messfehler (Kerne melden beim Aufwachen kurz Unsinn).</summary>
-    internal const double MaxPlausibleMhz = 6500;
+    /// <summary>Bis hier gilt jeder gemessene Takt; darüber nur, wenn er anhält (siehe <see cref="SensorHub.Plausible"/>).</summary>
+    internal const double UsualMaxMhz = 6500;
+
+    /// <summary>Darüber ist es immer ein Messfehler: der Weltrekord mit flüssigem Stickstoff liegt bei gut 9,1 GHz.</summary>
+    internal const double MaxPlausibleMhz = 10000;
 
     public void Add(SensorSnapshot s)
     {
@@ -25,14 +28,14 @@ public sealed class RunClocks
         }
         // Spitze auch aus einzelnen Threads (beim Ein-Kern-Test liegt die Gesamtlast niedrig). Ein Kern zählt nur, wenn er
         // in zwei Messungen hintereinander unter Last so schnell war: einzelne Ausreißer beim Aufwachen fallen so heraus.
-        if (s.CpuMhz is > 0 and < MaxPlausibleMhz && s.CpuLoad >= 5) _cpuMax = Math.Max(_cpuMax, s.CpuMhz);
+        if (s.CpuMhz > 0 && s.CpuLoad >= 5) _cpuMax = Math.Max(_cpuMax, s.CpuMhz);
         if (s.CoreMhz != null && s.CoreLoad != null)
         {
             if (_prevCore != null && _prevCore.Length == s.CoreMhz.Length)
                 for (int i = 0; i < Math.Min(s.CoreMhz.Length, s.CoreLoad.Length); i++)
                 {
                     double steady = Math.Min(s.CoreMhz[i], _prevCore[i]);
-                    if (s.CoreLoad[i] >= 50 && steady is > 0 and < MaxPlausibleMhz) _cpuMax = Math.Max(_cpuMax, steady);
+                    if (s.CoreLoad[i] >= 50 && steady > 0) _cpuMax = Math.Max(_cpuMax, steady);
                 }
             _prevCore = (double[])s.CoreMhz.Clone();
         }

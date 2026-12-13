@@ -126,11 +126,11 @@ public sealed class SetupRow
         _ => de,
     };
 
-    /// <summary>Spitzentakt über 6,5 GHz stammt aus einem Messfehler vor 1.3.0 (einzelner Kern); er wird als „–“ gezeigt.</summary>
+    /// <summary>Spitzentakt ab 10 GHz stammt aus einem Messfehler vor 1.3.0 (einzelner Kern); er wird als „–“ gezeigt.</summary>
     public static string CleanClock(string value)
     {
         var m = System.Text.RegularExpressions.Regex.Match(value, @"^(.+) / (\d+[.,]\d+) GHz$");
-        return m.Success && double.TryParse(m.Groups[2].Value.Replace(',', '.'), System.Globalization.CultureInfo.InvariantCulture, out var peak) && peak > 6.5
+        return m.Success && double.TryParse(m.Groups[2].Value.Replace(',', '.'), System.Globalization.CultureInfo.InvariantCulture, out var peak) && peak >= Sensors.RunClocks.MaxPlausibleMhz / 1000
             ? $"{m.Groups[1].Value} / – GHz" : value;
     }
 }
