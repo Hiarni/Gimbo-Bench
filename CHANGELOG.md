@@ -12,6 +12,21 @@
 
 </div>
 
+## 1.4.1
+
+- Punkte verständlicher erklärt, ohne Fachbegriffe: gleich schnell wie der Referenz-PC = 10 000, doppelt so schnell = 20 000; Bereiche und Gesamtwert sind ein Mittelwert, den ein einzelner Ausreißer nicht verzerrt. Überall dieselbe Schreibweise der Zahlen
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-de-1.svg" alt="1 Fehlerbehebung – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Oberfl%C3%A4che-3B82F6?style=flat-square" alt="Oberfläche"></picture> | Nach dem Start öffnet sich immer die Übersicht, nicht mehr die zuletzt offene Seite |
+
+</details>
+
 ## 1.4.0
 
 - Aufwärmphase vor Prozessor-, Grafik- und Komplett-Test: Prozessor und Grafikkarte laufen erst warm, damit ein kalter Start nicht besser abschneidet als der zweite Lauf (einstellbar: aus, 15, 30 oder 60 Sekunden, Standard 30)

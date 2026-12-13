@@ -50,7 +50,6 @@ public sealed class AppSettings
     public int WarmupSeconds { get; set; } = 30;
     public bool PlaySound { get; set; } = true;
     public bool Animations { get; set; } = true;
-    public string LastPage { get; set; } = "home";
     public int LastSettingsTab { get; set; }
     public WindowPlace? Window { get; set; }
 

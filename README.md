@@ -50,7 +50,7 @@ Prozessor · Grafik · Arbeitsspeicher · Laufwerk · Punkte für jeden Test · 
 
 - **10 000 Punkte** je Test erreicht der Referenz-PC, ein fester Maßstab, gemessen am 07.12.2026: Ryzen 7 5700X, GeForce RTX 4070 SUPER, 64 GB DDR4-3200, MSI M450 (NVMe, PCIe 4.0).
 - Doppelt so schnell gibt 20 000 Punkte, halb so schnell 5 000. Bei der Latenz zählt weniger Zeit als schneller.
-- **Bereich** (Prozessor, Grafik, Speicher, Laufwerk): geometrisches Mittel seiner Tests, damit kein einzelner Ausreißer alles bestimmt.
+- **Bereich** (Prozessor, Grafik, Speicher, Laufwerk): Mittelwert seiner Tests, so gerechnet, dass ein einzelner Ausreißer ihn nicht verzerrt.
 - **Gesamtwert:** gewichtetes Mittel der Bereiche: Grafik 35 %, Prozessor 30 %, Laufwerk 20 %, Arbeitsspeicher 15 %.
 - Der Strich in jedem Balken markiert den Referenz-PC, das Balkenende liegt bei 20 000.
 

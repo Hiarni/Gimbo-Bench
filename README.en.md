@@ -50,7 +50,7 @@ Processor · Graphics · Memory · Drive · Points for every test · Comparison 
 
 - The reference PC scores **10,000 points** per test, a fixed yardstick measured on 7 Dec 2026: Ryzen 7 5700X, GeForce RTX 4070 SUPER, 64 GB DDR4-3200, MSI M450 (NVMe, PCIe 4.0).
 - Twice as fast gives 20,000 points, half as fast 5,000. For latency, less time counts as faster.
-- **Category** (processor, graphics, memory, drive): geometric mean of its tests, so no single outlier decides everything.
+- **Category** (processor, graphics, memory, drive): average of its tests, calculated so that a single outlier does not skew it.
 - **Total:** weighted mean of the categories: graphics 35 %, processor 30 %, drive 20 %, memory 15 %.
 - The mark in each bar is the reference PC, the end of the bar is 20,000.
 

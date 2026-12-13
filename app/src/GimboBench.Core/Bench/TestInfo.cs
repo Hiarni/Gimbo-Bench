@@ -98,8 +98,8 @@ public static class TestInfo
         bool lower = Scoring.LowerIsBetter(id);
         var refText = Fmt.Sig(r) + " " + unit;
         return lower
-            ? L.T($"Referenz-PC: {refText} = 10 000 Punkte. Halb so lange = 20 000 Punkte, doppelt so lange = 5 000.",
-                  $"Reference PC: {refText} = 10,000 points. Half as long = 20,000 points, twice as long = 5,000.")
+            ? L.T($"Referenz-PC: {refText} = 10 000 Punkte. Hier ist weniger besser: halb so viel = 20 000 Punkte, doppelt so viel = 5 000.",
+                  $"Reference PC: {refText} = 10,000 points. Lower is better here: half as much = 20,000 points, twice as much = 5,000.")
             : L.T($"Referenz-PC: {refText} = 10 000 Punkte. Doppelt so schnell = 20 000 Punkte, halb so schnell = 5 000.",
                   $"Reference PC: {refText} = 10,000 points. Twice as fast = 20,000 points, half as fast = 5,000.");
     }

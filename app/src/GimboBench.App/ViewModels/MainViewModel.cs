@@ -33,8 +33,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         Settings = settings;
         Store = store;
         Demo = demo;
-        _page = string.IsNullOrEmpty(settings.LastPage) ? "home" : settings.LastPage;
-        // Einstellungen öffnen nach einem Neustart immer bei „Allgemein“ (wie in den anderen Gimbo-Programmen)
+        // Start immer auf der Übersicht und die Einstellungen bei „Allgemein“ (wie in den anderen Gimbo-Programmen)
+        _page = "home";
         settings.LastSettingsTab = 0;
         Categories =
         [
@@ -89,7 +89,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     partial void OnPageChanged(string value)
     {
-        Settings.LastPage = value;
         if (value == "results" && SelectedRun == null && History.Count > 0) SelectedRun = History[0];
         if (value == "online") _ = EnsureOnline();
     }

@@ -12,6 +12,21 @@
 
 </div>
 
+## 1.4.1
+
+- Points explained more clearly, without jargon: as fast as the reference PC = 10,000, twice as fast = 20,000; areas and total are an average that a single outlier does not skew. The same number format everywhere
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-en-1.svg" alt="1 bug fix – Show list"></picture></summary>
+
+<br>
+
+| Area | What is better now |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Interface-3B82F6?style=flat-square" alt="Interface"></picture> | After starting, the overview always opens, no longer the page that was open last |
+
+</details>
+
 ## 1.4.0
 
 - Warm-up before processor, graphics and full benchmarks: processor and graphics card warm up first, so a cold start does not score better than the second run (adjustable: off, 15, 30 or 60 seconds, default 30)

@@ -137,8 +137,8 @@ public sealed partial class CategoryCard : ObservableObject
     public string HelpTitle => L.T("Punkte: ", "Points: ") + Name;
 
     public string Help => L.T(
-        $"Geometrisches Mittel aller Tests dieser Kategorie aus dem letzten Lauf. 10 000 Punkte = so schnell wie der Referenz-PC. Zählt {Scoring.Weight(Category) * 100:0} % im Gesamtwert.",
-        $"Geometric mean of all tests in this category from the latest run. 10,000 points = as fast as the reference PC. Counts {Scoring.Weight(Category) * 100:0} % in the total.");
+        $"Mittelwert aller Tests dieses Bereichs aus dem letzten Lauf; ein einzelner Ausreißer verzerrt ihn nicht. 10 000 Punkte = so schnell wie der Referenz-PC. Zählt {Scoring.Weight(Category) * 100:0} % im Gesamtwert.",
+        $"Average of all tests in this area from the latest run; a single outlier does not skew it. 10,000 points = as fast as the reference PC. Counts {Scoring.Weight(Category) * 100:0} % in the total.");
 
     public string Percent => Score > 0 ? L.T($"{Score / Scoring.Base * 100:0} % des Referenz-PCs", $"{Score / Scoring.Base * 100:0} % of the reference PC") : L.T("noch nicht gemessen", "not measured yet");
 
