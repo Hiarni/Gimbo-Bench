@@ -190,7 +190,8 @@ public static class DisplayDetails
                 {
                     t.HasColor = true;
                     t.HdrSupported = (color.Value & 1) != 0;
-                    t.HdrOn = (color.Value & 2) != 0;
+                    // Bit 2: Windows 11 schaltet „erweiterte Farbe“ auch für die Farbverwaltung von SDR-Bildschirmen ein; das ist kein HDR
+                    t.HdrOn = (color.Value & 2) != 0 && (color.Value & 4) == 0;
                     t.Encoding = color.Encoding;
                     t.Bits = color.Bits;
                 }
@@ -301,10 +302,10 @@ public static class DisplayDetails
                                 e.VrrMax = b[p + 7];
                             }
                         }
-                        else if (oui == 0xC45DD8 && len >= 9)
+                        else if (oui == 0xC45DD8 && len >= 10)
                         {
-                            // HDMI-Forum-Block: VRR ab HDMI 2.1
-                            int vmin = b[p + 9] & 0x3F;
+                            // HDMI-Forum-Block: VRR ab HDMI 2.1; VRRmin steht im 10. Byte, das 9. trägt ALLM und Co.
+                            int vmin = b[p + 10] & 0x3F;
                             if (vmin > 0) e.HdmiVrr = true;
                         }
                     }

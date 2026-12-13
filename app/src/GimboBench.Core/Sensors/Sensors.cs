@@ -132,7 +132,7 @@ public sealed class SensorHub : IDisposable
         }
         _pdh.Collect();
         double perf = _pdh.Value("perf");
-        double mhz = double.IsNaN(perf) || _baseMhz <= 0 ? double.NaN : _baseMhz * perf / 100;
+        double mhz = Plausible(double.IsNaN(perf) || _baseMhz <= 0 ? double.NaN : _baseMhz * perf / 100);
 
         var mem = new MemoryStatusEx { Length = (uint)Marshal.SizeOf<MemoryStatusEx>() };
         double used = double.NaN, totalGb = double.NaN;
@@ -165,12 +165,15 @@ public sealed class SensorHub : IDisposable
             CpuVolt = cpu.Vcore,
             GpuHotspot = _nvml != null ? NvApi.ReadHotspot() : double.NaN,
             CoreLoad = PerCore(_pdh.Instances("coreUtil"), v => Math.Clamp(v, 0, 100)),
-            CoreMhz = _baseMhz > 0 ? PerCore(_pdh.Instances("corePerf"), v => _baseMhz * v / 100) : null,
+            CoreMhz = _baseMhz > 0 ? PerCore(_pdh.Instances("corePerf"), v => Plausible(_baseMhz * v / 100)) : null,
         };
         if (double.IsNaN(load)) s = s with { CpuLoad = double.NaN };
         Latest = s;
         return s;
     }
+
+    // ein Kern, der gerade aufwacht, meldet kurz Unsinn wie 10,4 GHz: lieber leer als falsch
+    private static double Plausible(double mhz) => mhz is > 0 and < RunClocks.MaxPlausibleMhz ? mhz : double.NaN;
 
     /// <summary>Instanzen „Gruppe,Nummer“ nach Gruppe und Nummer sortiert in ein Feld.</summary>
     private static double[]? PerCore(Dictionary<string, double> inst, Func<double, double> map)
@@ -468,7 +471,8 @@ public sealed class Nvml : IDisposable
             Add("Shader (CUDA-Kerne)", "Shaders (CUDA cores)", Util.Fmt.N0(a) + (sm > 0 ? $" · {sm} SM" : ""));
             if (sm > 0)
             {
-                if (arch >= 6) Add("RT-Kerne / Tensor-Kerne", "RT cores / Tensor cores", $"{sm} / {Util.Fmt.N0(sm * (arch == 6 ? 8 : 4))}");
+                // GTX 16xx und MX (auch Turing) haben weder RT- noch Tensor-Kerne
+                if (arch >= 6 && (arch != 6 || Name.Contains("RTX", StringComparison.OrdinalIgnoreCase))) Add("RT-Kerne / Tensor-Kerne", "RT cores / Tensor cores", $"{sm} / {Util.Fmt.N0(sm * (arch == 6 ? 8 : 4))}");
                 Add("Textureinheiten (TMU)", "Texture units (TMU)", Util.Fmt.N0(sm * (arch >= 6 ? 4 : 8)), true);
             }
         }

@@ -212,13 +212,17 @@ public static class DiskHealth
         };
     }
 
-    /// <summary>Geschriebene Datenmenge: Attribut 241 zählt je nach Hersteller Sektoren (512 Byte) oder GiB.</summary>
+    /// <summary>Geschriebene Datenmenge: Attribut 241 zählt je nach Hersteller Sektoren (512 Byte), GiB oder 32 MiB.</summary>
+    // shortcut: nur Hersteller mit bekannter Einheit, sonst bleibt die Zeile leer statt um das Tausendfache daneben; neue Hersteller nachtragen, sobald belegt
     internal static double Written(string model, long a241, long a246)
     {
+        bool Has(string s) => model.Contains(s, StringComparison.OrdinalIgnoreCase);
+        if (Has("Crucial") || Has("Micron") || model.StartsWith("CT", StringComparison.Ordinal)) return a246 > 0 ? a246 * 512.0 : double.NaN;
         if (a241 <= 0) return double.NaN;
-        bool gib = model.Contains("SanDisk", StringComparison.OrdinalIgnoreCase) || model.StartsWith("WD", StringComparison.OrdinalIgnoreCase)
-                   || model.Contains("Kingston", StringComparison.OrdinalIgnoreCase);
-        return gib ? a241 * 1073741824.0 : a241 * 512.0;
+        if (Has("SanDisk") || model.StartsWith("WD", StringComparison.OrdinalIgnoreCase) || Has("Kingston")) return a241 * 1073741824.0;
+        if (Has("INTEL") || model.StartsWith("SSDSC", StringComparison.OrdinalIgnoreCase)) return a241 * 33554432.0;
+        if (Has("Samsung") || model.StartsWith("ST", StringComparison.Ordinal)) return a241 * 512.0;
+        return double.NaN;
     }
 
     [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]

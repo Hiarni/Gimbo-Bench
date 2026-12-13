@@ -17,13 +17,24 @@
 - Points explained more clearly, without jargon: as fast as the reference PC = 10,000, twice as fast = 20,000; areas and total are an average that a single outlier does not skew. The same number format everywhere
 
 <details>
-<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-en-1.svg" alt="1 bug fix – Show list"></picture></summary>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-en-12.svg" alt="12 bug fixes – Show list"></picture></summary>
 
 <br>
 
 | Area | What is better now |
 |:--|:--|
 | <picture><img src="https://img.shields.io/badge/Interface-3B82F6?style=flat-square" alt="Interface"></picture> | After starting, the overview always opens, no longer the page that was open last |
+| <picture><img src="https://img.shields.io/badge/Interface-3B82F6?style=flat-square" alt="Interface"></picture> | On small screens and with high Windows scaling the window no longer starts larger than the screen |
+| <picture><img src="https://img.shields.io/badge/Interface-3B82F6?style=flat-square" alt="Interface"></picture> | With a narrow window the buttons under Results no longer cover the title, the comparison stays visible and points are no longer cut off |
+| <picture><img src="https://img.shields.io/badge/Interface-3B82F6?style=flat-square" alt="Interface"></picture> | Long processor and graphics card names wrap in the page title instead of being cut off |
+| <picture><img src="https://img.shields.io/badge/Sensors-14B8A6?style=flat-square" alt="Sensors"></picture> | No more processor clock above 6.5 GHz in the live display when a core is just waking up |
+| <picture><img src="https://img.shields.io/badge/System_info-10B981?style=flat-square" alt="System info"></picture> | Laptops and processors with built-in graphics show the installed memory, not what is left after the graphics share (16 instead of 14 GB) |
+| <picture><img src="https://img.shields.io/badge/System_info-10B981?style=flat-square" alt="System info"></picture> | HDR no longer shows “on” when Windows 11 has only switched on color management for an SDR display |
+| <picture><img src="https://img.shields.io/badge/System_info-10B981?style=flat-square" alt="System info"></picture> | TVs with game mode (ALLM) but without VRR are no longer shown as VRR capable |
+| <picture><img src="https://img.shields.io/badge/System_info-10B981?style=flat-square" alt="System info"></picture> | Data written on SATA SSDs only for makers with a known unit, instead of being off by a large factor |
+| <picture><img src="https://img.shields.io/badge/System_info-10B981?style=flat-square" alt="System info"></picture> | GTX 16 and MX graphics cards no longer show RT and Tensor cores they do not have |
+| <picture><img src="https://img.shields.io/badge/System_info-10B981?style=flat-square" alt="System info"></picture> | With a manually chosen graphics card its name is stored in the result, not that of the strongest card in the PC |
+| <picture><img src="https://img.shields.io/badge/System_info-10B981?style=flat-square" alt="System info"></picture> | Soldered LPDDR memory (laptops) is named LPDDR4/LPDDR5 and no longer shows unverified timings; ECC only when the module reports it reliably |
 
 </details>
 

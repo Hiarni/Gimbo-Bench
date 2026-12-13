@@ -17,13 +17,24 @@
 - Punkte verständlicher erklärt, ohne Fachbegriffe: gleich schnell wie der Referenz-PC = 10 000, doppelt so schnell = 20 000; Bereiche und Gesamtwert sind ein Mittelwert, den ein einzelner Ausreißer nicht verzerrt. Überall dieselbe Schreibweise der Zahlen
 
 <details>
-<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-de-1.svg" alt="1 Fehlerbehebung – Liste anzeigen"></picture></summary>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-de-12.svg" alt="12 Fehlerbehebungen – Liste anzeigen"></picture></summary>
 
 <br>
 
 | Bereich | Was jetzt besser ist |
 |:--|:--|
 | <picture><img src="https://img.shields.io/badge/Oberfl%C3%A4che-3B82F6?style=flat-square" alt="Oberfläche"></picture> | Nach dem Start öffnet sich immer die Übersicht, nicht mehr die zuletzt offene Seite |
+| <picture><img src="https://img.shields.io/badge/Oberfl%C3%A4che-3B82F6?style=flat-square" alt="Oberfläche"></picture> | Auf kleinen Bildschirmen und bei hoher Windows-Skalierung startet das Fenster nicht mehr größer als der Bildschirm |
+| <picture><img src="https://img.shields.io/badge/Oberfl%C3%A4che-3B82F6?style=flat-square" alt="Oberfläche"></picture> | Bei schmalem Fenster überdecken die Knöpfe unter Ergebnisse nicht mehr den Titel, der Vergleich bleibt sichtbar und Punkte werden nicht mehr abgeschnitten |
+| <picture><img src="https://img.shields.io/badge/Oberfl%C3%A4che-3B82F6?style=flat-square" alt="Oberfläche"></picture> | Lange Prozessor- und Grafikkartennamen brechen im Seitentitel um statt abgeschnitten zu werden |
+| <picture><img src="https://img.shields.io/badge/Sensoren-14B8A6?style=flat-square" alt="Sensoren"></picture> | Kein Prozessortakt von über 6,5 GHz mehr in der Live-Anzeige, wenn ein Kern gerade aufwacht |
+| <picture><img src="https://img.shields.io/badge/Systeminfo-10B981?style=flat-square" alt="Systeminfo"></picture> | Laptops und Prozessoren mit eingebauter Grafik zeigen den eingebauten Arbeitsspeicher, nicht den nach Abzug der Grafik (16 statt 14 GB) |
+| <picture><img src="https://img.shields.io/badge/Systeminfo-10B981?style=flat-square" alt="Systeminfo"></picture> | HDR steht nicht mehr auf „an“, wenn Windows 11 nur die Farbverwaltung für einen SDR-Bildschirm eingeschaltet hat |
+| <picture><img src="https://img.shields.io/badge/Systeminfo-10B981?style=flat-square" alt="Systeminfo"></picture> | Fernseher mit Spielmodus (ALLM), aber ohne VRR, werden nicht mehr als VRR-fähig angezeigt |
+| <picture><img src="https://img.shields.io/badge/Systeminfo-10B981?style=flat-square" alt="Systeminfo"></picture> | Geschriebene Datenmenge von SATA-SSDs nur noch bei Herstellern mit bekannter Einheit, statt um ein Vielfaches daneben |
+| <picture><img src="https://img.shields.io/badge/Systeminfo-10B981?style=flat-square" alt="Systeminfo"></picture> | GTX-16- und MX-Grafikkarten zeigen keine RT- und Tensor-Kerne mehr, die sie nicht haben |
+| <picture><img src="https://img.shields.io/badge/Systeminfo-10B981?style=flat-square" alt="Systeminfo"></picture> | Bei von Hand gewählter Grafikkarte steht deren Name im Ergebnis, nicht der der stärksten Karte im PC |
+| <picture><img src="https://img.shields.io/badge/Systeminfo-10B981?style=flat-square" alt="Systeminfo"></picture> | Verlöteter LPDDR-Speicher (Laptops) wird als LPDDR4/LPDDR5 benannt und zeigt keine ungeprüften Timings mehr; ECC nur noch, wenn das Modul es sicher meldet |
 
 </details>
 

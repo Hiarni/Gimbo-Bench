@@ -49,6 +49,9 @@ public class SensorTests
         Assert.Equal(17_600 * 1073741824.0, DiskHealth.Written("WD Blue SA510 2.5 1000GB", 17_600, 0));
         Assert.Equal(1000 * 512.0, DiskHealth.Written("Samsung SSD 870 EVO", 1000, 0));
         Assert.True(double.IsNaN(DiskHealth.Written("x", 0, 0)));
+        Assert.True(double.IsNaN(DiskHealth.Written("Unbekannte SSD 1TB", 5000, 0)));
+        Assert.Equal(300 * 33554432.0, DiskHealth.Written("INTEL SSDSC2KW512G8", 300, 0));
+        Assert.Equal(2000 * 512.0, DiskHealth.Written("CT1000MX500SSD1", 7, 2000));
     }
 
     [Fact]

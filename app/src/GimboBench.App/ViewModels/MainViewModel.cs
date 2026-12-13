@@ -199,7 +199,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             Kind = kind,
             AppVersion = AppVersion,
             Cpu = m.CpuName,
-            Gpu = m.GpuSummary,
+            // von Hand gewählte Karte (z. B. die Grafik im Prozessor eines Laptops): deren Name, nicht der der stärksten Karte
+            Gpu = Settings.GpuAdapter >= 0 && _adapters.FirstOrDefault(a => a.Index == Settings.GpuAdapter) is { } chosen ? chosen.Name : m.GpuSummary,
             Ram = m.RamSummary,
             Os = m.Os,
             TestVersion = Scoring.TestVersion,

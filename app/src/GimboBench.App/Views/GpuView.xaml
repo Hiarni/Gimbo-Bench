@@ -18,7 +18,7 @@
                 <ContentControl Margin="0,0,16,0" VerticalAlignment="Center" DockPanel.Dock="Right" Content="{Binding Categories[1]}" ContentTemplate="{StaticResource CategoryHead}" Focusable="False" />
                 <StackPanel>
                     <TextBlock Style="{StaticResource Caps}" Foreground="{StaticResource GpuBrush}" Text="{local:T 'GRAFIK', 'GRAPHICS'}" />
-                    <TextBlock Style="{StaticResource PageTitle}" Text="{Binding GpuName}" />
+                    <TextBlock Style="{StaticResource PageTitle}" TextWrapping="Wrap" TextTrimming="None" Text="{Binding GpuName}" />
                     <TextBlock Margin="0,4,0,0" Style="{StaticResource Muted}" Text="{local:T 'Rechenkraft und Speicherbandbreite der Grafikkarte, gemessen mit Compute-Shadern über DirectX 11.', 'Compute power and memory bandwidth of the graphics card, measured with compute shaders via DirectX 11.'}" />
                 </StackPanel>
             </DockPanel>

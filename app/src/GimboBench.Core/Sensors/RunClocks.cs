@@ -14,7 +14,7 @@ public sealed class RunClocks
     private double[]? _prevCore;
 
     /// <summary>Höchster glaubwürdiger Takt: darüber liegt nur ein Messfehler (Kerne melden beim Aufwachen kurz Unsinn).</summary>
-    private const double MaxPlausibleMhz = 6500;
+    internal const double MaxPlausibleMhz = 6500;
 
     public void Add(SensorSnapshot s)
     {

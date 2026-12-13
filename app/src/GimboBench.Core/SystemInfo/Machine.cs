@@ -198,8 +198,11 @@ public sealed class Machine
                 var maker = Str(o["Manufacturer"]);
                 if (maker.Equals("Unknown", StringComparison.OrdinalIgnoreCase) || maker.StartsWith("0000", StringComparison.Ordinal)) maker = "";
                 m.RamModules.Add(new RamModule(slot, Long(o["Capacity"]), speed, maker, Str(o["PartNumber"]),
-                    Int(o["SMBIOSMemoryType"]) switch { 20 => "DDR", 21 => "DDR2", 24 => "DDR3", 26 => "DDR4", 34 => "DDR5", 35 => "LPDDR5", _ => "" }));
+                    Int(o["SMBIOSMemoryType"]) switch { 20 => "DDR", 21 => "DDR2", 24 => "DDR3", 26 => "DDR4", 29 => "LPDDR3", 30 => "LPDDR4", 34 => "DDR5", 35 => "LPDDR5", _ => "" }));
             }
+            // Windows zählt den Teil nicht mit, den die Grafik im Prozessor fest belegt (16 GB stünden sonst als 14 GB da)
+            long installed = m.RamModules.Sum(x => x.Bytes);
+            if (installed > m.RamBytes) m.RamBytes = installed;
         });
         Try(() =>
         {

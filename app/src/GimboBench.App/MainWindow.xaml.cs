@@ -22,6 +22,7 @@ public partial class MainWindow : Window
         InitializeComponent();
         _vm = vm;
         DataContext = vm;
+        FitToScreen();
         RestorePlace(vm.Settings.Window);
         ShowPage(vm.Page);
         vm.PropertyChanged += OnVm;
@@ -30,6 +31,7 @@ public partial class MainWindow : Window
             WindowState = WindowState.Normal;
             Width = 1500;
             Height = 940;
+            FitToScreen();
             Left = (SystemParameters.WorkArea.Width - Width) / 2 + SystemParameters.WorkArea.Left;
             Top = (SystemParameters.WorkArea.Height - Height) / 2 + SystemParameters.WorkArea.Top;
         };
@@ -147,6 +149,16 @@ public partial class MainWindow : Window
         if (r.IsEmpty) return;
         _vm.Settings.Window = new WindowPlace { Left = r.Left, Top = r.Top, Width = r.Width, Height = r.Height, Maximized = WindowState == WindowState.Maximized };
         _vm.Settings.Save();
+    }
+
+    // kleine Laptops oder hohe Skalierung (z. B. 1920×1080 bei 175 % = 1097×617): nie größer als der Bildschirm starten
+    private void FitToScreen()
+    {
+        var wa = SystemParameters.WorkArea;
+        MinWidth = Math.Min(MinWidth, wa.Width);
+        MinHeight = Math.Min(MinHeight, wa.Height);
+        Width = Math.Min(Width, wa.Width);
+        Height = Math.Min(Height, wa.Height);
     }
 
     private void RestorePlace(WindowPlace? p)

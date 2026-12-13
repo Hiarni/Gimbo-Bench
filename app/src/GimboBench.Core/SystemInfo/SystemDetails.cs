@@ -168,7 +168,8 @@ public static class SystemDetails
         return model switch
         {
             94 or 78 => L.T("Skylake (6. Gen.)", "Skylake (6th gen)"),
-            158 or 142 => L.T("Kaby Lake / Coffee Lake (7.–9. Gen.)", "Kaby Lake / Coffee Lake (7th–9th gen)"),
+            158 => L.T("Kaby Lake / Coffee Lake (7.–9. Gen.)", "Kaby Lake / Coffee Lake (7th–9th gen)"),
+            142 => L.T("Kaby Lake / Whiskey Lake / Comet Lake (7.–10. Gen., Laptop)", "Kaby Lake / Whiskey Lake / Comet Lake (7th–10th gen, laptop)"),
             165 or 166 => L.T("Comet Lake (10. Gen.)", "Comet Lake (10th gen)"),
             126 => L.T("Ice Lake (10. Gen.)", "Ice Lake (10th gen)"),
             140 or 141 => L.T("Tiger Lake (11. Gen.)", "Tiger Lake (11th gen)"),
@@ -202,7 +203,7 @@ public static class SystemDetails
         // Takt: tatsächlich eingestellt (MT/s) und echter Takt (die Hälfte, DDR = zwei Übertragungen je Takt)
         var cfgs = mods.Select(o => Int(o["ConfiguredClockSpeed"])).Where(x => x > 0).ToList();
         var rateds = mods.Select(o => Int(o["Speed"])).Where(x => x > 0).ToList();
-        var memType = mods.Select(o => Int(o["SMBIOSMemoryType"]) switch { 24 => "DDR3", 26 => "DDR4", 34 => "DDR5", 35 => "LPDDR5", _ => "" }).FirstOrDefault(x => x.Length > 0) ?? "";
+        var memType = mods.Select(o => Int(o["SMBIOSMemoryType"]) switch { 24 => "DDR3", 26 => "DDR4", 29 => "LPDDR3", 30 => "LPDDR4", 34 => "DDR5", 35 => "LPDDR5", _ => "" }).FirstOrDefault(x => x.Length > 0) ?? "";
         if (cfgs.Count > 0)
         {
             int run = cfgs.Min();
@@ -230,7 +231,7 @@ public static class SystemDetails
         var sm2 = Smbios.Read();
         if (sm2 is { Modules.Count: > 0 })
         {
-            bool ecc = sm2.Modules.Any(x => x.TotalWidth > x.DataWidth && x.DataWidth > 0);
+            bool ecc = sm2.Modules.Any(x => x.TotalWidth > x.DataWidth && x.DataWidth > 0 && x.TotalWidth != 0xFFFF); // 0xFFFF = unbekannt
             g.Add("ECC", "ECC", ecc ? L.T("aktiv (Fehlerkorrektur)", "active (error correction)") : L.T("nein", "no"), true);
         }
         var vmin = mods.Select(o => Int(o["MinVoltage"])).Where(v => v > 0).DefaultIfEmpty(0).Min();
@@ -247,7 +248,7 @@ public static class SystemDetails
             var smMod = sm2?.Modules.FirstOrDefault(x => x.Locator == Str(o["DeviceLocator"]) && x.Bank == Str(o["BankLabel"]));
             if (maker.Equals("Unknown", StringComparison.OrdinalIgnoreCase) || maker.StartsWith("0000", StringComparison.Ordinal) || System.Text.RegularExpressions.Regex.IsMatch(maker, "^[0-9A-Fa-f]{4}$"))
                 maker = (smMod is { } sx ? Smbios.Jedec(sx.MakerId) : null) ?? Smbios.MakerFromPart(Str(o["PartNumber"])) ?? "";
-            var type = Int(o["SMBIOSMemoryType"]) switch { 20 => "DDR", 21 => "DDR2", 24 => "DDR3", 26 => "DDR4", 34 => "DDR5", 35 => "LPDDR5", _ => "" };
+            var type = Int(o["SMBIOSMemoryType"]) switch { 20 => "DDR", 21 => "DDR2", 24 => "DDR3", 26 => "DDR4", 29 => "LPDDR3", 30 => "LPDDR4", 34 => "DDR5", 35 => "LPDDR5", _ => "" };
             var speed = cfg > 0 ? $"{cfg} MT/s" + (rated > cfg ? L.T($" (Modul {rated})", $" (module {rated})") : "") : rated > 0 ? $"{rated} MT/s" : "";
             var rank = (Int(o["Attributes"]) is > 0 and var at ? at : smMod?.Rank ?? 0) switch { 1 => "Single Rank", 2 => "Dual Rank", 4 => "Quad Rank", _ => "" };
             g.Add(slotDe, slotEn, string.Join(" · ", new[] { Fmt.Bytes(Long(o["Capacity"])), $"{type} {speed}".Trim(), rank, $"{maker} {Str(o["PartNumber"])}".Trim() }.Where(x => x.Length > 0)), true);

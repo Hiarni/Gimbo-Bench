@@ -173,6 +173,8 @@ public static class LowLevelReader
             groups.Add(clk);
         }
 
+        // shortcut: verlöteter LPDDR (Laptops, APUs) hat andere Register, ungeprüft also lieber keine Timings als falsche; freischalten, sobald auf so einem Gerät geprüft
+        if (Smbios.Read()?.Modules.Any(m => m.MemoryType is >= 27 and <= 30 or 35) == true) return;
         double mclkMhz = float.IsFinite(mclk) && mclk > 200 ? mclk : 0;
         bool ddr5 = IsDdr5(sig.Family, sig.Model, pm?.Version ?? 0);
         var timings = ddr5 ? zen.Ddr5Timings(mclkMhz) : zen.Ddr4Timings(mclkMhz);

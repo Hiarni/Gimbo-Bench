@@ -17,7 +17,7 @@
                 <ContentControl Margin="0,0,16,0" VerticalAlignment="Center" DockPanel.Dock="Right" Content="{Binding Categories[2]}" ContentTemplate="{StaticResource CategoryHead}" Focusable="False" />
                 <StackPanel>
                     <TextBlock Style="{StaticResource Caps}" Foreground="{StaticResource MemBrush}" Text="{local:T 'ARBEITSSPEICHER', 'MEMORY'}" />
-                    <TextBlock Style="{StaticResource PageTitle}" Text="{Binding RamName}" />
+                    <TextBlock Style="{StaticResource PageTitle}" TextWrapping="Wrap" TextTrimming="None" Text="{Binding RamName}" />
                     <TextBlock Margin="0,4,0,0" Style="{StaticResource Muted}" Text="{local:T 'Durchsatz mit allen Kernen und die Wartezeit bis zum ersten Byte, vom L1-Cache bis zum RAM.', 'Throughput with all cores and the wait until the first byte, from L1 cache to RAM.'}" />
                 </StackPanel>
             </DockPanel>

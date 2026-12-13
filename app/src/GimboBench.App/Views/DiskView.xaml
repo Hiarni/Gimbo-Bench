@@ -17,7 +17,7 @@
                 <ContentControl Margin="0,0,16,0" VerticalAlignment="Center" DockPanel.Dock="Right" Content="{Binding Categories[3]}" ContentTemplate="{StaticResource CategoryHead}" Focusable="False" />
                 <StackPanel>
                     <TextBlock Style="{StaticResource Caps}" Foreground="{StaticResource DiskBrush}" Text="{local:T 'LAUFWERK', 'STORAGE'}" />
-                    <TextBlock Style="{StaticResource PageTitle}" Text="{Binding DriveDevice}" />
+                    <TextBlock Style="{StaticResource PageTitle}" TextWrapping="Wrap" TextTrimming="None" Text="{Binding DriveDevice}" />
                     <TextBlock Margin="0,4,0,0" Style="{StaticResource Muted}" Text="{local:T 'Direkt am Datenträger vorbei am Windows-Zwischenspeicher, mit nicht komprimierbaren Daten. Die Testdatei wird danach gelöscht.', 'Straight to the drive past the Windows cache, with incompressible data. The test file is deleted afterwards.'}" />
                 </StackPanel>
             </DockPanel>
