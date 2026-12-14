@@ -340,10 +340,6 @@ public sealed partial class MainViewModel
 
     public bool HasWorlds => Worlds.Count > 0;
 
-    /// <summary>3D-Bereich zeigen: Banner der Weltenreise, solange sie in Entwicklung ist, danach die installierten Welten.</summary>
-    public const bool WorldsEnabled = true;
-    public bool ShowWorlds => WorldsEnabled;
-
     /// <summary>Noch keine Welt installiert: die Weltenreise steht als „in Entwicklung“ im Banner.</summary>
     public bool HasPlannedWorlds => !HasWorlds;
 
@@ -380,11 +376,7 @@ public sealed partial class MainViewModel
     public void LoadWorlds()
     {
         Worlds.Clear();
-        if (WorldsEnabled)
-        {
-            var found = WorldCatalog.Load();
-            foreach (var w in found) Worlds.Add(new WorldCard(w));
-        }
+        foreach (var w in WorldCatalog.Load()) Worlds.Add(new WorldCard(w));
         OnPropertyChanged(nameof(HasWorlds));
         OnPropertyChanged(nameof(HasPlannedWorlds));
         LoadTour();
@@ -406,7 +398,8 @@ public sealed partial class MainViewModel
         }
     }
 
-    public bool IsReferencePreset => Settings.GpuWidth == 2560 && Settings.GpuHeight == 1440 && Settings.GpuQuality == GpuQuality.Ultra && Settings.GpuScaling == 100;
+    public bool IsReferencePreset => Settings.GpuWidth == 2560 && Settings.GpuHeight == 1440 && Settings.GpuQuality == GpuQuality.Ultra && Settings.GpuScaling == 100
+                                     && Settings.GpuRayTracing && Settings.GpuUpscaler == 0;
 
     public string PresetHint => IsReferencePreset
         ? L.T("Referenzeinstellung: Ergebnisse geben Punkte und sind mit anderen PCs vergleichbar.", "Reference settings: results give points and compare with other PCs.")
@@ -420,6 +413,8 @@ public sealed partial class MainViewModel
         Settings.GpuHeight = 1440;
         Settings.GpuQuality = GpuQuality.Ultra;
         Settings.GpuScaling = 100;
+        Settings.GpuRayTracing = true;
+        Settings.GpuUpscaler = 0;
         SettingsChanged();
         OnPropertyChanged(nameof(GpuResolution));
         OnPropertyChanged(nameof(Settings));
@@ -431,8 +426,8 @@ public sealed partial class MainViewModel
         Height = reference ? 1440 : Settings.GpuHeight,
         Quality = reference ? 2 : Settings.GpuQuality switch { GpuQuality.Medium => 0, GpuQuality.High => 1, GpuQuality.Extreme => 3, _ => 2 },
         Scaling = reference ? 100 : Settings.GpuScaling,
-        Upscaler = Settings.GpuUpscaler,
-        RayTracing = Settings.GpuRayTracing,
+        Upscaler = reference ? 0 : Settings.GpuUpscaler,
+        RayTracing = reference || Settings.GpuRayTracing,
         Fullscreen = Settings.GpuFullscreen,
         Hud = Settings.GpuShowHud,
         German = L.German,
@@ -639,7 +634,7 @@ public sealed partial class MainViewModel
     /// <summary>Bildschirmfotos: Live-Ansichten mit Beispielwerten füllen (Pfadverfolgung, Sensorverläufe, Stabilitätstest).</summary>
     public void ApplyDemoLive()
     {
-        var pt = new PathTracer(CpuBench.RenderWidth, CpuBench.RenderHeight, Environment.ProcessorCount);
+        var pt = new PathTracer(CpuBench.RenderWidth, CpuBench.RenderHeight);
         Parallel.For(0, Environment.ProcessorCount, t =>
         {
             for (int i = 0; i < pt.TileCount * 32 / Environment.ProcessorCount; i++) pt.RenderNext(t);

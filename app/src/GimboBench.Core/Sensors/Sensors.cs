@@ -47,7 +47,7 @@ public readonly record struct SensorSnapshot(
 /// Liest Last, Takt, Temperaturen und Leistung ohne eigenen Treiber: CPU über die Leistungsindikatoren und die
 /// Energiemessung von Windows, die Grafikkarte über die Bibliothek ihres Treibers (NVIDIA NVML, AMD ADL, Intel IGCL),
 /// alle anderen über die GPU-Indikatoren von Windows (Last und Grafikspeicher, keine Temperatur).
-/// Läuft auf eigenem Takt, Werte stehen in <see cref="Latest"/> und im Verlauf.
+/// Läuft auf eigenem Takt, Werte kommen über <see cref="Updated"/> und stehen im Verlauf.
 /// </summary>
 public sealed class SensorHub : IDisposable
 {
@@ -86,6 +86,8 @@ public sealed class SensorHub : IDisposable
     /// <param name="vramBytes">eigener Grafikspeicher laut Windows, als Gesamtgröße, wenn der Hersteller sie nicht meldet</param>
     public void SelectGpu(string name, uint vendorId, long luid, long vramBytes = 0)
     {
+        // Öffnen dauert bis zu einer halben Sekunde; bei schnellem Wechsel (A → B → C) darf ein langsamer Aufruf für B nicht C ersetzen
+        int gen = Interlocked.Increment(ref _selectGen);
         IGpuSensors? next = vendorId switch
         {
             0x10DE => Nvml.TryOpen(name),
@@ -95,6 +97,11 @@ public sealed class SensorHub : IDisposable
         };
         lock (_sampleGate)
         {
+            if (_disposed || gen != _selectGen)
+            {
+                next?.Dispose(); // veraltet oder App beendet: sonst bliebe die Herstellerbibliothek geladen
+                return;
+            }
             var old = _gpu;
             _gpu = next;
             _gpuLuid = luid != 0 ? $"luid_0x{(uint)(luid >> 32):X8}_0x{(uint)luid:X8}" : null;
@@ -104,15 +111,12 @@ public sealed class SensorHub : IDisposable
     }
 
     private double _vramTotalGb = double.NaN;
-
-    public string? GpuName => _gpu?.Name;
+    private int _selectGen;
 
     /// <summary>Prozessor-Werte vom Sensor-Helfer (Temperatur, Leistung, Spannung); null = keine.</summary>
     public Func<LowLevel.CpuReading>? CpuSource { get; set; }
 
     public bool HasGpuTemp => _gpu != null;
-
-    public SensorSnapshot Latest { get; private set; } = SensorSnapshot.Empty;
 
     public event Action<SensorSnapshot>? Updated;
 
@@ -210,7 +214,6 @@ public sealed class SensorHub : IDisposable
             CoreMhz = rawCore?.Select((v, i) => Plausible(v, prevCore != null && i < prevCore.Length ? prevCore[i] : double.NaN)).ToArray(),
         };
         if (double.IsNaN(load)) s = s with { CpuLoad = double.NaN };
-        Latest = s;
         return s;
     }
 
@@ -328,7 +331,9 @@ internal sealed class Pdh : IDisposable
                 perAdapter[luid] = perAdapter.GetValueOrDefault(luid) + items[i].Value.Value;
                 sum += items[i].Value.Value;
             }
-            if (adapter != null && perAdapter.TryGetValue(adapter, out var mine)) return mine;
+            // GPU-Engine-Einträge gibt es je Prozess: hat die gewählte Karte keinen, ruht sie (0 %), statt die Last einer anderen Karte zu zeigen
+            if (adapter != null && perAdapter.Count > 0)
+                return perAdapter.TryGetValue(adapter, out var mine) ? mine : c.Max ? double.NaN : 0;
             foreach (var v in perAdapter.Values) best = Math.Max(best, v);
             return c.Max || perAdapter.Count > 0 ? best : sum;
         }

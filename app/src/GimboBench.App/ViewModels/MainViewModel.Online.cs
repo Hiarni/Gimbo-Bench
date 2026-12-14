@@ -464,7 +464,14 @@ public sealed partial class MainViewModel
         if (Settings.OnlineKey.Length < 32)
         {
             Settings.OnlineKey = OnlineResults.NewKey();
-            Settings.Save();
+            // ohne gespeicherten Schlüssel ließe sich das Ergebnis nach einem Neustart nie mehr entfernen
+            if (!Settings.Save())
+            {
+                Settings.OnlineKey = "";
+                Notice = L.T("Teilen nicht möglich: Die Einstellungen lassen sich nicht speichern. Bitte Gimbo Bench neu starten.",
+                             "Cannot share: the settings cannot be saved. Please restart Gimbo Bench.");
+                return;
+            }
         }
         if (!await Send(() => OnlineResults.SubmitAsync(_onlineHttp!, api, shared, Settings.OnlineKey))) return;
         Settings.OnlinePending.RemoveAll(p => p.StartsWith(id + "|", StringComparison.OrdinalIgnoreCase));

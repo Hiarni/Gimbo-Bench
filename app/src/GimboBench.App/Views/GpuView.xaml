@@ -32,7 +32,7 @@
 
                 <!-- ============================== Welten -->
                 <StackPanel>
-                    <StackPanel Visibility="{Binding ShowWorlds, Converter={StaticResource Vis}}">
+                    <StackPanel>
                     <!-- Weltenreise: eine Sequenz aus mehreren Welten, als Banner; darunter das Ergebnis (bis zur Fertigstellung nur als Beispiel) -->
                     <v:WorldTourPanel />
                     <ItemsControl ItemsSource="{Binding Worlds}">
@@ -147,7 +147,7 @@
                     <Border Style="{StaticResource Card}">
                         <StackPanel>
                             <DockPanel>
-                                <Button DockPanel.Dock="Right" Command="{Binding RunComputeCommand}" IsEnabled="{Binding CanStart}" Style="{StaticResource Ghost}" Visibility="{Binding ShowWorlds, Converter={StaticResource Vis}}">
+                                <Button DockPanel.Dock="Right" Command="{Binding RunComputeCommand}" IsEnabled="{Binding CanStart}" Style="{StaticResource Ghost}">
                                     <StackPanel Orientation="Horizontal">
                                         <ui:SymbolIcon Margin="0,0,6,0" FontSize="14" Symbol="Play24" />
                                         <TextBlock Text="{local:T 'Nur Rechentests', 'Compute only'}" />
@@ -168,9 +168,7 @@
                 <!-- ============================== Einstellungen -->
                 <Border Grid.Column="2" VerticalAlignment="Top" Style="{StaticResource Card}">
                     <StackPanel>
-                        <TextBlock Style="{StaticResource H2}" Text="{local:T 'Grafikkarte', 'Graphics card'}" Visibility="{Binding ShowWorlds, Converter={StaticResource NotVis}}" />
-                        <TextBlock Margin="0,2,0,14" Style="{StaticResource Muted}" TextWrapping="Wrap" TextTrimming="None" Text="{local:T 'Bei mehreren Grafikkarten wählen, welche gemessen wird.', 'With several graphics cards, choose which one is measured.'}" Visibility="{Binding ShowWorlds, Converter={StaticResource NotVis}}" />
-                        <StackPanel Visibility="{Binding ShowWorlds, Converter={StaticResource Vis}}">
+                        <StackPanel>
                         <TextBlock Style="{StaticResource H2}" Text="{local:T 'Bildeinstellungen', 'Image settings'}" />
                         <TextBlock Margin="0,16,0,6" Style="{StaticResource Caps}" Text="{local:T 'AUFLÖSUNG', 'RESOLUTION'}" />
                         <WrapPanel>
@@ -204,7 +202,7 @@
                         <TextBlock Margin="0,18,0,6" Style="{StaticResource Caps}" Text="{local:T 'GRAFIKKARTE', 'GRAPHICS CARD'}" />
                         </StackPanel>
                         <ComboBox DisplayMemberPath="Name" ItemsSource="{Binding GpuChoices}" SelectedValue="{Binding GpuAdapterValue}" SelectedValuePath="Value" />
-                        <Border Margin="0,18,0,0" Style="{StaticResource Inset}" Visibility="{Binding ShowWorlds, Converter={StaticResource Vis}}">
+                        <Border Margin="0,18,0,0" Style="{StaticResource Inset}">
                             <StackPanel>
                                 <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" TextTrimming="None" Text="{Binding PresetHint}" />
                                 <Button Margin="0,10,0,0" HorizontalAlignment="Left" Height="30" Command="{Binding UseReferencePresetCommand}" Content="{local:T 'Referenzeinstellung wählen', 'Use reference settings'}" Style="{StaticResource Ghost}" Visibility="{Binding IsReferencePreset, Converter={StaticResource NotVis}}" />

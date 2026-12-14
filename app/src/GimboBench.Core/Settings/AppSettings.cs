@@ -180,21 +180,19 @@ public sealed class AppSettings
         HistoryKeep = Math.Clamp(HistoryKeep, 10, 5000);
     }
 
-    public void Save()
+    /// <summary>false, wenn nicht gespeichert wurde (Datei beim Start unlesbar oder Schreibfehler).</summary>
+    public bool Save()
     {
-        if (LoadFailed) return; // unlesbare Datei nicht mit Standardwerten überschreiben
+        if (LoadFailed) return false; // unlesbare Datei nicht mit Standardwerten überschreiben
         try
         {
             Directory.CreateDirectory(Folder);
-            var tmp = FilePath + ".tmp";
-            File.WriteAllText(tmp, JsonSerializer.Serialize(this, Json));
-            File.Move(tmp, FilePath, true);
+            Util.Files.ReplaceDurably(FilePath, JsonSerializer.Serialize(this, Json));
+            return true;
         }
         catch
         {
+            return false;
         }
     }
-
-    /// <summary>Neu anfangen, obwohl die alte Datei unlesbar war (z. B. nach Klick auf „Zurücksetzen“).</summary>
-    public void ForgetLoadError() => LoadFailed = false;
 }

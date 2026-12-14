@@ -220,7 +220,7 @@ public static class DisplayDetails
 
     // ---------------------------------------------------------------- EDID (Kenndaten des Monitors)
 
-    private sealed class Edid
+    internal sealed class Edid
     {
         public string Maker = "";
         public int Product;

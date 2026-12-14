@@ -112,6 +112,8 @@ public static class CpuStress
                 var expected = Chain(seed);
                 ulong intExpected = IntChain((ulong)id + 1);
                 var round = 0;
+                // einmal je Thread: ein neuer LzWorker legt jedes Mal 1,7 MB an, das zwang alle Threads in häufige Speicherbereinigungen
+                using var lz = new Cpu.LzWorker(id);
                 try
                 {
                     while (!ct.IsCancellationRequested)
@@ -122,10 +124,10 @@ public static class CpuStress
                             state.CpuError(Util.L.T($"Ganzzahl-Rechenfehler auf Thread {id + 1} (Runde {round})", $"Integer calculation error on thread {id + 1} (round {round})"));
                         state.CpuRound();
                         round++;
-                        // Ganzzahl-Arbeit mit eigener Prüfung dazwischen (anderer Teil des Kerns, Cache): gemischt oft, sonst selten
-                        if (round % (mode == CpuStressMode.Mixed ? 2 : 16) == 0)
+                        // Ganzzahl-Arbeit mit eigener Prüfung dazwischen (anderer Teil des Kerns, Cache): gemischt oft, bei „Hitze“ nur selten,
+                        // sonst verbrächte der Modus für die höchste Leistung den größten Teil der Zeit mit Ganzzahl-Arbeit
+                        if (round % (mode == CpuStressMode.Mixed ? 2 : 256) == 0)
                         {
-                            using var lz = new Cpu.LzWorker(id + round);
                             try { lz.Step(); }
                             catch (InvalidOperationException ex) { state.CpuError(ex.Message); }
                         }
@@ -322,7 +324,7 @@ public static unsafe class MemStress
         _ => Mix(index ^ key),                          // Zufall
     };
 
-    private static ulong Mix(ulong x)
+    internal static ulong Mix(ulong x)
     {
         x ^= x >> 33;
         x *= 0xff51afd7ed558ccdUL;
@@ -369,8 +371,8 @@ public static unsafe class DiskStress
 
     public static void Run(string drive, StressState state, CancellationToken ct)
     {
-        const FileOptions NoBuffering = (FileOptions)0x20000000;
         var dir = Disk.DiskBench.TestFolder(drive);
+        Disk.DiskBench.RemoveLeftovers(dir);
         long size = SizeFor(drive);
         Directory.CreateDirectory(dir);
         var file = Path.Combine(dir, $"gimbo-bench-stress-{Guid.NewGuid():N}.tmp");
@@ -429,7 +431,7 @@ public static unsafe class DiskStress
             ulong x = start + (ulong)i;
             u[i] = kind switch
             {
-                0 => Mix(x ^ key),               // Zufall (nicht komprimierbar)
+                0 => MemStress.Mix(x ^ key),     // Zufall (nicht komprimierbar)
                 1 => ~(x * 0x9E3779B97F4A7C15UL), // adressabhängig, invertiert
                 _ => (x & 1) == 0 ? 0xAAAAAAAAAAAAAAAAUL ^ key : 0x5555555555555555UL ^ key, // Wechselbits
             };
@@ -445,15 +447,5 @@ public static unsafe class DiskStress
         for (int i = 0; i < ua.Length; i++)
             if (ua[i] != ub[i]) e++;
         return e;
-    }
-
-    private static ulong Mix(ulong x)
-    {
-        x ^= x >> 33;
-        x *= 0xff51afd7ed558ccdUL;
-        x ^= x >> 33;
-        x *= 0xc4ceb9fe1a85ec53UL;
-        x ^= x >> 33;
-        return x;
     }
 }

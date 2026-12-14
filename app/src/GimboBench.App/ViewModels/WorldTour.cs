@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Windows.Media;
 using GimboBench.Core.Bench;
+using GimboBench.Core.Bench.Worlds;
 using GimboBench.Core.Util;
 
 namespace GimboBench.App.ViewModels;
@@ -87,20 +88,10 @@ public static class TourMath
         return list;
     }
 
-    private static double Percentile(double[] ms, double p)
-    {
-        if (ms.Length == 0) return 0;
-        var s = ms.OrderBy(x => x).ToArray();
-        return s[(int)Math.Min(s.Length - 1, Math.Ceiling(s.Length * p) - 1)];
-    }
+    private static double Percentile(double[] ms, double p) => WorldRunResult.PercentileMs(ms, p);
 
     /// <summary>Tiefstwert wie bei den einzelnen Welten: Schnitt der langsamsten Bilder (1 % bzw. 0,1 %), als Bilder/s.</summary>
-    private static double Low(double[] ms, double share)
-    {
-        if (ms.Length < 20) return 0;
-        int n = Math.Max(1, (int)(ms.Length * share));
-        return 1000.0 / ms.OrderByDescending(x => x).Take(n).Average();
-    }
+    private static double Low(double[] ms, double share) => WorldRunResult.LowFps(ms, share);
 
     private static string Fps(double v) => v <= 0 ? "–" : Fmt.N0(v);
 

@@ -12,6 +12,30 @@
 
 </div>
 
+## 1.5.1
+
+- Sicherer Sensor-Helfer: Er lädt seine Programmteile nur noch aus einem Ordner, in den allein Administratoren schreiben dürfen. Nach dem Update einmal unter Einstellungen › Sensoren „Auffrischen“ klicken
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-de-10.svg" alt="10 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Ergebnisse und Einstellungen werden so gespeichert, dass ein Stromausfall oder Bluescreen kurz danach den Verlauf nicht mehr leeren kann |
+| <picture><img src="https://img.shields.io/badge/Online-D946EF?style=flat-square" alt="Online"></picture> | Lassen sich die Einstellungen nicht speichern, bricht das Teilen ab, statt ein Ergebnis zu senden, das sich danach nie mehr entfernen ließe |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Die Übersicht vergleicht nur vollständige Messungen: ein schneller Lauf nur mit einem Kern oder ohne Schreibtests zeigt kein „−23 %“ mehr, obwohl nichts langsamer wurde |
+| <picture><img src="https://img.shields.io/badge/Stabilit%C3%A4tstest-EF4444?style=flat-square" alt="Stabilitätstest"></picture> | Der Modus „Hitze“ rechnet wieder fast nur Fließkomma und belastet den Prozessor dadurch stärker; vorher bremsten ständige Speicherbereinigungen alle Threads |
+| <picture><img src="https://img.shields.io/badge/Messung-3B82F6?style=flat-square" alt="Messung"></picture> | Testdateien des Laufwerkstests, die nach Bluescreen oder Stromausfall liegen blieben (bis 16 GB), werden beim nächsten Test gelöscht |
+| <picture><img src="https://img.shields.io/badge/Messung-3B82F6?style=flat-square" alt="Messung"></picture> | Ein Abbruch im letzten Schritt des Speichertests gilt als Abbruch und speichert kein unvollständiges Ergebnis mehr |
+| <picture><img src="https://img.shields.io/badge/3D--Weltenreise-EC4899?style=flat-square" alt="3D-Weltenreise"></picture> | 3D-Welten geben nur Punkte, wenn Raytracing an und keine Hochskalierung aktiv ist, wie in der Referenzeinstellung |
+| <picture><img src="https://img.shields.io/badge/Sensoren-14B8A6?style=flat-square" alt="Sensoren"></picture> | Diagramme zeigen fehlende Sensoren als Lücke statt als Linie bei 0 °C oder 0 W |
+| <picture><img src="https://img.shields.io/badge/Sensoren-14B8A6?style=flat-square" alt="Sensoren"></picture> | Intel-Grafik: nach einem Treiber-Neustart frieren Temperatur und Leistung nicht mehr auf dem letzten Wert ein, damit greift auch die Temperaturgrenze im Stresstest |
+| <picture><img src="https://img.shields.io/badge/Sensoren-14B8A6?style=flat-square" alt="Sensoren"></picture> | Schneller Wechsel der Grafikkarte zeigt immer die zuletzt gewählte Karte, und eine ruhende Karte zeigt 0 % statt der Last einer anderen |
+
+</details>
+
 ## 1.5.0
 
 - AMD- und Intel-Grafikkarten zeigen live Temperatur, Takt, Speichertakt, Auslastung, Lüfter und Leistung, AMD auch den Hotspot, beide die Temperatur des Grafikspeichers. Die Werte kommen über die Schnittstelle des Treibers und immer von der Karte, die getestet wird, auch auf Laptops mit zwei Grafikchips

@@ -4,13 +4,13 @@ namespace GimboBench.Core.SystemInfo;
 
 /// <summary>
 /// Liest die SMBIOS-Tabelle der Firmware direkt (ohne Treiber, ohne Adminrechte): Referenztakt des Prozessors,
-/// ECC, Rang, Datenbreite und Hersteller-Kennung (JEDEC) der Speichermodule.
+/// Rang, Daten- und Gesamtbreite (daraus ECC) und Hersteller-Kennung (JEDEC) der Speichermodule.
 /// </summary>
 public static class Smbios
 {
-    public sealed record Memory(string Locator, string Bank, int TotalWidth, int DataWidth, int Rank, int TypeDetail, ushort MakerId, int ConfiguredMts, int VoltageMv, int MemoryType);
+    public sealed record Memory(string Locator, string Bank, int TotalWidth, int DataWidth, int Rank, ushort MakerId, int ConfiguredMts, int VoltageMv, int MemoryType);
 
-    public sealed record Data(int ExternalClockMhz, int MaxSpeedMhz, int EccType, List<Memory> Modules);
+    public sealed record Data(int ExternalClockMhz, List<Memory> Modules);
 
     public static Data? Read()
     {
@@ -32,7 +32,7 @@ public static class Smbios
 
     internal static Data Parse(byte[] t)
     {
-        int ext = 0, max = 0, ecc = 0;
+        int ext = 0;
         var mods = new List<Memory>();
         for (int p = 0; p + 4 <= t.Length;)
         {
@@ -45,27 +45,22 @@ public static class Smbios
             {
                 case 4 when ext == 0:
                     ext = W(0x12);
-                    max = W(0x14);
-                    break;
-                case 16:
-                    if (len > 6 && t[p + 6] > ecc) ecc = t[p + 6];
                     break;
                 case 17 when W(0x0C) is var sz && sz != 0 && sz != 0xFFFF:
                     mods.Add(new Memory(
                         S(0x10), S(0x11), W(0x08), W(0x0A),
                         len > 0x1B ? t[p + 0x1B] & 0x0F : 0,
-                        W(0x13),
                         (ushort)W(0x2C),
                         W(0x20),
                         W(0x26),
                         len > 0x12 ? t[p + 0x12] : 0));
                     break;
                 case 127:
-                    return new Data(ext, max, ecc, mods);
+                    return new Data(ext, mods);
             }
             p = next;
         }
-        return new Data(ext, max, ecc, mods);
+        return new Data(ext, mods);
     }
 
     private static List<string> Strings(byte[] t, int start, out int next)

@@ -97,14 +97,6 @@ public sealed class ResultStore
         Changed?.Invoke();
     }
 
-    /// <summary>Bester bisheriger Wert eines Tests (für „neue Bestleistung“).</summary>
-    public double Best(string testId, Guid except) =>
-        Own.Where(r => r.Id != except).SelectMany(r => r.Tests).Where(t => t.Id == testId && t.Ok).Select(t => t.Score).DefaultIfEmpty(0).Max();
-
-    /// <summary>Letzter Wert einer Kategorie vor diesem Lauf (für „besser als letztes Mal“).</summary>
-    public double Previous(BenchCategory c, Guid except) =>
-        Own.Where(r => r.Id != except).Select(r => r.CategoryScore(c)).FirstOrDefault(s => s > 0);
-
     private void Save()
     {
         if (ReadOnly)
@@ -115,9 +107,7 @@ public sealed class ResultStore
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(_file)!);
-            var tmp = _file + ".tmp";
-            File.WriteAllText(tmp, JsonSerializer.Serialize(Runs, Json));
-            File.Move(tmp, _file, true);
+            Util.Files.ReplaceDurably(_file, JsonSerializer.Serialize(Runs, Json));
             SaveError = null;
         }
         catch (Exception ex)

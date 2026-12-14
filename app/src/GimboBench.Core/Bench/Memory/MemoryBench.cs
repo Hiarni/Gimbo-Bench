@@ -17,7 +17,6 @@ public sealed unsafe class MemoryBench
     public int SizeMb { get; init; } = 1024;
     public int Threads { get; init; } = Environment.ProcessorCount;
     public int Seconds { get; init; } = 4;
-    public bool CacheCurve { get; init; } = true;
 
     public List<TestResult> Run(BenchContext ctx)
     {
@@ -89,23 +88,22 @@ public sealed unsafe class MemoryBench
         };
         lat.Metrics.Add(Metric.Of("latency", "Latenz", "Latency", ns, "ns", higherIsBetter: false));
 
-        if (CacheCurve)
+        ctx.Status(Util.L.T("Cache-Stufen", "Cache levels"));
+        lat.Series = [];
+        lat.SeriesX = [];
+        var sizes = CurveBytes;
+        for (int i = 0; i < sizes.Length; i++)
         {
-            ctx.Status(Util.L.T("Cache-Stufen", "Cache levels"));
-            lat.Series = [];
-            lat.SeriesX = [];
-            var sizes = CurveBytes;
-            for (int i = 0; i < sizes.Length; i++)
-            {
-                ctx.Token.ThrowIfCancellationRequested();
-                var bytes = sizes[i];
-                var v = ChaseLatency(bytes, TimeSpan.FromMilliseconds(220), ctx.Token);
-                lat.Series.Add(v);
-                lat.SeriesX.Add(bytes);
-                ctx.Live("mem.curve", v);
-                ctx.Progress(0.75 + 0.25 * (i + 1) / sizes.Length);
-            }
+            ctx.Token.ThrowIfCancellationRequested();
+            var bytes = sizes[i];
+            var v = ChaseLatency(bytes, TimeSpan.FromMilliseconds(220), ctx.Token);
+            lat.Series.Add(v);
+            lat.SeriesX.Add(bytes);
+            ctx.Live("mem.curve", v);
+            ctx.Progress(0.75 + 0.25 * (i + 1) / sizes.Length);
         }
+        // ChaseLatency hört bei Abbruch still auf; ohne diese Prüfung gälte ein im letzten Punkt abgebrochener Lauf als fertig
+        ctx.Token.ThrowIfCancellationRequested();
         lat.Seconds = swl.Elapsed.TotalSeconds;
         results.Add(lat);
         ctx.Result(lat);

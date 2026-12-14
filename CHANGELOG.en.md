@@ -12,6 +12,30 @@
 
 </div>
 
+## 1.5.1
+
+- Safer sensor helper: it now loads its program parts only from a folder that only administrators can write to. After the update, click “Refresh” once under Settings › Sensors
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-en-10.svg" alt="10 bug fixes – Show list"></picture></summary>
+
+<br>
+
+| Area | What is better now |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | Results and settings are saved so that a power cut or blue screen right afterwards can no longer wipe the history |
+| <picture><img src="https://img.shields.io/badge/Online-D946EF?style=flat-square" alt="Online"></picture> | If the settings cannot be saved, sharing stops instead of sending a result that could never be removed afterwards |
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | The overview only compares complete measurements: a quick run with one core only or without write tests no longer shows “−23 %” although nothing got slower |
+| <picture><img src="https://img.shields.io/badge/Stability_test-EF4444?style=flat-square" alt="Stability test"></picture> | The “Heat” mode is almost pure floating point again and loads the processor harder; before, constant memory clean-ups slowed all threads |
+| <picture><img src="https://img.shields.io/badge/Benchmark-3B82F6?style=flat-square" alt="Benchmark"></picture> | Drive test files left behind after a blue screen or power cut (up to 16 GB) are deleted at the next test |
+| <picture><img src="https://img.shields.io/badge/Benchmark-3B82F6?style=flat-square" alt="Benchmark"></picture> | Cancelling in the last step of the memory test counts as cancelled and no longer saves an incomplete result |
+| <picture><img src="https://img.shields.io/badge/3D_world_tour-EC4899?style=flat-square" alt="3D world tour"></picture> | 3D worlds only give points with ray tracing on and no upscaling, as in the reference settings |
+| <picture><img src="https://img.shields.io/badge/Sensors-14B8A6?style=flat-square" alt="Sensors"></picture> | Charts show missing sensors as a gap instead of a line at 0 °C or 0 W |
+| <picture><img src="https://img.shields.io/badge/Sensors-14B8A6?style=flat-square" alt="Sensors"></picture> | Intel graphics: after a driver restart, temperature and power no longer freeze at the last value, so the stress test temperature limit works too |
+| <picture><img src="https://img.shields.io/badge/Sensors-14B8A6?style=flat-square" alt="Sensors"></picture> | Switching the graphics card quickly always shows the last chosen card, and an idle card shows 0 % instead of another card's load |
+
+</details>
+
 ## 1.5.0
 
 - AMD and Intel graphics cards show live temperature, clock, memory clock, load, fan and power, AMD also the hotspot, both the video memory temperature. The values come through the driver's interface and always from the card being tested, also on laptops with two graphics chips

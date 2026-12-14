@@ -48,6 +48,20 @@ public sealed class DiskBench
     private static bool Same(string a, string b) => string.Equals(a.TrimEnd('\\'), b.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Testordner entfernen, wenn er leer ist (nach Abbruch, Fehler oder Ende).</summary>
+    /// <summary>Testdateien früherer Läufe löschen: nach Bluescreen oder Stromausfall greift DeleteOnClose nicht, sonst blieben bis zu 16 GB liegen.</summary>
+    public static void RemoveLeftovers(string dir)
+    {
+        try
+        {
+            if (!Directory.Exists(dir)) return;
+            foreach (var f in Directory.EnumerateFiles(dir, "gimbo-bench-*.tmp"))
+                try { File.Delete(f); } catch { }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+        }
+    }
+
     public static void RemoveIfEmpty(string dir)
     {
         try { if (Directory.Exists(dir) && !Directory.EnumerateFileSystemEntries(dir).Any()) Directory.Delete(dir); } catch { }
@@ -69,6 +83,7 @@ public sealed class DiskBench
     {
         var results = new List<TestResult>();
         var dir = TestFolder(Drive);
+        RemoveLeftovers(dir);
         long size = (long)SizeMb * 1024 * 1024;
         CheckRoom(Drive, dir, size, 512L * 1024 * 1024);
         var file = Path.Combine(dir, $"gimbo-bench-{Guid.NewGuid():N}.tmp");

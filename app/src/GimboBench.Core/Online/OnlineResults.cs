@@ -249,8 +249,7 @@ public static class OnlineResults
         if (need.Length == 0) return L.T("Diese Art von Lauf lässt sich nicht teilen.", "This kind of run cannot be shared.");
         foreach (var c in need)
         {
-            var ids = Scoring.Reference.Keys.Where(k => Category(k) == c);
-            if (!ids.All(id => run.Tests.Any(t => t.Id == id && t.Ok)))
+            if (!Scoring.Complete(run, c))
                 return L.T("Nicht alle Tests sind gemessen (z. B. Laufwerk ohne Schreibtests, Prozessor nur mit einem Kern). Für die Online-Liste braucht es den vollständigen Test.",
                            "Not all tests were measured (e.g. storage without write tests, processor single core only). The online list needs the complete test.");
         }
@@ -262,13 +261,6 @@ public static class OnlineResults
         }
         return null;
     }
-
-    private static BenchCategory? Category(string id) =>
-        id.StartsWith("cpu.", StringComparison.Ordinal) ? BenchCategory.Cpu
-        : id.StartsWith("gpu.", StringComparison.Ordinal) ? BenchCategory.Gpu
-        : id.StartsWith("mem.", StringComparison.Ordinal) ? BenchCategory.Memory
-        : id.StartsWith("disk.", StringComparison.Ordinal) ? BenchCategory.Disk
-        : null;
 
     /// <summary>
     /// Was gesendet wird: eine Kopie ohne Notiz, Verlaufskurven und Fehlertexte (die Pfade mit dem Benutzernamen enthalten können),

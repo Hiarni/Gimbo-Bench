@@ -311,9 +311,6 @@ public sealed class GpuCompute : IDisposable
         }
     }
 
-    /// <summary>Wie viel Grafikspeicher der Scan belegt (für die Anzeige).</summary>
-    public static double ScanVramGb(long vram, double fraction) => Math.Floor(vram * Math.Clamp(fraction, 0, 0.85) / (16_000_000 * 4.0)) * 16_000_000 * 4.0 / 1073741824.0;
-
     private static uint Rotl(uint x, int r) => (x << r) | (x >> (32 - r));
 
     /// <summary>Dieselbe Kette wie im Shader (CSChain), zum Nachrechnen.</summary>

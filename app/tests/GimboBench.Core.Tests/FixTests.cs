@@ -68,6 +68,31 @@ public class FixTests
     }
 
     [Fact]
+    public void AddTrimsOnlyOwnRunsAndPersists()
+    {
+        var file = Path.Combine(Path.GetTempPath(), $"gimbo-test-{Guid.NewGuid():N}.json");
+        try
+        {
+            var store = new ResultStore(file);
+            var imported = new BenchRun { Kind = "cpu", Imported = true };
+            BenchRun a = new() { Kind = "cpu" }, b = new() { Kind = "cpu" }, c = new() { Kind = "cpu" };
+            store.Add(imported, 2);
+            store.Add(a, 2);
+            store.Add(b, 2);
+            store.Add(c, 2);
+            var ids = store.Runs.Select(r => r.Id).ToHashSet();
+            Assert.DoesNotContain(a.Id, ids); // ältester eigener Lauf fällt weg
+            Assert.Contains(imported.Id, ids); // eingelesene bleiben
+            Assert.Equal(ids, new ResultStore(file).Runs.Select(r => r.Id).ToHashSet());
+            Assert.False(File.Exists(file + ".tmp"));
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
+    [Fact]
     public void ImportSkipsBrokenEntriesAndCountsDuplicates()
     {
         var file = Path.Combine(Path.GetTempPath(), $"gimbo-test-{Guid.NewGuid():N}.json");

@@ -268,7 +268,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         DateTime newest = default;
         foreach (var c in Categories)
         {
-            var runs = Store.Own.Where(r => r.CategoryScore(c.Category) > 0).Take(2).ToList();
+            // nur vollständige Messungen: ein schneller Lauf nur mit einem Kern zeigte sonst „−23 %“, obwohl nichts langsamer wurde
+            var runs = Store.Own.Where(r => Scoring.Complete(r, c.Category) && r.CategoryScore(c.Category) > 0).Take(2).ToList();
             c.Score = runs.Count > 0 ? runs[0].CategoryScore(c.Category) : 0;
             c.Previous = runs.Count > 1 ? runs[1].CategoryScore(c.Category) : 0;
             c.When = runs.Count > 0 ? runs[0].When.ToString(L.T("dd.MM.yyyy", "dd MMM yyyy"), L.Culture) : "";
@@ -358,11 +359,12 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             HistoryCpu = h.Select(x => double.IsNaN(x.CpuLoad) ? 0 : x.CpuLoad).ToArray();
             HistoryCpuClock = h.Select(x => double.IsNaN(x.CpuMhz) ? 0 : x.CpuMhz / 1000).ToArray();
             HistoryGpu = h.Select(x => double.IsNaN(x.GpuLoad) ? 0 : x.GpuLoad).ToArray();
-            HistoryGpuTemp = h.Select(x => double.IsNaN(x.GpuTemp) ? 0 : x.GpuTemp).ToArray();
-            HistoryGpuPower = h.Select(x => double.IsNaN(x.GpuPower) ? 0 : x.GpuPower).ToArray();
-            HistoryCpuTemp = h.Select(x => double.IsNaN(x.CpuTemp) ? 0 : x.CpuTemp).ToArray();
-            HistoryCpuPower = h.Select(x => double.IsNaN(x.CpuPower) ? 0 : x.CpuPower).ToArray();
-            HistoryGpuHotspot = h.Select(x => double.IsNaN(x.GpuHotspot) ? 0 : x.GpuHotspot).ToArray();
+            // fehlende Sensoren bleiben NaN: das Diagramm lässt sie aus, statt eine Linie bei 0 °C / 0 W zu zeichnen
+            HistoryGpuTemp = h.Select(x => x.GpuTemp).ToArray();
+            HistoryGpuPower = h.Select(x => x.GpuPower).ToArray();
+            HistoryCpuTemp = h.Select(x => x.CpuTemp).ToArray();
+            HistoryCpuPower = h.Select(x => x.CpuPower).ToArray();
+            HistoryGpuHotspot = h.Select(x => x.GpuHotspot).ToArray();
         }
         if (s.CoreLoad != null) UpdateCores(s.CoreLoad, s.CoreMhz);
         if (IsBusy) _clocks.Add(s);

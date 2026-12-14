@@ -337,7 +337,7 @@ public sealed class LineChart : FrameworkElement
         if (double.IsNaN(_hoverX) || Values is not { Count: >= 2 } v1) return;
         var (x0, step, max) = Layout(v1, Max, w);
         int i = (int)Math.Round((_hoverX - x0) / step);
-        if (i < 0 || i >= v1.Count || !double.IsFinite(v1[i])) return;
+        if (i < 0 || i >= v1.Count) return; // fehlende Werte der ersten Kurve überspringt Point1, die zweite zeigt ihren trotzdem
         double x = Math.Round(x0 + i * step) + 0.5;
         dc.DrawLine(Paint.Pen(new SolidColorBrush(Color.FromArgb(0x60, 0xFF, 0xFF, 0xFF)), 1), new Point(x, 0), new Point(x, h));
 
@@ -442,6 +442,7 @@ public sealed class LineChart : FrameworkElement
         using (var a = area.Open())
         {
             bool started = false;
+            var last = default(Point);
             for (int i = 0; i < n; i++)
             {
                 var v = values[i];
@@ -459,8 +460,10 @@ public sealed class LineChart : FrameworkElement
                     c.LineTo(p, true, true);
                     a.LineTo(p, false, false);
                 }
-                if (i == n - 1) a.LineTo(new Point(p.X, h), false, false);
+                last = p;
             }
+            // Fläche am letzten vorhandenen Punkt schließen (fehlt der letzte Wert, liefe sie sonst schräg zurück)
+            if (started) a.LineTo(new Point(last.X, h), false, false);
         }
         g.Freeze();
         area.Freeze();

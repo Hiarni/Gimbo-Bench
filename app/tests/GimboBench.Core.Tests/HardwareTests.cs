@@ -112,4 +112,26 @@ public class HardwareTests
         var best = Enumerable.Range(0, 8).Select(i => new CpuDetails.LogicalCpu(i, i / 2, 0, 0, i / 2 == 2 ? 9 : 5)).ToList();
         Assert.Equal([3], CpuDetails.PreferredCores(best));
     }
+
+    [Fact]
+    public void EdidParsesVrrHdrAndFreeSync()
+    {
+        var b = new byte[256];
+        for (int i = 1; i <= 6; i++) b[i] = 0xFF;
+        b[8] = 0x1E; b[9] = 0x6D; // „GSM“
+        b[54] = 0x01; b[56] = 0x00; b[58] = 0xA0; b[59] = 0xA0; b[61] = 0x50; // 2560 × 1440
+        b[75] = 0xFD; b[76] = 0x02; b[77] = 48; b[78] = 144; // Bildrate 48–(144+255)
+        b[126] = 1;
+        b[128] = 0x02; b[129] = 3; b[130] = 19;
+        b[132] = 0xE5; b[133] = 6; b[134] = 0x0D; b[136] = 0x60; // HDR: SDR, PQ, HLG, 400 nits
+        b[138] = 0x68; b[139] = 0x1A; b[144] = 48; b[145] = 240; // AMD FreeSync
+        var e = DisplayDetails.Edid.Parse(b)!;
+        Assert.Equal("GSM", e.Maker);
+        Assert.Equal((2560, 1440), (e.NativeW, e.NativeH));
+        Assert.Equal((48, 399), (e.VrrMin, e.VrrMax));
+        Assert.Equal(["SDR", "HDR10 (PQ)", "HLG"], e.HdrFormats);
+        Assert.Equal(400, e.MaxNits, 1);
+        Assert.True(e.FreeSync);
+        Assert.Null(DisplayDetails.Edid.Parse(new byte[127]));
+    }
 }

@@ -1,5 +1,4 @@
 using System.Management;
-using System.Runtime.Intrinsics.X86;
 using GimboBench.Core.Util;
 using Microsoft.Win32;
 
@@ -85,20 +84,15 @@ public sealed class Machine
 {
     public string CpuName { get; private set; } = "";
     public int Cores { get; private set; }
-    public int Threads { get; private set; } = Environment.ProcessorCount;
     public int BaseMhz { get; private set; }
     public int L2Kb { get; private set; }
     public int L3Kb { get; private set; }
-    public string CpuSocket { get; private set; } = "";
-    public string[] CpuFeatures { get; private set; } = [];
     public long RamBytes { get; private set; }
     public List<RamModule> RamModules { get; } = [];
     public List<string> Gpus { get; } = [];
     public string Board { get; private set; } = "";
-    public string Bios { get; private set; } = "";
     public string Os { get; private set; } = "";
     public List<DiskDevice> Disks { get; } = [];
-    public string Display { get; set; } = "";
 
     public string RamSummary
     {
@@ -142,16 +136,12 @@ public sealed class Machine
         _demo = true,
         CpuName = "AMD Ryzen 7 7800X3D 8-Core Processor",
         Cores = 8,
-        Threads = 16,
         BaseMhz = 4200,
         L2Kb = 8192,
         L3Kb = 98304,
-        CpuSocket = "AM5",
-        CpuFeatures = ["SSE4.2", "AVX", "AVX2", "FMA3", "AVX-512", "AES", "SHA", "BMI2"],
         RamBytes = 32L << 30,
         Board = "ASUS TUF GAMING B650-PLUS WIFI",
         Os = "Windows 11 Pro 25H2 (26200)",
-        Display = "2560 × 1440 · 165 Hz",
         RamModules =
         {
             new("DIMM A2", 16L << 30, 6000, "G.Skill", "F5-6000J3038F16G", "DDR5"),
@@ -170,21 +160,18 @@ public sealed class Machine
         var m = new Machine();
         Try(() =>
         {
-            foreach (var o in Query("SELECT Name, NumberOfCores, NumberOfLogicalProcessors, MaxClockSpeed, L2CacheSize, L3CacheSize, SocketDesignation FROM Win32_Processor"))
+            foreach (var o in Query("SELECT Name, NumberOfCores, MaxClockSpeed, L2CacheSize, L3CacheSize FROM Win32_Processor"))
             {
                 m.CpuName = Str(o["Name"]);
                 m.Cores += Int(o["NumberOfCores"]);
-                m.Threads = Math.Max(m.Threads, Int(o["NumberOfLogicalProcessors"]));
                 m.BaseMhz = Int(o["MaxClockSpeed"]);
                 m.L2Kb = Int(o["L2CacheSize"]);
                 m.L3Kb = Int(o["L3CacheSize"]);
-                m.CpuSocket = Str(o["SocketDesignation"]);
             }
         });
         if (m.CpuName.Length == 0)
             m.CpuName = Registry.GetValue(@"HKEY_LOCAL_MACHINE\HARDWARE\DESCRIPTION\System\CentralProcessor\0", "ProcessorNameString", "") as string ?? "";
         m.CpuName = System.Text.RegularExpressions.Regex.Replace(m.CpuName, @"\s+", " ").Trim();
-        m.CpuFeatures = Features();
 
         Try(() =>
         {
@@ -223,11 +210,6 @@ public sealed class Machine
         Try(() =>
         {
             foreach (var o in Query("SELECT Manufacturer, Product FROM Win32_BaseBoard")) m.Board = (Str(o["Manufacturer"]) + " " + Str(o["Product"])).Trim();
-            foreach (var o in Query("SELECT SMBIOSBIOSVersion, ReleaseDate FROM Win32_BIOS"))
-            {
-                var date = Str(o["ReleaseDate"]);
-                m.Bios = Str(o["SMBIOSBIOSVersion"]) + Fmt.WmiDate(date);
-            }
         });
         Try(() =>
         {
@@ -280,19 +262,6 @@ public sealed class Machine
     {
         var letter = drive.TrimEnd('\\').ToUpperInvariant();
         return Disks.FirstOrDefault(d => d.Letters.Split(' ').Contains(letter, StringComparer.OrdinalIgnoreCase));
-    }
-
-    private static string[] Features()
-    {
-        var f = new List<string>();
-        if (Sse42.IsSupported) f.Add("SSE4.2");
-        if (Avx.IsSupported) f.Add("AVX");
-        if (Avx2.IsSupported) f.Add("AVX2");
-        if (Fma.IsSupported) f.Add("FMA3");
-        if (Avx512F.IsSupported) f.Add("AVX-512");
-        if (System.Runtime.Intrinsics.X86.Aes.IsSupported) f.Add("AES");
-        if (Bmi2.IsSupported) f.Add("BMI2");
-        return [.. f];
     }
 
     private bool _demo;

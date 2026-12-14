@@ -24,12 +24,9 @@ public sealed class PathTracer
     /// <summary>Durchgänge je Kachel, die schon im Puffer stecken.</summary>
     private readonly int[] _passes;
 
-    /// <summary>Kachel, an der jeder Thread gerade rechnet (-1 = keine), für die Rahmen in der Anzeige.</summary>
-    public int[] Active { get; }
-
     private long _next = -1;
 
-    public PathTracer(int width, int height, int threads)
+    public PathTracer(int width, int height)
     {
         Width = width;
         Height = height;
@@ -37,7 +34,6 @@ public sealed class PathTracer
         TilesY = (height + Tile - 1) / Tile;
         _accum = new float[width * height * 3];
         _passes = new int[TileCount];
-        Active = Enumerable.Repeat(-1, Math.Max(1, threads)).ToArray();
         BuildScene();
     }
 
@@ -58,7 +54,6 @@ public sealed class PathTracer
         long n = Interlocked.Increment(ref _next);
         int tile = Order[(int)(n % TileCount)];
         int pass = (int)(n / TileCount);
-        Active[thread] = tile;
         int samples = RenderTile(tile, pass);
         Interlocked.Increment(ref _passes[tile]);
         return samples;

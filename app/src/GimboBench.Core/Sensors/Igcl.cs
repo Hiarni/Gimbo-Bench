@@ -120,12 +120,18 @@ public sealed unsafe class Igcl : IGpuSensors
             new Span<byte>(t, TelemetrySize).Clear();
             *(uint*)t = TelemetrySize;
             t[4] = 1; // Version 1: auch die neueren Felder
-            if (_telemetry(_device, t) != 0) return _last; // z. B. Karte kurz nicht erreichbar (Treiber-Neustart)
+            if (_telemetry(_device, t) != 0)
+            {
+                // Karte nicht erreichbar (Treiber-Neustart, Gerät weg): keine Werte statt für immer der letzten, sonst sähe der
+                // Stresstest eine eingefrorene Temperatur und seine Temperaturgrenze griffe nie
+                _lastTs = double.NaN;
+                return _last = new GpuValues(double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN);
+            }
 
             double ts = Item(t, TimeStamp);
             if (double.IsNaN(ts)) ts = Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency;
             // unter 50 ms seit der letzten Abfrage liefert der Treiber denselben Stand: dann der alte Wert
-            if (ts - _lastTs <= 0.05) return _last;
+            if (ts > _lastTs && ts - _lastTs <= 0.05) return _last; // springt die Uhr zurück, gilt der neue Stand (dann ohne Raten)
             double dt = ts - _lastTs; // NaN beim ersten Mal: dann noch keine Raten
             // Zähler: Energie in J, Arbeitszeit in s; ein Rücksprung (Zähler neu gestartet) gibt keinen Wert
             double Rate(double now, double before) => dt > 0 && now >= before ? (now - before) / dt : double.NaN;

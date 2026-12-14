@@ -130,18 +130,20 @@ public sealed class WorldRunResult
     public double AvgFps => FrameMs.Count == 0 || Seconds <= 0 ? 0 : FrameMs.Count / Seconds;
 
     /// <summary>1 % Tiefstwert: Durchschnitt der langsamsten 1 % der Bilder, als Bilder/s.</summary>
-    public double Low1Fps
+    public double Low1Fps => LowFps(FrameMs, 0.01);
+
+    public double P99Ms => PercentileMs(FrameMs, 0.99);
+
+    /// <summary>Tiefstwert: Schnitt der langsamsten Bilder (Anteil share), als Bilder/s; unter 20 Bildern 0.</summary>
+    public static double LowFps(IReadOnlyCollection<double> ms, double share)
     {
-        get
-        {
-            if (FrameMs.Count < 20) return 0;
-            var sorted = FrameMs.OrderByDescending(x => x).ToList();
-            int n = Math.Max(1, sorted.Count / 100);
-            return 1000.0 / sorted.Take(n).Average();
-        }
+        if (ms.Count < 20) return 0;
+        int n = Math.Max(1, (int)(ms.Count * share));
+        return 1000.0 / ms.OrderByDescending(x => x).Take(n).Average();
     }
 
-    public double P99Ms => FrameMs.Count == 0 ? 0 : FrameMs.OrderBy(x => x).ElementAt((int)Math.Min(FrameMs.Count - 1, Math.Ceiling(FrameMs.Count * 0.99) - 1));
+    public static double PercentileMs(IReadOnlyCollection<double> ms, double p) =>
+        ms.Count == 0 ? 0 : ms.OrderBy(x => x).ElementAt((int)Math.Min(ms.Count - 1, Math.Ceiling(ms.Count * p) - 1));
 }
 
 /// <summary>
@@ -204,7 +206,7 @@ public static class WorldRunner
         }
     }
 
-    public static bool IsReference(WorldRunOptions o) => o.Width == 2560 && o.Height == 1440 && o.Quality == 2 && o.Scaling == 100;
+    public static bool IsReference(WorldRunOptions o) => o.Width == 2560 && o.Height == 1440 && o.Quality == 2 && o.Scaling == 100 && o.RayTracing && o.Upscaler == 0;
 
     /// <summary>Ergebnis eines Laufs als Testergebnis mit Punkten.</summary>
     public static TestResult ToResult(WorldInfo world, WorldRunResult r, WorldRunOptions o)

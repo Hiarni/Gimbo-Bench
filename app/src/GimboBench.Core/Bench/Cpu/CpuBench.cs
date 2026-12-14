@@ -19,9 +19,6 @@ public sealed class CpuBench
     public bool Single { get; init; } = true;
     public bool Multi { get; init; } = true;
 
-    /// <summary>Nur diese Tests (Ids aus <see cref="Tests"/>); leer = alle.</summary>
-    public IReadOnlyCollection<string>? Only { get; init; }
-
     /// <summary>Meldet den Renderer, sobald der Rendertest beginnt (für die Live-Ansicht).</summary>
     public Action<PathTracer?>? RenderView { get; init; }
 
@@ -30,7 +27,7 @@ public sealed class CpuBench
     public List<TestResult> Run(BenchContext ctx)
     {
         var results = new List<TestResult>();
-        var tests = Tests.Where(t => Only is null || Only.Count == 0 || Only.Contains(t.Id)).ToList();
+        var tests = Tests.ToList();
         var modes = new List<bool>();
         if (Single) modes.Add(false);
         if (Multi) modes.Add(true);
@@ -90,7 +87,7 @@ public sealed class CpuBench
         {
             case "render":
             {
-                var tracer = new PathTracer(RenderWidth, RenderHeight, threads);
+                var tracer = new PathTracer(RenderWidth, RenderHeight);
                 RenderView?.Invoke(tracer);
                 unitScale = 1e-6; // Abtastungen → Millionen
                 return TimedRunner.Run(threads, warm, measure, i => new FuncWorker(() => tracer.RenderNext(i)), ctx, from, to, v => Rate(v * 1e-6));

@@ -55,6 +55,18 @@ public static class Scoring
         _ => 0.20,
     };
 
+    /// <summary>Hat der Lauf alle bewerteten Tests dieses Bereichs? Nur dann ist sein Bereichswert mit anderen vergleichbar
+    /// (ohne Mehrkern- oder Schreibtests fiele er niedriger aus, obwohl nichts langsamer wurde).</summary>
+    public static bool Complete(BenchRun run, BenchCategory c) =>
+        Reference.Keys.Where(k => CategoryOf(k) == c).All(id => run.Tests.Any(t => t.Id == id && t.Ok));
+
+    private static BenchCategory? CategoryOf(string id) =>
+        id.StartsWith("cpu.", StringComparison.Ordinal) ? BenchCategory.Cpu
+        : id.StartsWith("gpu.", StringComparison.Ordinal) ? BenchCategory.Gpu
+        : id.StartsWith("mem.", StringComparison.Ordinal) ? BenchCategory.Memory
+        : id.StartsWith("disk.", StringComparison.Ordinal) ? BenchCategory.Disk
+        : null;
+
     /// <summary>Tests, bei denen weniger besser ist (Latenz).</summary>
     public static bool LowerIsBetter(string key) => key == "mem.latency";
 
