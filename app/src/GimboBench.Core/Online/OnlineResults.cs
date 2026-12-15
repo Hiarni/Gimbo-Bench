@@ -19,7 +19,6 @@ public sealed class OnlineEntry
     [JsonPropertyName("when")] public string When { get; set; } = "";
     [JsonPropertyName("kind")] public string Kind { get; set; } = "";
     [JsonPropertyName("tv")] public int TestVersion { get; set; }
-    [JsonPropertyName("app")] public string App { get; set; } = "";
     [JsonPropertyName("cpu")] public string Cpu { get; set; } = "";
     [JsonPropertyName("gpu")] public string Gpu { get; set; } = "";
     [JsonPropertyName("ram")] public string Ram { get; set; } = "";
@@ -64,13 +63,13 @@ public sealed class OnlineIndex
 public sealed record SimilarHit(OnlineEntry Entry, int Match, string Why);
 
 /// <summary>Senden an den Online-Dienst fehlgeschlagen; die Nachricht ist für die Oberfläche gedacht.</summary>
-public sealed class ShareException(string message, string code = "") : Exception(message)
+public sealed class ShareException(string message, int status = 0) : Exception(message)
 {
-    /// <summary>Fehlercode des Dienstes, „offline“ ohne Verbindung, sonst „httpNNN“.</summary>
-    public string Code { get; } = code;
+    /// <summary>HTTP-Status der Ablehnung, 0 ohne Verbindung.</summary>
+    public int Status { get; } = status;
 
-    /// <summary>Lohnt ein späterer Versuch? (gebremst, Tagesgrenze, offline, Serverfehler)</summary>
-    public bool Retry => Code is "slow_down" or "daily_limit" or "busy" or "offline" or "" || Code.StartsWith("http5", StringComparison.Ordinal);
+    /// <summary>Lohnt ein späterer Versuch? Dauerhaft ist nur eine echte Ablehnung (4xx außer Zeitüberschreitung und Bremse).</summary>
+    public bool Retry => Status is < 400 or >= 500 or 408 or 429;
 }
 
 /// <summary>
@@ -119,7 +118,9 @@ public static class OnlineResults
     public static async Task<OnlineIndex> LoadIndexAsync(HttpClient http, bool force, CancellationToken ct = default)
     {
         var cached = ReadIndex(IndexCache);
-        if (!force && cached != null && DateTime.UtcNow - File.GetLastWriteTimeUtc(IndexCache) < IndexMaxAge) return cached;
+        var age = DateTime.UtcNow - File.GetLastWriteTimeUtc(IndexCache);
+        // Datum in der Zukunft (Uhr ging beim Speichern vor): als abgelaufen werten, sonst veraltete die Liste nie
+        if (!force && cached != null && age >= TimeSpan.Zero && age < IndexMaxAge) return cached;
         Exception? last = null;
         foreach (var b in Bases)
         {
@@ -127,9 +128,16 @@ public static class OnlineResults
             {
                 var text = await http.GetStringAsync(b + "index.json", ct);
                 var index = ParseIndex(text);
-                Directory.CreateDirectory(CacheFolder);
-                await File.WriteAllTextAsync(IndexCache + ".tmp", text, ct);
-                File.Move(IndexCache + ".tmp", IndexCache, true);
+                try
+                {
+                    Directory.CreateDirectory(CacheFolder);
+                    await File.WriteAllTextAsync(IndexCache + ".tmp", text, ct);
+                    File.Move(IndexCache + ".tmp", IndexCache, true);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    // Platte voll oder Datei gesperrt: die frisch geladene Liste gilt trotzdem
+                }
                 return index;
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -325,16 +333,6 @@ public static class OnlineResults
         return Prefix + Convert.ToBase64String(ms.ToArray()).TrimEnd('=').Replace('+', '-').Replace('/', '_');
     }
 
-    public static BenchRun Decode(string text)
-    {
-        var m = Regex.Match(text, Regex.Escape(Prefix) + "([A-Za-z0-9_-]{20,})");
-        if (!m.Success) throw new InvalidDataException("no data");
-        var b64 = m.Groups[1].Value.Replace('-', '+').Replace('_', '/');
-        b64 += new string('=', (4 - b64.Length % 4) % 4);
-        using var gz = new GZipStream(new MemoryStream(Convert.FromBase64String(b64)), CompressionMode.Decompress);
-        return JsonSerializer.Deserialize<BenchRun>(gz, Json) ?? throw new InvalidDataException("empty");
-    }
-
     /// <summary>Kurzbeschreibung für Titel und Feld „System“.</summary>
     public static string Summary(BenchRun run) =>
         string.Join(" · ", new[] { Short(run.Cpu), Short(run.Gpu), run.Ram.Split(" · ")[0] }.Where(s => s.Length > 0))
@@ -365,7 +363,7 @@ public static class OnlineResults
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
         {
-            throw new ShareException(L.T("Keine Verbindung zum Online-Dienst. Bitte später noch einmal versuchen.", "No connection to the online service. Please try again later."), "offline");
+            throw new ShareException(L.T("Keine Verbindung zum Online-Dienst. Bitte später noch einmal versuchen.", "No connection to the online service. Please try again later."));
         }
         using (res)
         {
@@ -387,7 +385,7 @@ public static class OnlineResults
                 "busy" => L.T("Heute wurden schon sehr viele Ergebnisse geteilt. Bitte morgen noch einmal.", "A great many results have been shared today. Please try again tomorrow."),
                 "too_large" => L.T("Das Ergebnis ist zu groß zum Senden.", "The result is too large to send."),
                 _ => L.T($"Der Online-Dienst hat abgelehnt ({(int)res.StatusCode}{(code.Length > 0 ? ", " + code : "")}).", $"The online service declined ({(int)res.StatusCode}{(code.Length > 0 ? ", " + code : "")})."),
-            }, code.Length > 0 ? code : $"http{(int)res.StatusCode}");
+            }, (int)res.StatusCode);
         }
     }
 
@@ -414,7 +412,10 @@ public static class OnlineResults
     /// Die ähnlichsten Systeme zu einem Lauf: gleiche Art, gleiche Testversion; zuerst gleicher Prozessor und gleiche Grafikkarte,
     /// dann gleicher Speicher, zuletzt nach nächstliegenden Punkten.
     /// </summary>
-    public static List<SimilarHit> Similar(BenchRun run, IEnumerable<OnlineEntry> entries, int count = 6) => SimilarCore(run, BestPerSystem(entries, e => e.ScoreFor(run.Kind)), count);
+    public static List<SimilarHit> Similar(BenchRun run, IEnumerable<OnlineEntry> entries, int count = 6) =>
+        // erst filtern, dann je System das beste: sonst verdrängte ein älteres oder das eigene Ergebnis den Treffer
+        SimilarCore(run, BestPerSystem(entries.Where(e => e.TestVersion == run.TestVersion && !e.Id.Equals(run.Id.ToString("D"), StringComparison.OrdinalIgnoreCase)),
+                                       e => e.ScoreFor(run.Kind)), count);
 
     /// <summary>
     /// Je System (gleicher Prozessor, Grafikkarte, Speicher und Mainboard) nur das beste Ergebnis nach <paramref name="score"/>,
@@ -422,7 +423,8 @@ public static class OnlineResults
     /// </summary>
     public static List<OnlineEntry> BestPerSystem(IEnumerable<OnlineEntry> entries, Func<OnlineEntry, double> score) =>
         entries.Where(e => score(e) > 0)
-               .GroupBy(e => string.Join("|", e.Cpu, e.Gpu, e.Ram, e.Board).ToLowerInvariant())
+               // Speicher ohne „· 2 Module/modules“: sonst zählte derselbe PC je App-Sprache doppelt
+               .GroupBy(e => string.Join("|", e.Cpu, e.Gpu, e.Ram.Split(" · ")[0], e.Board).ToLowerInvariant())
                .Select(g => g.OrderByDescending(score).ThenByDescending(e => e.Kind == "all").First())
                .ToList();
 
@@ -444,7 +446,8 @@ public static class OnlineResults
             int match = 0;
             var why = new List<string>();
             if (needCpu && cpu.Length > 0 && Model(e.Cpu) == cpu) { match += 4; why.Add(L.T("gleicher Prozessor", "same processor")); }
-            if (needGpu && gpu.Length > 0 && Model(MainGpu(e.Gpu)) == gpu) { match += 4; why.Add(L.T("gleiche Grafikkarte", "same graphics card")); }
+            // ohne Zahl im Namen („Radeon(TM) Graphics“, „Intel Graphics“) ist es kein bestimmtes Modell
+            if (needGpu && gpu.Any(char.IsDigit) && Model(MainGpu(e.Gpu)) == gpu) { match += 4; why.Add(L.T("gleiche Grafikkarte", "same graphics card")); }
             if (needRam)
             {
                 var (t, mts) = RamSpeed(e.Ram);

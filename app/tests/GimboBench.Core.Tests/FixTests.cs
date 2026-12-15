@@ -204,19 +204,19 @@ public class FixTests
                 z.CreateEntryFromFile(typeof(object).Assembly.Location, AppUpdate.ExeName);
             var exe = Path.Combine(dir, AppUpdate.ExeName);
 
-            var damaged = new AppRelease(new Version(1, 0, 0), "test", LocalFile: zip, Sha256: new string('0', 64));
+            var damaged = new AppRelease(new Version(1, 0, 0), LocalFile: zip, Sha256: new string('0', 64));
             await Assert.ThrowsAsync<InvalidOperationException>(() => AppUpdate.PrepareAsync(null, damaged, exe));
             Assert.False(File.Exists(exe + ".new"));
 
-            var older = new AppRelease(new Version(99, 0, 0), "test", LocalFile: zip);
+            var older = new AppRelease(new Version(99, 0, 0), LocalFile: zip);
             await Assert.ThrowsAsync<InvalidOperationException>(() => AppUpdate.PrepareAsync(null, older, exe));
             Assert.False(File.Exists(exe + ".new"));
 
-            var fine = new AppRelease(new Version(1, 0, 0), "test", LocalFile: zip);
+            var fine = new AppRelease(new Version(1, 0, 0), LocalFile: zip);
             Assert.Equal(exe + ".new", await AppUpdate.PrepareAsync(null, fine, exe));
 
             // Download ohne Prüfsumme: abgelehnt, bevor etwas geladen wird (die Adresse wird nie angefragt)
-            var noDigest = new AppRelease(new Version(1, 0, 0), "GitHub", ZipUrl: new Uri("https://invalid.example/x.zip"));
+            var noDigest = new AppRelease(new Version(1, 0, 0), ZipUrl: new Uri("https://invalid.example/x.zip"));
             var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => AppUpdate.PrepareAsync(null, noDigest, exe));
             Assert.Contains(L.T("Prüfsumme", "checksum"), ex.Message);
         }

@@ -9,7 +9,7 @@ namespace GimboBench.Core.Util;
 
 /// <summary>Ein gefundenes Update. Stage: Vorabstufe (alpha &lt; beta &lt; rc &lt; fertige Version), wichtig bei gleicher Nummer.
 /// LocalFile: Update aus einer lokalen Datei statt eines Downloads (für die Tests von <see cref="AppUpdate.PrepareAsync"/>).</summary>
-public sealed record AppRelease(Version Version, string Source, Uri? ZipUrl = null, string? LocalFile = null, string? Sha256 = null, int Stage = AppUpdate.Final)
+public sealed record AppRelease(Version Version, Uri? ZipUrl = null, string? LocalFile = null, string? Sha256 = null, int Stage = AppUpdate.Final)
 {
     public string VersionText => Version.ToString(3) + AppUpdate.StageSuffix(Stage);
 }
@@ -162,7 +162,7 @@ public static partial class AppUpdate
             if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps) continue;
             var digest = a.TryGetProperty("digest", out var g) ? g.GetString() : null;
             var sha = digest is not null && digest.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase) ? digest[7..].ToLowerInvariant() : null;
-            return new AppRelease(version, "GitHub", ZipUrl: uri, Sha256: sha, Stage: ParseStage(tagName));
+            return new AppRelease(version, ZipUrl: uri, Sha256: sha, Stage: ParseStage(tagName));
         }
         return null;
     }
@@ -179,8 +179,6 @@ public static partial class AppUpdate
             return null;
         }
     }
-
-    public static AppRelease? NewerThan(Version current, params AppRelease?[] found) => NewerThan(current, Final, found);
 
     public static AppRelease? NewerThan(Version current, int currentStage, params AppRelease?[] found) =>
         found.Where(r => r is not null && IsNewer(r.Version, r.Stage, current, currentStage))

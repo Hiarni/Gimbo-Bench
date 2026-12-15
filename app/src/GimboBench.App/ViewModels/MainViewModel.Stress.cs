@@ -145,7 +145,7 @@ public sealed partial class MainViewModel
         }
         if (StressGpu || StressVram)
         {
-            int adapter = AdapterIndex;
+            int adapter = FreshAdapterIndex();
             bool core = StressGpu;
             double vram = StressVram ? (StressGpu ? 0.5 : 0.85) : 0;
             tasks.Add(Long(() =>

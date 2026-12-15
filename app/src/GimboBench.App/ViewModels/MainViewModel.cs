@@ -541,7 +541,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         item ??= SelectedRun;
         if (item == null) return;
-        if (!IsProtected(item.Run))
+        // der Text richtet sich nach dem sichtbaren Abzeichen; mitentfernt wird jedes gesendete (ForgetOnline)
+        if (!(item.IsShared || item.IsPending))
         {
             if (!Dialog.Ask(L.T("Dieses Ergebnis löschen?", "Delete this result?"))) return;
         }
@@ -560,7 +561,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private void ClearHistory()
     {
         if (History.Count == 0) return;
-        var shared = History.Select(h => h.Run).Where(IsProtected).ToList();
+        var shared = History.Where(h => h.IsShared || h.IsPending).Select(h => h.Run).ToList();
         int stays = shared.Count(r => !CanRemoveOnline(r));
         var text = L.T($"Alle {History.Count} Ergebnisse löschen? Das lässt sich nicht rückgängig machen.", $"Delete all {History.Count} results? This cannot be undone.");
         if (shared.Count > stays)
@@ -569,7 +570,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             text += L.T($" {stays} lassen sich von hier aus nicht entfernen und bleiben online (über GitHub oder von einer anderen Installation geteilt).",
                         $" {stays} cannot be removed from here and stay online (shared via GitHub or from another installation).");
         if (!Dialog.Ask(text)) return;
-        foreach (var r in shared) ForgetOnline(r);
+        foreach (var h in History) ForgetOnline(h.Run); // auch gesendete ohne Abzeichen
         Store.Clear();
         _ = FlushRemovals();
     }

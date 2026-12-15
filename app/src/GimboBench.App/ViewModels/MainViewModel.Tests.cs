@@ -400,6 +400,13 @@ public sealed partial class MainViewModel
 
     private int AdapterIndex => ChosenAdapter?.Index ?? (_adapters.Count > 0 ? GpuDevice.Best(_adapters) : 0);
 
+    /// <summary>Vor einem Grafiktest: die Liste neu lesen, die Platznummern ändern sich (externe Karte, Treiber neu); sonst liefe der Test auf einer anderen Karte als der im Ergebnis genannten.</summary>
+    private int FreshAdapterIndex()
+    {
+        try { _adapters = GpuDevice.Adapters(); } catch { }
+        return AdapterIndex;
+    }
+
     public void LoadWorlds()
     {
         Worlds.Clear();
@@ -489,7 +496,7 @@ public sealed partial class MainViewModel
 
     private Task<List<TestResult>> ComputeCore(CancellationToken ct, double from, double to)
     {
-        int adapter = AdapterIndex;
+        int adapter = FreshAdapterIndex();
         var ctx = Ctx(ct, from, to);
         return Task.Factory.StartNew(() =>
         {
@@ -602,7 +609,7 @@ public sealed partial class MainViewModel
         if (cpu) tasks.Add(Task.Factory.StartNew(() => CpuStress.Run(Environment.ProcessorCount, state, cts.Token), cts.Token, TaskCreationOptions.LongRunning, TaskScheduler.Default));
         if (gpu)
         {
-            int adapter = AdapterIndex;
+            int adapter = FreshAdapterIndex();
             tasks.Add(Task.Factory.StartNew(() => { using var gc = new GpuCompute(adapter); gc.ScanLoop(state, 0, cts.Token); }, cts.Token, TaskCreationOptions.LongRunning, TaskScheduler.Default));
         }
         try

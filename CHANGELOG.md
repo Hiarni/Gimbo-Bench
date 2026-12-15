@@ -19,7 +19,7 @@
 - Geteilte Ergebnisse verschwinden beim Löschen auch aus der Online-Liste, und mit verkürzten Messeinstellungen lässt sich nicht mehr teilen
 
 <details>
-<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-de-122.svg" alt="122 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-de-133.svg" alt="133 Fehlerbehebungen – Liste anzeigen"></picture></summary>
 
 <br>
 
@@ -147,6 +147,17 @@
 | <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Geöffnete Online-Ergebnisse: das älteste fliegt zuerst aus dem Speicher, nicht das zuletzt verglichene |
 | <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Vergleichen beim eigenen Online-Eintrag öffnet das eigene Ergebnis |
 | <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Die Vorführung öffnet keine fremden GitHub-Einträge mehr |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Ein kurzer Serverfehler streicht keinen Entfernen-Auftrag mehr, er wird später erneut gesendet |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Einmal gesendete Ergebnisse werden beim Löschen immer auch online entfernt, auch nach einer älteren Online-Liste oder mit ausgeschalteter Liste |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Die Lösch-Frage nennt nur noch Ergebnisse „online geteilt“, die es sichtbar sind |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Vergleichen beim eigenen Online-Eintrag zeigt das Ergebnis auch bei aktivem Filter |
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Eine kaputte Einstellungsdatei behält auch die gesendeten, noch nicht angenommenen Ergebnisse |
+| <picture><img src="https://img.shields.io/badge/Messung-3B82F6?style=flat-square" alt="Messung"></picture> | Grafiktests laufen immer auf der Karte, die im Ergebnis steht, auch nach dem Ein- oder Ausstecken einer Grafikkarte |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | „Ähnliche Systeme“ verliert keine Treffer mehr an ältere Ergebnisse desselben PCs |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Grafik im Prozessor ohne Modellnummer gilt nicht mehr als „gleiche Grafikkarte“ |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Derselbe PC steht nicht mehr doppelt in der Rangliste, wenn er in zwei Sprachen geteilt wurde |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Kann die Online-Liste nicht zwischengespeichert werden, gilt die frisch geladene trotzdem |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Eine zwischengespeicherte Online-Liste mit Datum in der Zukunft wird wieder neu geladen |
 
 </details>
 

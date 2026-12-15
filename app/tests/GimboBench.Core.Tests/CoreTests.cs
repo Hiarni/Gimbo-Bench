@@ -81,11 +81,12 @@ public class ScoringTests
         {
             Directory.CreateDirectory(AppSettings.Folder);
             var id = Guid.NewGuid().ToString("D");
-            File.WriteAllText(AppSettings.FilePath, $"{{ \"OnlineKey\": \"{new string('k', 40)}\", \"OnlineRemove\": [ \"{id}\" ], \"CpuSeconds\": kaputt");
+            File.WriteAllText(AppSettings.FilePath, $"{{ \"OnlineKey\": \"{new string('k', 40)}\", \"OnlineRemove\": [ \"{id}\" ], \"OnlinePending\": [ \"{id}|2026-12-15T10:00:00Z\" ], \"CpuSeconds\": kaputt");
             var s = AppSettings.Load();
             Assert.True(s.RecoveredFromBadFile);
             Assert.Equal(new string('k', 40), s.OnlineKey);
             Assert.Equal([id], s.OnlineRemove);
+            Assert.Equal([id + "|2026-12-15T10:00:00Z"], s.OnlinePending);
         }
         finally
         {

@@ -151,10 +151,10 @@ public sealed class AppSettings
     [JsonIgnore]
     public bool RecoveredFromBadFile { get; private set; }
 
-    /// <summary>Kennungen aus einer Liste der kaputten Datei retten.</summary>
+    /// <summary>Kennungen aus einer Liste der kaputten Datei retten (bei der Warteliste samt „|Zeit“).</summary>
     private static List<string> RescueIds(string text, string name) =>
         System.Text.RegularExpressions.Regex.Match(text, $"\"{name}\"\\s*:\\s*\\[([^\\]]*)\\]") is { Success: true } m
-            ? [.. System.Text.RegularExpressions.Regex.Matches(m.Groups[1].Value, "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}").Select(x => x.Value)]
+            ? [.. System.Text.RegularExpressions.Regex.Matches(m.Groups[1].Value, @"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}(\|[0-9T:.+Z -]{1,40})?").Select(x => x.Value)]
             : [];
 
     /// <summary>Online-Schlüssel aus einer kaputten Datei: ohne ihn lassen sich früher geteilte Ergebnisse nicht mehr entfernen.</summary>
@@ -191,6 +191,7 @@ public sealed class AppSettings
                 {
                     RecoveredFromBadFile = true, OnlineKey = RescueKey(text),
                     OnlineShared = RescueIds(text, nameof(OnlineShared)), OnlineRemove = RescueIds(text, nameof(OnlineRemove)), OnlineViaGithub = RescueIds(text, nameof(OnlineViaGithub)),
+                    OnlinePending = RescueIds(text, nameof(OnlinePending)),
                 };
             }
             catch

@@ -222,7 +222,7 @@ internal static class DemoData
 
     private static OnlineEntry Entry(BenchRun run, string user, int issue, string board) => new()
     {
-        Id = run.Id.ToString("D"), When = run.When.ToString("s"), Kind = run.Kind, TestVersion = run.TestVersion, App = run.AppVersion,
+        Id = run.Id.ToString("D"), When = run.When.ToString("s"), Kind = run.Kind, TestVersion = run.TestVersion,
         Cpu = run.Cpu, Gpu = run.Gpu, Ram = run.Ram, Os = run.Os, Board = board, Total = Math.Round(run.Total, 1),
         Cat = run.Categories.ToDictionary(c => c.ToString(), c => Math.Round(run.CategoryScore(c), 1)),
         User = user, Issue = issue, Added = run.When.AddMinutes(3).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ"),

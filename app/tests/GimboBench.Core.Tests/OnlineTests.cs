@@ -79,7 +79,11 @@ public class OnlineTests
         var data = OnlineResults.Encode(shared);
         Assert.StartsWith(OnlineResults.Prefix, data);
         Assert.Matches("^GB1\\.[A-Za-z0-9_-]+$", data);
-        var back = OnlineResults.Decode("### Daten\n\n" + data + "\n\n### Einverständnis");
+        // so entpackt auch der Server (tools/accept.py)
+        var b64 = data[OnlineResults.Prefix.Length..].Replace('-', '+').Replace('_', '/');
+        b64 += new string('=', (4 - b64.Length % 4) % 4);
+        using var gz = new System.IO.Compression.GZipStream(new MemoryStream(Convert.FromBase64String(b64)), System.IO.Compression.CompressionMode.Decompress);
+        var back = System.Text.Json.JsonSerializer.Deserialize<BenchRun>(gz, new System.Text.Json.JsonSerializerOptions { Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() }, NumberHandling = System.Text.Json.Serialization.JsonNumberHandling.AllowNamedFloatingPointLiterals })!;
         Assert.Equal(shared.Id, back.Id);
         Assert.Equal(shared.Tests.Count, back.Tests.Count);
         Assert.Equal(shared.Total, back.Total, 6);
@@ -212,6 +216,22 @@ public class OnlineTests
         var hits = OnlineResults.Similar(run, entries);
         Assert.Equal(["00000000-0000-4000-8000-000000000002", "00000000-0000-4000-8000-000000000003", "00000000-0000-4000-8000-000000000001"], hits.Select(h => h.Entry.Id));
         Assert.DoesNotContain(hits, h => h.Entry.Id == run.Id.ToString());
+
+        // ein älteres, höheres Ergebnis desselben PCs (Testversion 2) darf den aktuellen Treffer nicht verdrängen
+        var old = E("00000000-0000-4000-8000-000000000005", "AMD Ryzen 7 7800X3D 8-Core Processor", "NVIDIA GeForce RTX 4080 SUPER", "32 GB DDR5-6000 · 2 Module", run.Total * 2);
+        old.TestVersion = Scoring.TestVersion - 1;
+        Assert.Contains(OnlineResults.Similar(run, [.. entries, old]), h => h.Entry.Id == "00000000-0000-4000-8000-000000000002");
+    }
+
+    [Fact]
+    public void OnlyRealRejectionsDropARemoval()
+    {
+        Assert.True(new ShareException("", 0).Retry);   // offline
+        Assert.True(new ShareException("", 500).Retry); // Worker-Fehler „server“
+        Assert.True(new ShareException("", 429).Retry);
+        Assert.True(new ShareException("", 408).Retry);
+        Assert.False(new ShareException("", 400).Retry);
+        Assert.False(new ShareException("", 413).Retry);
     }
 
     [Fact]
@@ -224,6 +244,10 @@ public class OnlineTests
         Assert.Equal(["a", "c"], gpu.Select(e => e.Id).OrderBy(x => x));
         // nur Komplett-Tests zählen für den Gesamtwert, der reine Grafik-Lauf fällt dort ohnehin heraus
         Assert.Equal(2, OnlineResults.BestPerSystem(list, e => e.ScoreFor("all")).Count);
+        // dieselbe Maschine, einmal auf Englisch geteilt: zählt nicht doppelt
+        var en = E("d", "gpu", 14000, 14000); en.Ram = "64 GB DDR5-6000 · 2 modules";
+        var de = E("e", "all", 17000, 14100); de.Ram = "64 GB DDR5-6000 · 2 Module";
+        Assert.Single(OnlineResults.BestPerSystem([en, de], e => e.ScoreFor("gpu")));
     }
 
     [Fact]

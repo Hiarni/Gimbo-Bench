@@ -147,10 +147,14 @@ public sealed partial class MainViewModel
             shared.IntersectWith(Store.Own.Select(r => r.Id.ToString("D")));
             // über GitHub geteilte merken: ist die Liste später aus, darf das Löschen kein Entfernen versprechen
             var github = _online.Results.Where(e => e.Issue > 0 && shared.Contains(e.Id)).Select(e => e.Id).ToList();
-            if (!shared.SetEquals(_sharedIds) || !github.ToHashSet(StringComparer.OrdinalIgnoreCase).SetEquals(Settings.OnlineViaGithub))
+            // gemerkt wird nur dazu: eine ältere Liste (Zwischenspeicher, Ersatz-Server) darf den Schutz beim Löschen nicht wegnehmen
+            var known = new HashSet<string>(Settings.OnlineShared, StringComparer.OrdinalIgnoreCase);
+            known.IntersectWith(Store.Own.Select(r => r.Id.ToString("D")));
+            known.UnionWith(shared);
+            if (!shared.SetEquals(_sharedIds) || !known.SetEquals(Settings.OnlineShared) || !github.ToHashSet(StringComparer.OrdinalIgnoreCase).SetEquals(Settings.OnlineViaGithub))
             {
                 _sharedIds = shared;
-                Settings.OnlineShared = [.. shared];
+                Settings.OnlineShared = [.. known];
                 Settings.OnlineViaGithub = github;
                 Settings.Save();
                 LoadHistory();
@@ -330,8 +334,13 @@ public sealed partial class MainViewModel
         if (History.FirstOrDefault(h => h.Run.Id.ToString("D").Equals(e.Id, StringComparison.OrdinalIgnoreCase)) is { } own)
         {
             // eigener Eintrag: mit sich selbst vergleicht man nicht, also das Ergebnis öffnen
-            SelectedRun = own;
+            if (!Visible().Contains(own))
+            {
+                HistoryFilter = "";
+                HistorySearch = "";
+            }
             Page = "results";
+            SelectedRun = own;
             return;
         }
         // Gegenpart: das gewählte eigene Ergebnis, sonst das neueste eigene derselben Art (oder ein Komplett-Test)
@@ -434,22 +443,22 @@ public sealed partial class MainViewModel
         }
     }
 
-    /// <summary>Gesendet, aber noch nicht in der Online-Liste (Einträge „Kennung|Zeit UTC“).</summary>
-    private bool IsPending(string id) => SentWithin(id, PendingFor);
+    /// <summary>Gesendet, aber noch nicht in der Online-Liste (Einträge „Kennung|Zeit UTC“): Abzeichen „wird geprüft“.</summary>
+    private bool IsPending(string id) => !_sharedIds.Contains(id) && SentWithin(id, PendingFor);
 
-    /// <summary>Gesendet und womöglich noch im Eingang (der Server hält ihn 14 Tage): fürs Entfernen gilt es als geteilt.</summary>
-    private bool WasSent(string id) => SentWithin(id, TimeSpan.FromDays(14));
+    /// <summary>Einmal gesendet: wird beim Löschen immer mitentfernt (der Server übergeht, was er nicht kennt).</summary>
+    private bool WasSent(string id) => Settings.OnlinePending.Any(p => p.StartsWith(id + "|", StringComparison.OrdinalIgnoreCase));
 
     private bool SentWithin(string id, TimeSpan span) => Settings.OnlinePending.Any(p =>
         p.StartsWith(id + "|", StringComparison.OrdinalIgnoreCase)
         && DateTime.TryParse(p[(id.Length + 1)..], System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal, out var t)
         && DateTime.UtcNow - t < span);
 
-    /// <summary>Wartende Einträge aufräumen: aufgenommene und zu alte fallen weg.</summary>
+    /// <summary>Nach dem Laden der Liste: aufgenommene (jetzt in <see cref="AppSettings.OnlineShared"/>) und nach 14 Tagen nie aufgenommene fallen weg.</summary>
     private void TidyPending()
     {
         int before = Settings.OnlinePending.Count;
-        Settings.OnlinePending.RemoveAll(p => _sharedIds.Contains(p.Split('|')[0]) || !WasSent(p.Split('|')[0]));
+        Settings.OnlinePending.RemoveAll(p => Settings.OnlineShared.Contains(p.Split('|')[0], StringComparer.OrdinalIgnoreCase) || !SentWithin(p.Split('|')[0], TimeSpan.FromDays(14)));
         if (Settings.OnlinePending.Count != before)
         {
             Settings.Save();
@@ -459,7 +468,8 @@ public sealed partial class MainViewModel
     }
 
     /// <summary>Geteilt oder gesendet: beim Kürzen des Verlaufs nicht wegfallen lassen, nur darüber lässt es sich online wieder entfernen.</summary>
-    private bool IsProtected(BenchRun r) => !r.Imported && (_sharedIds.Contains(r.Id.ToString("D")) || WasSent(r.Id.ToString("D")));
+    private bool IsProtected(BenchRun r) => !r.Imported && (_sharedIds.Contains(r.Id.ToString("D"))
+        || Settings.OnlineShared.Contains(r.Id.ToString("D"), StringComparer.OrdinalIgnoreCase) || WasSent(r.Id.ToString("D")));
 
     /// <summary>Wartet noch etwas sichtbar auf die Prüfung? (nur dann alle 2 Minuten die Liste neu holen)</summary>
     private bool AnyPending => Settings.OnlinePending.Any(p => IsPending(p.Split('|')[0]));
