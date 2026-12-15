@@ -325,8 +325,9 @@ public static class SystemDetails
             g.Add("Treiberversion (Windows)" + prefix, "Driver version (Windows)" + prefix,
                 Str(o["DriverVersion"]) + Fmt.WmiDate(date), true);
         }
-        // die getestete Karte: bei mehreren NVIDIA-Karten sonst die erste am PCI-Bus (oft die kleine für den zweiten Bildschirm)
-        using var nv = Sensors.Nvml.TryOpen(tested);
+        // nur für eine NVIDIA-Karte, und dann genau die getestete: NVML öffnet bei einer einzigen NVIDIA-Karte sonst diese auch für
+        // die Prozessor-Grafik daneben, bei mehreren die erste am PCI-Bus (oft die kleine für den zweiten Bildschirm)
+        using var nv = tested.Contains("NVIDIA", StringComparison.OrdinalIgnoreCase) ? Sensors.Nvml.TryOpen(tested) : null;
         if (nv != null)
             foreach (var (de, en, v, adv) in nv.Details()) g.Add(de, en, v, adv);
         else
@@ -395,11 +396,11 @@ public static class SystemDetails
     {
         const string ns = Machine.StorageNs;
         // jede Abfrage für sich: fällt der Speicher-Anbieter aus, bleiben die übrigen Angaben
-        var letters = Machine.DriveLetters();
+        var letters = Machine.DriveLetters(30);
         var styles = new Dictionary<int, string>();
         try
         {
-            foreach (var d in Machine.Query("SELECT Number, PartitionStyle FROM MSFT_Disk", ns)) styles[Int(d["Number"])] = Int(d["PartitionStyle"]) switch { 1 => "MBR", 2 => "GPT", _ => "" };
+            foreach (var d in Machine.Query("SELECT Number, PartitionStyle FROM MSFT_Disk", ns, 30)) styles[Int(d["Number"])] = Int(d["PartitionStyle"]) switch { 1 => "MBR", 2 => "GPT", _ => "" };
         }
         catch
         {
@@ -408,7 +409,7 @@ public static class SystemDetails
         var reliability = new Dictionary<string, (int Temp, int Wear)>();
         try
         {
-            foreach (var o in Machine.Query("SELECT DeviceId, Temperature, Wear FROM MSFT_StorageReliabilityCounter", ns)) reliability[Str(o["DeviceId"])] = (Int(o["Temperature"]), Int(o["Wear"]));
+            foreach (var o in Machine.Query("SELECT DeviceId, Temperature, Wear FROM MSFT_StorageReliabilityCounter", ns, 30)) reliability[Str(o["DeviceId"])] = (Int(o["Temperature"]), Int(o["Wear"]));
         }
         catch
         {
@@ -416,7 +417,7 @@ public static class SystemDetails
         var rows = new List<(string Key, string Text)>();
         try
         {
-            foreach (var o in Machine.Query("SELECT DeviceId, FriendlyName, Size, MediaType, BusType, FirmwareVersion, HealthStatus, SpindleSpeed FROM MSFT_PhysicalDisk", ns))
+            foreach (var o in Machine.Query("SELECT DeviceId, FriendlyName, Size, MediaType, BusType, FirmwareVersion, HealthStatus, SpindleSpeed FROM MSFT_PhysicalDisk", ns, 30))
             {
                 if (Machine.DiskKind(Int(o["MediaType"]), Int(o["BusType"])) is not var (media, bus)) continue;
                 int num = Int(o["DeviceId"]);

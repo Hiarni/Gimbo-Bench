@@ -551,12 +551,13 @@ public sealed class Nvml : IGpuSensors
         }
 
         // Takte: Basis und Boost laut Karte (NVAPI), Höchsttakt laut Treiber, Übertaktungs-Versatz
-        var clocks = NvApi.ReadClocks();
+        // NvApi liest nur die erste Karte (wie beim Hotspot): bei mehreren Karten lieber keine Takte als die einer anderen
+        var clocks = _first ? NvApi.ReadClocks() : null;
         if (clocks is { BaseMhz: > 0 }) Add("Basistakt", "Base clock", Mhz(clocks.BaseMhz));
         if (clocks is { BoostMhz: > 0 }) Add("Boost-Takt", "Boost clock", Mhz(clocks.BoostMhz) + Util.L.T(" (laut Karte, real meist höher)", " (as rated, usually higher in practice)"));
         if (mc != 0 && ((delegate* unmanaged<nint, int, uint*, int>)mc)(_dev, 0, &a) == 0 && a > 0)
             Add("Höchsttakt Grafik", "Max graphics clock", Mhz(a), true);
-        if (NvApi.ReadOffsets() is { } off)
+        if (_first && NvApi.ReadOffsets() is { } off)
             Add("Übertaktung (Versatz)", "Overclock (offset)", off.GpuMhz == 0 && off.MemMhz == 0
                 ? Util.L.T("keine, Werkseinstellung", "none, stock settings")
                 : Util.L.T($"Grafik {off.GpuMhz:+0;-0;0} MHz · Speicher {off.MemMhz:+0;-0;0} MHz", $"graphics {off.GpuMhz:+0;-0;0} MHz · memory {off.MemMhz:+0;-0;0} MHz"));

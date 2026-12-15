@@ -671,14 +671,16 @@ public sealed partial class MainViewModel
             return false;
         }
         if (await OnlineApi() is not { } api) return false;
-        if (!await Send(() => OnlineResults.RemoveAsync(_onlineHttp!, api, run.Id, Settings.OnlineKey))) return false;
+        DateTimeOffset? at = null;
+        if (!await Send(async () => at = await OnlineResults.RemoveAsync(_onlineHttp!, api, run.Id, Settings.OnlineKey))) return false;
         // sofort überall austragen, sonst hielte die dauerhafte Liste geteilter Ergebnisse es für immer als „geteilt“
         var id = run.Id.ToString("D");
         _sharedIds.Remove(id);
         Settings.OnlineShared.RemoveAll(s => s.Equals(id, StringComparison.OrdinalIgnoreCase));
         Settings.OnlinePending.RemoveAll(p => p.StartsWith(id + "|", StringComparison.OrdinalIgnoreCase));
         Settings.OnlineGone.RemoveAll(g => g.Split('|')[0].Equals(id, StringComparison.OrdinalIgnoreCase));
-        Settings.OnlineGone.Add($"{id}|{DateTime.UtcNow:o}");
+        // Zeit des Servers, wie die der Online-Liste: eine vor- oder nachgehende PC-Uhr hielte ein gelungenes Herausnehmen sonst für gescheitert
+        Settings.OnlineGone.Add($"{id}|{at?.UtcDateTime ?? DateTime.UtcNow:o}");
         Settings.Save();
         LoadHistory();
         Notice = L.T("Wird entfernt. Nach der nächsten Prüfung ist es aus der Online-Liste verschwunden.",

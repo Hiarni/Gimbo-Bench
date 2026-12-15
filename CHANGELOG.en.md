@@ -19,7 +19,7 @@
 - Shared results are also removed from the online list when you delete them, and results measured with shortened settings can no longer be shared
 
 <details>
-<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-en-174.svg" alt="174 bug fixes – Show list"></picture></summary>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-en-180.svg" alt="180 bug fixes – Show list"></picture></summary>
 
 <br>
 
@@ -199,6 +199,12 @@
 | <picture><img src="https://img.shields.io/badge/Benchmark-3B82F6?style=flat-square" alt="Benchmark"></picture> | The processor test without “Single core” and “All cores” no longer runs for nothing but says what is missing |
 | <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | The update swaps the program file with retries when a virus scanner briefly holds it |
 | <picture><img src="https://img.shields.io/badge/System_info-10B981?style=flat-square" alt="System info"></picture> | Drives no longer go missing after boot when Windows reports them slowly; the overview shows the system drive instead of a fixed C: |
+| <picture><img src="https://img.shields.io/badge/System_info-10B981?style=flat-square" alt="System info"></picture> | With an NVIDIA card next to the processor graphics, the processor graphics result no longer shows the NVIDIA card's values; with several NVIDIA cards no clocks of another card |
+| <picture><img src="https://img.shields.io/badge/Sensors-14B8A6?style=flat-square" alt="Sensors"></picture> | “Read” of timings and voltages only runs on AMD Ryzen; older AMD processors get a clear note instead of a driver error |
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | Whether removing from the online list failed is now detected correctly even with a wrong PC clock (server time) |
+| <picture><img src="https://img.shields.io/badge/Benchmark-3B82F6?style=flat-square" alt="Benchmark"></picture> | A test right after boot waits for the hardware info in the background instead of freezing the window when saving; cancelling during that time no longer starts it |
+| <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | The automatic update check works again after the clock was once in the future; if restoring fails during an update, the old file is copied |
+| <picture><img src="https://img.shields.io/badge/Stability_test-EF4444?style=flat-square" alt="Stability test"></picture> | History charts without readings no longer show a made-up scale |
 
 </details>
 

@@ -163,6 +163,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
         try
         {
+            // Hardware-Angaben fertig lesen lassen (nach dem Start im Hintergrund, nach dem Hochfahren bis zu Minuten): sonst
+            // wartete SaveRun im Fenster-Thread darauf, und die WMI-Abfragen liefen neben der Messung; danach zwischengespeichert
+            await Task.Run(() => Machine.Current.Groups());
+            _cts.Token.ThrowIfCancellationRequested(); // während des Wartens abgebrochen: gar nicht erst anfangen
             await work(_cts.Token);
         }
         catch (OperationCanceledException)

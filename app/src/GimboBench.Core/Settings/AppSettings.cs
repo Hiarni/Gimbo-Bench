@@ -173,13 +173,13 @@ public sealed class AppSettings
         string text;
         try
         {
-            if (!File.Exists(FilePath)) return new AppSettings();
+            if (!File.Exists(FilePath)) return new AppSettings { CpuLimitRaised = true };
             text = File.ReadAllText(FilePath);
         }
         catch
         {
             // gesperrt oder keine Rechte: Standardwerte, aber die Datei nicht überschreiben
-            return new AppSettings { LoadFailed = true };
+            return new AppSettings { LoadFailed = true, CpuLimitRaised = true };
         }
         try
         {
@@ -196,14 +196,14 @@ public sealed class AppSettings
                 // ohne Schlüssel und Listen ließen sich geteilte Ergebnisse nie mehr entfernen
                 return new AppSettings
                 {
-                    RecoveredFromBadFile = true, OnlineKey = RescueKey(text),
+                    RecoveredFromBadFile = true, CpuLimitRaised = true, OnlineKey = RescueKey(text),
                     OnlineShared = RescueIds(text, nameof(OnlineShared)), OnlineRemove = RescueIds(text, nameof(OnlineRemove)), OnlineViaGithub = RescueIds(text, nameof(OnlineViaGithub)),
                     OnlinePending = RescueIds(text, nameof(OnlinePending)), OnlineGone = RescueIds(text, nameof(OnlineGone)),
                 };
             }
             catch
             {
-                return new AppSettings { LoadFailed = true };
+                return new AppSettings { LoadFailed = true, CpuLimitRaised = true };
             }
         }
     }

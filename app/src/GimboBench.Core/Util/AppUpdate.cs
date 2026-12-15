@@ -318,8 +318,9 @@ public static partial class AppUpdate
         }
         catch
         {
-            // die alte zurück; scheitert auch das, geht die ursprüngliche Ausnahme weiter (Unswap beim nächsten Start)
-            try { MoveWithRetry(old, exePath); } catch { }
+            // die alte zurück; scheitert das Verschieben, wenigstens kopieren (eine laufende EXE lässt sich lesen), sonst fehlte die EXE ganz
+            try { MoveWithRetry(old, exePath); }
+            catch { try { File.Copy(old, exePath, false); } catch { } }
             throw;
         }
     }

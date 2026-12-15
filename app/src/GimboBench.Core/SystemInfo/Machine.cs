@@ -242,12 +242,12 @@ public sealed class Machine
     internal const string StorageNs = @"root\Microsoft\Windows\Storage";
 
     /// <summary>Laufwerksbuchstaben je Datenträger-Nummer; leer, wenn der Speicher-Anbieter fehlt.</summary>
-    internal static Dictionary<int, List<string>> DriveLetters()
+    internal static Dictionary<int, List<string>> DriveLetters(int seconds = 5)
     {
         var letters = new Dictionary<int, List<string>>();
         try
         {
-            foreach (var p in Query("SELECT DiskNumber, DriveLetter FROM MSFT_Partition", StorageNs))
+            foreach (var p in Query("SELECT DiskNumber, DriveLetter FROM MSFT_Partition", StorageNs, seconds))
             {
                 // ohne Buchstabe meldet WMI das Zeichen 0; IsLetter sortiert es aus
                 var letter = p["DriveLetter"] is char c ? c.ToString() : Str(p["DriveLetter"]);
@@ -274,8 +274,10 @@ public sealed class Machine
 
     private void ReadDisks()
     {
-        var letters = DriveLetters();
-        foreach (var o in Query("SELECT DeviceId, FriendlyName, Size, MediaType, BusType FROM MSFT_PhysicalDisk", StorageNs))
+        // läuft beim Start im Hintergrund (wie SystemDetails.Disks): der Speicher-Anbieter braucht nach dem Hochfahren oder mit
+        // schlafender Festplatte länger, sonst blieben die Laufwerke die ganze Sitzung leer; alle übrigen Abfragen bleiben bei 5 s
+        var letters = DriveLetters(30);
+        foreach (var o in Query("SELECT DeviceId, FriendlyName, Size, MediaType, BusType FROM MSFT_PhysicalDisk", StorageNs, 30))
         {
             if (DiskKind(Int(o["MediaType"]), Int(o["BusType"])) is not var (media, bus)) continue;
             letters.TryGetValue(Int(o["DeviceId"]), out var l);
@@ -391,12 +393,10 @@ public sealed class Machine
     }
 
     /// <summary>WMI-Abfrage für alle Systemangaben (auch SystemDetails, Spd).</summary>
-    internal static IEnumerable<ManagementBaseObject> Query(string wql, string scope = @"root\cimv2")
+    /// <param name="seconds">Zeitlimit je Antwort: ein kaputtes WMI oder ein hängender Speicher-Anbieter hängt sonst ohne Ende</param>
+    internal static IEnumerable<ManagementBaseObject> Query(string wql, string scope = @"root\cimv2", int seconds = 5)
     {
-        // Zeitlimit: ein kaputtes WMI oder ein hängender Speicher-Anbieter hängt sonst ohne Ende (Laufwerke, TPM, Speichermodule)
-        // der Speicher-Anbieter braucht nach dem Hochfahren oder mit schlafender Festplatte länger: dort 30 s, sonst blieben die Laufwerke leer
-        var timeout = TimeSpan.FromSeconds(scope == StorageNs ? 30 : 5);
-        using var s = new ManagementObjectSearcher(new ManagementScope(scope), new ObjectQuery(wql), new System.Management.EnumerationOptions { Timeout = timeout });
+        using var s = new ManagementObjectSearcher(new ManagementScope(scope), new ObjectQuery(wql), new System.Management.EnumerationOptions { Timeout = TimeSpan.FromSeconds(seconds) });
         foreach (var o in s.Get()) yield return o;
     }
 

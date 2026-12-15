@@ -19,7 +19,7 @@
 - Geteilte Ergebnisse verschwinden beim Löschen auch aus der Online-Liste, und mit verkürzten Messeinstellungen lässt sich nicht mehr teilen
 
 <details>
-<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-de-174.svg" alt="174 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-de-180.svg" alt="180 Fehlerbehebungen – Liste anzeigen"></picture></summary>
 
 <br>
 
@@ -199,6 +199,12 @@
 | <picture><img src="https://img.shields.io/badge/Messung-3B82F6?style=flat-square" alt="Messung"></picture> | Der Prozessortest ohne „Ein Kern“ und „Alle Kerne“ startet nicht ins Leere, sondern sagt, was fehlt |
 | <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Das Update tauscht die Programmdatei mit Wiederholung, wenn ein Virenscanner sie kurz festhält |
 | <picture><img src="https://img.shields.io/badge/Systeminfo-10B981?style=flat-square" alt="Systeminfo"></picture> | Laufwerke fehlen nach dem Hochfahren nicht mehr, wenn Windows sie langsam meldet; die Übersicht zeigt das Systemlaufwerk statt fest C: |
+| <picture><img src="https://img.shields.io/badge/Systeminfo-10B981?style=flat-square" alt="Systeminfo"></picture> | Ist neben der Prozessor-Grafik eine NVIDIA-Karte eingebaut, stehen im Ergebnis der Prozessor-Grafik nicht mehr deren Werte; bei mehreren NVIDIA-Karten keine Takte einer anderen Karte |
+| <picture><img src="https://img.shields.io/badge/Sensoren-14B8A6?style=flat-square" alt="Sensoren"></picture> | „Auslesen“ von Timings und Spannungen läuft nur noch auf AMD Ryzen; ältere AMD-Prozessoren bekommen einen klaren Hinweis statt eines Treiberfehlers |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Ob ein Herausnehmen aus der Online-Liste gescheitert ist, wird jetzt auch bei falsch gehender PC-Uhr richtig erkannt (Zeit des Servers) |
+| <picture><img src="https://img.shields.io/badge/Messung-3B82F6?style=flat-square" alt="Messung"></picture> | Ein Test kurz nach dem Hochfahren wartet im Hintergrund auf die Hardware-Angaben, statt beim Speichern das Fenster einzufrieren; Abbrechen in dieser Zeit startet ihn nicht mehr |
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Die automatische Update-Suche läuft wieder, nachdem die Uhr einmal in der Zukunft stand; scheitert beim Update auch das Zurücklegen, wird die alte Datei kopiert |
+| <picture><img src="https://img.shields.io/badge/Stabilit%C3%A4tstest-EF4444?style=flat-square" alt="Stabilitätstest"></picture> | Verlaufskurven ohne Messwerte zeigen keine erfundene Skala mehr |
 
 </details>
 

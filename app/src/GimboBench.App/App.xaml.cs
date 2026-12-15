@@ -230,7 +230,8 @@ public partial class App : Application
 
     private async Task CheckUpdateIfDueAsync()
     {
-        if (_vm is { IsBusy: false } && _settings.Updates != UpdateMode.Manual && DateTime.Now - _settings.LastUpdateCheck > TimeSpan.FromHours(6))
+        var since = DateTime.Now - _settings.LastUpdateCheck; // negativ: die Uhr stand bei der letzten Suche in der Zukunft, dann jetzt suchen
+        if (_vm is { IsBusy: false } && _settings.Updates != UpdateMode.Manual && (since > TimeSpan.FromHours(6) || since < TimeSpan.Zero))
             await CheckUpdateAsync(false);
     }
 

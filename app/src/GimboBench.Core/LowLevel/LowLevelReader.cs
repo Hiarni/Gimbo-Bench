@@ -47,7 +47,8 @@ public static class LowLevelReader
         var groups = new List<InfoGroup>();
         try
         {
-            if (CpuDetails.IsAmd) ReadAmd(groups);
+            // nur Ryzen (ab Familie 17h) wie bei den Sensoren: ältere AMD (FX, A-Serie) haben andere Register und kein RyzenSMU
+            if (CpuDetails.IsAmd && CpuDetails.Signature().Family >= 0x17) ReadAmd(groups);
             else rep.Error = "intel";
         }
         catch (Exception ex)

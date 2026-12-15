@@ -424,6 +424,7 @@ public sealed class LineChart : FrameworkElement
         int n = values.Count;
         // dieselbe Lage wie beim Überfahren, sonst säße das Fadenkreuz neben der Linie
         var (x0, step, max) = Layout(values, fixedMax, w);
+        bool any = false;
         var g = new StreamGeometry();
         var area = new StreamGeometry();
         using (var c = g.Open())
@@ -455,6 +456,7 @@ public sealed class LineChart : FrameworkElement
                     a.LineTo(p, false, false);
                 }
                 last = p;
+                any = true;
             }
             // Fläche am letzten vorhandenen Punkt schließen (fehlt der letzte Wert, liefe sie sonst schräg zurück)
             if (started) a.LineTo(new Point(last.X, h), false, false);
@@ -468,7 +470,7 @@ public sealed class LineChart : FrameworkElement
             dc.DrawGeometry(fb, null, area);
         }
         dc.DrawGeometry(null, Paint.Pen(stroke, 1.8), g);
-        return max;
+        return any ? max : 0; // ohne einen echten Wert keine Skala („1 GHz“ über leerem Diagramm)
     }
 
     public static double NiceMax(double v)

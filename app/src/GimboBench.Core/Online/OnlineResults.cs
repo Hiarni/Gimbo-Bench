@@ -355,10 +355,12 @@ public static class OnlineResults
         PostAsync(http, api + "/teilen", new { data = Encode(shared), owner = Owner(key, shared.Id) }, ct);
 
     /// <summary>Eigenes Ergebnis wieder aus der Liste nehmen (nur mit dem Schlüssel, mit dem es geteilt wurde).</summary>
-    public static Task RemoveAsync(HttpClient http, string api, Guid id, string key, CancellationToken ct = default) =>
+    /// <returns>Uhrzeit des Servers (Date-Kopf), falls vorhanden: die App vergleicht sie später mit der Zeit der Online-Liste,
+    /// eine falsch gehende PC-Uhr spielt dann keine Rolle</returns>
+    public static Task<DateTimeOffset?> RemoveAsync(HttpClient http, string api, Guid id, string key, CancellationToken ct = default) =>
         PostAsync(http, api + "/entfernen", new { id = id.ToString("D"), key }, ct);
 
-    private static async Task PostAsync(HttpClient http, string url, object body, CancellationToken ct)
+    private static async Task<DateTimeOffset?> PostAsync(HttpClient http, string url, object body, CancellationToken ct)
     {
         HttpResponseMessage res;
         try
@@ -371,7 +373,7 @@ public static class OnlineResults
         }
         using (res)
         {
-            if (res.IsSuccessStatusCode) return;
+            if (res.IsSuccessStatusCode) return res.Headers.Date;
             string code = "";
             try
             {
