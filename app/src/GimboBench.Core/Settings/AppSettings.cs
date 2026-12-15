@@ -130,6 +130,9 @@ public sealed class AppSettings
     /// <summary>Lokal gelöscht, online noch zu entfernen: wird gesendet, sobald der Dienst erreichbar ist.</summary>
     public List<string> OnlineRemove { get; set; } = [];
 
+    /// <summary>Eigene, vor Version 1.2 über GitHub geteilte Ergebnisse: lassen sich nur dort entfernen.</summary>
+    public List<string> OnlineViaGithub { get; set; } = [];
+
     [JsonIgnore]
     public bool LoadFailed { get; private set; }
 
@@ -147,6 +150,12 @@ public sealed class AppSettings
     /// <summary>Die alte Datei war unlesbar und liegt jetzt als <c>settings.json.kaputt-…</c> daneben; es gelten Standardwerte.</summary>
     [JsonIgnore]
     public bool RecoveredFromBadFile { get; private set; }
+
+    /// <summary>Kennungen aus einer Liste der kaputten Datei retten.</summary>
+    private static List<string> RescueIds(string text, string name) =>
+        System.Text.RegularExpressions.Regex.Match(text, $"\"{name}\"\\s*:\\s*\\[([^\\]]*)\\]") is { Success: true } m
+            ? [.. System.Text.RegularExpressions.Regex.Matches(m.Groups[1].Value, "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}").Select(x => x.Value)]
+            : [];
 
     /// <summary>Online-Schlüssel aus einer kaputten Datei: ohne ihn lassen sich früher geteilte Ergebnisse nicht mehr entfernen.</summary>
     public static string RescueKey(string text) =>
@@ -177,7 +186,12 @@ public sealed class AppSettings
             try
             {
                 File.Move(FilePath, FilePath + ".kaputt-" + DateTime.Now.ToString("yyyyMMdd-HHmmss"), true);
-                return new AppSettings { RecoveredFromBadFile = true, OnlineKey = RescueKey(text) };
+                // ohne Schlüssel und Listen ließen sich geteilte Ergebnisse nie mehr entfernen
+                return new AppSettings
+                {
+                    RecoveredFromBadFile = true, OnlineKey = RescueKey(text),
+                    OnlineShared = RescueIds(text, nameof(OnlineShared)), OnlineRemove = RescueIds(text, nameof(OnlineRemove)), OnlineViaGithub = RescueIds(text, nameof(OnlineViaGithub)),
+                };
             }
             catch
             {

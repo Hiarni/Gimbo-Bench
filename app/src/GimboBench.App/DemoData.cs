@@ -232,8 +232,8 @@ internal static class DemoData
     public static OnlineIndex Online(BenchRun? own)
     {
         var list = new List<OnlineEntry>();
-        for (int i = 0; i < OnlinePcs.Length; i++) list.Add(Entry(OnlinePcRun(i), OnlinePcs[i].User, 40 + i, OnlinePcs[i].Board));
-        if (own != null) list.Add(Entry(own, "gimbo-fan", 52, "X670E"));
+        for (int i = 0; i < OnlinePcs.Length; i++) list.Add(Entry(OnlinePcRun(i), OnlinePcs[i].User, 0, OnlinePcs[i].Board)); // keine GitHub-Nummern: die führten zu fremden Einträgen
+        if (own != null) list.Add(Entry(own, "gimbo-fan", 0, "X670E"));
         return new OnlineIndex { Version = 1, Updated = DateTime.UtcNow.AddMinutes(-7).ToString("yyyy-MM-ddTHH:mm:ssZ"), Results = list };
     }
 
@@ -295,6 +295,6 @@ internal static class DemoData
             }
             inputs.Add(new ViewModels.TourInput(c, p.Ref, [.. ms], [.. p.Scenes.Select(x => (x.Item1, L.T(x.Item2, x.Item3)))]));
         }
-        return ViewModels.TourMath.Build(inputs, L.T("2560 × 1440 · Ultra · Raytracing an · DLSS Qualität", "2560 × 1440 · Ultra · ray tracing on · DLSS Quality"), new DateTime(2026, 12, 8, 20, 14, 0), true);
+        return ViewModels.TourMath.Build(inputs, L.T("2560 × 1440 · Ultra · Raytracing an · nativ", "2560 × 1440 · Ultra · ray tracing on · native"), new DateTime(2026, 12, 8, 20, 14, 0), true);
     }
 }

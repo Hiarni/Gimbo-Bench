@@ -90,7 +90,7 @@ public sealed partial class MainViewModel
     private HashSet<string> _sharedIds = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>In dieser Sitzung geladene Online-Ergebnisse: stehen in der Vergleichsauswahl, werden aber nicht gespeichert.</summary>
-    private readonly Dictionary<string, RunItem> _onlineRuns = new(StringComparer.OrdinalIgnoreCase);
+    private readonly OrderedDictionary<string, RunItem> _onlineRuns = new(StringComparer.OrdinalIgnoreCase); // geordnet: das älteste fliegt zuerst
 
     public bool OnlineEnabled => Settings.OnlineResults;
 
@@ -145,10 +145,13 @@ public sealed partial class MainViewModel
             OnlineError = _online.FromCache;
             var shared = new HashSet<string>(_online.Results.Select(e => e.Id), StringComparer.OrdinalIgnoreCase);
             shared.IntersectWith(Store.Own.Select(r => r.Id.ToString("D")));
-            if (!shared.SetEquals(_sharedIds))
+            // über GitHub geteilte merken: ist die Liste später aus, darf das Löschen kein Entfernen versprechen
+            var github = _online.Results.Where(e => e.Issue > 0 && shared.Contains(e.Id)).Select(e => e.Id).ToList();
+            if (!shared.SetEquals(_sharedIds) || !github.ToHashSet(StringComparer.OrdinalIgnoreCase).SetEquals(Settings.OnlineViaGithub))
             {
                 _sharedIds = shared;
                 Settings.OnlineShared = [.. shared];
+                Settings.OnlineViaGithub = github;
                 Settings.Save();
                 LoadHistory();
             }
@@ -324,6 +327,13 @@ public sealed partial class MainViewModel
     private async Task CompareOnline(OnlineEntry? e)
     {
         if (e == null) return;
+        if (History.FirstOrDefault(h => h.Run.Id.ToString("D").Equals(e.Id, StringComparison.OrdinalIgnoreCase)) is { } own)
+        {
+            // eigener Eintrag: mit sich selbst vergleicht man nicht, also das Ergebnis öffnen
+            SelectedRun = own;
+            Page = "results";
+            return;
+        }
         // Gegenpart: das gewählte eigene Ergebnis, sonst das neueste eigene derselben Art (oder ein Komplett-Test)
         // auf der Ergebnisseite das gewählte (die Liste „Ähnliche Systeme“ gilt für es), auf der Übersicht der Lauf, für den die Karte gilt
         var homeRun = Store.Own.FirstOrDefault(r => OnlineResults.WhyNotShareable(r, Environment.ProcessorCount) == null);
@@ -352,7 +362,7 @@ public sealed partial class MainViewModel
                     run = await OnlineResults.LoadRunAsync(_onlineHttp, e.Id);
                 }
                 item = new RunItem(run) { OnlineUser = e.User };
-                if (_onlineRuns.Count >= 20) _onlineRuns.Remove(_onlineRuns.Keys.First()); // nicht endlos im Speicher sammeln
+                if (_onlineRuns.Count >= 20) _onlineRuns.RemoveAt(0); // nicht endlos im Speicher sammeln
                 _onlineRuns[e.Id] = item;
             }
         }
@@ -407,11 +417,11 @@ public sealed partial class MainViewModel
         _pendingWatch = true;
         try
         {
-            while (Settings.OnlinePending.Count > 0 && OnlineEnabled || Settings.OnlineRemove.Count > 0)
+            while (AnyPending && OnlineEnabled || Settings.OnlineRemove.Count > 0)
             {
                 await Task.Delay(TimeSpan.FromMinutes(2));
                 await FlushRemovals();
-                if (OnlineEnabled) await EnsureOnline(force: true);
+                if (AnyPending && OnlineEnabled) await EnsureOnline(force: true);
             }
         }
         catch
@@ -425,37 +435,46 @@ public sealed partial class MainViewModel
     }
 
     /// <summary>Gesendet, aber noch nicht in der Online-Liste (Einträge „Kennung|Zeit UTC“).</summary>
-    private bool IsPending(string id) => Settings.OnlinePending.Any(p =>
+    private bool IsPending(string id) => SentWithin(id, PendingFor);
+
+    /// <summary>Gesendet und womöglich noch im Eingang (der Server hält ihn 14 Tage): fürs Entfernen gilt es als geteilt.</summary>
+    private bool WasSent(string id) => SentWithin(id, TimeSpan.FromDays(14));
+
+    private bool SentWithin(string id, TimeSpan span) => Settings.OnlinePending.Any(p =>
         p.StartsWith(id + "|", StringComparison.OrdinalIgnoreCase)
         && DateTime.TryParse(p[(id.Length + 1)..], System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal, out var t)
-        && DateTime.UtcNow - t < PendingFor);
+        && DateTime.UtcNow - t < span);
 
     /// <summary>Wartende Einträge aufräumen: aufgenommene und zu alte fallen weg.</summary>
     private void TidyPending()
     {
         int before = Settings.OnlinePending.Count;
-        Settings.OnlinePending.RemoveAll(p => _sharedIds.Contains(p.Split('|')[0]) || !IsPending(p.Split('|')[0]));
+        Settings.OnlinePending.RemoveAll(p => _sharedIds.Contains(p.Split('|')[0]) || !WasSent(p.Split('|')[0]));
         if (Settings.OnlinePending.Count != before)
         {
             Settings.Save();
             LoadHistory();
         }
-        if (Settings.OnlinePending.Count > 0 || Settings.OnlineRemove.Count > 0) WatchPending();
+        if (AnyPending || Settings.OnlineRemove.Count > 0) WatchPending();
     }
 
     /// <summary>Geteilt oder gesendet: beim Kürzen des Verlaufs nicht wegfallen lassen, nur darüber lässt es sich online wieder entfernen.</summary>
-    private bool IsProtected(BenchRun r) => !r.Imported && (_sharedIds.Contains(r.Id.ToString("D")) || IsPending(r.Id.ToString("D")));
+    private bool IsProtected(BenchRun r) => !r.Imported && (_sharedIds.Contains(r.Id.ToString("D")) || WasSent(r.Id.ToString("D")));
+
+    /// <summary>Wartet noch etwas sichtbar auf die Prüfung? (nur dann alle 2 Minuten die Liste neu holen)</summary>
+    private bool AnyPending => Settings.OnlinePending.Any(p => IsPending(p.Split('|')[0]));
 
     /// <summary>Lässt sich ein geteiltes Ergebnis von hier aus entfernen? (nicht über GitHub geteilt, Schlüssel vorhanden)</summary>
     private bool CanRemoveOnline(BenchRun run) =>
         Settings.OnlineKey.Length >= 32
+        && !Settings.OnlineViaGithub.Contains(run.Id.ToString("D"), StringComparer.OrdinalIgnoreCase)
         && _online?.Results.FirstOrDefault(e => e.Id.Equals(run.Id.ToString("D"), StringComparison.OrdinalIgnoreCase)) is not { Issue: > 0 };
 
     /// <summary>Vor dem lokalen Löschen: ein geteiltes Ergebnis zum Entfernen vormerken und überall austragen.</summary>
     private void ForgetOnline(BenchRun run)
     {
         var id = run.Id.ToString("D");
-        if (Demo || !(_sharedIds.Contains(id) || IsPending(id))) return;
+        if (Demo || !IsProtected(run)) return;
         if (CanRemoveOnline(run) && !Settings.OnlineRemove.Contains(id, StringComparer.OrdinalIgnoreCase)) Settings.OnlineRemove.Add(id);
         _sharedIds.Remove(id);
         Settings.OnlineShared.RemoveAll(s => s.Equals(id, StringComparison.OrdinalIgnoreCase));
@@ -478,7 +497,14 @@ public sealed partial class MainViewModel
             if (api is not { Length: > 0 } || Settings.OnlineKey.Length < 32) return;
             foreach (var id in Settings.OnlineRemove.ToList())
             {
-                if (Guid.TryParse(id, out var g)) await OnlineResults.RemoveAsync(_onlineHttp, api, g, Settings.OnlineKey);
+                try
+                {
+                    if (Guid.TryParse(id, out var g)) await OnlineResults.RemoveAsync(_onlineHttp, api, g, Settings.OnlineKey);
+                }
+                catch (ShareException ex) when (!ex.Retry)
+                {
+                    // dauerhaft abgelehnt: aussortieren, sonst hielte es alle folgenden auf
+                }
                 Settings.OnlineRemove.Remove(id);
                 Settings.Save();
             }
@@ -537,6 +563,14 @@ public sealed partial class MainViewModel
             }
         }
         if (!await Send(() => OnlineResults.SubmitAsync(_onlineHttp!, api, shared, Settings.OnlineKey))) return;
+        if (!Store.Own.Any(r => r.Id == run.Id))
+        {
+            // während des Sendens gelöscht: gleich wieder entfernen, sonst bliebe es online stehen
+            Settings.OnlineRemove.Add(id);
+            Settings.Save();
+            _ = FlushRemovals();
+            return;
+        }
         Settings.OnlinePending.RemoveAll(p => p.StartsWith(id + "|", StringComparison.OrdinalIgnoreCase));
         Settings.OnlinePending.Add(id + "|" + DateTime.UtcNow.ToString("o", System.Globalization.CultureInfo.InvariantCulture));
         Settings.Save();

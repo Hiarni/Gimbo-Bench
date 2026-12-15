@@ -324,7 +324,7 @@ public sealed class GpuCompute : IDisposable
                     if (ve > 0) state.VramError(ve, Core.Util.L.T($"{ve} Fehler im Grafikspeicher (Muster {pattern % 4 + 1})", $"{ve} errors in graphics memory (pattern {pattern % 4 + 1})"));
                     state.VramRound();
                 }
-                else if (!core)
+                else if (vramFraction > 0) // gewählt, aber nichts frei: sonst hieße es am Ende „stabil“, ohne geprüft zu haben
                 {
                     throw new InvalidOperationException(Core.Util.L.T("Kein Grafikspeicher für den Test frei.", "No graphics memory free for the test."));
                 }

@@ -51,6 +51,20 @@ public sealed partial class MainViewModel
     partial void OnStressVramChanged(bool value) => OnPropertyChanged(nameof(StressPreset));
     partial void OnStressDiskChanged(bool value) => OnPropertyChanged(nameof(StressPreset));
 
+    /// <summary>Dauer des Stabilitätstests in Minuten (0 = endlos); über das ViewModel, damit die markierte Vorgabe mitgeht.</summary>
+    public int StressMinutes
+    {
+        get => Settings.StressMinutes;
+        set
+        {
+            if (Settings.StressMinutes == value) return;
+            Settings.StressMinutes = value;
+            SettingsChanged();
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(StressPreset));
+        }
+    }
+
     /// <summary>Welche Vorgabe der aktuellen Auswahl entspricht (für die Knöpfe oben), sonst „custom“.</summary>
     public string StressPreset => (StressCpu, StressMem, StressGpu, StressVram, StressDisk) switch
     {
@@ -71,16 +85,20 @@ public sealed partial class MainViewModel
         StressGpu = key is "system" or "burnin" or "gpu";
         StressVram = key is "system" or "burnin" or "vram";
         StressDisk = key is "disk";
-        if (key == "burnin") Settings.StressMinutes = 480;
-        else if (Settings.StressMinutes == 480) Settings.StressMinutes = 60;
-        Settings.Save();
-        OnPropertyChanged(nameof(Settings));
+        if (key == "burnin") StressMinutes = 480;
+        else if (key == "system" && StressMinutes == 480) StressMinutes = 60;
         OnPropertyChanged(nameof(StressPreset));
     }
 
     [RelayCommand]
     private Task RunStress() => Guard("stress", L.T("Stabilitätstest", "Stability test"), async ct =>
     {
+        if (Demo)
+        {
+            // ohne Sensoren gäbe es weder Uhr noch Temperaturgrenze, nur echte Volllast
+            Notice = L.T("In der Vorführung läuft kein Stabilitätstest.", "No stability test runs in the demo.");
+            return;
+        }
         if (!StressCpu && !StressMem && !StressGpu && !StressVram && !StressDisk)
         {
             Notice = L.T("Bitte mindestens ein Bauteil wählen.", "Please pick at least one component.");
@@ -117,7 +135,7 @@ public sealed partial class MainViewModel
                 : GC.GetGCMemoryInfo().TotalAvailableMemoryBytes / 2.0 / 1073741824.0;
             long bytes = (long)(freeGb * 1073741824.0 * (Settings.StressMemPercent / 100.0));
             int memThreads = !StressCpu ? threads : mode == CpuStressMode.SingleCore ? Math.Max(2, threads - 2) : Math.Max(2, threads / 4);
-            tasks.Add(Long(() => MemStress.Run(bytes, memThreads, state, null, token)));
+            tasks.Add(Long(() => MemStress.Run(bytes, memThreads, state, token)));
             if (StressCpu) threads -= memThreads;
         }
         if (StressCpu)
@@ -187,10 +205,11 @@ public sealed partial class MainViewModel
         }
         else
         {
-            StressVerdict = early
-                ? L.T($"Keine Fehler in {Fmt.Duration(ran)} (vorzeitig beendet)", $"No errors in {Fmt.Duration(ran)} (stopped early)")
+            // „stabil“ nur, wenn die gewählte Dauer durchlief; von Hand beendet (auch endlos) ist es nur „keine Fehler“
+            StressVerdict = early ? L.T($"Keine Fehler in {Fmt.Duration(ran)} (vorzeitig beendet)", $"No errors in {Fmt.Duration(ran)} (stopped early)")
+                : userStop ? L.T($"Keine Fehler in {Fmt.Duration(ran)}", $"No errors in {Fmt.Duration(ran)}")
                 : L.T($"Stabil: keine Fehler in {Fmt.Duration(ran)}", $"Stable: no errors in {Fmt.Duration(ran)}");
-            StressVerdictTone = early ? 0 : 1;
+            StressVerdictTone = userStop ? 0 : 1;
         }
         // ein langer Test, der von selbst endet (Zeit um, Fehler, Schutz), meldet sich wie der Komplett-Test
         if (!userStop && Settings.PlaySound) System.Media.SystemSounds.Asterisk.Play();

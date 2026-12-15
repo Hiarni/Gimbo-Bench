@@ -269,7 +269,7 @@ public static class CpuStress
 /// </summary>
 public static unsafe class MemStress
 {
-    public static void Run(long bytes, int threads, StressState state, Action<double>? progress, CancellationToken ct)
+    public static void Run(long bytes, int threads, StressState state, CancellationToken ct)
     {
         const long Chunk = 256L << 20;
         var chunks = new List<nint>();
@@ -313,7 +313,6 @@ public static unsafe class MemStress
                 if (errors > 0) state.MemError(errors, Util.L.T($"{errors} falsche Werte im Arbeitsspeicher (Muster {kind + 1})", $"{errors} wrong values in memory (pattern {kind + 1})"));
                 state.MemRound();
                 pattern++;
-                progress?.Invoke(total / 1073741824.0);
             }
         }
         catch (OperationCanceledException)

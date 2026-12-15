@@ -73,6 +73,28 @@ public class ScoringTests
     }
 
     [Fact]
+    public void BrokenSettingsKeepKeyAndRemovalQueue()
+    {
+        var keep = AppSettings.Folder;
+        AppSettings.Folder = Path.Combine(Path.GetTempPath(), "gimbo-test-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            Directory.CreateDirectory(AppSettings.Folder);
+            var id = Guid.NewGuid().ToString("D");
+            File.WriteAllText(AppSettings.FilePath, $"{{ \"OnlineKey\": \"{new string('k', 40)}\", \"OnlineRemove\": [ \"{id}\" ], \"CpuSeconds\": kaputt");
+            var s = AppSettings.Load();
+            Assert.True(s.RecoveredFromBadFile);
+            Assert.Equal(new string('k', 40), s.OnlineKey);
+            Assert.Equal([id], s.OnlineRemove);
+        }
+        finally
+        {
+            try { Directory.Delete(AppSettings.Folder, true); } catch { }
+            AppSettings.Folder = keep;
+        }
+    }
+
+    [Fact]
     public void ShortSettingsOnlyBlockTheTestsTheyChange()
     {
         // ohne Aufwärmen und mit kleinem Speichertest: Laufwerk bleibt teilbar, Prozessor und Speicher nicht

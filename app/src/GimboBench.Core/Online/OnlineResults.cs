@@ -64,7 +64,14 @@ public sealed class OnlineIndex
 public sealed record SimilarHit(OnlineEntry Entry, int Match, string Why);
 
 /// <summary>Senden an den Online-Dienst fehlgeschlagen; die Nachricht ist für die Oberfläche gedacht.</summary>
-public sealed class ShareException(string message) : Exception(message);
+public sealed class ShareException(string message, string code = "") : Exception(message)
+{
+    /// <summary>Fehlercode des Dienstes, „offline“ ohne Verbindung, sonst „httpNNN“.</summary>
+    public string Code { get; } = code;
+
+    /// <summary>Lohnt ein späterer Versuch? (gebremst, Tagesgrenze, offline, Serverfehler)</summary>
+    public bool Retry => Code is "slow_down" or "daily_limit" or "busy" or "offline" or "" || Code.StartsWith("http5", StringComparison.Ordinal);
+}
 
 /// <summary>
 /// Online-Ergebnisse aller Nutzer: Liste und einzelne Ergebnisse kommen aus dem öffentlichen Repo Hiarni/Gimbo-Bench-Results
@@ -358,7 +365,7 @@ public static class OnlineResults
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
         {
-            throw new ShareException(L.T("Keine Verbindung zum Online-Dienst. Bitte später noch einmal versuchen.", "No connection to the online service. Please try again later."));
+            throw new ShareException(L.T("Keine Verbindung zum Online-Dienst. Bitte später noch einmal versuchen.", "No connection to the online service. Please try again later."), "offline");
         }
         using (res)
         {
@@ -380,7 +387,7 @@ public static class OnlineResults
                 "busy" => L.T("Heute wurden schon sehr viele Ergebnisse geteilt. Bitte morgen noch einmal.", "A great many results have been shared today. Please try again tomorrow."),
                 "too_large" => L.T("Das Ergebnis ist zu groß zum Senden.", "The result is too large to send."),
                 _ => L.T($"Der Online-Dienst hat abgelehnt ({(int)res.StatusCode}{(code.Length > 0 ? ", " + code : "")}).", $"The online service declined ({(int)res.StatusCode}{(code.Length > 0 ? ", " + code : "")})."),
-            });
+            }, code.Length > 0 ? code : $"http{(int)res.StatusCode}");
         }
     }
 

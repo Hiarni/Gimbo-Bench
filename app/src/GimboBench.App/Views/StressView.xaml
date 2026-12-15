@@ -139,13 +139,13 @@
 
                             <TextBlock Margin="0,20,0,6" Style="{StaticResource Caps}" Text="{local:T 'DAUER', 'DURATION'}" />
                             <WrapPanel>
-                                <RadioButton Content="5 min" Style="{StaticResource Segment}" GroupName="sm" IsChecked="{Binding Settings.StressMinutes, Converter={StaticResource Eq}, ConverterParameter=5}" />
-                                <RadioButton Content="15 min" Style="{StaticResource Segment}" GroupName="sm" IsChecked="{Binding Settings.StressMinutes, Converter={StaticResource Eq}, ConverterParameter=15}" />
-                                <RadioButton Content="30 min" Style="{StaticResource Segment}" GroupName="sm" IsChecked="{Binding Settings.StressMinutes, Converter={StaticResource Eq}, ConverterParameter=30}" />
-                                <RadioButton Content="1 h" Style="{StaticResource Segment}" GroupName="sm" IsChecked="{Binding Settings.StressMinutes, Converter={StaticResource Eq}, ConverterParameter=60}" />
-                                <RadioButton Content="3 h" Style="{StaticResource Segment}" GroupName="sm" IsChecked="{Binding Settings.StressMinutes, Converter={StaticResource Eq}, ConverterParameter=180}" />
-                                <RadioButton Content="8 h" Style="{StaticResource Segment}" GroupName="sm" IsChecked="{Binding Settings.StressMinutes, Converter={StaticResource Eq}, ConverterParameter=480}" />
-                                <RadioButton Content="{local:T 'Endlos', 'Endless'}" Style="{StaticResource Segment}" GroupName="sm" IsChecked="{Binding Settings.StressMinutes, Converter={StaticResource Eq}, ConverterParameter=0}" />
+                                <RadioButton Content="5 min" Style="{StaticResource Segment}" GroupName="sm" IsChecked="{Binding StressMinutes, Converter={StaticResource Eq}, ConverterParameter=5}" />
+                                <RadioButton Content="15 min" Style="{StaticResource Segment}" GroupName="sm" IsChecked="{Binding StressMinutes, Converter={StaticResource Eq}, ConverterParameter=15}" />
+                                <RadioButton Content="30 min" Style="{StaticResource Segment}" GroupName="sm" IsChecked="{Binding StressMinutes, Converter={StaticResource Eq}, ConverterParameter=30}" />
+                                <RadioButton Content="1 h" Style="{StaticResource Segment}" GroupName="sm" IsChecked="{Binding StressMinutes, Converter={StaticResource Eq}, ConverterParameter=60}" />
+                                <RadioButton Content="3 h" Style="{StaticResource Segment}" GroupName="sm" IsChecked="{Binding StressMinutes, Converter={StaticResource Eq}, ConverterParameter=180}" />
+                                <RadioButton Content="8 h" Style="{StaticResource Segment}" GroupName="sm" IsChecked="{Binding StressMinutes, Converter={StaticResource Eq}, ConverterParameter=480}" />
+                                <RadioButton Content="{local:T 'Endlos', 'Endless'}" Style="{StaticResource Segment}" GroupName="sm" IsChecked="{Binding StressMinutes, Converter={StaticResource Eq}, ConverterParameter=0}" />
                             </WrapPanel>
                             <ui:ToggleSwitch Margin="0,16,0,0" Content="{local:T 'Beim ersten Fehler anhalten', 'Stop at the first error'}" IsChecked="{Binding Settings.StressStopOnError}" />
                             <TextBlock Margin="0,12,0,0" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" TextTrimming="None" Text="{local:T 'Schutz: Der Test endet von selbst, wenn Prozessor oder Grafikkarte die Temperaturgrenze aus den Einstellungen erreichen. Für den Prozessor braucht das den Sensor-Helfer.', 'Protection: the test ends by itself when the processor or graphics card reaches the temperature limit from the settings. For the processor this needs the sensor helper.'}" />

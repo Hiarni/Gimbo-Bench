@@ -19,7 +19,7 @@
 - Geteilte Ergebnisse verschwinden beim Löschen auch aus der Online-Liste, und mit verkürzten Messeinstellungen lässt sich nicht mehr teilen
 
 <details>
-<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-de-110.svg" alt="110 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-de-122.svg" alt="122 Fehlerbehebungen – Liste anzeigen"></picture></summary>
 
 <br>
 
@@ -135,6 +135,18 @@
 | <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Ein harmloser Hinweis beim Einlesen erscheint nicht mehr als Fehler |
 | <picture><img src="https://img.shields.io/badge/Messung-3B82F6?style=flat-square" alt="Messung"></picture> | Kleine Punkte-Ringe zeichnen keine Striche mehr durch die Mitte |
 | <picture><img src="https://img.shields.io/badge/3D--Weltenreise-EC4899?style=flat-square" alt="3D-Weltenreise"></picture> | Technik-Abzeichen der 3D-Welten sind übersetzt, der Referenz-PC nennt die neue Messung |
+| <picture><img src="https://img.shields.io/badge/Stabilit%C3%A4tstest-EF4444?style=flat-square" alt="Stabilitätstest"></picture> | In der Vorführung startet kein Stabilitätstest mehr mit echter Volllast und ohne Temperaturschutz |
+| <picture><img src="https://img.shields.io/badge/Stabilit%C3%A4tstest-EF4444?style=flat-square" alt="Stabilitätstest"></picture> | Ist kein Grafikspeicher frei, bricht der Test ab, statt ihn ungeprüft „stabil“ zu nennen |
+| <picture><img src="https://img.shields.io/badge/Stabilit%C3%A4tstest-EF4444?style=flat-square" alt="Stabilitätstest"></picture> | Von Hand beendet heißt es „Keine Fehler in …“, „Stabil“ nur nach der ganzen gewählten Dauer |
+| <picture><img src="https://img.shields.io/badge/Stabilit%C3%A4tstest-EF4444?style=flat-square" alt="Stabilitätstest"></picture> | Die markierte Vorgabe passt immer zur gewählten Dauer, ein zweiter Klick setzt sie nicht mehr still zurück |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Geteilte Ergebnisse werden 14 Tage lang auch ohne Online-Liste beim Löschen online entfernt |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Löschen während des Teilens entfernt das Ergebnis auch online wieder |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Über GitHub geteilte Ergebnisse: die Rückfrage sagt ehrlich, dass sie online bleiben |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Das Entfernen online bleibt nicht an einem dauerhaften Fehler hängen und lässt die Knöpfe nicht warten |
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Eine kaputte Einstellungsdatei behält auch die Liste geteilter und zu entfernender Ergebnisse |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Geöffnete Online-Ergebnisse: das älteste fliegt zuerst aus dem Speicher, nicht das zuletzt verglichene |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Vergleichen beim eigenen Online-Eintrag öffnet das eigene Ergebnis |
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Die Vorführung öffnet keine fremden GitHub-Einträge mehr |
 
 </details>
 

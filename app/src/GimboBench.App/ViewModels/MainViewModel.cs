@@ -537,11 +537,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public bool HasRecentRuns => History.Any(h => !h.IsImported);
 
     [RelayCommand]
-    private async Task DeleteRun(RunItem? item)
+    private void DeleteRun(RunItem? item)
     {
         item ??= SelectedRun;
         if (item == null) return;
-        if (!(item.IsShared || item.IsPending))
+        if (!IsProtected(item.Run))
         {
             if (!Dialog.Ask(L.T("Dieses Ergebnis löschen?", "Delete this result?"))) return;
         }
@@ -553,21 +553,25 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                      L.T("Löschen", "Delete"))) return;
         ForgetOnline(item.Run);
         Store.Remove(item.Run);
-        await FlushRemovals();
+        _ = FlushRemovals(); // im Hintergrund: gelöscht ist schon, die Knöpfe sollen nicht auf das Netz warten
     }
 
     [RelayCommand]
-    private async Task ClearHistory()
+    private void ClearHistory()
     {
         if (History.Count == 0) return;
-        var shared = History.Where(r => r.IsShared || r.IsPending).ToList();
-        if (!Dialog.Ask(shared.Count == 0
-                ? L.T($"Alle {History.Count} Ergebnisse löschen? Das lässt sich nicht rückgängig machen.", $"Delete all {History.Count} results? This cannot be undone.")
-                : L.T($"Alle {History.Count} Ergebnisse löschen? {shared.Count} davon sind online geteilt und werden auch dort entfernt. Das lässt sich nicht rückgängig machen.",
-                      $"Delete all {History.Count} results? {shared.Count} of them are shared online and will be removed there too. This cannot be undone."))) return;
-        foreach (var r in shared) ForgetOnline(r.Run);
+        var shared = History.Select(h => h.Run).Where(IsProtected).ToList();
+        int stays = shared.Count(r => !CanRemoveOnline(r));
+        var text = L.T($"Alle {History.Count} Ergebnisse löschen? Das lässt sich nicht rückgängig machen.", $"Delete all {History.Count} results? This cannot be undone.");
+        if (shared.Count > stays)
+            text += L.T($" {shared.Count - stays} davon sind online geteilt und werden auch dort entfernt.", $" {shared.Count - stays} of them are shared online and will be removed there too.");
+        if (stays > 0)
+            text += L.T($" {stays} lassen sich von hier aus nicht entfernen und bleiben online (über GitHub oder von einer anderen Installation geteilt).",
+                        $" {stays} cannot be removed from here and stay online (shared via GitHub or from another installation).");
+        if (!Dialog.Ask(text)) return;
+        foreach (var r in shared) ForgetOnline(r);
         Store.Clear();
-        await FlushRemovals();
+        _ = FlushRemovals();
     }
 
     [RelayCommand]
