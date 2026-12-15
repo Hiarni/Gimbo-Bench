@@ -84,6 +84,13 @@ public static class WorldCatalog
                     var w = JsonSerializer.Deserialize<WorldInfo>(File.ReadAllText(file), Json);
                     if (w is null || !Valid(w, dir) || found.ContainsKey(w.Id)) continue;
                     w.Folder = dir;
+                    foreach (var c in w.Chapters)
+                    {
+                        c.Seconds = Math.Clamp(double.IsFinite(c.Seconds) ? c.Seconds : 60, 10, 600);
+                        c.Scenes = c.Scenes?.Where(s => s is not null).ToList() ?? [];
+                    }
+                    // eine Reise dauert so lang wie ihre Zonen (Startparameter, Zeitgrenze und Banner rechnen damit)
+                    if (w.Chapters.Count > 0) w.Seconds = w.Chapters.Sum(c => c.Seconds);
                     w.Seconds = Math.Clamp(double.IsFinite(w.Seconds) ? w.Seconds : 60, 10, 3600); // sonst kippte die Zeitgrenze für hängende Welten
                     found[w.Id] = w;
                 }
@@ -109,8 +116,12 @@ public static class WorldCatalog
             var root = Path.GetFullPath(dir).TrimEnd('\\') + "\\";
             return Path.GetFullPath(Path.Combine(dir, rel)).StartsWith(root, StringComparison.OrdinalIgnoreCase);
         }
-        static bool SafeId(string id) => System.Text.RegularExpressions.Regex.IsMatch(id, "^[a-z0-9-]{1,40}$");
-        return SafeId(w.Id) && w.Chapters.All(c => SafeId(c.Id) && c.Chapters.Count == 0) && Inside(w.Exe) && Inside(w.Preview);
+        static bool SafeId(string? id) => id is not null && System.Text.RegularExpressions.Regex.IsMatch(id, "^[a-z0-9-]{1,40}$");
+        w.Chapters ??= [];
+        // Zonen: harmlose, eindeutige Kennung, eigener Referenzwert, keine Zonen in Zonen
+        bool chapters = w.Chapters.All(c => c is not null && SafeId(c.Id) && (c.Chapters?.Count ?? 0) == 0 && double.IsFinite(c.ReferenceFps) && c.ReferenceFps > 0)
+                        && w.Chapters.Select(c => c.Id).Append(w.Id).Distinct().Count() == w.Chapters.Count + 1;
+        return SafeId(w.Id) && chapters && Inside(w.Exe) && Inside(w.Preview);
     }
 }
 
@@ -140,9 +151,6 @@ public sealed class WorldRunOptions
     public bool RayTracing { get; init; } = true;
     public bool Hud { get; init; } = true;
     public bool German { get; init; } = true;
-
-    /// <summary>Ohne Ende fliegen (Dauerlast für den Stabilitätstest).</summary>
-    public bool Loop { get; init; }
 }
 
 /// <summary>Ergebnis eines Laufs: Bildzeiten in Millisekunden aus der Messphase.</summary>
@@ -150,15 +158,20 @@ public sealed class WorldRunResult
 {
     public List<double> FrameMs { get; set; } = [];
     public double Seconds { get; set; }
-    public string Adapter { get; set; } = "";
-    public string Rhi { get; set; } = "";
     public bool Aborted { get; set; }
     public string? Error { get; set; }
 
     /// <summary>Weltenreise: Bildzeiten je Kapitel (Zone).</summary>
     public List<WorldPart> Worlds { get; set; } = [];
 
-    public double AvgFps => FrameMs.Count == 0 || Seconds <= 0 ? 0 : FrameMs.Count / Seconds;
+    /// <summary>Durchschnitt aus der Summe der Bildzeiten (nicht aus der gemeldeten Dauer), wie in der Weltenreise.</summary>
+    public double AvgFps => AvgFpsOf(FrameMs);
+
+    public static double AvgFpsOf(IReadOnlyCollection<double> ms)
+    {
+        double sum = ms.Sum();
+        return ms.Count == 0 || sum <= 0 ? 0 : ms.Count * 1000.0 / sum;
+    }
 
     /// <summary>1 % Tiefstwert: Durchschnitt der langsamsten 1 % der Bilder, als Bilder/s.</summary>
     public double Low1Fps => LowFps(FrameMs, 0.01);
@@ -183,14 +196,13 @@ public sealed class WorldPart
     public string Id { get; set; } = "";
     public double Seconds { get; set; }
     public List<double> FrameMs { get; set; } = [];
-    public List<WorldScene> Scenes { get; set; } = [];
 }
 
 /// <summary>
 /// Startet eine Welt und liest ihr Ergebnis. Schnittstelle zur Welt (Befehlszeile):
 /// <c>-GimboOut="datei.json" -GimboSeconds=60 -GimboQuality=2 -GimboScaling=100 -GimboUpscaler=0 -GimboRT=1 -GimboHud=1 -GimboLang=de
-/// -ResX=2560 -ResY=1440 -windowed|-fullscreen</c>. Die Welt schreibt am Ende <c>{ "frameMs": [...], "seconds": .., "adapter": "..", "rhi": ".." }</c>,
-/// eine Weltenreise statt der Bildzeiten <c>"worlds": [ { "id", "seconds", "frameMs": [...], "scenes": [ { "t", "de", "en" } ] } ]</c>.
+/// -ResX=2560 -ResY=1440 -windowed|-fullscreen</c>. Die Welt schreibt am Ende <c>{ "frameMs": [...], "seconds": .. }</c>,
+/// eine Weltenreise statt der Bildzeiten <c>"worlds": [ { "id", "seconds", "frameMs": [...] } ]</c> (Szenen stehen fest in ihrer world.json).
 /// Esc in der Welt bricht ab (dann fehlt die Datei oder sie trägt "aborted": true).
 /// </summary>
 public static class WorldRunner
@@ -200,70 +212,93 @@ public static class WorldRunner
         if (!world.Installed) throw new FileNotFoundException(L.T("Die Welt ist nicht installiert.", "The world is not installed."), world.ExePath);
         var outFile = Path.Combine(Path.GetTempPath(), "Gimbo Bench", $"world-{world.Id}-{Guid.NewGuid():N}.json");
         Directory.CreateDirectory(Path.GetDirectoryName(outFile)!);
-        var inv = CultureInfo.InvariantCulture;
-        var args = new List<string>
-        {
-            $"-GimboOut=\"{outFile}\"",
-            "-GimboSeconds=" + world.Seconds.ToString(inv),
-            "-GimboQuality=" + o.Quality.ToString(inv),
-            "-GimboScaling=" + o.Scaling.ToString(inv),
-            "-GimboUpscaler=" + o.Upscaler.ToString(inv),
-            "-GimboRT=" + (o.RayTracing ? "1" : "0"),
-            "-GimboHud=" + (o.Hud ? "1" : "0"),
-            "-GimboLoop=" + (o.Loop ? "1" : "0"),
-            "-GimboLang=" + (o.German ? "de" : "en"),
-            $"-ResX={o.Width}",
-            $"-ResY={o.Height}",
-            o.Fullscreen ? "-fullscreen" : "-windowed",
-            "-nosplash",
-            "-NoVerifyGC",
-            "-unattended",
-        };
-        var psi = new ProcessStartInfo(world.ExePath, string.Join(' ', args))
-        {
-            UseShellExecute = false,
-            WorkingDirectory = world.Folder,
-        };
-        using var p = Process.Start(psi) ?? throw new InvalidOperationException("Start failed");
-        Running = p;
-        // eine hängende Welt beendet sich nie: nach doppelter Flugzeit plus 10 Minuten (Shader beim ersten Start, Laden der Zonen) gilt sie als eingefroren
-        using var hang = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        if (!o.Loop) hang.CancelAfter(TimeSpan.FromSeconds(world.Seconds * 2 + 600));
         try
         {
-            await p.WaitForExitAsync(hang.Token).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException)
-        {
-            try { p.Kill(true); } catch { }
-            return ct.IsCancellationRequested
-                ? new WorldRunResult { Aborted = true }
-                : new WorldRunResult { Error = L.T("Die Welt reagierte nicht mehr und wurde beendet.", "The world stopped responding and was closed.") };
-        }
-        finally
-        {
-            Running = null;
-        }
-        try
-        {
-            // ohne Ergebnis und mit Fehlercode: abgestürzt (Esc beendet die Welt mit Code 0)
-            if (!File.Exists(outFile))
-                return p.ExitCode != 0
-                    ? new WorldRunResult { Error = L.T($"Die Welt ist abgestürzt (Code {p.ExitCode}).", $"The world crashed (code {p.ExitCode}).") }
-                    : new WorldRunResult { Aborted = true };
-            var r = JsonSerializer.Deserialize<WorldRunResult>(File.ReadAllText(outFile), WorldCatalog.Json) ?? new WorldRunResult { Aborted = true };
-            if (r.FrameMs.Count == 0 && r.Worlds.Count > 0)
+            var inv = CultureInfo.InvariantCulture;
+            var args = new List<string>
             {
-                r.FrameMs = [.. r.Worlds.SelectMany(w => w.FrameMs)];
-                r.Seconds = r.Worlds.Sum(w => w.Seconds);
+                $"-GimboOut=\"{outFile}\"",
+                "-GimboSeconds=" + world.Seconds.ToString(inv),
+                "-GimboQuality=" + o.Quality.ToString(inv),
+                "-GimboScaling=" + o.Scaling.ToString(inv),
+                "-GimboUpscaler=" + o.Upscaler.ToString(inv),
+                "-GimboRT=" + (o.RayTracing ? "1" : "0"),
+                "-GimboHud=" + (o.Hud ? "1" : "0"),
+                "-GimboLang=" + (o.German ? "de" : "en"),
+                $"-ResX={o.Width}",
+                $"-ResY={o.Height}",
+                o.Fullscreen ? "-fullscreen" : "-windowed",
+                "-nosplash",
+                "-NoVerifyGC",
+                "-unattended",
+            };
+            var psi = new ProcessStartInfo(world.ExePath, string.Join(' ', args))
+            {
+                UseShellExecute = false,
+                WorkingDirectory = world.Folder,
+            };
+            using var p = Process.Start(psi) ?? throw new InvalidOperationException("Start failed");
+            Running = p;
+            // eine hängende Welt beendet sich nie: nach doppelter Flugzeit plus 10 Minuten (Shader beim ersten Start, Laden der Zonen) gilt sie als eingefroren
+            using var hang = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            hang.CancelAfter(TimeSpan.FromSeconds(world.Seconds * 2 + 600));
+            bool hung = false;
+            try
+            {
+                await p.WaitForExitAsync(hang.Token).ConfigureAwait(false);
             }
-            if (r.FrameMs.Count == 0 && r.Error is null) r.Aborted = true;
-            return r;
+            catch (OperationCanceledException)
+            {
+                try
+                {
+                    p.Kill(true);
+                    p.WaitForExit(5000); // erst dann ist die Ergebnisdatei sicher freigegeben
+                }
+                catch { }
+                if (ct.IsCancellationRequested) return new WorldRunResult { Aborted = true };
+                hung = true;
+            }
+            finally
+            {
+                Running = null;
+            }
+            // hing sie erst beim Beenden, ist ihr Ergebnis schon geschrieben und gilt
+            var r = Read(outFile);
+            if (r is not null) return r;
+            if (hung) return new WorldRunResult { Error = L.T("Die Welt reagierte nicht mehr und wurde beendet.", "The world stopped responding and was closed.") };
+            // ohne Ergebnis und mit Fehlercode: abgestürzt (Esc beendet die Welt mit Code 0)
+            return p.ExitCode != 0
+                ? new WorldRunResult { Error = L.T($"Die Welt ist abgestürzt (Code {p.ExitCode}).", $"The world crashed (code {p.ExitCode}).") }
+                : new WorldRunResult { Aborted = true };
         }
         finally
         {
             try { File.Delete(outFile); } catch { }
         }
+    }
+
+    /// <summary>Ergebnisdatei der Welt lesen; null, wenn es keine gibt. Fehlende Listen und unsinnige Bildzeiten werden aussortiert.</summary>
+    internal static WorldRunResult? Read(string file)
+    {
+        if (!File.Exists(file)) return null;
+        WorldRunResult r;
+        try
+        {
+            r = JsonSerializer.Deserialize<WorldRunResult>(File.ReadAllText(file), WorldCatalog.Json) ?? new WorldRunResult { Aborted = true };
+        }
+        catch (Exception e) when (e is JsonException or IOException or UnauthorizedAccessException)
+        {
+            return new WorldRunResult { Error = L.T("Das Ergebnis der Welt war unvollständig.", "The world's result was incomplete.") };
+        }
+        // ein Bild über 10 s ist kein Messwert mehr (und ließe die Auswertung je Sekunde ausufern)
+        static List<double> Clean(List<double>? ms) => ms?.Where(x => x > 0 && x < 10_000).ToList() ?? [];
+        r.FrameMs = Clean(r.FrameMs);
+        r.Worlds = r.Worlds?.Where(w => w is not null).ToList() ?? [];
+        foreach (var w in r.Worlds) w.FrameMs = Clean(w.FrameMs);
+        if (r.FrameMs.Count == 0 && r.Worlds.Count > 0) r.FrameMs = [.. r.Worlds.SelectMany(w => w.FrameMs)];
+        if (!(r.Seconds > 0)) r.Seconds = r.FrameMs.Sum() / 1000;
+        if (r.FrameMs.Count == 0 && r.Error is null) r.Aborted = true;
+        return r;
     }
 
     /// <summary>Die laufende Welt; beim Beenden der App wird sie mit beendet.</summary>
@@ -286,14 +321,24 @@ public static class WorldRunner
         if (world.Chapters.Count == 0) return [main];
         var list = new List<TestResult> { main };
         foreach (var c in world.Chapters)
-            if (r.Worlds.FirstOrDefault(p => p.Id == c.Id) is { } p)
-                list.Add(ToResult(c, new WorldRunResult { FrameMs = p.FrameMs, Seconds = p.Seconds, Error = r.Error, Aborted = r.Aborted }, o));
+            if (r.Worlds.FirstOrDefault(p => p.Id == c.Id && p.FrameMs.Count > 0) is { } p) // ohne Bilder gilt die Zone als nicht gemessen
+            {
+                var t = ToResult(c, new WorldRunResult { FrameMs = p.FrameMs, Seconds = p.Seconds, Error = r.Error, Aborted = r.Aborted }, o);
+                t.Id = PartId(world, c);
+                list.Add(t);
+            }
         main.Series = null; // die Bildzeiten stehen in den Kapiteln (die ganze Reise überschritte die Grenze von 20 000 Werten je Test)
         if (main.Error is null && list.Count != world.Chapters.Count + 1)
             main.Error = L.T("Nicht alle Zonen wurden gemessen.", "Not all zones were measured.");
         main.Score = main.Error is null && IsReference(o) ? Scoring.GeoMean(list.Skip(1).Select(t => t.Score)) : 0;
         return list;
     }
+
+    /// <summary>Kennung des Tests einer Zone: die der Reise plus die Zone (gpu.world.weltenreise.bergwald).</summary>
+    public static string PartId(WorldInfo tour, WorldInfo chapter) => tour.TestId + "." + chapter.Id;
+
+    /// <summary>Test einer Zone (nicht die Reise selbst): zählt nicht als eigenes Ergebnis eines Laufs.</summary>
+    public static bool IsPart(string id) => id.StartsWith("gpu.world.", StringComparison.Ordinal) && id.IndexOf('.', "gpu.world.".Length) > 0;
 
     /// <summary>Ergebnis eines Laufs als Testergebnis mit Punkten.</summary>
     public static TestResult ToResult(WorldInfo world, WorldRunResult r, WorldRunOptions o)

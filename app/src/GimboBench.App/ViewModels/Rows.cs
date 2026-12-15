@@ -232,7 +232,7 @@ public sealed class RunItem
     /// <summary>Komplett-Test: Gesamtwert; Einzeltest: Wert seines Bereichs; nur eine 3D-Welt (zählt in keinen Bereich): ihre Punkte.</summary>
     public string Total => Fmt.Score(Run.Kind == "all" ? Run.Total
         : Run.Categories.Select(c => Run.CategoryScore(c)).DefaultIfEmpty(0).Max() is > 0 and var best ? best
-        : Run.Tests.Where(t => t.Ok).Select(t => t.Score).DefaultIfEmpty(0).Max());
+        : Run.Tests.Where(t => t.Ok && !Core.Bench.Worlds.WorldRunner.IsPart(t.Id)).Select(t => t.Score).DefaultIfEmpty(0).Max());
 
     public Brush KindColor => Run.Kind switch
     {

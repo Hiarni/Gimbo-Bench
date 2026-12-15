@@ -49,7 +49,6 @@ public sealed class TourPart
     public string P99Text { get; init; } = "";
     public string StutterText { get; init; } = "";
     public string DurationText { get; init; } = "";
-    public string Frames { get; init; } = "";
     public TourChartData Chart { get; init; } = new() { Ms = [] };
     public List<TourMoment> Moments { get; init; } = [];
 }
@@ -71,8 +70,8 @@ public sealed class TourResult
     public List<TourPart> Parts { get; init; } = [];
 }
 
-/// <summary>Eingabe je Welt: Bildzeiten in ms und die Szenen mit ihrer Startzeit in Sekunden.</summary>
-public sealed record TourInput(WorldCard World, double ReferenceFps, double[] Ms, (double Start, string Name)[] Scenes);
+/// <summary>Eingabe je Welt: Punkte (0 = ohne Punkte), Bildzeiten in ms und die Szenen mit ihrer Startzeit in Sekunden.</summary>
+public sealed record TourInput(WorldCard World, double Score, double[] Ms, (double Start, string Name)[] Scenes);
 
 /// <summary>Rechnet aus den Bildzeiten aller Welten das Ergebnis der Weltenreise.</summary>
 public static class TourMath
@@ -109,10 +108,10 @@ public static class TourMath
         {
             var ms = inp.Ms;
             double seconds = ms.Sum() / 1000;
-            double avg = seconds > 0 ? ms.Length / seconds : 0;
+            double avg = WorldRunResult.AvgFpsOf(ms);
             double p99 = Percentile(ms, 0.99);
             var st = Stutters(ms);
-            double score = inp.ReferenceFps > 0 ? Scoring.PointsFor(inp.ReferenceFps, avg) : 0;
+            double score = inp.Score;
             if (score > 0)
             {
                 logSum += Math.Log(score);
@@ -132,11 +131,11 @@ public static class TourMath
             // tiefste Stellen: Fenster von 2 Sekunden mit der niedrigsten Bildrate, nicht überlappend
             var moments = new List<TourMoment>();
             var windows = new List<(double Start, double Fps)>();
-            for (double w = 0; w + 2 <= seconds; w += 1)
+            for (int a = 0, b = 0, w = 0; w + 2 <= seconds; w++)
             {
-                int a = Array.FindIndex(t, x => x >= w), b = Array.FindIndex(t, x => x >= w + 2);
-                if (a < 0 || b <= a) continue;
-                windows.Add((w, (b - a) / 2.0));
+                while (a < t.Length && t[a] < w) a++;
+                while (b < t.Length && t[b] < w + 2) b++;
+                if (b < t.Length && b > a) windows.Add((w, (b - a) / 2.0));
             }
             foreach (var w in windows.OrderBy(x => x.Fps))
             {
@@ -190,7 +189,6 @@ public static class TourMath
                 P99Text = $"{Fmt.N1(p99)} ms",
                 StutterText = Fmt.N0(st.Count),
                 DurationText = Clock(seconds),
-                Frames = Fmt.N0(ms.Length),
                 Chart = new TourChartData { Ms = ms, Segments = [new TourSegment(0, ms.Length, inp.World.Accent, "")], Spikes = st },
                 Moments = moments,
             });
@@ -201,7 +199,7 @@ public static class TourMath
         return new TourResult
         {
             Total = n > 0 ? Math.Exp(logSum / n) : 0,
-            AvgText = Fps(total > 0 ? arr.Length / total : 0),
+            AvgText = Fps(WorldRunResult.AvgFpsOf(arr)),
             Low1Text = Fps(Low(arr, 0.01)),
             Low01Text = Fps(Low(arr, 0.001)),
             StutterText = Fmt.N0(spikes.Count),
@@ -218,12 +216,17 @@ public static class TourMath
 public partial class MainViewModel
 {
     /// <summary>Die Zonen der Weltenreise in ihrer Reihenfolge (für das Banner): aus der installierten Reise, sonst die geplanten.</summary>
-    public ObservableCollection<WorldCard> TourChapters { get; } = [];
+    public ObservableCollection<WorldCard> TourChapters { get; } = new(WorldCard.PlannedWorlds().Select((w, i) => new WorldCard(w) { Number = (i + 1).ToString("00") }));
 
     /// <summary>Die installierte Weltenreise (eine Welt mit Kapiteln), sonst null.</summary>
     public WorldCard? TourWorld => Worlds.FirstOrDefault(w => w.Info.Chapters.Count > 0 && w.Installed);
 
     public bool HasTourWorld => TourWorld != null;
+
+    /// <summary>Zweiter Satz im Ausblick: was „Grafik testen“ gerade misst.</summary>
+    public string TourOutlook => HasTourWorld
+        ? L.T("„Grafik testen“ misst die Weltenreise und danach die reine Rechenleistung deiner Karte.", "“Test graphics” runs the world tour and then measures the raw compute power of your card.")
+        : L.T("Bis die Welten fertig sind, misst „Grafik testen“ die reine Rechenleistung deiner Karte, siehe unten.", "Until the worlds are ready, “Test graphics” measures the raw compute power of your card, see below.");
 
     /// <summary>Gesamtdauer der Weltenreise, etwa „≈ 5 min“.</summary>
     public string TourDuration => $"≈ {Math.Round(TourChapters.Sum(c => c.Info.Seconds) / 60.0)} min";
@@ -241,6 +244,7 @@ public partial class MainViewModel
             TourChapters.Add(new WorldCard(w) { Number = (i + 1).ToString("00") });
         OnPropertyChanged(nameof(TourWorld));
         OnPropertyChanged(nameof(HasTourWorld));
+        OnPropertyChanged(nameof(TourOutlook));
         OnPropertyChanged(nameof(TourDuration));
     }
 
@@ -263,10 +267,10 @@ public partial class MainViewModel
             var inputs = new List<TourInput>();
             foreach (var c in TourChapters)
             {
-                var t = run.Tests.FirstOrDefault(x => x.Id == c.Info.TestId);
+                var t = run.Tests.FirstOrDefault(x => x.Id == WorldRunner.PartId(tour.Info, c.Info));
                 if (t?.Series is not { Count: > 0 } ms) return null;
-                // ohne Punkte (eigene Einstellung) auch keine Punkte in der Ansicht
-                inputs.Add(new TourInput(c, t.Score > 0 ? c.Info.ReferenceFps : 0, [.. ms], [.. c.Info.Scenes.Select(x => (x.T, L.T(x.De, x.En)))]));
+                // gespeicherte Punkte (eigene Einstellung: 0), nicht aus der gekürzten Reihe neu gerechnet
+                inputs.Add(new TourInput(c, t.Score, [.. ms], [.. c.Info.Scenes.Select(x => (x.T, L.T(x.De, x.En)))]));
             }
             string settings = main.Score > 0
                 ? L.T("Referenzeinstellung · 2560 × 1440 · Ultra · nativ · Raytracing an", "Reference settings · 2560 × 1440 · Ultra · native · ray tracing on")

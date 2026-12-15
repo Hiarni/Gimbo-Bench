@@ -213,7 +213,8 @@
                 <ui:SymbolIcon Margin="0,0,12,0" VerticalAlignment="Top" FontSize="18" Foreground="#C4B5FD" Symbol="Sparkle24" />
                 <TextBlock Style="{StaticResource Muted}" Foreground="{StaticResource Text2}" TextWrapping="Wrap" TextTrimming="None" LineHeight="19">
                     <Run FontWeight="SemiBold" Foreground="{StaticResource Text1}" Text="{local:T 'Das ist erst der Anfang.', 'This is only the beginning.'}" />
-                    <Run Text="{local:T 'Später können weitere Welten, ein kurzer Schnelltest oder ganz andere 3D-Tests dazukommen. Bis die Welten fertig sind, misst „Grafik testen“ die reine Rechenleistung deiner Karte, siehe unten.', 'More worlds, a short quick test or entirely different 3D tests may follow later. Until the worlds are ready, “Test graphics” measures the raw compute power of your card, see below.'}" />
+                    <Run Text="{local:T 'Später können weitere Welten, ein kurzer Schnelltest oder ganz andere 3D-Tests dazukommen.', 'More worlds, a short quick test or entirely different 3D tests may follow later.'}" />
+                    <Run Text="{Binding TourOutlook, Mode=OneWay}" />
                 </TextBlock>
             </DockPanel>
         </Border>

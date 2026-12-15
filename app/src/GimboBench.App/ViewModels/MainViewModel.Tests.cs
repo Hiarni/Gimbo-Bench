@@ -505,6 +505,12 @@ public sealed partial class MainViewModel
             ct.ThrowIfCancellationRequested();
             var list = WorldRunner.ToResults(card.Info, r, o);
             list.ForEach(ApplyResult);
+            // die Reise hat keine eigene Karte, die den Fehler zeigen könnte
+            if (card.IsTour && list[0].Error is { } error)
+            {
+                Notice = L.T("Weltenreise nicht gemessen: ", "World tour not measured: ") + error;
+                NoticeIsError = !r.Aborted;
+            }
             return list;
         }
         finally

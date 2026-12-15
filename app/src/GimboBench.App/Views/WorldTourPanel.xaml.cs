@@ -24,6 +24,7 @@ public partial class WorldTourPanel : UserControl
     {
         InitializeComponent();
         Banner.SizeChanged += (_, e) => Fit(e.NewSize);
+        Chapters.ItemContainerGenerator.ItemsChanged += (_, _) => Fit(Banner.RenderSize); // Zahl der Zonen kommt aus der installierten Reise
     }
 
     /// <summary>
@@ -40,7 +41,7 @@ public partial class WorldTourPanel : UserControl
         double text = Math.Clamp(w * 0.40, 300, 460);
         double start = Left + text + Gap;
         double room = w - start + 20; // rechts ragen die Welten 20 px über den Rand (abgeschnitten)
-        bool show = room / 4 >= MinPanel;
+        bool show = room / Math.Max(1, Chapters.Items.Count) >= MinPanel;
         Chapters.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
         ChapterList.Visibility = show ? Visibility.Collapsed : Visibility.Visible;
         Compact = w < 900;

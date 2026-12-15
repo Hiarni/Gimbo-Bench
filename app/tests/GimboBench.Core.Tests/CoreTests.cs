@@ -176,7 +176,9 @@ public class WorldTests
         // a läuft wie die Referenz (10 000), b doppelt so schnell (20 000): Gesamtwert ist das geometrische Mittel
         var r = new WorldRunResult { Worlds = [Part("a", 60), Part("b", 60)] };
         var list = WorldRunner.ToResults(tour, r, new WorldRunOptions());
-        Assert.Equal(["gpu.world.weltenreise", "gpu.world.a", "gpu.world.b"], list.Select(t => t.Id));
+        Assert.Equal(["gpu.world.weltenreise", "gpu.world.weltenreise.a", "gpu.world.weltenreise.b"], list.Select(t => t.Id));
+        Assert.True(WorldRunner.IsPart(list[1].Id));
+        Assert.False(WorldRunner.IsPart(list[0].Id));
         Assert.Equal(Scoring.Base, list[1].Score, 0);
         Assert.Equal(2 * Scoring.Base, list[2].Score, 0);
         Assert.Equal(Math.Sqrt(2) * Scoring.Base, list[0].Score, 0);
@@ -185,6 +187,40 @@ public class WorldTests
         var part = WorldRunner.ToResults(tour, new WorldRunResult { Worlds = [Part("a", 60)] }, new WorldRunOptions());
         Assert.False(part[0].Ok);
         Assert.False(WorldCatalog.Valid(new WorldInfo { Id = "x", Chapters = [new() { Id = "../bad" }] }, "C:\\w"));
+        // eine Zone ohne Bilder zählt als nicht gemessen
+        var empty = WorldRunner.ToResults(tour, new WorldRunResult { Worlds = [Part("a", 60), new() { Id = "b" }] }, new WorldRunOptions());
+        Assert.False(empty[0].Ok);
+        // doppelte Zonen, Zone wie die Reise, Zone ohne Referenzwert
+        Assert.False(WorldCatalog.Valid(new WorldInfo { Id = "x", Chapters = [new() { Id = "a", ReferenceFps = 60 }, new() { Id = "a", ReferenceFps = 60 }] }, "C:\\w"));
+        Assert.False(WorldCatalog.Valid(new WorldInfo { Id = "x", Chapters = [new() { Id = "x", ReferenceFps = 60 }] }, "C:\\w"));
+        Assert.False(WorldCatalog.Valid(new WorldInfo { Id = "x", Chapters = [new() { Id = "a", ReferenceFps = 0 }] }, "C:\\w"));
+    }
+
+    [Fact]
+    public void ReadToleratesMissingListsAndBadFrames()
+    {
+        var f = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllText(f, """{ "frameMs": null, "worlds": [ { "id": "a", "frameMs": [10, -1, 20, 0, 50000] }, null, { "id": "b", "frameMs": null } ] }""");
+            var r = WorldRunner.Read(f)!;
+            Assert.Equal([10.0, 20.0], r.FrameMs);
+            Assert.Equal(0.03, r.Seconds, 6);
+            Assert.Equal(2, r.Worlds.Count);
+            Assert.Empty(r.Worlds[1].FrameMs);
+            // Durchschnitt aus der Summe der Bildzeiten, auch wenn die Welt eine andere Dauer meldet
+            File.WriteAllText(f, """{ "frameMs": [10, 10, 10, 10], "seconds": 1 }""");
+            Assert.Equal(100, WorldRunner.Read(f)!.AvgFps, 6);
+            File.WriteAllText(f, """{ "frameMs": [1, 2""");
+            Assert.NotNull(WorldRunner.Read(f)!.Error);
+            File.WriteAllText(f, """{ "frameMs": [] }""");
+            Assert.True(WorldRunner.Read(f)!.Aborted);
+        }
+        finally
+        {
+            File.Delete(f);
+        }
+        Assert.Null(WorldRunner.Read(f));
     }
 
     [Fact]

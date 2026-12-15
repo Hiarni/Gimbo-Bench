@@ -1,6 +1,7 @@
 using GimboBench.Core.Bench;
 using GimboBench.Core.Bench.Cpu;
 using GimboBench.Core.Bench.Disk;
+using GimboBench.Core.Bench.Worlds;
 using GimboBench.Core.Online;
 using GimboBench.Core.SystemInfo;
 using GimboBench.App.ViewModels;
@@ -290,7 +291,7 @@ internal static class DemoData
                 ms.Add(frame);
                 t += frame / 1000;
             }
-            inputs.Add(new ViewModels.TourInput(c, p.Ref, [.. ms], [.. c.Info.Scenes.Select(x => (x.T, L.T(x.De, x.En)))]));
+            inputs.Add(new ViewModels.TourInput(c, Scoring.PointsFor(p.Ref, WorldRunResult.AvgFpsOf(ms)), [.. ms], [.. c.Info.Scenes.Select(x => (x.T, L.T(x.De, x.En)))]));
         }
         return ViewModels.TourMath.Build(inputs, L.T("Referenzeinstellung · 2560 × 1440 · Ultra · nativ · Raytracing an", "Reference settings · 2560 × 1440 · Ultra · native · ray tracing on"), new DateTime(2026, 12, 8, 20, 14, 0), true);
     }
