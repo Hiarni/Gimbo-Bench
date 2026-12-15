@@ -112,6 +112,8 @@ public sealed partial class MainViewModel
     /// <summary>Verglichen wird mit dem Referenz-PC (keine Systemangaben Seite an Seite).</summary>
     public bool CompareIsReference => CompareRun?.Run.Kind == "ref";
 
+    public bool CanSwapCompare => CompareRun is { } c && c.Run.Kind != "ref" && History.Contains(c);
+
     /// <summary>Name der Gegenseite für Spaltenköpfe und „schneller als …“: Referenz-PC, Datum eines früheren Laufs oder Prozessor des anderen PCs.</summary>
     public string CompareName => CompareRun?.ShortName ?? "";
 
@@ -125,6 +127,7 @@ public sealed partial class MainViewModel
     partial void OnCompareRunChanged(RunItem? value)
     {
         OnPropertyChanged(nameof(CompareIsReference));
+        OnPropertyChanged(nameof(CanSwapCompare));
         OnPropertyChanged(nameof(CompareName));
         RefreshCompare();
     }
@@ -132,6 +135,8 @@ public sealed partial class MainViewModel
     /// <summary>Nach Auswahl eines Ergebnisses: Vergleichsliste und Systemangaben neu.</summary>
     private void RefreshCompareChoices()
     {
+        // beim Neuladen der Liste ist kurz nichts gewählt: dann die Wahl der Gegenseite nicht verwerfen
+        if (SelectedRun == null && History.Count > 0) return;
         var keep = CompareRun?.Run.Id;
         bool keptRef = CompareRun?.Run.Kind == "ref";
         CompareChoices.Clear();
@@ -274,7 +279,7 @@ public sealed partial class MainViewModel
                     BValue = Main(tb),
                     Unit = main?.Unit ?? "",
                     Metrics = metrics,
-                    Error = ta?.Error ?? "",
+                    Error = string.Join(" · ", new[] { ta?.Error is { } ea ? (tb?.Error != null ? "A: " + ea : ea) : null, tb?.Error is { } eb ? "B: " + eb : null }.OfType<string>()),
                 });
             }
         }
@@ -329,7 +334,8 @@ public sealed partial class MainViewModel
     {
         var a = SelectedRun;
         var b = CompareRun;
-        if (a == null || b == null) return;
+        // ein Online-Ergebnis steht nicht in der eigenen Liste: links wäre dann nichts markiert und Löschen ginge ins Leere
+        if (a == null || b == null || !History.Contains(b)) return;
         SelectedRun = b;
         CompareRun = CompareChoices.FirstOrDefault(c => c.Run.Id == a.Run.Id);
     }

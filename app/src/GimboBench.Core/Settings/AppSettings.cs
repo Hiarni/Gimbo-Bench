@@ -82,6 +82,13 @@ public sealed class AppSettings
     // Arbeitsspeicher
     public int MemSizeMb { get; set; } = 1024;
 
+    /// <summary>
+    /// Mindestens die Standardwerte, die die Punkte verändern: kürzere Messzeit ohne Aufwärmen bleibt im kurzen Leistungshoch der Prozessoren,
+    /// eine kleine Testdatei passt in den schnellen Zwischenspeicher einer SSD. Längere Werte sind erlaubt.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool StandardMeasuring => CpuSeconds >= 10 && WarmupSeconds >= 15 && MemSizeMb >= 1024 && DiskSizeMb >= 1024 && DiskSeconds >= 5;
+
     // Datenträger
     public string DiskDrive { get; set; } = "";
     public int DiskSizeMb { get; set; } = 1024;

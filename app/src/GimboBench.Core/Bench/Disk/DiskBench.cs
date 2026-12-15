@@ -119,20 +119,26 @@ public sealed class DiskBench
                 var id = t.Id + (t.Write ? ".write" : ".read");
                 ctx.Status(t.Label + " · " + (t.Write ? L.T("Schreiben", "Write") : L.T("Lesen", "Read")));
                 var sw = Stopwatch.StartNew();
-                var (bytesPerSec, iops, latencyUs) = RunOne(t.Queue == 1 ? sync : handle, size, data, t, ctx, 0.1 + 0.9 * i / list.Count, 0.1 + 0.9 * (i + 1) / list.Count);
-                double mb = bytesPerSec / 1e6;
                 var r = new TestResult
                 {
                     Id = id,
                     Category = BenchCategory.Disk,
                     De = t.Label + (t.Write ? " Schreiben" : " Lesen"),
                     En = t.Label + (t.Write ? " write" : " read"),
-                    Score = Scoring.Points(id, mb),
-                    Seconds = sw.Elapsed.TotalSeconds,
                 };
-                r.Metrics.Add(Metric.Of("rate", "Durchsatz", "Throughput", mb, "MB/s"));
-                r.Metrics.Add(Metric.Of("iops", "IOPS", "IOPS", iops, ""));
-                r.Metrics.Add(Metric.Of("latency", "Mittlere Latenz", "Average latency", latencyUs, "µs", higherIsBetter: false));
+                // ein Fehler in einem Test kostet nur diesen, nicht die schon gemessenen
+                try
+                {
+                    var (bytesPerSec, iops, latencyUs) = RunOne(t.Queue == 1 ? sync : handle, size, data, t, ctx, 0.1 + 0.9 * i / list.Count, 0.1 + 0.9 * (i + 1) / list.Count);
+                    double mb = bytesPerSec / 1e6;
+                    r.Score = Scoring.Points(id, mb);
+                    r.Metrics.Add(Metric.Of("rate", "Durchsatz", "Throughput", mb, "MB/s"));
+                    r.Metrics.Add(Metric.Of("iops", "IOPS", "IOPS", iops, ""));
+                    r.Metrics.Add(Metric.Of("latency", "Mittlere Latenz", "Average latency", latencyUs, "µs", higherIsBetter: false));
+                }
+                catch (OperationCanceledException) { throw; }
+                catch (Exception ex) { r.Error = ex.Message; }
+                r.Seconds = sw.Elapsed.TotalSeconds;
                 results.Add(r);
                 ctx.Result(r);
                 // kurze Pause, damit der Schreib-Cache der SSD zwischen den Tests etwas abbauen kann

@@ -162,7 +162,9 @@ public partial class App : Application
         if (demo)
         {
             Machine.UseDemo(Machine.Demo());
-            store = new ResultStore(Path.Combine(Path.GetTempPath(), $"gimbo-bench-demo-{Guid.NewGuid():N}.json"));
+            var demoFile = Path.Combine(Path.GetTempPath(), $"gimbo-bench-demo-{Guid.NewGuid():N}.json");
+            AppDomain.CurrentDomain.ProcessExit += (_, _) => { try { File.Delete(demoFile); } catch { } };
+            store = new ResultStore(demoFile);
             foreach (var r in DemoData.Runs()) store.Add(r, 100);
         }
         else

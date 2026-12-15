@@ -15,9 +15,11 @@
 ## 1.5.2
 
 - Noch sicherer Sensor-Helfer: Er läuft im Systemkonto von Windows statt in deinem Benutzerkonto, damit kein anderes Programm ihm Programmteile unterschieben kann. Nach dem Update einmal unter Einstellungen › Sensoren „Auffrischen“ klicken
+- Testversion 3: Die Grafik-Rechentests messen genauer (echte Daten im Grafikspeicher, Aufwärmen vor dem Einmessen), der Referenz-PC ist neu gemessen. Ältere Ergebnisse bleiben sichtbar, für Vergleich und Online-Liste bitte neu messen
+- Geteilte Ergebnisse verschwinden beim Löschen auch aus der Online-Liste, und mit verkürzten Messeinstellungen lässt sich nicht mehr teilen
 
 <details>
-<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-de-63.svg" alt="63 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-de-81.svg" alt="81 Fehlerbehebungen – Liste anzeigen"></picture></summary>
 
 <br>
 
@@ -86,6 +88,24 @@
 | <picture><img src="https://img.shields.io/badge/Systeminfo-10B981?style=flat-square" alt="Systeminfo"></picture> | Ungleich große Kernblöcke (z. B. Ryzen AI 9 HX 370) stehen als „4 + 8 Kerne“ statt „je 6“ |
 | <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Ein Rechenfehler im Stresstest erscheint in der englischen Oberfläche auf Englisch |
 | <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Knöpfe nur mit Symbol haben einen Namen für Bildschirmleser |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Gelöschte oder aus dem Verlauf gefallene geteilte Ergebnisse bleiben nicht mehr unentfernbar online stehen |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Ein Komplett-Test mit fehlendem Bereich zeigt keinen Gesamtwert mehr, in der Liste wie in der Übersicht |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Übersicht, Vorwerte und Rang zählen nur Ergebnisse der aktuellen Testversion |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Gelöschte Ergebnisse verschwinden auch aus den Zeilen und Kurven der Testseiten |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | „Ähnliche Systeme“ und der Platz in der Online-Liste beziehen sich nur auf vollständige Ergebnisse |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | „Vergleichen“ auf der Übersicht nimmt das Ergebnis, für das die Liste gilt |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Der gewählte Vergleichspartner bleibt beim Neuladen der Liste erhalten |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Im Vergleich steht auch der Fehler der rechten Seite |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Seiten tauschen geht nicht mehr mit einem Online-Ergebnis, das nicht in der eigenen Liste steht |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Das Teilen-Bild zeigt bei einer einzelnen 3D-Welt deren Punkte statt 0 |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Die Online-Liste zeigt „keine Treffer“ nur bei einer Suche, „noch leer“ nur ohne Ergebnisse dieser Testversion |
+| <picture><img src="https://img.shields.io/badge/Messung-3B82F6?style=flat-square" alt="Messung"></picture> | Ein Fehler in einem einzelnen Speicher-, Laufwerks- oder Grafik-Rechentest kostet nicht mehr die übrigen Ergebnisse |
+| <picture><img src="https://img.shields.io/badge/Messung-3B82F6?style=flat-square" alt="Messung"></picture> | Grafikspeicher-Test liest echte Zufallsdaten statt leeren Speicher |
+| <picture><img src="https://img.shields.io/badge/Messung-3B82F6?style=flat-square" alt="Messung"></picture> | Grafik-Rechentest wärmt den Shader vor dem Einmessen an und wartet nach Zeit statt nach fester Zahl |
+| <picture><img src="https://img.shields.io/badge/Messung-3B82F6?style=flat-square" alt="Messung"></picture> | Speicher-Schreibtest ohne AVX schreibt am Cache vorbei wie mit AVX |
+| <picture><img src="https://img.shields.io/badge/3D--Weltenreise-EC4899?style=flat-square" alt="3D-Weltenreise"></picture> | Eine 3D-Welt mit unsinniger Laufzeit in ihrer Beschreibung bricht die Zeitgrenze nicht mehr |
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Geöffnete Online-Ergebnisse sammeln sich nicht mehr unbegrenzt im Speicher |
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Die Vorführung lässt keine Datei im Temp-Ordner zurück |
 
 </details>
 

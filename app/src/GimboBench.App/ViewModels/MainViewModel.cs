@@ -205,13 +205,15 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             Ram = m.RamSummary,
             Os = m.Os,
             TestVersion = Scoring.TestVersion,
+            StandardSettings = Settings.StandardMeasuring,
             Setup = SystemDetails.Snapshot((Demo ? m.Groups() : SystemDetails.Fresh(m.Groups())).Concat(LowLevelForResults())),
             Tests = results,
         };
         if (_clocks.ToGroup() is { } clock) run.Setup.Insert(0, clock);
         if (results.Count > 0 && !Demo)
         {
-            Store.Add(run, Settings.HistoryKeep);
+            // geteilte Läufe nicht wegkürzen: nur über sie lassen sie sich wieder aus der Online-Liste nehmen
+            Store.Add(run, Settings.HistoryKeep, r => !r.Imported && (_sharedIds.Contains(r.Id.ToString("D")) || IsPending(r.Id.ToString("D"))));
             // neue Messung: ähnliche Systeme dazu suchen (die Liste wird bei Bedarf neu geladen)
             _ = EnsureOnline();
             if (Store.SaveError != null)
@@ -268,7 +270,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         foreach (var c in Categories)
         {
             // nur vollständige Messungen: ein schneller Lauf nur mit einem Kern zeigte sonst „−23 %“, obwohl nichts langsamer wurde
-            var last = Store.Own.FirstOrDefault(r => Scoring.Complete(r, c.Category) && r.CategoryScore(c.Category) > 0);
+            var last = Store.Own.FirstOrDefault(r => r.TestVersion == Scoring.TestVersion && Scoring.Complete(r, c.Category) && r.CategoryScore(c.Category) > 0);
             c.Score = last?.CategoryScore(c.Category) ?? 0;
             c.When = last != null ? last.When.ToString(L.T("dd.MM.yyyy", "dd MMM yyyy"), L.Culture) : "";
             if (c.Score > 0)
@@ -527,20 +529,32 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public bool HasRecentRuns => History.Any(h => !h.IsImported);
 
     [RelayCommand]
-    private void DeleteRun(RunItem? item)
+    private async Task DeleteRun(RunItem? item)
     {
         item ??= SelectedRun;
         if (item == null) return;
-        if (!Dialog.Ask(L.T("Dieses Ergebnis löschen?", "Delete this result?"))) return;
+        if (item.IsShared || item.IsPending)
+        {
+            // geteilt: sonst bliebe es online stehen, ohne dass es sich je wieder entfernen ließe
+            if (!Dialog.Confirm(L.T("Dieses Ergebnis ist online geteilt. Beim Löschen wird es auch aus der Online-Liste genommen.",
+                                    "This result is shared online. Deleting it also removes it from the online list."), L.T("Löschen", "Delete"))) return;
+            if (!await RemoveFromOnline(item.Run)) return;
+        }
+        else if (!Dialog.Ask(L.T("Dieses Ergebnis löschen?", "Delete this result?"))) return;
         Store.Remove(item.Run);
     }
 
     [RelayCommand]
-    private void ClearHistory()
+    private async Task ClearHistory()
     {
         if (History.Count == 0) return;
-        if (!Dialog.Ask(L.T($"Alle {History.Count} Ergebnisse löschen? Das lässt sich nicht rückgängig machen.",
-                            $"Delete all {History.Count} results? This cannot be undone."))) return;
+        var shared = History.Where(r => r.IsShared || r.IsPending).ToList();
+        if (!Dialog.Ask(shared.Count == 0
+                ? L.T($"Alle {History.Count} Ergebnisse löschen? Das lässt sich nicht rückgängig machen.", $"Delete all {History.Count} results? This cannot be undone.")
+                : L.T($"Alle {History.Count} Ergebnisse löschen? {shared.Count} davon sind online geteilt und werden auch dort entfernt. Das lässt sich nicht rückgängig machen.",
+                      $"Delete all {History.Count} results? {shared.Count} of them are shared online and will be removed there too. This cannot be undone."))) return;
+        foreach (var r in shared)
+            if (!await RemoveFromOnline(r.Run)) return; // lieber nichts löschen als ein geteiltes Ergebnis unentfernbar machen
         Store.Clear();
     }
 

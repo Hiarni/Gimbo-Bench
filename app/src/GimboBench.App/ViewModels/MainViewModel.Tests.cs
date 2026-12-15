@@ -100,18 +100,26 @@ public sealed partial class MainViewModel
     /// <summary>Vergleichswerte (bester bisheriger Lauf) in alle Zeilen.</summary>
     private void RefreshPrevious()
     {
+        var own = Store.Own.Where(r => r.TestVersion == Scoring.TestVersion).ToList(); // ältere Testversionen haben andere Bezugswerte
         foreach (var (id, row) in _rows)
         {
-            var scores = Store.Own.SelectMany(r => r.Tests).Where(t => t.Id == id && t.Ok).ToList();
+            var scores = own.SelectMany(r => r.Tests).Where(t => t.Id == id && t.Ok).ToList();
+            if (!IsBusy && row.State == RowState.Done && !scores.Any(s => Math.Abs(s.Score - row.Score) < 1e-6))
+                row.Reset(); // der gezeigte Lauf wurde gelöscht
             if (row.State == RowState.Waiting && scores.Count > 0 && !IsBusy) row.Apply(scores[0]);
             // Vergleich: der Lauf vor dem, der gerade angezeigt wird
             row.Previous = scores.Count == 0 ? 0
                 : row.Score > 0 && Math.Abs(row.Score - scores[0].Score) < 1e-6 ? scores.ElementAtOrDefault(1)?.Score ?? 0
                 : scores[0].Score;
         }
-        if (CacheLatency is null)
+        var lat = own.SelectMany(r => r.Tests).FirstOrDefault(t => t.Id == "mem.latency" && t.Series is { Count: > 0 });
+        if (lat == null && !IsBusy)
         {
-            var lat = Store.Own.SelectMany(r => r.Tests).FirstOrDefault(t => t.Id == "mem.latency" && t.Series is { Count: > 0 });
+            CacheLatency = null;
+            CacheSizes = null;
+        }
+        else if (CacheLatency is null)
+        {
             if (lat?.SeriesX != null)
             {
                 CacheSizes = [.. lat.SeriesX];
@@ -120,8 +128,9 @@ public sealed partial class MainViewModel
         }
         foreach (var w in Worlds)
         {
-            var last = Store.Own.SelectMany(r => r.Tests).FirstOrDefault(t => t.Id == w.Info.TestId && t.Ok);
+            var last = own.SelectMany(r => r.Tests).FirstOrDefault(t => t.Id == w.Info.TestId && t.Ok);
             if (last != null && w.Fps <= 0) w.Apply(last);
+            else if (last == null && w.Fps > 0 && !IsBusy) w.Apply(new TestResult()); // gelöscht
         }
     }
 
@@ -130,7 +139,7 @@ public sealed partial class MainViewModel
         foreach (var r in rows)
         {
             r.Reset();
-            r.Previous = Store.Own.SelectMany(x => x.Tests).FirstOrDefault(t => t.Id == r.Id && t.Ok)?.Score ?? 0;
+            r.Previous = Store.Own.Where(x => x.TestVersion == Scoring.TestVersion).SelectMany(x => x.Tests).FirstOrDefault(t => t.Id == r.Id && t.Ok)?.Score ?? 0;
         }
     }
 
@@ -475,30 +484,60 @@ public sealed partial class MainViewModel
         return Task.Factory.StartNew(() =>
         {
             var list = new List<TestResult>();
-            using var gc = new GpuCompute(adapter);
-            ctx.Status(L.T("Rechenleistung (FP32)", "Compute (FP32)"));
-            ctx.Progress(0.02);
-            var sw = System.Diagnostics.Stopwatch.StartNew();
-            double tf = gc.MeasureFlops(TimeSpan.FromSeconds(8), ct, v => { ctx.Live("gpu.rate", v); ctx.Progress(Math.Min(0.5, sw.Elapsed.TotalSeconds / 16)); });
-            var a = new TestResult { Id = "gpu.flops", Category = BenchCategory.Gpu, De = "Rechenleistung FP32", En = "Compute FP32", Seconds = sw.Elapsed.TotalSeconds };
-            a.Metrics.Add(Metric.Of("tflops", "Rechenleistung", "Compute", tf, "TFLOPS"));
-            a.Score = Scoring.Points("gpu.flops", tf);
-            // abgebrochen: der Teilwert ist kein Ergebnis
-            ct.ThrowIfCancellationRequested();
-            list.Add(a);
-            ctx.Result(a);
-            ctx.Status(L.T("Grafikspeicher-Bandbreite", "Video memory bandwidth"));
-            sw.Restart();
-            double bw = gc.MeasureBandwidth(TimeSpan.FromSeconds(6), ct, v => { ctx.Live("gpu.rate", v); ctx.Progress(0.5 + Math.Min(0.5, sw.Elapsed.TotalSeconds / 12)); });
-            var b = new TestResult { Id = "gpu.bandwidth", Category = BenchCategory.Gpu, De = "Grafikspeicher", En = "Video memory", Seconds = sw.Elapsed.TotalSeconds };
-            b.Metrics.Add(Metric.Of("bandwidth", "Bandbreite", "Bandwidth", bw, "GB/s"));
-            b.Metrics.Add(Metric.Of("vram", "Grafikspeicher", "Video memory", gc.VramBytes / 1073741824.0, "GB"));
-            b.Score = Scoring.Points("gpu.bandwidth", bw);
-            ct.ThrowIfCancellationRequested();
-            list.Add(b);
-            ctx.Result(b);
-            ctx.Progress(1);
-            return list;
+            var a = new TestResult { Id = "gpu.flops", Category = BenchCategory.Gpu, De = "Rechenleistung FP32", En = "Compute FP32" };
+            var b = new TestResult { Id = "gpu.bandwidth", Category = BenchCategory.Gpu, De = "Grafikspeicher", En = "Video memory" };
+            void Done(TestResult r)
+            {
+                list.Add(r);
+                ctx.Result(r);
+            }
+            GpuCompute? gc = null;
+            try
+            {
+                // ein Fehler (Treiber, kein Gerät) kostet nur diesen Teil: im Grafik- und Komplett-Test bleiben die anderen Ergebnisse
+                try
+                {
+                    gc = new GpuCompute(adapter);
+                    ctx.Status(L.T("Rechenleistung (FP32)", "Compute (FP32)"));
+                    ctx.Progress(0.02);
+                    var sw = System.Diagnostics.Stopwatch.StartNew();
+                    double tf = gc.MeasureFlops(TimeSpan.FromSeconds(8), ct, v => { ctx.Live("gpu.rate", v); ctx.Progress(Math.Min(0.5, sw.Elapsed.TotalSeconds / 16)); });
+                    a.Seconds = sw.Elapsed.TotalSeconds;
+                    a.Metrics.Add(Metric.Of("tflops", "Rechenleistung", "Compute", tf, "TFLOPS"));
+                    a.Score = Scoring.Points("gpu.flops", tf);
+                    // abgebrochen: der Teilwert ist kein Ergebnis
+                    ct.ThrowIfCancellationRequested();
+                }
+                catch (OperationCanceledException) { throw; }
+                catch (Exception ex) { a.Error = ex.Message; }
+                Done(a);
+                if (gc == null)
+                {
+                    b.Error = a.Error;
+                    Done(b);
+                    return list;
+                }
+                try
+                {
+                    ctx.Status(L.T("Grafikspeicher-Bandbreite", "Video memory bandwidth"));
+                    var sw = System.Diagnostics.Stopwatch.StartNew();
+                    double bw = gc.MeasureBandwidth(TimeSpan.FromSeconds(6), ct, v => { ctx.Live("gpu.rate", v); ctx.Progress(0.5 + Math.Min(0.5, sw.Elapsed.TotalSeconds / 12)); });
+                    b.Seconds = sw.Elapsed.TotalSeconds;
+                    b.Metrics.Add(Metric.Of("bandwidth", "Bandbreite", "Bandwidth", bw, "GB/s"));
+                    b.Metrics.Add(Metric.Of("vram", "Grafikspeicher", "Video memory", gc.VramBytes / 1073741824.0, "GB"));
+                    b.Score = Scoring.Points("gpu.bandwidth", bw);
+                    ct.ThrowIfCancellationRequested();
+                }
+                catch (OperationCanceledException) { throw; }
+                catch (Exception ex) { b.Error = ex.Message; }
+                Done(b);
+                ctx.Progress(1);
+                return list;
+            }
+            finally
+            {
+                gc?.Dispose();
+            }
         }, ct, TaskCreationOptions.LongRunning, TaskScheduler.Default);
     }
 

@@ -108,9 +108,10 @@ public sealed partial class MainViewModel
 
     public bool OnlineHasItems => OnlineItems.Count > 0;
 
-    public bool OnlineEmpty => _online != null && _online.Results.Count == 0;
+    // nur die aktuelle Testversion zählt: die Liste zeigt keine anderen
+    public bool OnlineEmpty => _online != null && !_online.Results.Any(e => e.TestVersion == Scoring.TestVersion);
 
-    public bool OnlineNoHits => _online != null && _online.Results.Count > 0 && OnlineItems.Count == 0;
+    public bool OnlineNoHits => _online != null && !OnlineEmpty && OnlineItems.Count == 0 && !string.IsNullOrWhiteSpace(OnlineSearch);
 
     partial void OnOnlineAreaChanged(string value) => RefreshOnlineList();
 
@@ -227,7 +228,8 @@ public sealed partial class MainViewModel
                 OnlineItems.Add(new OnlineItem { Entry = e, Rank = i + 1, Score = ranked[i].Score, Fraction = ranked[i].Score / max, IsMine = mine.Contains(e.Id), Color = brush });
             }
             // wo stünde das beste eigene Ergebnis dieses Bereichs, auch wenn es nicht geteilt ist?
-            var best = Store.Own.Where(r => r.TestVersion == Scoring.TestVersion)
+            // nur Läufe, die auch teilbar wären: die Online-Liste hat nur vollständige
+            var best = Store.Own.Where(r => OnlineResults.WhyNotShareable(r, Environment.ProcessorCount) == null)
                 .Select(r => area == "all" ? (r.Kind == "all" ? r.Total : 0) : r.CategoryScore(AreaCategory(area)))
                 .DefaultIfEmpty(0).Max();
             int own = ranked.FindIndex(x => mine.Contains(x.Entry.Id));
@@ -277,7 +279,7 @@ public sealed partial class MainViewModel
     {
         Fill(SimilarItems, SelectedRun?.Run, out var status);
         SimilarStatus = !OnlineEnabled ? "" : _online == null ? (OnlineBusy ? L.T("Online-Liste wird geladen …", "Loading the online list …") : OnlineStatus) : status;
-        var latest = Store.Own.FirstOrDefault(r => r.TestVersion == Scoring.TestVersion);
+        var latest = Store.Own.FirstOrDefault(r => OnlineResults.WhyNotShareable(r, Environment.ProcessorCount) == null);
         Fill(HomeSimilar, latest, out _);
         while (HomeSimilar.Count > 3) HomeSimilar.RemoveAt(HomeSimilar.Count - 1);
         HomeSimilarTitle = latest == null ? "" : L.T($"Ähnliche Systeme online · zu deinem {RunTitle(latest)} vom {OnlineText.Date(latest.When)}",
@@ -298,6 +300,13 @@ public sealed partial class MainViewModel
                          "This result comes from an older test version; the online list only has results of the current one.");
             return;
         }
+        if (run.Total <= 0 || !run.Categories.Where(Scoring.AllCategories.Contains).All(c => Scoring.Complete(run, c)))
+        {
+            // unvollständig (ein Bereich fehlt, nur ein Kern …): online stehen nur vollständige, Punkte wären nicht vergleichbar
+            status = L.T("Dieses Ergebnis ist nicht vollständig gemessen; online stehen nur vollständige Ergebnisse.",
+                         "This result was not measured completely; the online list only has complete results.");
+            return;
+        }
         foreach (var h in OnlineResults.Similar(run, _online.Results))
             list.Add(new SimilarItem { Entry = h.Entry, Why = h.Why, Score = h.Entry.ScoreFor(run.Kind), Mine = run.Total });
         if (list.Count == 0)
@@ -314,7 +323,10 @@ public sealed partial class MainViewModel
     {
         if (e == null) return;
         // Gegenpart: das gewählte eigene Ergebnis, sonst das neueste eigene derselben Art (oder ein Komplett-Test)
-        var mine = Page == "results" && SelectedRun is { IsImported: false } s && s.Kind != "ref" ? s
+        // auf der Ergebnisseite das gewählte (die Liste „Ähnliche Systeme“ gilt für es), auf der Übersicht der Lauf, für den die Karte gilt
+        var homeRun = Store.Own.FirstOrDefault(r => OnlineResults.WhyNotShareable(r, Environment.ProcessorCount) == null);
+        var mine = Page == "results" && SelectedRun is { } s && s.Kind != "ref" ? s
+            : Page == "home" && homeRun != null && History.FirstOrDefault(h => h.Run.Id == homeRun.Id) is { } home ? home
             : History.FirstOrDefault(h => !h.IsImported && h.Kind == e.Kind)
               ?? History.FirstOrDefault(h => !h.IsImported && h.Kind == "all")
               ?? History.FirstOrDefault(h => !h.IsImported);
@@ -338,6 +350,7 @@ public sealed partial class MainViewModel
                     run = await OnlineResults.LoadRunAsync(_onlineHttp, e.Id);
                 }
                 item = new RunItem(run) { OnlineUser = e.User };
+                if (_onlineRuns.Count >= 20) _onlineRuns.Remove(_onlineRuns.Keys.First()); // nicht endlos im Speicher sammeln
                 _onlineRuns[e.Id] = item;
             }
         }
@@ -504,11 +517,25 @@ public sealed partial class MainViewModel
         }
         if (!Dialog.Confirm(L.T("Ergebnis aus der Online-Liste nehmen? Es verschwindet nach der nächsten Prüfung, meist innerhalb von 10 Minuten.",
                                 "Remove the result from the online list? It disappears after the next check, usually within 10 minutes."), L.T("Entfernen", "Remove"))) return;
-        if (await OnlineApi() is not { } api) return;
-        if (!await Send(() => OnlineResults.RemoveAsync(_onlineHttp!, api, run.Id, Settings.OnlineKey))) return;
+        await RemoveFromOnline(run);
+    }
+
+    /// <summary>Entfernen ohne Rückfrage (die stellt der Aufrufer); false, wenn es nicht ging (Meldung steht dann schon da).</summary>
+    private async Task<bool> RemoveFromOnline(BenchRun run)
+    {
+        var entry = _online?.Results.FirstOrDefault(e => e.Id.Equals(run.Id.ToString("D"), StringComparison.OrdinalIgnoreCase));
+        if (entry is { Issue: > 0 } || Settings.OnlineKey.Length < 32)
+        {
+            Dialog.Info(L.T("Dieses Ergebnis lässt sich von hier aus nicht aus der Online-Liste nehmen (über GitHub oder von einer anderen Installation geteilt). Es wird nicht gelöscht.",
+                            "This result cannot be removed from the online list from here (shared via GitHub or from another installation). It is not deleted."));
+            return false;
+        }
+        if (await OnlineApi() is not { } api) return false;
+        if (!await Send(() => OnlineResults.RemoveAsync(_onlineHttp!, api, run.Id, Settings.OnlineKey))) return false;
         Notice = L.T("Wird entfernt. Nach der nächsten Prüfung ist es aus der Online-Liste verschwunden.",
                      "Being removed. After the next check it is gone from the online list.");
         NoticeIsError = false;
+        return true;
     }
 
     /// <summary>Adresse des Eingangs aus der Online-Liste; ohne sie geht Teilen gerade nicht.</summary>

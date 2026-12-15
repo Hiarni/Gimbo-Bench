@@ -240,6 +240,9 @@ public static class OnlineResults
         if (run.Imported) return L.T("Nur eigene Ergebnisse lassen sich teilen.", "Only your own results can be shared.");
         if (run.TestVersion != Scoring.TestVersion)
             return L.T("Dieses Ergebnis stammt aus einer älteren Testversion. Bitte neu messen.", "This result comes from an older test version. Please measure again.");
+        if (!run.StandardSettings)
+            return L.T("Gemessen mit verkürzten Einstellungen (Messzeit, Testgröße oder ohne Aufwärmen). Für die Online-Liste bitte mit den Standardwerten messen.",
+                       "Measured with shortened settings (duration, test size or without warm-up). For the online list please measure with the default values.");
         var need = run.Kind switch
         {
             "all" => new[] { BenchCategory.Cpu, BenchCategory.Gpu, BenchCategory.Memory, BenchCategory.Disk },

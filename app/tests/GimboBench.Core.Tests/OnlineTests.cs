@@ -13,6 +13,7 @@ public class OnlineTests
         var run = new BenchRun
         {
             Kind = "all",
+            StandardSettings = true,
             AppVersion = "1.1.0",
             Cpu = "AMD Ryzen 7 7800X3D 8-Core Processor",
             Gpu = "NVIDIA GeForce RTX 4080 SUPER",
@@ -82,6 +83,7 @@ public class OnlineTests
         Assert.Equal(shared.Id, back.Id);
         Assert.Equal(shared.Tests.Count, back.Tests.Count);
         Assert.Equal(shared.Total, back.Total, 6);
+        Assert.True(back.StandardSettings); // der Server lehnt ab Testversion 3 ohne ab
         var file = Environment.GetEnvironmentVariable("GIMBO_BLOB_OUT");
         if (!string.IsNullOrEmpty(file)) File.WriteAllText(file, "### System\n\n" + OnlineResults.Summary(shared) + "\n\n### Daten · Data\n\n" + data + "\n");
     }
@@ -138,6 +140,9 @@ public class OnlineTests
         noWrite.Tests.RemoveAll(t => t.Id.EndsWith(".write") && t.Id.StartsWith("disk."));
         Assert.NotNull(OnlineResults.WhyNotShareable(noWrite, 16));
         Assert.NotNull(OnlineResults.WhyNotShareable(FullRun(threads: 8), 16));
+        var shortened = FullRun();
+        shortened.StandardSettings = false;
+        Assert.NotNull(OnlineResults.WhyNotShareable(shortened, 16));
         var weak = FullRun();
         weak.Tests[0].Score = 150; // schwache Grafik im Prozessor, Festplatte: geht online durch
         Assert.Null(OnlineResults.WhyNotShareable(weak, 16));

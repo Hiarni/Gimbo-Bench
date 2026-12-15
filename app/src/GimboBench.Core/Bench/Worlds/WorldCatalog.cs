@@ -78,6 +78,7 @@ public static class WorldCatalog
                     var w = JsonSerializer.Deserialize<WorldInfo>(File.ReadAllText(file), Json);
                     if (w is null || !Valid(w, dir) || found.ContainsKey(w.Id)) continue;
                     w.Folder = dir;
+                    w.Seconds = Math.Clamp(double.IsFinite(w.Seconds) ? w.Seconds : 60, 10, 3600); // sonst kippte die Zeitgrenze für hängende Welten
                     found[w.Id] = w;
                 }
                 catch

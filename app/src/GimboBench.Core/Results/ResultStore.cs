@@ -65,13 +65,14 @@ public sealed class ResultStore
         }
     }
 
-    public void Add(BenchRun run, int keep)
+    /// <param name="protect">Läufe, die beim Kürzen bleiben (z. B. online geteilte).</param>
+    public void Add(BenchRun run, int keep, Func<BenchRun, bool>? protect = null)
     {
         lock (_gate)
         {
             Runs.Insert(0, run);
-            // nur eigene Läufe begrenzen; eingelesene bleiben, bis man sie löscht
-            while (Own.Count() > keep) Runs.Remove(Own.Last());
+            // nur eigene Läufe begrenzen; eingelesene und geschützte bleiben, bis man sie löscht
+            while (Own.Where(r => protect?.Invoke(r) != true).Skip(keep).LastOrDefault() is { } old) Runs.Remove(old);
             Save();
         }
         Changed?.Invoke();

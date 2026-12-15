@@ -15,9 +15,11 @@
 ## 1.5.2
 
 - Even safer sensor helper: it runs under the Windows system account instead of your user account, so no other program can slip program parts into it. After the update, click “Refresh” once under Settings › Sensors
+- Test version 3: the graphics compute tests measure more accurately (real data in video memory, warm-up before calibrating), the reference PC has been measured again. Older results stay visible; for comparing and the online list please measure again
+- Shared results are also removed from the online list when you delete them, and results measured with shortened settings can no longer be shared
 
 <details>
-<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-en-63.svg" alt="63 bug fixes – Show list"></picture></summary>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-en-81.svg" alt="81 bug fixes – Show list"></picture></summary>
 
 <br>
 
@@ -86,6 +88,24 @@
 | <picture><img src="https://img.shields.io/badge/System_info-10B981?style=flat-square" alt="System info"></picture> | Unequal core blocks (e.g. Ryzen AI 9 HX 370) show as „4 + 8 cores“ instead of „6 each“ |
 | <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | A calculation error in the stress test appears in English in the English interface |
 | <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | Icon-only buttons have a name for screen readers |
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | Deleted shared results, or ones dropped from the history, no longer stay online with no way to remove them |
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | A complete test with a missing area no longer shows a total score, in the list as in the overview |
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | Overview, previous values and rank only count results of the current test version |
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | Deleted results also disappear from the rows and curves of the test pages |
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | “Similar systems” and the place in the online list only refer to complete results |
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | “Compare” on the overview uses the result the list was made for |
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | The chosen comparison partner stays when the list reloads |
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | The comparison also shows the error of the right-hand side |
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | Swapping sides is no longer possible with an online result that is not in your own list |
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | The share image shows the points of a single 3D world instead of 0 |
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | The online list only shows “no matches” for a search, and “still empty” only without results of this test version |
+| <picture><img src="https://img.shields.io/badge/Benchmark-3B82F6?style=flat-square" alt="Benchmark"></picture> | An error in a single memory, storage or graphics compute test no longer costs the other results |
+| <picture><img src="https://img.shields.io/badge/Benchmark-3B82F6?style=flat-square" alt="Benchmark"></picture> | The video memory test reads real random data instead of empty memory |
+| <picture><img src="https://img.shields.io/badge/Benchmark-3B82F6?style=flat-square" alt="Benchmark"></picture> | The graphics compute test warms up the shader before calibrating and waits by time instead of a fixed count |
+| <picture><img src="https://img.shields.io/badge/Benchmark-3B82F6?style=flat-square" alt="Benchmark"></picture> | The memory write test without AVX bypasses the cache like with AVX |
+| <picture><img src="https://img.shields.io/badge/3D_world_tour-EC4899?style=flat-square" alt="3D world tour"></picture> | A 3D world with a nonsensical duration in its description no longer breaks the time limit |
+| <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | Opened online results no longer pile up in memory without limit |
+| <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | The demo no longer leaves a file in the temp folder |
 
 </details>
 

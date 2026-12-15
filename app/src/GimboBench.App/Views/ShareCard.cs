@@ -77,7 +77,10 @@ public sealed class ShareCard
         Grid.SetRow(body, 1);
         page.Children.Add(body);
 
-        double Main(BenchRun r) => r.Kind == "all" ? r.Total : r.Categories.Select(r.CategoryScore).DefaultIfEmpty(0).Max();
+        // wie in der Ergebnisliste (RunItem.Total): nur eine 3D-Welt zählt in keinen Bereich, dann ihre eigenen Punkte
+        double Main(BenchRun r) => r.Kind == "all" ? r.Total
+            : r.Categories.Select(r.CategoryScore).DefaultIfEmpty(0).Max() is > 0 and var best ? best
+            : r.Tests.Where(t => t.Ok).Select(t => t.Score).DefaultIfEmpty(0).Max();
         var big = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
         big.Children.Add(Text(a.Kind == "all" ? L.T("GESAMTWERT", "TOTAL SCORE") : L.T("PUNKTE", "POINTS"), 14, "Text3", "NumFont", FontWeights.SemiBold));
         var num = Text(Fmt.Score(Main(a)), b == null ? 128 : 96, "Text1", "NumFont", FontWeights.SemiBold);

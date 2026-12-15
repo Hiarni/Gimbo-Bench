@@ -10,11 +10,12 @@ public static class Scoring
     public const double Base = 10_000;
 
     /// <summary>Stand der Tests und der Referenzwerte. Erhöhen, sobald sich Messung oder Punkte ändern.</summary>
-    public const int TestVersion = 2;
+    public const int TestVersion = 3;
 
     /// <summary>Messwert, bei dem ein Test 10 000 Punkte gibt. Referenz-PC: Ryzen 7 5700X (8 Kerne, 16 Threads), 2 × 32 GB DDR4-3200,
     /// GeForce RTX 4070 SUPER, MSI M450 1 TB (NVMe, PCIe 4.0, ohne DRAM-Cache). Gemessen am 07.12.2026 mit Testversion 2:
-    /// Median aus drei Durchläufen mit den Vorgaben des Programms (Werkzeug: Gimbo-Bench-Tools, Ordner refmeasure).</summary>
+    /// Median aus drei Durchläufen mit den Vorgaben des Programms (Werkzeug: Gimbo-Bench-Tools, Ordner refmeasure).
+    /// Testversion 3 (15.12.2026): Grafik-Rechentests neu gemessen (Zufallsdaten als Quelle, Aufwärmen, Warten nach Zeit), alles andere unverändert.</summary>
     public static readonly IReadOnlyDictionary<string, double> Reference = new Dictionary<string, double>
     {
         // CPU (Arbeit je Sekunde)
@@ -42,8 +43,8 @@ public static class Scoring
         ["disk.rnd.q1.write"] = 85.7,
         // Grafik
         // 3D-Welten bringen ihren Referenzwert (Bilder/s) in ihrer Beschreibung mit, siehe WorldInfo.ReferenceFps
-        ["gpu.flops"] = 39.1,           // TFLOPS FP32
-        ["gpu.bandwidth"] = 500,     // GB/s
+        ["gpu.flops"] = 37.5,           // TFLOPS FP32
+        ["gpu.bandwidth"] = 496,     // GB/s
     };
 
     /// <summary>Gewichtung der Kategorien im Gesamtwert.</summary>
@@ -57,6 +58,8 @@ public static class Scoring
 
     /// <summary>Hat der Lauf alle bewerteten Tests dieses Bereichs? Nur dann ist sein Bereichswert mit anderen vergleichbar
     /// (ohne Mehrkern- oder Schreibtests fiele er niedriger aus, obwohl nichts langsamer wurde).</summary>
+    public static readonly BenchCategory[] AllCategories = [BenchCategory.Cpu, BenchCategory.Gpu, BenchCategory.Memory, BenchCategory.Disk];
+
     public static bool Complete(BenchRun run, BenchCategory c) =>
         Reference.Keys.Where(k => CategoryOf(k) == c).All(id => run.Tests.Any(t => t.Id == id && t.Ok));
 
@@ -100,6 +103,8 @@ public static class Scoring
     /// <summary>Gesamtwert: gewichtetes geometrisches Mittel der vorhandenen Kategorien.</summary>
     public static double Total(BenchRun run)
     {
+        // Komplett-Test: nur mit allen vier Bereichen vollständig, wie in der Übersicht (sonst zeigte dieselbe Messung zwei verschiedene Gesamtwerte)
+        if (run.Kind == "all" && !AllCategories.All(c => Complete(run, c))) return 0;
         double sum = 0, w = 0;
         foreach (var c in run.Categories)
         {

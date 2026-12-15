@@ -55,6 +55,16 @@ public class ScoringTests
     public void GeoMeanIgnoresZeros() => Assert.Equal(20, Scoring.GeoMean([10, 40, 0]), 6);
 
     [Fact]
+    public void IncompleteFullRunHasNoTotal()
+    {
+        // Komplett-Test mit nur einem Bereich: kein Gesamtwert, sonst stünde in Liste und Übersicht je ein anderer
+        var run = OnlineTests.FullRun();
+        Assert.True(run.Total > 0);
+        run.Tests.RemoveAll(t => t.Category == BenchCategory.Disk);
+        Assert.Equal(0, run.Total);
+    }
+
+    [Fact]
     public void FailedTestsDoNotCount()
     {
         var run = new BenchRun();

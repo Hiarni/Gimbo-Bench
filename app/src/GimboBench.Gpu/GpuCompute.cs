@@ -25,6 +25,7 @@ public sealed class GpuCompute : IDisposable
     private readonly IDXGIFactory2 _factory;
     private readonly ID3D11Buffer _cb;
     private readonly ID3D11ComputeShader _flops, _copy, _chain, _compare, _fill, _verify;
+    private ID3D11Buffer? _finish;
 
     public string AdapterName { get; }
     public long VramBytes { get; }
@@ -67,10 +68,11 @@ public sealed class GpuCompute : IDisposable
     /// <summary>Wartet, bis die Grafikkarte alles bisher Aufgetragene erledigt hat (über eine kleine Rücklese-Kopie).</summary>
     private void Finish(ID3D11Buffer any)
     {
-        using var staging = _d.CreateBuffer(new BufferDescription(16, BindFlags.None, ResourceUsage.Staging, CpuAccessFlags.Read));
-        _c.CopySubresourceRegion(staging, 0, 0, 0, 0, any, 0, new Vortice.Mathematics.Box(0, 0, 0, 16, 1, 1));
-        _c.Map(staging, 0, MapMode.Read, Vortice.Direct3D11.MapFlags.None);
-        _c.Unmap(staging, 0);
+        // einmal anlegen: ein neuer Puffer je Durchgang kostete in der Messschleife jedes Mal Zeit im Treiber
+        _finish ??= _d.CreateBuffer(new BufferDescription(16, BindFlags.None, ResourceUsage.Staging, CpuAccessFlags.Read));
+        _c.CopySubresourceRegion(_finish, 0, 0, 0, 0, any, 0, new Vortice.Mathematics.Box(0, 0, 0, 16, 1, 1));
+        _c.Map(_finish, 0, MapMode.Read, Vortice.Direct3D11.MapFlags.None);
+        _c.Unmap(_finish, 0);
     }
 
     private uint[] ReadBack(ID3D11Buffer buffer, uint count)
@@ -92,6 +94,10 @@ public sealed class GpuCompute : IDisposable
         using var uav = _d.CreateUnorderedAccessView(outBuf);
         _c.CSSetShader(_flops);
         _c.CSSetUnorderedAccessView(0, uav);
+        // ein Auftrag zum Wegwerfen: der erste trägt das Einrichten des Shaders im Treiber und hätte die Schleifenzahl zu klein gewählt
+        Set(threads, 16);
+        _c.Dispatch(groups, 1, 1);
+        Finish(outBuf);
         // Schleifenzahl so wählen, dass ein Auftrag ~40 ms dauert (kein Treiber-Zeitlimit, genaue Messung)
         uint rounds = 16;
         while (true)
@@ -133,6 +139,11 @@ public sealed class GpuCompute : IDisposable
         using var dst = Structured(count, 16, true, false);
         using var srv = _d.CreateShaderResourceView(src);
         using var uav = _d.CreateUnorderedAccessView(dst);
+        // Quelle mit Zufallsdaten füllen: leerer (genullter) Speicher lässt sich bei manchen Karten komprimiert lesen und misst dann zu viel
+        var chunk = new byte[16 << 20];
+        Random.Shared.NextBytes(chunk);
+        for (uint off = 0; off < count * 16; off += (uint)chunk.Length)
+            _c.UpdateSubresource(new ReadOnlySpan<byte>(chunk), src, 0, 0, 0, new Vortice.Mathematics.Box((int)off, 0, 0, (int)off + chunk.Length, 1, 1));
         _c.CSSetShader(_copy);
         _c.CSSetShaderResource(0, srv);
         _c.CSSetUnorderedAccessView(1, uav);
@@ -140,15 +151,25 @@ public sealed class GpuCompute : IDisposable
         uint groups = count / 4 / 256;
         for (int i = 0; i < 4; i++) _c.Dispatch(groups, 1, 1);
         Finish(dst);
+        // Aufträge je Warten nach Zeit (mindestens ~20 ms): bei schnellen Karten war das Warten bei festen 8 Aufträgen ein spürbarer Teil der Messung
+        int batch = 1;
+        while (batch < 256)
+        {
+            var t = Stopwatch.StartNew();
+            for (int k = 0; k < batch; k++) _c.Dispatch(groups, 1, 1);
+            Finish(dst);
+            if (t.Elapsed.TotalMilliseconds >= 20) break;
+            batch *= 2;
+        }
         double bytes = 2.0 * count * 16;
         long n = 0, lastN = 0;
         var sw = Stopwatch.StartNew();
         var last = sw.Elapsed;
         while (sw.Elapsed < time && !ct.IsCancellationRequested)
         {
-            for (int k = 0; k < 8; k++) _c.Dispatch(groups, 1, 1);
+            for (int k = 0; k < batch; k++) _c.Dispatch(groups, 1, 1);
             Finish(dst);
-            n += 8;
+            n += batch;
             if (live != null && (sw.Elapsed - last).TotalSeconds > 0.25)
             {
                 live((n - lastN) * bytes / (sw.Elapsed - last).TotalSeconds / 1e9);
@@ -364,6 +385,7 @@ public sealed class GpuCompute : IDisposable
         _compare?.Dispose();
         _fill?.Dispose();
         _verify?.Dispose();
+        _finish?.Dispose();
         _cb?.Dispose();
         _c?.ClearState();
         _c?.Dispose();

@@ -51,18 +51,24 @@ public sealed unsafe class MemoryBench
                 });
                 var sw = Stopwatch.StartNew();
                 double from = k * 0.2, to = from + 0.2;
-                double rate = TimedRunner.Run(threads, warm, measure, i => new BandwidthWorker(kind, a + i * slice, b + i * slice, slice), ctx, from, to,
-                    v => ctx.Live("mem.rate", v));
                 var r = new TestResult
                 {
                     Id = "mem." + kind,
                     Category = BenchCategory.Memory,
                     De = kind switch { "read" => "Lesen", "write" => "Schreiben", _ => "Kopieren" },
                     En = kind switch { "read" => "Read", "write" => "Write", _ => "Copy" },
-                    Score = Scoring.Points("mem." + kind, rate),
-                    Seconds = sw.Elapsed.TotalSeconds,
                 };
-                r.Metrics.Add(Metric.Of("rate", "Durchsatz", "Throughput", rate, "GB/s"));
+                // ein Fehler in einem Test kostet nur diesen, nicht die schon gemessenen
+                try
+                {
+                    double rate = TimedRunner.Run(threads, warm, measure, i => new BandwidthWorker(kind, a + i * slice, b + i * slice, slice), ctx, from, to,
+                        v => ctx.Live("mem.rate", v));
+                    r.Score = Scoring.Points("mem." + kind, rate);
+                    r.Metrics.Add(Metric.Of("rate", "Durchsatz", "Throughput", rate, "GB/s"));
+                }
+                catch (OperationCanceledException) { throw; }
+                catch (Exception ex) { r.Error = ex.Message; }
+                r.Seconds = sw.Elapsed.TotalSeconds;
                 results.Add(r);
                 ctx.Result(r);
             }
@@ -76,34 +82,38 @@ public sealed unsafe class MemoryBench
         // Latenz im RAM (256 MB, weit über jedem Cache)
         ctx.Status(Util.L.T("Latenz", "Latency"));
         var swl = Stopwatch.StartNew();
-        double ns = ChaseLatency(256L * 1024 * 1024, TimeSpan.FromSeconds(Math.Max(2, Seconds * 0.6)), ctx.Token);
-        ctx.Progress(0.75);
-        var lat = new TestResult
+        var lat = new TestResult { Id = "mem.latency", Category = BenchCategory.Memory, De = "Latenz", En = "Latency" };
+        try
         {
-            Id = "mem.latency",
-            Category = BenchCategory.Memory,
-            De = "Latenz",
-            En = "Latency",
-            Score = Scoring.Points("mem.latency", ns, higherIsBetter: false),
-        };
-        lat.Metrics.Add(Metric.Of("latency", "Latenz", "Latency", ns, "ns", higherIsBetter: false));
+            double ns = ChaseLatency(256L * 1024 * 1024, TimeSpan.FromSeconds(Math.Max(2, Seconds * 0.6)), ctx.Token);
+            ctx.Progress(0.75);
+            lat.Score = Scoring.Points("mem.latency", ns, higherIsBetter: false);
+            lat.Metrics.Add(Metric.Of("latency", "Latenz", "Latency", ns, "ns", higherIsBetter: false));
 
-        ctx.Status(Util.L.T("Cache-Stufen", "Cache levels"));
-        lat.Series = [];
-        lat.SeriesX = [];
-        var sizes = CurveBytes;
-        for (int i = 0; i < sizes.Length; i++)
-        {
+            ctx.Status(Util.L.T("Cache-Stufen", "Cache levels"));
+            lat.Series = [];
+            lat.SeriesX = [];
+            var sizes = CurveBytes;
+            for (int i = 0; i < sizes.Length; i++)
+            {
+                ctx.Token.ThrowIfCancellationRequested();
+                var bytes = sizes[i];
+                var v = ChaseLatency(bytes, TimeSpan.FromMilliseconds(220), ctx.Token);
+                lat.Series.Add(v);
+                lat.SeriesX.Add(bytes);
+                ctx.Live("mem.curve", v);
+                ctx.Progress(0.75 + 0.25 * (i + 1) / sizes.Length);
+            }
+            // ChaseLatency hört bei Abbruch still auf; ohne diese Prüfung gälte ein im letzten Punkt abgebrochener Lauf als fertig
             ctx.Token.ThrowIfCancellationRequested();
-            var bytes = sizes[i];
-            var v = ChaseLatency(bytes, TimeSpan.FromMilliseconds(220), ctx.Token);
-            lat.Series.Add(v);
-            lat.SeriesX.Add(bytes);
-            ctx.Live("mem.curve", v);
-            ctx.Progress(0.75 + 0.25 * (i + 1) / sizes.Length);
         }
-        // ChaseLatency hört bei Abbruch still auf; ohne diese Prüfung gälte ein im letzten Punkt abgebrochener Lauf als fertig
-        ctx.Token.ThrowIfCancellationRequested();
+        catch (OperationCanceledException) { throw; }
+        catch (Exception ex)
+        {
+            lat.Error = ex.Message;
+            lat.Series = null;
+            lat.SeriesX = null;
+        }
         lat.Seconds = swl.Elapsed.TotalSeconds;
         results.Add(lat);
         ctx.Result(lat);
@@ -217,6 +227,20 @@ public sealed unsafe class MemoryBench
                     Avx.StoreAlignedNonTemporal(p + i + 32, v);
                     Avx.StoreAlignedNonTemporal(p + i + 64, v);
                     Avx.StoreAlignedNonTemporal(p + i + 96, v);
+                }
+                Sse.StoreFence();
+                return;
+            }
+            if (Sse2.IsSupported)
+            {
+                // ohne AVX ebenfalls am Cache vorbei, sonst misst der Fallback mit Fill etwas anderes (Lesen für den Besitz der Zeile)
+                var v = Vector128.Create(0x5A5A5A5A5A5A5A5AL).AsByte();
+                for (long i = 0; i + 64 <= n; i += 64)
+                {
+                    Sse2.StoreAlignedNonTemporal(p + i, v);
+                    Sse2.StoreAlignedNonTemporal(p + i + 16, v);
+                    Sse2.StoreAlignedNonTemporal(p + i + 32, v);
+                    Sse2.StoreAlignedNonTemporal(p + i + 48, v);
                 }
                 Sse.StoreFence();
                 return;

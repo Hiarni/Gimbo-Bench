@@ -78,6 +78,9 @@ public sealed class BenchRun
     /// <summary>Von außen eingelesen (Ergebnis eines anderen PCs): nur zum Vergleichen, zählt nicht in die eigene Übersicht.</summary>
     public bool Imported { get; set; }
 
+    /// <summary>Mit mindestens den Standard-Messeinstellungen gemessen (Messzeit, Testgrößen, Aufwärmen): Voraussetzung fürs Teilen.</summary>
+    public bool StandardSettings { get; set; }
+
     public List<TestResult> Tests { get; set; } = [];
 
     public double CategoryScore(BenchCategory c) => Scoring.Category(Tests.Where(t => t.Category == c));

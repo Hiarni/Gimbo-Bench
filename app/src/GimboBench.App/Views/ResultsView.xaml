@@ -140,7 +140,7 @@
                             <Grid Margin="0,12,0,0">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" MaxWidth="520" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                 <TextBlock Margin="0,0,10,0" VerticalAlignment="Center" Style="{StaticResource Muted}" Text="{local:T 'Vergleichen mit', 'Compare with'}" />
-                                <Button Grid.Column="2" Margin="8,0,0,0" Command="{Binding SwapCompareCommand}" Style="{StaticResource Ghost}" IsEnabled="{Binding CompareIsReference, Converter={StaticResource Not}}" ToolTip="{local:T 'Seiten tauschen', 'Swap sides'}" AutomationProperties.Name="{local:T 'Seiten tauschen', 'Swap sides'}">
+                                <Button Grid.Column="2" Margin="8,0,0,0" Command="{Binding SwapCompareCommand}" Style="{StaticResource Ghost}" IsEnabled="{Binding CanSwapCompare}" ToolTip="{local:T 'Seiten tauschen', 'Swap sides'}" AutomationProperties.Name="{local:T 'Seiten tauschen', 'Swap sides'}">
                                     <ui:SymbolIcon FontSize="14" Symbol="ArrowSwap24" />
                                 </Button>
                                 <ComboBox Grid.Column="1" ItemsSource="{Binding CompareChoices}" SelectedItem="{Binding CompareRun}">
