@@ -19,7 +19,7 @@
 - Shared results are also removed from the online list when you delete them, and results measured with shortened settings can no longer be shared
 
 <details>
-<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-en-133.svg" alt="133 bug fixes – Show list"></picture></summary>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-en-139.svg" alt="139 bug fixes – Show list"></picture></summary>
 
 <br>
 
@@ -158,6 +158,12 @@
 | <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | The same PC no longer appears twice in the ranking when shared in two languages |
 | <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | If the online list cannot be cached, the freshly loaded one still counts |
 | <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | A cached online list dated in the future is loaded again |
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | With an old cached online list a sent result no longer loses its protection when deleted |
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | “Remove from online list” clears the result everywhere at once; sharing it again honestly says the check will not accept it |
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | Removing takes the online service address from a fresh list, an order is no longer dropped after a move |
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | Sharing checks threads like the online check, a start limited to fewer cores is reported in the app already |
+| <picture><img src="https://img.shields.io/badge/Benchmark-3B82F6?style=flat-square" alt="Benchmark"></picture> | When the list of graphics cards changes, the selection, live values and the stress test temperature limit follow |
+| <picture><img src="https://img.shields.io/badge/Benchmark-3B82F6?style=flat-square" alt="Benchmark"></picture> | With automatic choice the result names the card that was actually measured |
 
 </details>
 

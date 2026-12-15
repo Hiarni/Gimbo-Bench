@@ -403,7 +403,18 @@ public sealed partial class MainViewModel
     /// <summary>Vor einem Grafiktest: die Liste neu lesen, die Platznummern ändern sich (externe Karte, Treiber neu); sonst liefe der Test auf einer anderen Karte als der im Ergebnis genannten.</summary>
     private int FreshAdapterIndex()
     {
-        try { _adapters = GpuDevice.Adapters(); } catch { }
+        List<GpuAdapter> now;
+        try { now = GpuDevice.Adapters(); } catch { return AdapterIndex; }
+        static string Sig(IEnumerable<GpuAdapter> list) => string.Join(";", list.Select(a => $"{a.Index}:{a.Key}:{a.Luid}"));
+        if (Sig(now) != Sig(_adapters))
+        {
+            // geändert: Auswahlliste, Live-Werte (auch die Temperaturgrenze im Stresstest) und Name gemeinsam auf den neuen Stand
+            _ui.Invoke(() =>
+            {
+                LoadGpuAdapters();
+                SelectSensorGpu();
+            });
+        }
         return AdapterIndex;
     }
 

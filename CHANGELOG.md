@@ -19,7 +19,7 @@
 - Geteilte Ergebnisse verschwinden beim Löschen auch aus der Online-Liste, und mit verkürzten Messeinstellungen lässt sich nicht mehr teilen
 
 <details>
-<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-de-133.svg" alt="133 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-de-139.svg" alt="139 Fehlerbehebungen – Liste anzeigen"></picture></summary>
 
 <br>
 
@@ -158,6 +158,12 @@
 | <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Derselbe PC steht nicht mehr doppelt in der Rangliste, wenn er in zwei Sprachen geteilt wurde |
 | <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Kann die Online-Liste nicht zwischengespeichert werden, gilt die frisch geladene trotzdem |
 | <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Eine zwischengespeicherte Online-Liste mit Datum in der Zukunft wird wieder neu geladen |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Mit einer alten Online-Liste aus dem Zwischenspeicher verliert ein gesendetes Ergebnis seinen Schutz beim Löschen nicht mehr |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | „Aus der Online-Liste nehmen“ trägt das Ergebnis sofort überall aus; erneutes Teilen sagt ehrlich, dass die Prüfung es nicht mehr annimmt |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Entfernen nimmt die Adresse des Online-Dienstes aus einer frischen Liste, ein Auftrag fällt nach einem Umzug nicht mehr weg |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Teilen prüft die Threads wie die Online-Prüfung, bei auf weniger Kerne begrenztem Start kommt die Meldung schon in der App |
+| <picture><img src="https://img.shields.io/badge/Messung-3B82F6?style=flat-square" alt="Messung"></picture> | Ändert sich die Liste der Grafikkarten, folgen Auswahl, Live-Werte und Temperaturgrenze im Stresstest |
+| <picture><img src="https://img.shields.io/badge/Messung-3B82F6?style=flat-square" alt="Messung"></picture> | Bei automatischer Wahl nennt das Ergebnis die Karte, auf der wirklich gemessen wurde |
 
 </details>
 

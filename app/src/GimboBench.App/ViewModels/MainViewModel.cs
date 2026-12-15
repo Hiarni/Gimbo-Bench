@@ -208,7 +208,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             AppVersion = AppVersion,
             Cpu = m.CpuName,
             // von Hand gewählte Karte (z. B. die Grafik im Prozessor eines Laptops): deren Name, nicht der der stärksten Karte
-            Gpu = ChosenAdapter?.Name ?? m.GpuSummary,
+            // automatisch: steht die getestete Karte nicht in der Übersicht vom Start (später angesteckt), deren Name
+            Gpu = ChosenAdapter?.Name ?? (_adapters.FirstOrDefault(a => a.Index == AdapterIndex && !a.Software) is { } used
+                                          && !m.GpuSummary.Contains(used.Name, StringComparison.OrdinalIgnoreCase) ? used.Name : m.GpuSummary),
             Ram = m.RamSummary,
             Os = m.Os,
             TestVersion = Scoring.TestVersion,

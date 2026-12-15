@@ -274,6 +274,10 @@ public static class OnlineResults
                 return L.T("Nicht alle Tests sind gemessen (z. B. Laufwerk ohne Schreibtests, Prozessor nur mit einem Kern). Für die Online-Liste braucht es den vollständigen Test.",
                            "Not all tests were measured (e.g. storage without write tests, processor single core only). The online list needs the complete test.");
         }
+        // wie die Prüfung online: maßgeblich ist auch die Zeile „Kerne / Threads“ des Laufs (bei auf weniger Kerne begrenztem Start meldet Windows der App zu wenige)
+        foreach (var r in run.Setup.Where(g => g.Key == "cpu").SelectMany(g => g.Rows))
+            if (r.De == "Kerne / Threads" && Regex.Match(r.Value, @"^\s*\d{1,4}\s*/\s*(\d{1,4})\s*$") is { Success: true } rm)
+                logicalProcessors = Math.Max(logicalProcessors, int.Parse(rm.Groups[1].Value));
         foreach (var t in run.Tests.Where(t => t.Id.StartsWith("cpu.", StringComparison.Ordinal) && t.Id.EndsWith(".n", StringComparison.Ordinal)))
         {
             if (t.Metrics.FirstOrDefault(m => m.Key == "threads") is { } m && m.Value < logicalProcessors)

@@ -133,6 +133,9 @@ public sealed class AppSettings
     /// <summary>Eigene, vor Version 1.2 über GitHub geteilte Ergebnisse: lassen sich nur dort entfernen.</summary>
     public List<string> OnlineViaGithub { get; set; } = [];
 
+    /// <summary>Von hier aus aus der Online-Liste genommen: die Prüfung nimmt sie nie wieder an, also nicht als geteilt zählen und nicht neu teilen.</summary>
+    public List<string> OnlineGone { get; set; } = [];
+
     [JsonIgnore]
     public bool LoadFailed { get; private set; }
 
@@ -191,7 +194,7 @@ public sealed class AppSettings
                 {
                     RecoveredFromBadFile = true, OnlineKey = RescueKey(text),
                     OnlineShared = RescueIds(text, nameof(OnlineShared)), OnlineRemove = RescueIds(text, nameof(OnlineRemove)), OnlineViaGithub = RescueIds(text, nameof(OnlineViaGithub)),
-                    OnlinePending = RescueIds(text, nameof(OnlinePending)),
+                    OnlinePending = RescueIds(text, nameof(OnlinePending)), OnlineGone = RescueIds(text, nameof(OnlineGone)),
                 };
             }
             catch

@@ -145,6 +145,7 @@ public sealed partial class MainViewModel
             OnlineError = _online.FromCache;
             var shared = new HashSet<string>(_online.Results.Select(e => e.Id), StringComparer.OrdinalIgnoreCase);
             shared.IntersectWith(Store.Own.Select(r => r.Id.ToString("D")));
+            shared.ExceptWith(Settings.OnlineGone); // herausgenommen: die Liste führt es bis zur nächsten Prüfung noch
             // über GitHub geteilte merken: ist die Liste später aus, darf das Löschen kein Entfernen versprechen
             var github = _online.Results.Where(e => e.Issue > 0 && shared.Contains(e.Id)).Select(e => e.Id).ToList();
             // gemerkt wird nur dazu: eine ältere Liste (Zwischenspeicher, Ersatz-Server) darf den Schutz beim Löschen nicht wegnehmen
@@ -159,7 +160,9 @@ public sealed partial class MainViewModel
                 Settings.Save();
                 LoadHistory();
             }
-            TidyPending();
+            // nur gegen eine frische Liste aufräumen: ein alter Zwischenspeicher kennt neue Annahmen nicht
+            if (!_online.FromCache) TidyPending();
+            else if (AnyPending || Settings.OnlineRemove.Count > 0) WatchPending();
         }
         catch (Exception ex)
         {
@@ -489,6 +492,7 @@ public sealed partial class MainViewModel
         _sharedIds.Remove(id);
         Settings.OnlineShared.RemoveAll(s => s.Equals(id, StringComparison.OrdinalIgnoreCase));
         Settings.OnlinePending.RemoveAll(p => p.StartsWith(id + "|", StringComparison.OrdinalIgnoreCase));
+        Settings.OnlineGone.RemoveAll(s => s.Equals(id, StringComparison.OrdinalIgnoreCase));
         Settings.Save();
     }
 
@@ -503,7 +507,8 @@ public sealed partial class MainViewModel
         try
         {
             _onlineHttp ??= OnlineResults.CreateClient();
-            var api = _online?.Api is { Length: > 0 } a ? a : (await OnlineResults.LoadIndexAsync(_onlineHttp, false)).Api;
+            // Adresse nur aus einer frischen Liste: eine alte aus dem Zwischenspeicher gäbe nach einem Umzug „nicht gefunden“, und der Auftrag fiele weg
+            var api = _online is { FromCache: false, Api.Length: > 0 } ? _online.Api : (await OnlineResults.LoadIndexAsync(_onlineHttp, true)).Api;
             if (api is not { Length: > 0 } || Settings.OnlineKey.Length < 32) return;
             foreach (var id in Settings.OnlineRemove.ToList())
             {
@@ -540,6 +545,12 @@ public sealed partial class MainViewModel
         if (_sharedIds.Contains(id))
         {
             await UnshareOnline(run);
+            return;
+        }
+        if (Settings.OnlineGone.Contains(id, StringComparer.OrdinalIgnoreCase))
+        {
+            Dialog.Info(L.T("Dieses Ergebnis wurde aus der Online-Liste genommen. Die Prüfung nimmt es nicht noch einmal an; teilen lässt sich ein neu gemessenes Ergebnis.",
+                            "This result was removed from the online list. The check does not accept it again; you can share a newly measured result."));
             return;
         }
         if (IsPending(id))
@@ -626,6 +637,14 @@ public sealed partial class MainViewModel
         }
         if (await OnlineApi() is not { } api) return false;
         if (!await Send(() => OnlineResults.RemoveAsync(_onlineHttp!, api, run.Id, Settings.OnlineKey))) return false;
+        // sofort überall austragen, sonst hielte die dauerhafte Liste geteilter Ergebnisse es für immer als „geteilt“
+        var id = run.Id.ToString("D");
+        _sharedIds.Remove(id);
+        Settings.OnlineShared.RemoveAll(s => s.Equals(id, StringComparison.OrdinalIgnoreCase));
+        Settings.OnlinePending.RemoveAll(p => p.StartsWith(id + "|", StringComparison.OrdinalIgnoreCase));
+        if (!Settings.OnlineGone.Contains(id, StringComparer.OrdinalIgnoreCase)) Settings.OnlineGone.Add(id);
+        Settings.Save();
+        LoadHistory();
         Notice = L.T("Wird entfernt. Nach der nächsten Prüfung ist es aus der Online-Liste verschwunden.",
                      "Being removed. After the next check it is gone from the online list.");
         NoticeIsError = false;

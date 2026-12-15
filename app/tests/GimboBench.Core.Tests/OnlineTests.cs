@@ -144,6 +144,10 @@ public class OnlineTests
         noWrite.Tests.RemoveAll(t => t.Id.EndsWith(".write") && t.Id.StartsWith("disk."));
         Assert.NotNull(OnlineResults.WhyNotShareable(noWrite, 16));
         Assert.NotNull(OnlineResults.WhyNotShareable(FullRun(threads: 8), 16));
+        // auf 8 Threads begrenzt gestartet: Windows meldet der App 8, der Lauf selbst 16 (so prüft auch der Server)
+        var limited = FullRun(threads: 8);
+        limited.Setup[0].Rows[0].Value = "8 / 16";
+        Assert.NotNull(OnlineResults.WhyNotShareable(limited, 8));
         var shortened = FullRun();
         shortened.StandardSettings = false;
         Assert.NotNull(OnlineResults.WhyNotShareable(shortened, 16));
