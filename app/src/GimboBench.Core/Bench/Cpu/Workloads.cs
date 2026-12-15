@@ -8,9 +8,8 @@ namespace GimboBench.Core.Bench.Cpu;
 /// <summary>Testdaten, die sich wie echte Dateien komprimieren lassen: Wörter, Zahlen, Wiederholungen und etwas Rauschen.</summary>
 public static class TestData
 {
-    private static byte[]? _text;
-
-    public static byte[] Text => _text ??= MakeText(4 * 1024 * 1024);
+    // einmal beim ersten Zugriff, threadsicher: sonst baute im Stresstest jeder Thread seine eigenen 4 MB
+    public static byte[] Text { get; } = MakeText(4 * 1024 * 1024);
 
     public static byte[] MakeText(int size)
     {
@@ -63,8 +62,16 @@ public sealed class LzWorker : IWorker
     {
         var input = _src.AsSpan(_offset, Block);
         _offset = (_offset + 65537) % (_src.Length - Block);
-        int n = Compress(input, _packed, _head, _prev);
-        int m = Decompress(_packed.AsSpan(0, n), _unpacked);
+        int m;
+        try
+        {
+            int n = Compress(input, _packed, _head, _prev);
+            m = Decompress(_packed.AsSpan(0, n), _unpacked);
+        }
+        catch (Exception e) when (e is IndexOutOfRangeException or ArgumentOutOfRangeException)
+        {
+            m = -1; // falsch gerechnete Daten laufen aus dem Puffer: derselbe Rechenfehler wie unten, nicht „Thread abgebrochen“
+        }
         if (m != Block || !input.SequenceEqual(_unpacked)) throw new InvalidOperationException(Util.L.T("LZ: Rechenfehler beim Entpacken (Prozessor instabil?)", "LZ: calculation error while unpacking (processor unstable?)"));
         return Block * 2 / 1e6; // MB verarbeitet (packen + entpacken)
     }

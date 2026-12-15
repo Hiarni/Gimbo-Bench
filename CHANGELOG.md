@@ -19,7 +19,7 @@
 - Geteilte Ergebnisse verschwinden beim Löschen auch aus der Online-Liste, und mit verkürzten Messeinstellungen lässt sich nicht mehr teilen
 
 <details>
-<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-de-139.svg" alt="139 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-de-150.svg" alt="150 Fehlerbehebungen – Liste anzeigen"></picture></summary>
 
 <br>
 
@@ -164,6 +164,17 @@
 | <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Teilen prüft die Threads wie die Online-Prüfung, bei auf weniger Kerne begrenztem Start kommt die Meldung schon in der App |
 | <picture><img src="https://img.shields.io/badge/Messung-3B82F6?style=flat-square" alt="Messung"></picture> | Ändert sich die Liste der Grafikkarten, folgen Auswahl, Live-Werte und Temperaturgrenze im Stresstest |
 | <picture><img src="https://img.shields.io/badge/Messung-3B82F6?style=flat-square" alt="Messung"></picture> | Bei automatischer Wahl nennt das Ergebnis die Karte, auf der wirklich gemessen wurde |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Die Ergebnisseite schreibt nicht mehr bei jedem Klick die Einstellungen und den Autostart neu |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Scheitert das Herausnehmen aus der Online-Liste (z. B. anderer Schlüssel), zählt das Ergebnis nach der nächsten Prüfung wieder als geteilt |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Über GitHub geteilte Ergebnisse werden auch kurz nach dem Start richtig erkannt und nicht als entfernt markiert |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Das Entfernen nimmt nie die Adresse aus einem alten Notfall-Stand und lädt die Liste höchstens alle 10 Minuten |
+| <picture><img src="https://img.shields.io/badge/Messung-3B82F6?style=flat-square" alt="Messung"></picture> | Der Grafikkarten-Name im Ergebnis bleibt gleich, solange sich die Karten nicht ändern, und verwechselt ähnliche Modelle nicht |
+| <picture><img src="https://img.shields.io/badge/Stabilit%C3%A4tstest-EF4444?style=flat-square" alt="Stabilitätstest"></picture> | Ein Rechenfehler im Kompressionstest zählt im Stresstest als Fehler, statt den Thread still zu beenden |
+| <picture><img src="https://img.shields.io/badge/Stabilit%C3%A4tstest-EF4444?style=flat-square" alt="Stabilitätstest"></picture> | Der Testtext wird nur einmal angelegt, nicht einmal je Thread |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Wird die Online-Liste ausgeschaltet, springt die Ergebnisseite vom ausgeblendeten Reiter zurück |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Der Hinweis am Teilen-Knopf passt zu dem, was er gerade tut |
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | „Nur im Infobereich starten“ ist nur mit dem Symbol im Infobereich wählbar |
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Bildschirmleser nennen Schalter, Auswahlfelder und Knöpfe mit ihrem Titel, die Online-Liste ist mit Tab ganz erreichbar |
 
 </details>
 

@@ -28,8 +28,8 @@
                     <c:SettingCard Icon="Power24" Header="{local:T 'Mit Windows starten', 'Start with Windows'}" Description="{local:T 'Nach der Anmeldung bereit, ohne erst das Programm zu suchen', 'Ready after sign-in, without looking for the program first'}">
                         <ui:ToggleSwitch IsChecked="{Binding Settings.StartWithWindows}" />
                     </c:SettingCard>
-                    <c:SettingCard Sub="True" IsEnabled="{Binding Settings.StartWithWindows}" Header="{local:T 'Dabei nur im Infobereich starten', 'Start only in the notification area'}" Description="{local:T 'Das Fenster öffnet sich erst mit einem Doppelklick auf das Symbol', 'The window opens only when you double-click the icon'}">
-                        <ui:ToggleSwitch IsChecked="{Binding Settings.StartMinimized}" />
+                    <c:SettingCard Sub="True" IsEnabled="{Binding Settings.StartWithWindows}" Header="{local:T 'Dabei nur im Infobereich starten', 'Start only in the notification area'}" Description="{local:T 'Das Fenster öffnet sich erst mit einem Doppelklick auf das Symbol (braucht das Symbol im Infobereich)', 'The window opens only when you double-click the icon (needs the notification area icon)'}">
+                        <ui:ToggleSwitch IsChecked="{Binding Settings.StartMinimized}" IsEnabled="{Binding Settings.ShowTrayIcon}" />
                     </c:SettingCard>
                 </c:SettingGroup>
 
@@ -181,7 +181,7 @@
                     </DockPanel>
                 </Border>
                 <StackPanel Margin="0,14,0,0" Orientation="Horizontal">
-                    <Button Command="{Binding OpenRepoCommand}" Style="{StaticResource Ghost}">
+                    <Button Command="{Binding OpenRepoCommand}" Style="{StaticResource Ghost}" AutomationProperties.Name="GitHub">
                         <StackPanel Orientation="Horizontal"><ui:SymbolIcon Margin="0,0,6,0" FontSize="14" Symbol="Open24" /><TextBlock Text="GitHub" /></StackPanel>
                     </Button>
                     <Button Margin="8,0,0,0" Click="Licenses_Click" Content="{local:T 'Lizenzen', 'Licenses'}" Style="{StaticResource Ghost}" />

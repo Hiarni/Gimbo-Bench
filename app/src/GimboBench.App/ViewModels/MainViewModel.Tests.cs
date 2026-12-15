@@ -401,6 +401,8 @@ public sealed partial class MainViewModel
     private int AdapterIndex => ChosenAdapter?.Index ?? (_adapters.Count > 0 ? GpuDevice.Best(_adapters) : 0);
 
     /// <summary>Vor einem Grafiktest: die Liste neu lesen, die Platznummern ändern sich (externe Karte, Treiber neu); sonst liefe der Test auf einer anderen Karte als der im Ergebnis genannten.</summary>
+    private bool _adaptersChanged;
+
     private int FreshAdapterIndex()
     {
         List<GpuAdapter> now;
@@ -408,6 +410,7 @@ public sealed partial class MainViewModel
         static string Sig(IEnumerable<GpuAdapter> list) => string.Join(";", list.Select(a => $"{a.Index}:{a.Key}:{a.Luid}"));
         if (Sig(now) != Sig(_adapters))
         {
+            _adaptersChanged = true;
             // geändert: Auswahlliste, Live-Werte (auch die Temperaturgrenze im Stresstest) und Name gemeinsam auf den neuen Stand
             _ui.Invoke(() =>
             {

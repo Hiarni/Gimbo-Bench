@@ -209,8 +209,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             Cpu = m.CpuName,
             // von Hand gewählte Karte (z. B. die Grafik im Prozessor eines Laptops): deren Name, nicht der der stärksten Karte
             // automatisch: steht die getestete Karte nicht in der Übersicht vom Start (später angesteckt), deren Name
-            Gpu = ChosenAdapter?.Name ?? (_adapters.FirstOrDefault(a => a.Index == AdapterIndex && !a.Software) is { } used
-                                          && !m.GpuSummary.Contains(used.Name, StringComparison.OrdinalIgnoreCase) ? used.Name : m.GpuSummary),
+            // nur wenn sich die Karten seit dem Start geändert haben, sonst bliebe der gewohnte Name (gleicher PC = gleicher Eintrag online)
+            Gpu = ChosenAdapter?.Name ?? (_adaptersChanged && _adapters.FirstOrDefault(a => a.Index == AdapterIndex && !a.Software) is { } used
+                                          && !string.Equals(used.Name, m.GpuSummary, StringComparison.OrdinalIgnoreCase) ? used.Name : m.GpuSummary),
             Ram = m.RamSummary,
             Os = m.Os,
             TestVersion = Scoring.TestVersion,
@@ -489,6 +490,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(HasSelection));
         OnPropertyChanged(nameof(CanShareSelected));
         OnPropertyChanged(nameof(SelectedIsShared));
+        OnPropertyChanged(nameof(ShareLabel));
+        OnPropertyChanged(nameof(ShareTip));
         SelectedTests.Clear();
         if (value != null)
             foreach (var t in value.Run.Tests.OrderBy(t => t.Category))

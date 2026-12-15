@@ -19,7 +19,7 @@
 - Shared results are also removed from the online list when you delete them, and results measured with shortened settings can no longer be shared
 
 <details>
-<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-en-139.svg" alt="139 bug fixes – Show list"></picture></summary>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-en-150.svg" alt="150 bug fixes – Show list"></picture></summary>
 
 <br>
 
@@ -164,6 +164,17 @@
 | <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | Sharing checks threads like the online check, a start limited to fewer cores is reported in the app already |
 | <picture><img src="https://img.shields.io/badge/Benchmark-3B82F6?style=flat-square" alt="Benchmark"></picture> | When the list of graphics cards changes, the selection, live values and the stress test temperature limit follow |
 | <picture><img src="https://img.shields.io/badge/Benchmark-3B82F6?style=flat-square" alt="Benchmark"></picture> | With automatic choice the result names the card that was actually measured |
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | The results page no longer rewrites the settings and autostart on every click |
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | If removing from the online list fails (e.g. a different key), the result counts as shared again after the next check |
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | Results shared via GitHub are recognised right after start too and not marked as removed |
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | Removing never takes the address from an old fallback copy and loads the list at most every 10 minutes |
+| <picture><img src="https://img.shields.io/badge/Benchmark-3B82F6?style=flat-square" alt="Benchmark"></picture> | The graphics card name in the result stays the same while the cards do not change, and does not mix up similar models |
+| <picture><img src="https://img.shields.io/badge/Stability_test-EF4444?style=flat-square" alt="Stability test"></picture> | A calculation error in the compression test counts as an error in the stress test instead of silently ending the thread |
+| <picture><img src="https://img.shields.io/badge/Stability_test-EF4444?style=flat-square" alt="Stability test"></picture> | The test text is created once, not once per thread |
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | When the online list is turned off, the results page leaves the hidden tab |
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | The hint on the share button matches what it does right now |
+| <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | “Start only in the notification area” can only be chosen with the notification area icon |
+| <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | Screen readers name switches, drop-downs and buttons by their title, the online list is fully reachable with Tab |
 
 </details>
 

@@ -145,7 +145,8 @@ public sealed partial class MainViewModel
             OnlineError = _online.FromCache;
             var shared = new HashSet<string>(_online.Results.Select(e => e.Id), StringComparer.OrdinalIgnoreCase);
             shared.IntersectWith(Store.Own.Select(r => r.Id.ToString("D")));
-            shared.ExceptWith(Settings.OnlineGone); // herausgenommen: die Liste führt es bis zur nächsten Prüfung noch
+            if (!_online.FromCache) ConfirmGone(shared);
+            shared.ExceptWith(GoneIds); // herausgenommen: die Liste führt es bis zur nächsten Prüfung noch
             // über GitHub geteilte merken: ist die Liste später aus, darf das Löschen kein Entfernen versprechen
             var github = _online.Results.Where(e => e.Issue > 0 && shared.Contains(e.Id)).Select(e => e.Id).ToList();
             // gemerkt wird nur dazu: eine ältere Liste (Zwischenspeicher, Ersatz-Server) darf den Schutz beim Löschen nicht wegnehmen
@@ -192,6 +193,7 @@ public sealed partial class MainViewModel
         OnlineItems.Clear();
         SimilarItems.Clear();
         HomeSimilar.Clear();
+        if (DetailTab == 2) DetailTab = 0; // „Ähnliche Systeme“ ist jetzt ausgeblendet
         OnlineMyRank = "";
         OnPropertyChanged(nameof(OnlineHasItems));
         OnPropertyChanged(nameof(HasHomeSimilar));
@@ -446,6 +448,31 @@ public sealed partial class MainViewModel
         }
     }
 
+    /// <summary>Kennungen aus <see cref="AppSettings.OnlineGone"/> (Einträge „Kennung|Zeit UTC“).</summary>
+    private IEnumerable<string> GoneIds => Settings.OnlineGone.Select(g => g.Split('|')[0]);
+
+    private bool IsGone(string id) => GoneIds.Contains(id, StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Nur gegen eine frische Liste: Der Worker bestätigt jedes Entfernen, der Schlüssel wird erst in der Prüfung verglichen.
+    /// Führt eine Liste, die mehr als 20 Minuten nach dem Entfernen entstand, das Ergebnis noch, ist es gescheitert und zählt wieder als geteilt.
+    /// Einträge zu lokal gelöschten Ergebnissen fallen weg.
+    /// </summary>
+    private void ConfirmGone(HashSet<string> listed)
+    {
+        var inv = System.Globalization.CultureInfo.InvariantCulture;
+        var utc = System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal;
+        var updated = DateTime.TryParse(_online?.Updated, inv, utc, out var u) ? u : DateTime.MinValue;
+        int before = Settings.OnlineGone.Count;
+        Settings.OnlineGone.RemoveAll(g =>
+        {
+            var p = g.Split('|');
+            if (!Store.Own.Any(r => r.Id.ToString("D").Equals(p[0], StringComparison.OrdinalIgnoreCase))) return true;
+            return listed.Contains(p[0]) && p.Length > 1 && DateTime.TryParse(p[1], inv, utc, out var t) && updated > t.AddMinutes(20);
+        });
+        if (Settings.OnlineGone.Count != before) Settings.Save();
+    }
+
     /// <summary>Gesendet, aber noch nicht in der Online-Liste (Einträge „Kennung|Zeit UTC“): Abzeichen „wird geprüft“.</summary>
     private bool IsPending(string id) => !_sharedIds.Contains(id) && SentWithin(id, PendingFor);
 
@@ -487,12 +514,13 @@ public sealed partial class MainViewModel
     private void ForgetOnline(BenchRun run)
     {
         var id = run.Id.ToString("D");
+        // vor der Prüfung unten: ein herausgenommenes gilt nicht mehr als geschützt, sein Eintrag fiele sonst nie weg
+        if (Settings.OnlineGone.RemoveAll(g => g.Split('|')[0].Equals(id, StringComparison.OrdinalIgnoreCase)) > 0) Settings.Save();
         if (Demo || !IsProtected(run)) return;
         if (CanRemoveOnline(run) && !Settings.OnlineRemove.Contains(id, StringComparer.OrdinalIgnoreCase)) Settings.OnlineRemove.Add(id);
         _sharedIds.Remove(id);
         Settings.OnlineShared.RemoveAll(s => s.Equals(id, StringComparison.OrdinalIgnoreCase));
         Settings.OnlinePending.RemoveAll(p => p.StartsWith(id + "|", StringComparison.OrdinalIgnoreCase));
-        Settings.OnlineGone.RemoveAll(s => s.Equals(id, StringComparison.OrdinalIgnoreCase));
         Settings.Save();
     }
 
@@ -507,9 +535,10 @@ public sealed partial class MainViewModel
         try
         {
             _onlineHttp ??= OnlineResults.CreateClient();
-            // Adresse nur aus einer frischen Liste: eine alte aus dem Zwischenspeicher gäbe nach einem Umzug „nicht gefunden“, und der Auftrag fiele weg
-            var api = _online is { FromCache: false, Api.Length: > 0 } ? _online.Api : (await OnlineResults.LoadIndexAsync(_onlineHttp, true)).Api;
-            if (api is not { Length: > 0 } || Settings.OnlineKey.Length < 32) return;
+            // normal laden (Zwischenspeicher bis 10 Minuten); nur der Notfall-Stand fällt aus: seine Adresse kann alt sein,
+            // ein „nicht gefunden“ von dort striche den Auftrag. Dann beim nächsten Versuch.
+            var index = _online is { FromCache: false } o ? o : await OnlineResults.LoadIndexAsync(_onlineHttp, false);
+            if (!index.FromCache && index.Api is { Length: > 0 } api && Settings.OnlineKey.Length >= 32)
             foreach (var id in Settings.OnlineRemove.ToList())
             {
                 try
@@ -547,7 +576,7 @@ public sealed partial class MainViewModel
             await UnshareOnline(run);
             return;
         }
-        if (Settings.OnlineGone.Contains(id, StringComparer.OrdinalIgnoreCase))
+        if (IsGone(id))
         {
             Dialog.Info(L.T("Dieses Ergebnis wurde aus der Online-Liste genommen. Die Prüfung nimmt es nicht noch einmal an; teilen lässt sich ein neu gemessenes Ergebnis.",
                             "This result was removed from the online list. The check does not accept it again; you can share a newly measured result."));
@@ -628,8 +657,7 @@ public sealed partial class MainViewModel
     /// <summary>Entfernen ohne Rückfrage (die stellt der Aufrufer); false, wenn es nicht ging (Meldung steht dann schon da).</summary>
     private async Task<bool> RemoveFromOnline(BenchRun run)
     {
-        var entry = _online?.Results.FirstOrDefault(e => e.Id.Equals(run.Id.ToString("D"), StringComparison.OrdinalIgnoreCase));
-        if (entry is { Issue: > 0 } || Settings.OnlineKey.Length < 32)
+        if (!CanRemoveOnline(run)) // kennt auch die gemerkten GitHub-Einträge, wenn die Liste noch nicht geladen ist
         {
             Dialog.Info(L.T("Dieses Ergebnis lässt sich von hier aus nicht aus der Online-Liste nehmen (über GitHub oder von einer anderen Installation geteilt). Es wird nicht gelöscht.",
                             "This result cannot be removed from the online list from here (shared via GitHub or from another installation). It is not deleted."));
@@ -642,7 +670,8 @@ public sealed partial class MainViewModel
         _sharedIds.Remove(id);
         Settings.OnlineShared.RemoveAll(s => s.Equals(id, StringComparison.OrdinalIgnoreCase));
         Settings.OnlinePending.RemoveAll(p => p.StartsWith(id + "|", StringComparison.OrdinalIgnoreCase));
-        if (!Settings.OnlineGone.Contains(id, StringComparer.OrdinalIgnoreCase)) Settings.OnlineGone.Add(id);
+        Settings.OnlineGone.RemoveAll(g => g.Split('|')[0].Equals(id, StringComparison.OrdinalIgnoreCase));
+        Settings.OnlineGone.Add($"{id}|{DateTime.UtcNow:o}");
         Settings.Save();
         LoadHistory();
         Notice = L.T("Wird entfernt. Nach der nächsten Prüfung ist es aus der Online-Liste verschwunden.",
@@ -683,6 +712,13 @@ public sealed partial class MainViewModel
 
     /// <summary>Das gewählte Ergebnis steht schon in der Online-Liste: der Knopf nimmt es wieder heraus.</summary>
     public bool SelectedIsShared => SelectedRun is { IsShared: true };
+
+    /// <summary>Name und Hinweis des Teilen-Knopfs, passend zu dem, was er gerade tut.</summary>
+    public string ShareLabel => SelectedIsShared ? L.T("Aus Online-Liste nehmen", "Remove from online list") : L.T("Online teilen", "Share online");
+
+    public string ShareTip => SelectedIsShared
+        ? L.T("Ergebnis aus der öffentlichen Online-Liste nehmen; es verschwindet nach der nächsten Prüfung", "Remove the result from the public online list; it disappears after the next check")
+        : L.T("Ergebnis mit einem Klick in die öffentliche Online-Liste stellen, ohne Anmeldung (vorher siehst du, was gesendet wird)", "Put the result into the public online list with one click, no sign-in (you see beforehand what is sent)");
 
     /// <summary>„Online teilen“ für das gewählte Ergebnis möglich? (Knopf ausgrauen; den Grund nennt der Klick.)</summary>
     public bool CanShareSelected => SelectedRun is { IsImported: false } s && s.Kind != "ref";

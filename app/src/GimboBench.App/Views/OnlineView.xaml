@@ -12,10 +12,10 @@
         </Grid.RowDefinitions>
         <DockPanel Margin="0,0,0,22">
             <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center" Orientation="Horizontal">
-                <Button Command="{Binding RefreshOnlineCommand}" Style="{StaticResource Ghost}" IsEnabled="{Binding OnlineEnabled}" ToolTip="{local:T 'Liste neu von GitHub laden', 'Reload the list from GitHub'}">
+                <Button Command="{Binding RefreshOnlineCommand}" Style="{StaticResource Ghost}" IsEnabled="{Binding OnlineEnabled}" ToolTip="{local:T 'Liste neu von GitHub laden', 'Reload the list from GitHub'}" AutomationProperties.Name="{local:T 'Aktualisieren', 'Refresh'}">
                     <StackPanel Orientation="Horizontal"><ui:SymbolIcon Margin="0,0,6,0" FontSize="14" Symbol="ArrowSync24" /><TextBlock Text="{local:T 'Aktualisieren', 'Refresh'}" /></StackPanel>
                 </Button>
-                <Button Margin="8,0,0,0" Command="{Binding OpenOnlineRepoCommand}" Style="{StaticResource Ghost}" ToolTip="{local:T 'Alle Ergebnisse und die Prüfung auf GitHub ansehen', 'See all results and the check on GitHub'}">
+                <Button Margin="8,0,0,0" Command="{Binding OpenOnlineRepoCommand}" Style="{StaticResource Ghost}" ToolTip="{local:T 'Alle Ergebnisse und die Prüfung auf GitHub ansehen', 'See all results and the check on GitHub'}" AutomationProperties.Name="{local:T 'Auf GitHub', 'On GitHub'}">
                     <StackPanel Orientation="Horizontal"><ui:SymbolIcon Margin="0,0,6,0" FontSize="14" Symbol="Open24" /><TextBlock Text="{local:T 'Auf GitHub', 'On GitHub'}" /></StackPanel>
                 </Button>
             </StackPanel>
@@ -74,7 +74,7 @@
                 <Grid>
                     <TextBlock Margin="16" Style="{StaticResource Muted}" TextWrapping="Wrap" TextTrimming="None" Text="{local:T 'Noch keine Ergebnisse online. Teile als Erstes deins: Ergebnisse → Online teilen.', 'No results online yet. Be the first to share yours: Results → Share online.'}" Visibility="{Binding OnlineEmpty, Converter={StaticResource Vis}}" />
                     <TextBlock Margin="16" Style="{StaticResource Muted}" Text="{local:T 'Keine Treffer für diese Suche.', 'No matches for this search.'}" Visibility="{Binding OnlineNoHits, Converter={StaticResource Vis}}" />
-                    <ListBox Background="Transparent" BorderThickness="0" ItemsSource="{Binding OnlineItems}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                    <ListBox Background="Transparent" BorderThickness="0" ItemsSource="{Binding OnlineItems}" KeyboardNavigation.TabNavigation="Continue" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                              VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.ScrollUnit="Pixel">
                         <ListBox.ItemContainerStyle>
                             <Style TargetType="ListBoxItem">
@@ -122,7 +122,7 @@
                                     <c:Meter Grid.Column="2" Height="6" VerticalAlignment="Center" Value="{Binding Fraction}" Fill="{Binding Color}" />
                                     <TextBlock Grid.Column="3" HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource Num}" FontSize="20" Text="{Binding ScoreText}" />
                                     <StackPanel Grid.Column="4" HorizontalAlignment="Right" VerticalAlignment="Center" Orientation="Horizontal">
-                                        <Button Command="{Binding DataContext.CompareOnlineCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" CommandParameter="{Binding Entry}" Style="{StaticResource Ghost}" ToolTip="{local:T 'Test für Test neben dein eigenes Ergebnis stellen', 'Put it next to your own result, test by test'}">
+                                        <Button Command="{Binding DataContext.CompareOnlineCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" CommandParameter="{Binding Entry}" Style="{StaticResource Ghost}" ToolTip="{local:T 'Test für Test neben dein eigenes Ergebnis stellen', 'Put it next to your own result, test by test'}" AutomationProperties.Name="{local:T 'Vergleichen', 'Compare'}" AutomationProperties.HelpText="{Binding Entry.Cpu}">
                                             <StackPanel Orientation="Horizontal"><ui:SymbolIcon Margin="0,0,6,0" FontSize="14" Symbol="ArrowSwap24" /><TextBlock Text="{local:T 'Vergleichen', 'Compare'}" /></StackPanel>
                                         </Button>
                                         <Button Margin="6,0,0,0" Command="{Binding DataContext.OpenOnlineIssueCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" CommandParameter="{Binding Entry}" Style="{StaticResource Ghost}" Visibility="{Binding HasIssue, Converter={StaticResource Vis}}" ToolTip="{local:T 'Eintrag auf GitHub', 'Entry on GitHub'}" AutomationProperties.Name="{local:T 'Eintrag auf GitHub', 'Entry on GitHub'}">

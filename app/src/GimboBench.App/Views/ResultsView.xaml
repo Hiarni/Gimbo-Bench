@@ -17,23 +17,23 @@
             </StackPanel>
             <!-- Knöpfe brechen bei schmalem Fenster in eine zweite Zeile um, statt den Titel zu überdecken -->
             <WrapPanel HorizontalAlignment="Right" VerticalAlignment="Center" Orientation="Horizontal">
-                <Button Margin="0,4,0,4" Command="{Binding ShareOnlineCommand}" Style="{StaticResource Ghost}" IsEnabled="{Binding CanShareSelected}" Visibility="{Binding OnlineEnabled, Converter={StaticResource Vis}}" ToolTip="{local:T 'Ergebnis mit einem Klick in die öffentliche Online-Liste stellen, ohne Anmeldung (vorher siehst du, was gesendet wird)', 'Put the result into the public online list with one click, no sign-in (you see beforehand what is sent)'}">
+                <Button Margin="0,4,0,4" Command="{Binding ShareOnlineCommand}" Style="{StaticResource Ghost}" IsEnabled="{Binding CanShareSelected}" Visibility="{Binding OnlineEnabled, Converter={StaticResource Vis}}" ToolTip="{Binding ShareTip}" AutomationProperties.Name="{Binding ShareLabel}">
                     <StackPanel Orientation="Horizontal">
                         <ui:SymbolIcon Margin="0,0,6,0" FontSize="14" Symbol="Globe24" />
                         <TextBlock Text="{local:T 'Online teilen', 'Share online'}" Visibility="{Binding SelectedIsShared, Converter={StaticResource NotVis}}" />
                         <TextBlock Text="{local:T 'Aus Online-Liste nehmen', 'Remove from online list'}" Visibility="{Binding SelectedIsShared, Converter={StaticResource Vis}}" />
                     </StackPanel>
                 </Button>
-                <Button Margin="8,4,0,4" Command="{Binding CopyShareImageCommand}" Style="{StaticResource Ghost}" IsEnabled="{Binding HasSelection}" ToolTip="{local:T 'Ergebnis als Bild in die Zwischenablage, zum Einfügen in Chat oder Forum', 'Result as an image on the clipboard, to paste into a chat or forum'}">
+                <Button Margin="8,4,0,4" Command="{Binding CopyShareImageCommand}" Style="{StaticResource Ghost}" IsEnabled="{Binding HasSelection}" ToolTip="{local:T 'Ergebnis als Bild in die Zwischenablage, zum Einfügen in Chat oder Forum', 'Result as an image on the clipboard, to paste into a chat or forum'}" AutomationProperties.Name="{local:T 'Bild kopieren', 'Copy image'}">
                     <StackPanel Orientation="Horizontal"><ui:SymbolIcon Margin="0,0,6,0" FontSize="14" Symbol="Share24" /><TextBlock Text="{local:T 'Bild kopieren', 'Copy image'}" /></StackPanel>
                 </Button>
-                <Button Margin="8,4,0,4" Command="{Binding SaveShareImageCommand}" Style="{StaticResource Ghost}" IsEnabled="{Binding HasSelection}">
+                <Button Margin="8,4,0,4" Command="{Binding SaveShareImageCommand}" Style="{StaticResource Ghost}" IsEnabled="{Binding HasSelection}" AutomationProperties.Name="{local:T 'Bild speichern', 'Save image'}">
                     <StackPanel Orientation="Horizontal"><ui:SymbolIcon Margin="0,0,6,0" FontSize="14" Symbol="Image24" /><TextBlock Text="{local:T 'Bild speichern', 'Save image'}" /></StackPanel>
                 </Button>
-                <Button Margin="8,4,0,4" Command="{Binding ExportRunCommand}" Style="{StaticResource Ghost}" IsEnabled="{Binding HasSelection}" ToolTip="{local:T 'Ergebnisdatei mit allen Werten und dem System-Setup, zum Vergleichen auf einem anderen PC', 'Result file with all values and the system setup, for comparing on another PC'}">
+                <Button Margin="8,4,0,4" Command="{Binding ExportRunCommand}" Style="{StaticResource Ghost}" IsEnabled="{Binding HasSelection}" ToolTip="{local:T 'Ergebnisdatei mit allen Werten und dem System-Setup, zum Vergleichen auf einem anderen PC', 'Result file with all values and the system setup, for comparing on another PC'}" AutomationProperties.Name="{local:T 'Exportieren', 'Export'}">
                     <StackPanel Orientation="Horizontal"><ui:SymbolIcon Margin="0,0,6,0" FontSize="14" Symbol="ArrowExportUp24" /><TextBlock Text="{local:T 'Exportieren', 'Export'}" /></StackPanel>
                 </Button>
-                <Button Margin="8,4,0,4" Command="{Binding ImportRunsCommand}" Style="{StaticResource Ghost}" ToolTip="{local:T 'Ergebnisdatei eines anderen PCs einlesen und vergleichen', 'Import a result file from another PC and compare'}">
+                <Button Margin="8,4,0,4" Command="{Binding ImportRunsCommand}" Style="{StaticResource Ghost}" ToolTip="{local:T 'Ergebnisdatei eines anderen PCs einlesen und vergleichen', 'Import a result file from another PC and compare'}" AutomationProperties.Name="{local:T 'Importieren', 'Import'}">
                     <StackPanel Orientation="Horizontal"><ui:SymbolIcon Margin="0,0,6,0" FontSize="14" Symbol="ArrowImport24" /><TextBlock Text="{local:T 'Importieren', 'Import'}" /></StackPanel>
                 </Button>
                 <Button Margin="8,4,0,4" Command="{Binding DeleteRunCommand}" Style="{StaticResource Ghost}" IsEnabled="{Binding HasSelection}" ToolTip="{local:T 'Gewähltes Ergebnis löschen', 'Delete the selected result'}" AutomationProperties.Name="{local:T 'Gewähltes Ergebnis löschen', 'Delete the selected result'}">
@@ -446,7 +446,8 @@
                                                         <TextBlock x:Name="Delta" HorizontalAlignment="Right" FontSize="12" Foreground="{StaticResource Text3}" Text="{Binding DeltaWords}" />
                                                     </StackPanel>
                                                     <Button Grid.Column="2" VerticalAlignment="Center" Style="{StaticResource Ghost}"
-                                                            Command="{Binding DataContext.CompareOnlineCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding Entry}">
+                                                            Command="{Binding DataContext.CompareOnlineCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding Entry}"
+                                                            AutomationProperties.Name="{local:T 'Vergleichen', 'Compare'}" AutomationProperties.HelpText="{Binding Entry.Cpu}">
                                                         <StackPanel Orientation="Horizontal"><ui:SymbolIcon Margin="0,0,6,0" FontSize="14" Symbol="ArrowSwap24" /><TextBlock Text="{local:T 'Vergleichen', 'Compare'}" /></StackPanel>
                                                     </Button>
                                                 </Grid>

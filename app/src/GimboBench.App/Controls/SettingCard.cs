@@ -1,5 +1,7 @@
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Data;
 using Wpf.Ui.Controls;
 
 namespace GimboBench.App.Controls;
@@ -27,6 +29,14 @@ public sealed class SettingCard : ContentControl
 
     public static readonly DependencyProperty HelpProperty =
         DependencyProperty.Register(nameof(Help), typeof(string), typeof(SettingCard), new PropertyMetadata("", OnHelpChanged));
+
+    /// <summary>Bildschirmleser: Schalter und Auswahl tragen den Titel der Zeile als Namen, sonst hieße es nur „Umschalter, an“.</summary>
+    protected override void OnContentChanged(object oldContent, object newContent)
+    {
+        base.OnContentChanged(oldContent, newContent);
+        if (newContent is FrameworkElement fe && string.IsNullOrEmpty(AutomationProperties.GetName(fe)))
+            fe.SetBinding(AutomationProperties.NameProperty, new Binding(nameof(Header)) { Source = this });
+    }
 
     public string Header
     {
