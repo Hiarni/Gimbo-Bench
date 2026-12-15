@@ -32,7 +32,7 @@ public sealed class AmdZen : IDisposable
 
     public sealed record PmTable(uint Version, float[] Values)
     {
-        public float At(int offset) => offset / 4 < Values.Length ? Values[offset / 4] : float.NaN;
+        public float At(int offset) => offset >= 0 && offset / 4 < Values.Length ? Values[offset / 4] : float.NaN;
     }
 
     /// <summary>Warum die PM-Tabelle fehlt (für die Anzeige), sonst null.</summary>

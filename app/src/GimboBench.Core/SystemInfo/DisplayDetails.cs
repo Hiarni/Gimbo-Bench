@@ -313,10 +313,10 @@ public static class DisplayDetails
                                 e.VrrMax = b[p + 7];
                             }
                         }
-                        else if (oui == 0xC45DD8 && len >= 10)
+                        else if (oui == 0xC45DD8 && len >= 9)
                         {
-                            // HDMI-Forum-Block: VRR ab HDMI 2.1; VRRmin steht im 10. Byte, das 9. trägt ALLM und Co.
-                            int vmin = b[p + 10] & 0x3F;
+                            // HDMI-Forum-Block (ab dem Kopfbyte gezählt): VRRmin in Byte 9, Bits 5–0 (wie drm_edid.c); Byte 8 trägt ALLM und Co.
+                            int vmin = b[p + 9] & 0x3F;
                             if (vmin > 0) e.HdmiVrr = true;
                         }
                     }

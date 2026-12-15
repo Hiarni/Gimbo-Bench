@@ -6,9 +6,9 @@ namespace GimboBench.Core.LowLevel;
 /// Grenzen (Ppt, Tdc, Edc, Thm): Grenzwert am Offset, aktueller Wert 4 Byte dahinter.
 /// </summary>
 public sealed record PmOffsets(bool Known, int Fclk = -1, int Uclk = -1, int Mclk = -1, int Vsoc = -1, int Vddp = -1, int VddgIod = -1, int VddgCcd = -1,
-                               int Vmisc = -1, int Ppt = -1, int Tdc = -1, int Edc = -1, int Thm = -1, int Fmax = -1)
+                               int Vmisc = -1, int Ppt = -1, int Tdc = -1, int Edc = -1, int Thm = -1)
 {
-    public static PmOffsets For(int family, uint version)
+    public static PmOffsets For(uint version)
     {
         return (version >> 16) switch
         {

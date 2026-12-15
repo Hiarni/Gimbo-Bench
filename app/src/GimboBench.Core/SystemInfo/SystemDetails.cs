@@ -489,9 +489,8 @@ public static class SystemDetails
         {
         }
         if (GetSystemPowerStatus(out var ps) && ps.AcLineStatus != 255)
-            g.Add("Stromversorgung", "Power source", ps.AcLineStatus == 1 ? L.T("Netzteil", "AC power")
-                : ps.BatteryLifePercent > 100 ? L.T("Akku", "battery") // 255 = Ladestand unbekannt
-                : L.T($"Akku ({ps.BatteryLifePercent} %)", $"battery ({ps.BatteryLifePercent} %)"));
+            // ohne Ladestand: er steht in jedem Ergebnis und machte Läufe desselben Laptops sonst scheinbar verschieden
+            g.Add("Stromversorgung", "Power source", ps.AcLineStatus == 1 ? L.T("Netzteil", "AC power") : L.T("Akku", "battery"));
     }
 
     private static string? PowerPlan()

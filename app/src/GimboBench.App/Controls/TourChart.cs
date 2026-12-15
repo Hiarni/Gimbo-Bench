@@ -59,9 +59,9 @@ public sealed class TourChart : FrameworkElement
         }
 
         // je Welt: Schleier für die Spitzen, Linie für den Schnitt
-        int cols = Math.Max(2, (int)w);
         foreach (var seg in d.Segments)
         {
+            if (seg.End <= seg.Start) continue; // Welt ohne Bilder (abgebrochen): nichts zu zeichnen
             var c = Paint.ColorOf(seg.Color);
             var area = new StreamGeometry();
             var line = new StreamGeometry();

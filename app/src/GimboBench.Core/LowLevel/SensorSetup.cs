@@ -19,12 +19,23 @@ public static class SensorSetup
 
     private static string Safe(string s) => new(s.Select(c => char.IsLetterOrDigit(c) || c is '-' or '_' or '.' ? c : '_').ToArray());
 
+    /// <summary>Läuft die eigene Aufgabe noch im Benutzerkonto (eingerichtet vor 1.5.2)? Gesetzt von <see cref="IsInstalled"/>.
+    /// Solche Aufgaben übernehmen die Umgebungsvariablen des Kontos und gehören aufgefrischt.</summary>
+    public static bool OwnTaskIsOld { get; private set; }
+
     /// <summary>Eingerichtet? (Aufgabe vorhanden und Kopie da.) Fragt die Aufgabenplanung ab, daher nicht im UI-Thread aufrufen.</summary>
     public static bool IsInstalled()
     {
         if (!File.Exists(Marker)) return false;
-        return Run("schtasks.exe", ["/query", "/tn", TaskName(Environment.UserName)]) == 0;
+        var (rc, xml) = Output("schtasks.exe", ["/query", "/tn", TaskName(Environment.UserName), "/xml"]);
+        OwnTaskIsOld = rc == 0 && !xml.Contains("<UserId>S-1-5-18</UserId>", StringComparison.Ordinal);
+        return rc == 0;
     }
+
+    /// <summary>Auffrischen nötig: Kopie älter als diese App oder Aufgabe noch im Benutzerkonto. Eine neuere Kopie (aus einem
+    /// anderen Konto mit neuerer App) gilt nicht als veraltet, sonst stufte das Auffrischen sie zurück.</summary>
+    public static bool Outdated(string appVersion) =>
+        OwnTaskIsOld || (Util.AppUpdate.ParseVersion(InstalledVersion()) is { } have && Util.AppUpdate.ParseVersion(appVersion) is { } mine && have < mine);
 
     /// <summary>Version der eingerichteten Kopie (z. B. „1.2.2“), sonst null.</summary>
     public static string? InstalledVersion()
@@ -38,6 +49,15 @@ public static class SensorSetup
     /// <summary>Im Prozess mit Adminrechten: Kopie anlegen und Aufgabe für das angegebene Konto registrieren.</summary>
     public static void Install(string sourceExe, string version, string userSid, string userName)
     {
+        // landet im SDDL der Aufgabe: nur eine gültige SID
+        userSid = new System.Security.Principal.SecurityIdentifier(userSid).Value;
+        // eine neuere Kopie (andere App eines anderen Kontos) bleibt; nur die Aufgabe dieses Kontos zeigt auf sie
+        if (Util.AppUpdate.ParseVersion(InstalledVersion()) is { } have && Util.AppUpdate.ParseVersion(version) is { } mine && have > mine
+            && new[] { "Gimbo Bench Sensoren.exe", "GimboBench.exe" }.Select(n => Path.Combine(Folder, n)).FirstOrDefault(File.Exists) is { } newer)
+        {
+            CreateTask(newer, userSid, userName);
+            return;
+        }
         StopRunningHelpers();
         Directory.CreateDirectory(Folder);
         // alte Kopie entfernen (außer laufenden Dateien, die beim nächsten Mal weichen)
@@ -64,7 +84,11 @@ public static class SensorSetup
             target = Path.Combine(Folder, Path.GetFileName(sourceExe));
         }
         File.WriteAllLines(Marker, [version, DateTime.Now.ToString("o")]);
+        CreateTask(target, userSid, userName);
+    }
 
+    private static void CreateTask(string target, string userSid, string userName)
+    {
         var xml = TaskXml(target, userSid);
         // im geschützten Ordner, nicht in %TEMP%: dort könnte ein Programm des Kontos die Datei austauschen, bevor schtasks sie liest
         var tmp = Path.Combine(Folder, "task.xml");
@@ -92,6 +116,13 @@ public static class SensorSetup
             if (Directory.Exists(Folder)) Directory.Delete(Folder, true);
             var parent = Path.GetDirectoryName(Folder)!;
             if (Directory.Exists(parent) && !Directory.EnumerateFileSystemEntries(parent).Any()) Directory.Delete(parent);
+            // was der Helfer als SYSTEM vor seinem Neustart entpackt hat (Temp-Ordner von SYSTEM, je nach Windows-Version)
+            var win = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+            foreach (var temp in new[] { "SystemTemp", "Temp" })
+            {
+                var extracted = Path.Combine(win, temp, ".net", "Gimbo Bench Sensoren");
+                try { if (Directory.Exists(extracted)) Directory.Delete(extracted, true); } catch { }
+            }
         }
         catch
         {
@@ -99,25 +130,13 @@ public static class SensorSetup
         }
     }
 
-    private static bool OtherUsersTasks()
-    {
-        try
-        {
-            var psi = new ProcessStartInfo("schtasks.exe") { CreateNoWindow = true, UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };
-            foreach (var a in new[] { "/query", "/fo", "csv", "/nh" }) psi.ArgumentList.Add(a);
-            using var p = Process.Start(psi)!;
-            var text = p.StandardOutput.ReadToEnd();
-            p.WaitForExit(15000);
-            return text.Contains(@"\Gimbo Bench\", StringComparison.OrdinalIgnoreCase);
-        }
-        catch
-        {
-            return false;
-        }
-    }
+    private static bool OtherUsersTasks() =>
+        Output("schtasks.exe", ["/query", "/fo", "csv", "/nh"]).Text.Contains(@"\Gimbo Bench\", StringComparison.OrdinalIgnoreCase);
 
     private static void StopRunningHelpers()
     {
+        // Der Helfer läuft als SYSTEM: ein Administrator darf ihn nur mit eingeschaltetem Debug-Recht beenden
+        try { Process.EnterDebugMode(); } catch { }
         foreach (var p in Process.GetProcesses())
         {
             try
@@ -183,21 +202,24 @@ public static class SensorSetup
         </Task>
         """;
 
-    private static int Run(string exe, string[] args)
+    private static int Run(string exe, string[] args) => Output(exe, args).Rc;
+
+    private static (int Rc, string Text) Output(string exe, string[] args)
     {
         try
         {
             var psi = new ProcessStartInfo(exe) { CreateNoWindow = true, UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };
             foreach (var a in args) psi.ArgumentList.Add(a);
             using var p = Process.Start(psi)!;
-            p.StandardOutput.ReadToEnd();
-            p.StandardError.ReadToEnd();
+            var errTask = p.StandardError.ReadToEndAsync();
+            var text = p.StandardOutput.ReadToEnd();
+            errTask.Wait(15000);
             p.WaitForExit(15000);
-            return p.ExitCode;
+            return (p.ExitCode, text);
         }
         catch
         {
-            return -1;
+            return (-1, "");
         }
     }
 }

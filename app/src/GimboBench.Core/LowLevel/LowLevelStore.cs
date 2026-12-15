@@ -88,9 +88,6 @@ public static class LowLevelStore
         var ram = groups.FirstOrDefault(g => g.Key == "ram");
         ram?.Rows.RemoveAll(r => RamRowNames.Contains(r.De));
         if (rep == null) return;
-        // Boost-Grenze gleich hinter den Grundtakt des Prozessors
-        if (cpu != null && rep.Groups.FirstOrDefault(g => g.Key == "oc")?.Rows.FirstOrDefault(r => r.De == "Boost-Grenze (Fmax)") is { } fmax)
-            cpu.Rows.Insert(Math.Max(0, cpu.Rows.FindIndex(r => r.De == "Grundtakt") + 1), new InfoRow(fmax.De, fmax.En, fmax.Value));
         if (ram == null) return;
         var timings = rep.Groups.FirstOrDefault(g => g.Key == "timings");
         var oc = rep.Groups.FirstOrDefault(g => g.Key == "oc");

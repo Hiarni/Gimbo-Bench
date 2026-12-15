@@ -111,9 +111,9 @@
                                             </DockPanel>
                                             <DockPanel Grid.Row="1" Margin="0,14,0,0" VerticalAlignment="Bottom" Visibility="{Binding Planned, Converter={StaticResource NotVis}}">
                                                 <Button DockPanel.Dock="Right" VerticalAlignment="Bottom" Height="36"
-                                                        Command="{Binding DataContext.RunWorldCommand, RelativeSource={RelativeSource AncestorType=ItemsControl, AncestorLevel=2}}"
+                                                        Command="{Binding DataContext.RunWorldCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                                         CommandParameter="{Binding}"
-                                                        IsEnabled="{Binding DataContext.CanStart, RelativeSource={RelativeSource AncestorType=ItemsControl, AncestorLevel=2}}"
+                                                        IsEnabled="{Binding DataContext.CanStart, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                                         Style="{StaticResource GoButton}">
                                                     <StackPanel Orientation="Horizontal">
                                                         <ui:SymbolIcon Margin="0,0,6,0" FontSize="15" Symbol="Play24" Filled="True" />

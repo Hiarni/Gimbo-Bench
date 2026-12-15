@@ -17,7 +17,7 @@
 - Even safer sensor helper: it runs under the Windows system account instead of your user account, so no other program can slip program parts into it. After the update, click “Refresh” once under Settings › Sensors
 
 <details>
-<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-en-11.svg" alt="11 bug fixes – Show list"></picture></summary>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-en-23.svg" alt="23 bug fixes – Show list"></picture></summary>
 
 <br>
 
@@ -34,6 +34,18 @@
 | <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | An accidentally chosen huge file is rejected right away when importing instead of hanging the app |
 | <picture><img src="https://img.shields.io/badge/Setup-64748B?style=flat-square" alt="Setup"></picture> | Uninstalling no longer removes the autostart of a portable copy |
 | <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | The note “Applies after restarting” also appears when switching the language to “Automatic” |
+| <picture><img src="https://img.shields.io/badge/Sensors-14B8A6?style=flat-square" alt="Sensors"></picture> | The app detects a sensor helper set up by an older version and explicitly asks for a refresh, because the old setup has a security gap |
+| <picture><img src="https://img.shields.io/badge/Sensors-14B8A6?style=flat-square" alt="Sensors"></picture> | Refreshing and removing reliably stop a running sensor helper instead of failing on its locked files |
+| <picture><img src="https://img.shields.io/badge/Sensors-14B8A6?style=flat-square" alt="Sensors"></picture> | An older app in another Windows account no longer replaces a newer sensor helper with its older version |
+| <picture><img src="https://img.shields.io/badge/Sensors-14B8A6?style=flat-square" alt="Sensors"></picture> | The app only accepts values from the real sensor helper, not from a program posing as the helper |
+| <picture><img src="https://img.shields.io/badge/Setup-64748B?style=flat-square" alt="Setup"></picture> | Uninstalling only asks for admin rights if this account set up the sensor helper, and also removes its unpacked files |
+| <picture><img src="https://img.shields.io/badge/Benchmark-3B82F6?style=flat-square" alt="Benchmark"></picture> | The render test no longer measures up to 40 % too high or too low depending on the image area when it runs briefly or on one core |
+| <picture><img src="https://img.shields.io/badge/System_info-10B981?style=flat-square" alt="System info"></picture> | Variable refresh rate over HDMI 2.1 is detected correctly |
+| <picture><img src="https://img.shields.io/badge/System_info-10B981?style=flat-square" alt="System info"></picture> | Stacked DDR4 modules (3DS) show their full size |
+| <picture><img src="https://img.shields.io/badge/3D_world_tour-EC4899?style=flat-square" alt="3D world tour"></picture> | The start buttons of the individual 3D worlds respond again |
+| <picture><img src="https://img.shields.io/badge/3D_world_tour-EC4899?style=flat-square" alt="3D world tour"></picture> | The world tour chart no longer crashes on an aborted world |
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | A run with only one 3D world shows its points in the list instead of 0 |
+| <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | Progress bars show the app's colour gradient again |
 
 </details>
 

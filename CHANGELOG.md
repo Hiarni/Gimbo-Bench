@@ -17,7 +17,7 @@
 - Noch sicherer Sensor-Helfer: Er läuft im Systemkonto von Windows statt in deinem Benutzerkonto, damit kein anderes Programm ihm Programmteile unterschieben kann. Nach dem Update einmal unter Einstellungen › Sensoren „Auffrischen“ klicken
 
 <details>
-<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-de-11.svg" alt="11 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-de-23.svg" alt="23 Fehlerbehebungen – Liste anzeigen"></picture></summary>
 
 <br>
 
@@ -34,6 +34,18 @@
 | <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Eine versehentlich gewählte riesige Datei wird beim Einlesen sofort abgelehnt, statt die App hängen zu lassen |
 | <picture><img src="https://img.shields.io/badge/Setup-64748B?style=flat-square" alt="Setup"></picture> | Deinstallieren entfernt nicht mehr den Autostart einer portablen Kopie |
 | <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Der Hinweis „Gilt nach einem Neustart“ erscheint auch beim Wechsel der Sprache auf „Automatisch“ |
+| <picture><img src="https://img.shields.io/badge/Sensoren-14B8A6?style=flat-square" alt="Sensoren"></picture> | Die App erkennt einen Sensor-Helfer aus einer älteren Version und bittet ausdrücklich ums Auffrischen, weil die alte Einrichtung eine Sicherheitslücke hat |
+| <picture><img src="https://img.shields.io/badge/Sensoren-14B8A6?style=flat-square" alt="Sensoren"></picture> | Auffrischen und Entfernen beenden einen laufenden Sensor-Helfer zuverlässig, statt an seinen gesperrten Dateien zu scheitern |
+| <picture><img src="https://img.shields.io/badge/Sensoren-14B8A6?style=flat-square" alt="Sensoren"></picture> | Eine ältere App in einem anderen Windows-Konto ersetzt einen neueren Sensor-Helfer nicht mehr durch ihre ältere Fassung |
+| <picture><img src="https://img.shields.io/badge/Sensoren-14B8A6?style=flat-square" alt="Sensoren"></picture> | Die App nimmt Werte nur vom echten Sensor-Helfer an, nicht von einem Programm, das sich als Helfer ausgibt |
+| <picture><img src="https://img.shields.io/badge/Setup-64748B?style=flat-square" alt="Setup"></picture> | Deinstallieren fragt nur nach Adminrechten, wenn dieses Konto den Sensor-Helfer eingerichtet hat, und räumt seine entpackten Dateien mit weg |
+| <picture><img src="https://img.shields.io/badge/Messung-3B82F6?style=flat-square" alt="Messung"></picture> | Der Render-Test misst bei kurzer Dauer und auf einem Kern nicht mehr je nach Bildausschnitt bis zu 40 % zu hoch oder zu niedrig |
+| <picture><img src="https://img.shields.io/badge/Systeminfo-10B981?style=flat-square" alt="Systeminfo"></picture> | Variable Bildrate über HDMI 2.1 wird richtig erkannt |
+| <picture><img src="https://img.shields.io/badge/Systeminfo-10B981?style=flat-square" alt="Systeminfo"></picture> | Gestapelte DDR4-Module (3DS) zeigen ihre volle Größe |
+| <picture><img src="https://img.shields.io/badge/3D--Weltenreise-EC4899?style=flat-square" alt="3D-Weltenreise"></picture> | Die Start-Knöpfe der einzelnen 3D-Welten reagieren wieder |
+| <picture><img src="https://img.shields.io/badge/3D--Weltenreise-EC4899?style=flat-square" alt="3D-Weltenreise"></picture> | Das Diagramm der Weltenreise stürzt bei einer abgebrochenen Welt nicht mehr ab |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Ein Lauf mit nur einer 3D-Welt zeigt in der Liste ihre Punkte statt 0 |
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Fortschrittsbalken zeigen wieder den Farbverlauf der App |
 
 </details>
 

@@ -146,7 +146,7 @@ public static class LowLevelReader
         using var zen = AmdZen.Open();
         var sig = CpuDetails.Signature();
         var pm = zen.ReadPmTable();
-        var o = PmOffsets.For(sig.Family, pm?.Version ?? 0);
+        var o = PmOffsets.For(pm?.Version ?? 0);
         if (Dump && pm != null && _current != null)
             _current.PmDump = $"0x{pm.Version:X6}" + Environment.NewLine + string.Join(Environment.NewLine, pm.Values.Select((v, i) => $"0x{i * 4:X3} {v.ToString(System.Globalization.CultureInfo.InvariantCulture)}"));
 
@@ -171,7 +171,6 @@ public static class LowLevelReader
             if (o.Tdc >= 0) clk.Add("TDC (Dauerstrom)", "TDC (sustained current)", W(pm.At(o.Tdc), pm.At(o.Tdc + 4), "A"));
             if (o.Edc >= 0) clk.Add("EDC (Spitzenstrom)", "EDC (peak current)", W(pm.At(o.Edc), pm.At(o.Edc + 4), "A"));
             if (o.Thm >= 0) clk.Add("Temperaturgrenze", "Temperature limit", pm.At(o.Thm) is var t && t is > 40 and < 120 ? $"{t:0} °C" : "");
-            if (o.Fmax >= 0 && pm.At(o.Fmax) is var fm && fm is > 2.5f and < 7f) clk.Add("Boost-Grenze (Fmax)", "Boost limit (Fmax)", Fmt.N0(Math.Round(fm * 1000)) + " MHz");
         }
         if (zen.SmuVersion() is { } smu) clk.Add("SMU-Firmware", "SMU firmware", smu);
         if (pm == null && zen.PmError is { } pe) clk.Add("PM-Tabelle", "PM table", L.T("nicht lesbar: ", "not readable: ") + pe);

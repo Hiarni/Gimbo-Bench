@@ -38,10 +38,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         settings.LastSettingsTab = 0;
         Categories =
         [
-            new CategoryCard(BenchCategory.Cpu, L.T("Prozessor", "Processor"), "Fluent.Developer24", Res("CpuBrush")),
-            new CategoryCard(BenchCategory.Gpu, L.T("Grafik", "Graphics"), "Fluent.Cube24", Res("GpuBrush")),
-            new CategoryCard(BenchCategory.Memory, L.T("Arbeitsspeicher", "Memory"), "Fluent.Ram20", Res("MemBrush")),
-            new CategoryCard(BenchCategory.Disk, L.T("Laufwerk", "Storage"), "Fluent.HardDrive20", Res("DiskBrush")),
+            new CategoryCard(BenchCategory.Cpu, L.T("Prozessor", "Processor"), Res("CpuBrush")),
+            new CategoryCard(BenchCategory.Gpu, L.T("Grafik", "Graphics"), Res("GpuBrush")),
+            new CategoryCard(BenchCategory.Memory, L.T("Arbeitsspeicher", "Memory"), Res("MemBrush")),
+            new CategoryCard(BenchCategory.Disk, L.T("Laufwerk", "Storage"), Res("DiskBrush")),
         ];
         BuildTestRows();
         LoadHistory();

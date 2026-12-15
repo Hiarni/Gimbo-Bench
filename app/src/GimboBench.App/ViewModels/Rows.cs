@@ -113,17 +113,15 @@ public sealed partial class TestRow : ObservableObject
 /// <summary>Eine Kategorie auf der Übersicht (CPU, Grafik, Speicher, Laufwerk).</summary>
 public sealed partial class CategoryCard : ObservableObject
 {
-    public CategoryCard(BenchCategory cat, string name, string icon, Brush color)
+    public CategoryCard(BenchCategory cat, string name, Brush color)
     {
         Category = cat;
         Name = name;
-        Icon = icon;
         Color = color;
     }
 
     public BenchCategory Category { get; }
     public string Name { get; }
-    public string Icon { get; }
     public Brush Color { get; }
 
     [ObservableProperty] private double _score;
@@ -231,8 +229,10 @@ public sealed class RunItem
         _ => Run.Kind,
     };
 
-    /// <summary>Komplett-Test: Gesamtwert; Einzeltest: Wert seines Bereichs.</summary>
-    public string Total => Fmt.Score(Run.Kind == "all" ? Run.Total : Run.Categories.Select(c => Run.CategoryScore(c)).DefaultIfEmpty(0).Max());
+    /// <summary>Komplett-Test: Gesamtwert; Einzeltest: Wert seines Bereichs; nur eine 3D-Welt (zählt in keinen Bereich): ihre Punkte.</summary>
+    public string Total => Fmt.Score(Run.Kind == "all" ? Run.Total
+        : Run.Categories.Select(c => Run.CategoryScore(c)).DefaultIfEmpty(0).Max() is > 0 and var best ? best
+        : Run.Tests.Where(t => t.Ok).Select(t => t.Score).DefaultIfEmpty(0).Max());
 
     public Brush KindColor => Run.Kind switch
     {

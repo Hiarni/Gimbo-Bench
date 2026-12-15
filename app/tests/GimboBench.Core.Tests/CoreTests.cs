@@ -65,6 +65,13 @@ public class ScoringTests
     }
 
     [Fact]
+    public void RenderTilesComeOncePerPass()
+    {
+        var pt = new GimboBench.Core.Bench.Cpu.PathTracer(GimboBench.Core.Bench.Cpu.CpuBench.RenderWidth, GimboBench.Core.Bench.Cpu.CpuBench.RenderHeight);
+        Assert.Equal(Enumerable.Range(0, pt.TileCount), pt.Order.Order());
+    }
+
+    [Fact]
     public void WorldsDoNotChangeTheGraphicsScore()
     {
         // geteilt wird der Grafikwert ohne Welten: lokal muss er gleich sein

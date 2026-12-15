@@ -34,18 +34,6 @@ public sealed class NotConverter : IValueConverter
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => !(value is bool b && b);
 }
 
-/// <summary>Anteil 0…1 mal Breite des Elternelements (Balken).</summary>
-public sealed class FractionWidthConverter : IMultiValueConverter
-{
-    public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
-    {
-        if (values.Length < 2 || values[0] is not double f || values[1] is not double w) return 0.0;
-        return Math.Max(0, Math.Min(1, double.IsNaN(f) ? 0 : f)) * w;
-    }
-
-    public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture) => throw new NotSupportedException();
-}
-
 /// <summary>Auswahlknöpfe an eine Zahl oder Aufzählung binden.</summary>
 public sealed class EqualsConverter : IValueConverter
 {

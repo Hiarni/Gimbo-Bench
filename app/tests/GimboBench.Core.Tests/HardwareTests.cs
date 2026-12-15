@@ -69,7 +69,7 @@ public class HardwareTests
     [InlineData(0x999999u, -1, false)]
     public void PmTableOffsets(uint version, int fclk, bool known)
     {
-        var o = PmOffsets.For(0x19, version);
+        var o = PmOffsets.For(version);
         Assert.Equal(known, o.Known);
         Assert.Equal(fclk, o.Fclk);
     }
@@ -133,5 +133,20 @@ public class HardwareTests
         Assert.Equal(400, e.MaxNits, 1);
         Assert.True(e.FreeSync);
         Assert.Null(DisplayDetails.Edid.Parse(new byte[127]));
+    }
+
+    [Fact]
+    public void EdidReadsHdmiVrrFromByteNine()
+    {
+        var b = new byte[256];
+        for (int i = 1; i <= 6; i++) b[i] = 0xFF;
+        b[126] = 1;
+        b[128] = 0x02; b[129] = 3; b[130] = 16;
+        // HDMI-Forum-Block, 10 Byte Nutzlast: OUI D8 5D C4, VRRmin 40 in Byte 9, VRRmax 128 in Byte 10 (untere 6 Bits 0)
+        byte[] hf = [0x6A, 0xD8, 0x5D, 0xC4, 1, 0x78, 0, 0, 0, 40, 128];
+        hf.CopyTo(b, 132);
+        Assert.True(DisplayDetails.Edid.Parse(b)!.HdmiVrr);
+        b[132 + 9] = 0;
+        Assert.False(DisplayDetails.Edid.Parse(b)!.HdmiVrr);
     }
 }

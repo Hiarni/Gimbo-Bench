@@ -24,6 +24,8 @@ public sealed class Tray : IDisposable
     private readonly Action<string> _openPage;
     private readonly Action _exit;
     private TrayFlyout? _card;
+
+    private TrayFlyout NewCard() => new(_vm, _open, () => { _open(); _vm.RunAllCommand.Execute(null); });
     private ContextMenu? _menu;
     private DateTime _lastDouble;
 
@@ -94,7 +96,7 @@ public sealed class Tray : IDisposable
             }
             // Hat genau dieser Klick die Karte gerade geschlossen (Fokus verloren), nicht wieder öffnen.
             if (_card != null && (DateTime.UtcNow - _card.HiddenAt).TotalMilliseconds < 400) return;
-            _card ??= new TrayFlyout(_vm, _open, () => { _open(); _vm.RunAllCommand.Execute(null); });
+            _card ??= NewCard();
             _card.ShowAt(cursor);
             TakeForeground(new WindowInteropHelper(_card).Handle);
         };
@@ -136,7 +138,7 @@ public sealed class Tray : IDisposable
         menu.Items.Add(open);
         menu.Items.Add(Item(L.T("Sensoren anzeigen", "Show sensors"), SymbolRegular.Gauge24, () =>
         {
-            _card ??= new TrayFlyout(_vm, _open, () => { _open(); _vm.RunAllCommand.Execute(null); });
+            _card ??= NewCard();
             _card.ShowAt(Forms.Cursor.Position);
             TakeForeground(new WindowInteropHelper(_card).Handle);
         }));

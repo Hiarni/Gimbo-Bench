@@ -76,9 +76,31 @@ Filename: "{app}\{#AppExe}"; Parameters: "--deinstallieren"; Flags: runhidden wa
 Filename: "{app}\{#AppExe}"; Parameters: "--uninstall-sensors --user ""{username}"""; Verb: "runas"; Flags: shellexec waituntilterminated skipifdoesntexist; Check: SensorHelperInstalled; RunOnceId: "GimboSensoren"
 
 [Code]
-function SensorHelperInstalled: Boolean;
+// Name der Aufgabe wie SensorSetup.TaskName: Zeichen ausser Buchstaben, Ziffern, - _ . werden zu _ (Nicht-ASCII bleibt, wie char.IsLetter)
+function SafeName(S: String): String;
+var
+  I: Integer;
+  C: Char;
 begin
-  Result := DirExists(ExpandConstant('{commonpf64}\Gimbo Bench\Sensoren'));
+  Result := S;
+  for I := 1 to Length(Result) do
+  begin
+    C := Result[I];
+    if not (((C >= 'a') and (C <= 'z')) or ((C >= 'A') and (C <= 'Z')) or ((C >= '0') and (C <= '9'))
+            or (C = '-') or (C = '_') or (C = '.') or (Ord(C) >= 128)) then
+      Result[I] := '_';
+  end;
+end;
+
+// nur wenn dieses Konto eine eigene Aufgabe hat: sonst fragte das Deinstallieren umsonst nach Adminrechten
+function SensorHelperInstalled: Boolean;
+var
+  Rc: Integer;
+begin
+  Result := DirExists(ExpandConstant('{commonpf64}\Gimbo Bench\Sensoren'))
+    and Exec(ExpandConstant('{sys}\schtasks.exe'), '/query /tn "\Gimbo Bench\Sensoren (' + SafeName(ExpandConstant('{username}')) + ')"',
+             '', SW_HIDE, ewWaitUntilTerminated, Rc)
+    and (Rc = 0);
 end;
 
 [UninstallDelete]

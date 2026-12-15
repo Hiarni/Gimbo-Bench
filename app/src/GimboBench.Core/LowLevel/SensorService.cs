@@ -227,6 +227,9 @@ public static class SensorService
 
     [DllImport("kernel32.dll")]
     private static extern nint LocalFree(nint p);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    internal static extern bool GetNamedPipeServerSessionId(SafePipeHandle pipe, out uint sessionId);
 }
 
 /// <summary>Die App-Seite: verbindet sich mit dem Sensor-Helfer, startet ihn bei Bedarf über die Windows-Aufgabe.</summary>
@@ -306,6 +309,13 @@ public sealed class SensorClient : IDisposable
             {
                 // ohne Oberflächen-Thread weiter: StartHelper wartet auf schtasks und ließe sonst das Fenster stehen
                 await pipe.ConnectAsync(attempt == 0 ? 300 : 8000, ct).ConfigureAwait(false);
+                // Der echte Helfer läuft als SYSTEM in Sitzung 0, wohin kein normales Konto kommt: ein gleichnamiger Kanal eines
+                // anderen Kontos (falsche Werte) fällt so auf. Alte Aufgaben (vor 1.5.2) liefen noch in der Sitzung des Kontos.
+                if (!SensorSetup.OwnTaskIsOld && (!SensorService.GetNamedPipeServerSessionId(pipe.SafePipeHandle, out uint session) || session != 0))
+                {
+                    pipe.Dispose();
+                    return null;
+                }
                 return pipe;
             }
             catch (Exception) when (!ct.IsCancellationRequested)

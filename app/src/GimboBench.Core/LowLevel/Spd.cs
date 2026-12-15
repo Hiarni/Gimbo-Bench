@@ -203,7 +203,9 @@ public static class Spd
         int density = (d[4] & 0x0F) switch { 4 => 4, 5 => 8, 6 => 16, 7 => 32, 8 => 12, 9 => 24, _ => 0 };
         int width = 4 << (d[12] & 7), ranks = ((d[12] >> 3) & 7) + 1;
         int bus = 8 << (d[13] & 7);
-        long sizeGb = density > 0 ? (long)density * bus / width * ranks / 8 : 0;
+        // gestapelte Chips (3DS, Byte 6 Bits 1–0 = 10b): jede Lage ist ein eigener logischer Rank
+        int dies = (d[6] & 3) == 2 ? ((d[6] >> 4) & 7) + 1 : 1;
+        long sizeGb = density > 0 ? (long)density * bus / width * ranks * dies / 8 : 0;
         var dram = Maker(d[350], d[351]);
         g.Add("Speicherchips", "DRAM chips", string.Join(" · ", new[] { dram ?? "", density > 0 ? $"{density} Gbit" : "", $"x{width}" }.Where(x => x.Length > 0)));
         g.Add("Aufbau", "Organization", $"{(ranks == 1 ? "Single" : ranks == 2 ? "Dual" : ranks + "×")} Rank" + (sizeGb > 0 ? $" · {sizeGb} GB" : "") + ((d[13] >> 3 & 3) == 1 ? " · ECC" : ""));

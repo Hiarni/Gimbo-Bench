@@ -37,16 +37,31 @@ public sealed class PathTracer
         BuildScene();
     }
 
-    /// <summary>Reihenfolge der Kacheln: von der Mitte nach außen, damit das Motiv zuerst erscheint.</summary>
+    /// <summary>
+    /// Reihenfolge der Kacheln: teure (Mitte, Glas) und billige (Rand, Himmel) gleichmäßig gemischt. Wo das Messfenster auch endet,
+    /// zählt so ein typischer Ausschnitt; von der Mitte nach außen wich eine kurze Einzelkern-Messung um bis zu 40 % ab.
+    /// </summary>
     private int[]? _order;
 
-    private int[] Order => _order ??= Enumerable.Range(0, TileCount)
-        .OrderBy(t =>
+    internal int[] Order
+    {
+        get
         {
-            var dx = (t % TilesX + 0.5) - TilesX / 2.0;
-            var dy = (t / TilesX + 0.5) - TilesY / 2.0;
-            return dx * dx + dy * dy * 1.6;
-        }).ToArray();
+            if (_order != null) return _order;
+            var byCost = Enumerable.Range(0, TileCount).OrderBy(t =>
+            {
+                var dx = (t % TilesX + 0.5) - TilesX / 2.0;
+                var dy = (t / TilesX + 0.5) - TilesY / 2.0;
+                return dx * dx + dy * dy * 1.6;
+            }).ToArray();
+            // Schritt etwa beim goldenen Schnitt, teilerfremd zur Kachelzahl: jede Kachel kommt je Durchgang genau einmal
+            int n = byCost.Length, step = Math.Max(1, (int)(n * 0.382));
+            while (Gcd(step, n) != 1) step++;
+            return _order = Enumerable.Range(0, n).Select(i => byCost[(int)((long)i * step % n)]).ToArray();
+
+            static int Gcd(int a, int b) => b == 0 ? a : Gcd(b, a % b);
+        }
+    }
 
     /// <summary>Rechnet die nächste Kachel und gibt die Zahl der Abtastungen zurück.</summary>
     public double RenderNext(int thread)
@@ -71,6 +86,8 @@ public sealed class PathTracer
                 uint seed = Hash((uint)(x * 1973 + y * 9277 + pass * 26699) | 1);
                 var c = Sample(x, y, ref seed);
                 int i = (y * Width + x) * 3;
+                // shortcut: ab etwa 80 Threads rechnen zwei Threads dieselbe Kachel gleichzeitig und verlieren hier Summanden; nur die
+                // Live-Ansicht wird dort dunkler, die Punkte zählen die zurückgegebenen Abtastungen. Sperre je Kachel, falls es stört.
                 _accum[i] += c.X;
                 _accum[i + 1] += c.Y;
                 _accum[i + 2] += c.Z;

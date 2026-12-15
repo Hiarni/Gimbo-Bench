@@ -122,67 +122,65 @@ internal static class DemoData
     /// <summary>Ein Komplett-Test; <paramref name="factor"/> gibt je Test das Verhältnis zum Referenzwert.</summary>
     private static BenchRun Run(DateTime when, Func<string, double> factor, int seed, string cpu, string gpu, string ram, string os, List<SetupGroup> setup)
     {
+        var run = new BenchRun
         {
-            var run = new BenchRun
+            Kind = "all",
+            When = when,
+            AppVersion = "1.0.0",
+            TestVersion = Scoring.TestVersion,
+            Cpu = cpu,
+            Gpu = gpu,
+            Ram = ram,
+            Os = os,
+            Setup = setup,
+        };
+        var rnd = new Random(seed);
+        double F(string id) => factor(id) * (0.98 + rnd.NextDouble() * 0.04);
+        foreach (var t in CpuBench.Tests)
+        {
+            foreach (var suffix in new[] { "1", "n" })
             {
-                Kind = "all",
-                When = when,
-                AppVersion = "1.0.0",
-                TestVersion = Scoring.TestVersion,
-                Cpu = cpu,
-                Gpu = gpu,
-                Ram = ram,
-                Os = os,
-                Setup = setup,
-            };
-            var rnd = new Random(seed);
-            double F(string id) => factor(id) * (0.98 + rnd.NextDouble() * 0.04);
-            foreach (var t in CpuBench.Tests)
+                var id = $"cpu.{t.Id}.{suffix}";
+                var v = Scoring.Reference[id] * F(id);
+                run.Tests.Add(Make(id, BenchCategory.Cpu, t.De, t.En, v, t.Unit, true));
+            }
+        }
+        foreach (var (id, de, en, unit, hib) in new[]
+                 {
+                     ("mem.read", "Lesen", "Read", "GB/s", true), ("mem.write", "Schreiben", "Write", "GB/s", true),
+                     ("mem.copy", "Kopieren", "Copy", "GB/s", true), ("mem.latency", "Latenz", "Latency", "ns", false),
+                 })
+        {
+            var f = F(id);
+            var v = hib ? Scoring.Reference[id] * f : Scoring.Reference[id] / f;
+            var t = Make(id, BenchCategory.Memory, de, en, v, unit, hib);
+            if (id == "mem.latency")
             {
-                foreach (var (suffix, de, en) in new[] { ("1", "ein Kern", "single core"), ("n", "alle Kerne", "all cores") })
+                t.SeriesX = [];
+                t.Series = [];
+                long[] kb = [8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65536, 131072];
+                foreach (var k in kb)
                 {
-                    var id = $"cpu.{t.Id}.{suffix}";
-                    var v = Scoring.Reference[id] * F(id);
-                    run.Tests.Add(Make(id, BenchCategory.Cpu, t.De, t.En, v, t.Unit, true, (suffix == "1" ? "Threads 1" : "Threads 16")));
+                    t.SeriesX.Add(k * 1024);
+                    t.Series.Add(k <= 32 ? 0.9 : k <= 512 ? 2.8 + k / 512.0 : k <= 32768 ? 9 + k / 4096.0 : v * (0.75 + 0.25 * Math.Min(1, k / 131072.0)));
                 }
             }
-            foreach (var (id, de, en, unit, hib) in new[]
-                     {
-                         ("mem.read", "Lesen", "Read", "GB/s", true), ("mem.write", "Schreiben", "Write", "GB/s", true),
-                         ("mem.copy", "Kopieren", "Copy", "GB/s", true), ("mem.latency", "Latenz", "Latency", "ns", false),
-                     })
+            run.Tests.Add(t);
+        }
+        foreach (var d in DiskBench.Tests)
+        {
+            foreach (var (rw, de, en) in new[] { ("read", "Lesen", "Read"), ("write", "Schreiben", "Write") })
             {
-                var f = F(id);
-                var v = hib ? Scoring.Reference[id] * f : Scoring.Reference[id] / f;
-                var t = Make(id, BenchCategory.Memory, de, en, v, unit, hib, null);
-                if (id == "mem.latency")
-                {
-                    t.SeriesX = [];
-                    t.Series = [];
-                    long[] kb = [8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65536, 131072];
-                    foreach (var k in kb)
-                    {
-                        t.SeriesX.Add(k * 1024);
-                        t.Series.Add(k <= 32 ? 0.9 : k <= 512 ? 2.8 + k / 512.0 : k <= 32768 ? 9 + k / 4096.0 : v * (0.75 + 0.25 * Math.Min(1, k / 131072.0)));
-                    }
-                }
+                var id = $"{d.Id}.{rw}";
+                var v = Scoring.Reference[id] * F(id);
+                var t = Make(id, BenchCategory.Disk, $"{d.Label} {de}", $"{d.Label} {en}", v, "MB/s", true);
+                t.Metrics.Add(Metric.Of("iops", "IOPS", "IOPS", v * 1e6 / d.Block, ""));
                 run.Tests.Add(t);
             }
-            foreach (var d in DiskBench.Tests)
-            {
-                foreach (var (rw, de, en) in new[] { ("read", "Lesen", "Read"), ("write", "Schreiben", "Write") })
-                {
-                    var id = $"{d.Id}.{rw}";
-                    var v = Scoring.Reference[id] * F(id);
-                    var t = Make(id, BenchCategory.Disk, $"{d.Label} {de}", $"{d.Label} {en}", v, "MB/s", true, null);
-                    t.Metrics.Add(Metric.Of("iops", "IOPS", "IOPS", v * 1e6 / d.Block, ""));
-                    run.Tests.Add(t);
-                }
-            }
-            run.Tests.Add(Make("gpu.flops", BenchCategory.Gpu, "Rechenleistung FP32", "Compute FP32", Scoring.Reference["gpu.flops"] * F("gpu.flops"), "TFLOPS", true, null));
-            run.Tests.Add(Make("gpu.bandwidth", BenchCategory.Gpu, "Grafikspeicher", "Video memory", Scoring.Reference["gpu.bandwidth"] * F("gpu.bandwidth"), "GB/s", true, null));
-            return run;
         }
+        run.Tests.Add(Make("gpu.flops", BenchCategory.Gpu, "Rechenleistung FP32", "Compute FP32", Scoring.Reference["gpu.flops"] * F("gpu.flops"), "TFLOPS", true));
+        run.Tests.Add(Make("gpu.bandwidth", BenchCategory.Gpu, "Grafikspeicher", "Video memory", Scoring.Reference["gpu.bandwidth"] * F("gpu.bandwidth"), "GB/s", true));
+        return run;
     }
 
     // ------------------------------------------------------------------ Online-Liste (Vorführung und Bildschirmfotos)
@@ -245,7 +243,7 @@ internal static class DemoData
         return null;
     }
 
-    private static TestResult Make(string id, BenchCategory c, string de, string en, double v, string unit, bool hib, string? extra)
+    private static TestResult Make(string id, BenchCategory c, string de, string en, double v, string unit, bool hib)
     {
         var t = new TestResult { Id = id, Category = c, De = de, En = en, Seconds = 10 };
         t.Metrics.Add(Metric.Of("value", de, en, v, unit, hib));

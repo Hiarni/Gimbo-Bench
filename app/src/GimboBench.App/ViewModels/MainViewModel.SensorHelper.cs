@@ -26,8 +26,8 @@ public partial class MainViewModel
 
     [ObservableProperty] private bool _helperStatusIsError;
 
-    /// <summary>Eingerichtete Kopie stammt von einer älteren Version der App.</summary>
-    public bool HelperOutdated => HelperInstalled && SensorSetup.InstalledVersion() is { } v && v != AppVersion;
+    /// <summary>Eingerichtete Kopie stammt von einer älteren Version der App, oder die Aufgabe läuft noch im Benutzerkonto.</summary>
+    public bool HelperOutdated => HelperInstalled && SensorSetup.Outdated(AppVersion);
 
     public bool HelperMissing => !Demo && !HelperInstalled && !PawnIoMissing;
 
@@ -47,7 +47,10 @@ public partial class MainViewModel
         HelperStatus = !HelperInstalled ? ""
             : HelperConnected ? L.T("Freigegeben · Sensor-Helfer läuft", "Enabled · sensor helper running")
             : L.T("Freigegeben · Sensor-Helfer startet bei Bedarf", "Enabled · sensor helper starts when needed");
-        if (HelperOutdated) HelperStatus += L.T($" · von Version {SensorSetup.InstalledVersion()}, einmal auffrischen für die neuesten Werte",
+        if (SensorSetup.OwnTaskIsOld)
+            HelperStatus += L.T(" · bitte einmal auffrischen: schließt eine Sicherheitslücke der älteren Einrichtung",
+                                " · please refresh once: closes a security gap of the older setup");
+        else if (HelperOutdated) HelperStatus += L.T($" · von Version {SensorSetup.InstalledVersion()}, einmal auffrischen für die neuesten Werte",
                                                 $" · from version {SensorSetup.InstalledVersion()}, refresh once for the latest values");
     }
 

@@ -158,8 +158,8 @@ public sealed class Meter : FrameworkElement
         double v = Math.Clamp(Value, 0, 1);
         if (v > 0)
         {
-            var c = Paint.ColorOf(Fill);
-            var g = new LinearGradientBrush(Paint.WithAlpha(c, 0x99), c, 0);
+            // ein Verlauf (z. B. AccentGrad) bleibt einer; eine Vollfarbe läuft von halbdurchsichtig nach voll
+            Brush g = Fill is GradientBrush grad ? grad : new LinearGradientBrush(Paint.WithAlpha(Paint.ColorOf(Fill), 0x99), Paint.ColorOf(Fill), 0);
             dc.DrawRoundedRectangle(g, null, new Rect(0, 0, Math.Max(h, w * v), h), r, r);
         }
         if (!double.IsNaN(Mark))
@@ -294,9 +294,6 @@ public sealed class LineChart : FrameworkElement
         set => SetValue(StepSecondsProperty, value);
     }
 
-    /// <summary>Neu zeichnen, wenn sich die Liste selbst geändert hat (gleiche Liste, neue Werte).</summary>
-    public void Refresh() => InvalidateVisual();
-
     // ---------------- Überfahren mit der Maus: Fadenkreuz mit Werten ----------------
 
     private double _hoverX = double.NaN;
@@ -391,7 +388,7 @@ public sealed class LineChart : FrameworkElement
         }
     }
 
-    private static string Dur(double s) => s >= 90 ? $"{s / 60:0.#} min".Replace('.', Core.Util.L.Culture.NumberFormat.NumberDecimalSeparator[0]) : $"{s:0} s";
+    private static string Dur(double s) => s >= 90 ? $"{s / 60:0.#} min" : $"{s:0} s";
 
     protected override void OnRender(DrawingContext dc)
     {
@@ -425,17 +422,8 @@ public sealed class LineChart : FrameworkElement
     {
         if (values is null || values.Count < 2) return 0;
         int n = values.Count;
-        double max = fixedMax;
-        if (double.IsNaN(max))
-        {
-            max = 0;
-            for (int i = 0; i < n; i++)
-                if (double.IsFinite(values[i])) max = Math.Max(max, values[i]);
-            max = max <= 0 ? 1 : NiceMax(max * 1.1);
-        }
-        int cap = Capacity > 0 ? Math.Max(Capacity, n) : n;
-        double step = w / (cap - 1);
-        double x0 = w - (n - 1) * step;
+        // dieselbe Lage wie beim Überfahren, sonst säße das Fadenkreuz neben der Linie
+        var (x0, step, max) = Layout(values, fixedMax, w);
         var g = new StreamGeometry();
         var area = new StreamGeometry();
         using (var c = g.Open())
@@ -489,6 +477,9 @@ public sealed class LineChart : FrameworkElement
 /// <summary>Latenz je Datenmenge (logarithmische Achse) mit Beschriftung der Cache-Stufen.</summary>
 public sealed class CacheChart : FrameworkElement
 {
+    private static string SizeText(double bytes, string format) =>
+        bytes >= 1 << 20 ? (bytes / (1 << 20)).ToString(format, CultureInfo.CurrentCulture) + " MB" : (bytes / 1024).ToString(format, CultureInfo.CurrentCulture) + " KB";
+
     public static readonly DependencyProperty SizesProperty = DependencyProperty.Register(nameof(Sizes), typeof(IReadOnlyList<double>), typeof(CacheChart),
         new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
 
@@ -550,7 +541,7 @@ public sealed class CacheChart : FrameworkElement
         Point P(int i) => new(X(i), top + ph - ph * Math.Clamp((Math.Log10(Math.Max(0.5, lat[i])) - yMin) / (yMax - yMin), 0, 1));
         for (int i = 0; i < sizes.Count; i += 2)
         {
-            var label = sizes[i] >= 1 << 20 ? $"{sizes[i] / (1 << 20):0} MB" : $"{sizes[i] / 1024:0} KB";
+            var label = SizeText(sizes[i], "0");
             var t = Paint.Text(label, 10.5, axis, this);
             dc.DrawText(t, new Point(X(i) - t.Width / 2, top + ph + 6));
         }
@@ -583,9 +574,9 @@ public sealed class CacheChart : FrameworkElement
             var hp = P(best);
             dc.DrawLine(Paint.Pen(new SolidColorBrush(Color.FromArgb(0x60, 0xFF, 0xFF, 0xFF)), 1), new Point(hp.X, top), new Point(hp.X, top + ph));
             dc.DrawEllipse(Brushes.White, Paint.Pen(new SolidColorBrush(teal), 2), hp, 4.5, 4.5);
-            var size = sizes[best] >= 1 << 20 ? $"{sizes[best] / (1 << 20):0.#} MB" : $"{sizes[best] / 1024:0.#} KB";
+            var size = SizeText(sizes[best], "0.#");
             var t1 = Paint.Text(Core.Util.L.T($"Datenmenge {size}", $"Data size {size}"), 10.5, new SolidColorBrush(Color.FromRgb(0xAE, 0xB5, 0xC6)), this);
-            var t2 = Paint.Text(Core.Util.L.T($"Latenz {lat[best]:0.0} ns", $"Latency {lat[best]:0.0} ns").Replace('.', Core.Util.L.Culture.NumberFormat.NumberDecimalSeparator[0]), 12, Brushes.White, this);
+            var t2 = Paint.Text(Core.Util.L.T($"Latenz {lat[best]:0.0} ns", $"Latency {lat[best]:0.0} ns"), 12, Brushes.White, this);
             double bw = Math.Max(t1.Width, t2.Width) + 16, bh = 40;
             double bx = hp.X + 12 + bw > left + pw ? hp.X - 12 - bw : hp.X + 12;
             double by = Math.Clamp(hp.Y - bh - 8, top, top + ph - bh);
