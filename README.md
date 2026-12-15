@@ -20,7 +20,7 @@ Prozessor · Grafik · Arbeitsspeicher · Laufwerk · Punkte für jeden Test · 
 
 ## Schnellstart
 
-1. Aus [Releases](../../releases/latest) **`Gimbo-Bench-Setup-….exe`** laden und ausführen: installiert für dein Benutzerkonto, ohne Administratorrechte, mit Startmenü-Eintrag und Deinstallation. Lieber ohne Installation? `Gimbo-Bench-….zip` entpacken und `Gimbo Bench.exe` starten. Mit winget geht es auch: `winget install Hiarni.GimboBench` (sobald Microsoft das Paket freigegeben hat).
+1. Aus [Releases](../../releases/latest) **`Gimbo-Bench-Setup-….exe`** laden und ausführen: installiert für dein Benutzerkonto, ohne Administratorrechte, mit Startmenü-Eintrag und Deinstallation. Lieber ohne Installation? `Gimbo-Bench-….zip` entpacken und `Gimbo Bench.exe` starten. Mit
 2. **Komplett-Test starten**. Prozessor, Grafik, Arbeitsspeicher und Laufwerk laufen nacheinander, das dauert ein paar Minuten.
 3. Unter **Ergebnisse** steht jeder Test mit Messwert und Punkten, verglichen mit dem Referenz-PC, einem früheren Lauf, einem Ergebnis aus einer Datei oder aus der Online-Liste.
 4. Wo stehst du? Die Seite **Online** zeigt die Ergebnisse aller Nutzer, die Übersicht ähnliche Systeme. Eigene Ergebnisse teilst du unter *Ergebnisse › Online teilen*.

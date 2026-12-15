@@ -390,7 +390,6 @@
 
 - Große Fehlerprüfung: Messung, Stabilitätstest, Ergebnisse, Systeminfo und Werte für Übertakter gründlich durchgesehen, alle Funde behoben (Liste unten)
 - Robuster bei Ausfällen: fällt ein Bereich des Komplett-Tests aus, laufen die übrigen weiter; kaputte oder gesperrte Ergebnis- und Einstellungsdateien gehen nicht mehr verloren
-- Auch über winget installierbar: `winget install Hiarni.GimboBench` (sobald Microsoft das Paket freigegeben hat)
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-de-37.svg" alt="37 Fehlerbehebungen – Liste anzeigen"></picture></summary>

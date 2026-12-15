@@ -36,7 +36,7 @@ public static class InstallInfo
 
     /// <summary>
     /// Nach einem Update aus dem Programm heraus (tauscht nur die EXE) die Version unter „Apps“ nachziehen,
-    /// damit Windows und später winget den richtigen Stand sehen.
+    /// damit Windows den richtigen Stand sieht.
     /// </summary>
     public static void RefreshVersion(string exePath, string version)
     {

@@ -390,7 +390,6 @@
 
 - Thorough bug hunt: measurement, stability test, results, system info and overclocker values reviewed in depth, every finding fixed (list below)
 - More robust when something fails: if one area of the full benchmark fails, the others keep running; broken or locked results and settings files are no longer lost
-- Also installable via winget: `winget install Hiarni.GimboBench` (once Microsoft has approved the package)
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-en-37.svg" alt="37 bug fixes – Show list"></picture></summary>

@@ -2,7 +2,7 @@
 ; Gebaut im GitHub-Workflow nach "dotnet publish":
 ;   iscc /DAppVersion=1.9.0 /DSourceDir=..\publish installer\GimboBench.iss
 ; Ergebnis: setup-out\Gimbo-Bench-Setup.exe (der Workflow benennt sie mit Version um).
-; Die AppId ist fest: sie steht auch in app\src\GimboBench.App\Services\InstallInfo.cs und spaeter im winget-Manifest (ProductCode).
+; Die AppId ist fest: sie steht auch in app\src\GimboBench.App\Services\InstallInfo.cs.
 
 #ifndef AppVersion
   #define AppVersion "0.0.0"
@@ -27,7 +27,7 @@ AppCopyright=Copyright (c) 2026 Hiarni
 VersionInfoVersion={#AppVersion}
 VersionInfoDescription={#AppName} Setup
 ; Pro Benutzer ohne Administratorrechte (unter %LOCALAPPDATA%\Programs): so kann sich Gimbo Bench selbst aktualisieren.
-; "/ALLUSERS" (z. B. winget --scope machine) installiert nach "Programme".
+; "/ALLUSERS" installiert nach "Programme".
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=commandline
 DefaultDirName={autopf}\{#AppName}
