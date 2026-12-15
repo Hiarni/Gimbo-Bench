@@ -12,11 +12,13 @@
 
 </div>
 
-## 1.5.2
+## 1.9.0
 
+- Big review update: more than 180 fixes from a thorough review of the whole program, from measuring through the stability test, sensors and system info to the online list, update and setup
 - Even safer sensor helper: it runs under the Windows system account instead of your user account, so no other program can slip program parts into it. After the update, click “Refresh” once under Settings › Sensors
 - Test version 3: the graphics compute tests measure more accurately (real data in video memory, warm-up before calibrating), the reference PC has been measured again. Older results stay visible; for comparing and the online list please measure again
 - Shared results are also removed from the online list when you delete them, and results measured with shortened settings can no longer be shared
+- Stability test: temperature limit 100 °C by default (adjustable up to 110 °C), it only stops once the limit is exceeded; if a temperature is missing, a yellow note shows that the limit is not protecting right now
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-en-180.svg" alt="180 bug fixes – Show list"></picture></summary>

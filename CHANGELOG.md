@@ -12,11 +12,13 @@
 
 </div>
 
-## 1.5.2
+## 1.9.0
 
+- Großes Prüf-Update: über 180 Fehlerbehebungen aus einer gründlichen Prüfung des ganzen Programms, von der Messung über Stabilitätstest, Sensoren und Systeminfo bis zu Online-Liste, Update und Setup
 - Noch sicherer Sensor-Helfer: Er läuft im Systemkonto von Windows statt in deinem Benutzerkonto, damit kein anderes Programm ihm Programmteile unterschieben kann. Nach dem Update einmal unter Einstellungen › Sensoren „Auffrischen“ klicken
 - Testversion 3: Die Grafik-Rechentests messen genauer (echte Daten im Grafikspeicher, Aufwärmen vor dem Einmessen), der Referenz-PC ist neu gemessen. Ältere Ergebnisse bleiben sichtbar, für Vergleich und Online-Liste bitte neu messen
 - Geteilte Ergebnisse verschwinden beim Löschen auch aus der Online-Liste, und mit verkürzten Messeinstellungen lässt sich nicht mehr teilen
+- Stabilitätstest: Temperaturgrenze ab Werk 100 °C (einstellbar bis 110 °C), abgebrochen wird erst beim Überschreiten; fehlt eine Temperatur, zeigt ein gelber Hinweis, dass die Grenze gerade nicht schützt
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-de-180.svg" alt="180 Fehlerbehebungen – Liste anzeigen"></picture></summary>

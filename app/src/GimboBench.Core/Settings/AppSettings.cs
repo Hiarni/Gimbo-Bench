@@ -113,7 +113,7 @@ public sealed class AppSettings
     /// 100: Ryzen 7000/9000 regeln ab Werk auf 95 °C, viele Intel auf 100 °C; darunter bräche der Test im Normalbetrieb ab.</summary>
     public int StressCpuTempLimit { get; set; } = 100;
 
-    /// <summary>Einmalig: die alte Vorgabe 95 °C auf 100 °C gehoben (false in Dateien vor 1.5.2).</summary>
+    /// <summary>Einmalig: die alte Vorgabe 95 °C auf 100 °C gehoben (false in Dateien vor 1.9.0).</summary>
     public bool CpuLimitRaised { get; set; }
 
     // Ergebnisse
