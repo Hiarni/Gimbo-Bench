@@ -155,10 +155,11 @@ public static class CpuStress
     /// </summary>
     private static void RunSingleCore(StressState state, CancellationToken ct)
     {
+        // je Kern nur sein erster Thread, so wie Windows die Kerne zählt: Intel mit P- und E-Kernen mischt Kerne mit zwei und mit einem Thread
         int logical = Math.Min(Environment.ProcessorCount, 64);
-        int physical = Math.Max(1, SystemInfo.Machine.Current.Cores);
-        int step = physical > 0 && logical >= physical * 2 ? 2 : 1; // bei SMT nur ein Thread je Kern
-        int cores = Math.Max(1, logical / step);
+        var firsts = SystemInfo.CpuDetails.Topology().Where(c => c.Index < 64).GroupBy(c => c.Core).Select(g => g.Min(c => c.Index)).Order().ToList();
+        if (firsts.Count == 0) firsts = Enumerable.Range(0, logical).ToList();
+        int cores = firsts.Count;
         var t = new Thread(() =>
         {
             var seed = new float[Vector<float>.Count * 8];
@@ -172,7 +173,7 @@ public static class CpuStress
             {
                 while (!ct.IsCancellationRequested)
                 {
-                    int cpu = core * step;
+                    int cpu = firsts[core];
                     SetThreadAffinityMask(GetCurrentThread(), (nuint)1 << cpu);
                     state.CpuWhere = Util.L.T($"Kern {core + 1} von {cores}", $"core {core + 1} of {cores}");
                     var until = Environment.TickCount64 + 20_000;

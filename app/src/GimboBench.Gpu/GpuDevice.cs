@@ -90,7 +90,9 @@ public static class Shaders
         var file = Path.Combine(CacheDir, $"{name}-{entry}-{key}.cso");
         try
         {
-            if (File.Exists(file)) return File.ReadAllBytes(file);
+            // nur vollständige Dateien: nach einem Absturz beim Schreiben kann eine leere oder halbe Datei liegen (Kopf „DXBC“, Gesamtgröße bei 24)
+            if (File.Exists(file) && File.ReadAllBytes(file) is { Length: > 32 } b && b.AsSpan(0, 4).SequenceEqual("DXBC"u8) && BitConverter.ToUInt32(b, 24) == b.Length)
+                return b;
         }
         catch
         {

@@ -12,7 +12,12 @@ public static class Smbios
 
     public sealed record Data(int ExternalClockMhz, List<Memory> Modules);
 
-    public static Data? Read()
+    // Firmware-Tabelle ändert sich nur mit einem Neustart: einmal je Prozess lesen
+    private static readonly Lazy<Data?> Cached = new(ReadNow);
+
+    public static Data? Read() => Cached.Value;
+
+    private static Data? ReadNow()
     {
         try
         {

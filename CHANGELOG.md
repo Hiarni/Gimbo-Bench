@@ -12,6 +12,31 @@
 
 </div>
 
+## 1.5.2
+
+- Noch sicherer Sensor-Helfer: Er läuft im Systemkonto von Windows statt in deinem Benutzerkonto, damit kein anderes Programm ihm Programmteile unterschieben kann. Nach dem Update einmal unter Einstellungen › Sensoren „Auffrischen“ klicken
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-de-11.svg" alt="11 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Sensoren-14B8A6?style=flat-square" alt="Sensoren"></picture> | Der Sensor-Helfer liefert auch bei einem Standardkonto Werte, das beim Einrichten das Administrator-Passwort eingibt |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Ergebnisse speichern Energiesparplan, Stromversorgung und Bildschirme vom Zeitpunkt der Messung statt vom Programmstart; Momentwerte des Akkus landen nicht mehr im Ergebnis |
+| <picture><img src="https://img.shields.io/badge/Stabilit%C3%A4tstest-EF4444?style=flat-square" alt="Stabilitätstest"></picture> | Der Einzelkern-Test prüft bei Intel-Prozessoren mit Leistungs- und Effizienzkernen jeden Kern genau einmal und nennt bei einem Fehler den richtigen Kern |
+| <picture><img src="https://img.shields.io/badge/Messung-3B82F6?style=flat-square" alt="Messung"></picture> | Eine nach einem Absturz beschädigte Shader-Datei wird neu übersetzt, statt alle Grafiktests dauerhaft scheitern zu lassen |
+| <picture><img src="https://img.shields.io/badge/3D--Weltenreise-EC4899?style=flat-square" alt="3D-Weltenreise"></picture> | 3D-Welten zählen nicht im Grafikwert, damit er in der App und online gleich ist; ihre Bilder pro Sekunde und Punkte zeigen sie weiter |
+| <picture><img src="https://img.shields.io/badge/Systeminfo-10B981?style=flat-square" alt="Systeminfo"></picture> | Grafikspeicher einer ausgebauten Karte erscheint nicht mehr neben dem der eingebauten |
+| <picture><img src="https://img.shields.io/badge/Systeminfo-10B981?style=flat-square" alt="Systeminfo"></picture> | Der Speichertakt nennt auch DDR und DDR2 |
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Das Fenster friert nicht mehr ein, während Windows den Sensor-Helfer startet |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Eine versehentlich gewählte riesige Datei wird beim Einlesen sofort abgelehnt, statt die App hängen zu lassen |
+| <picture><img src="https://img.shields.io/badge/Setup-64748B?style=flat-square" alt="Setup"></picture> | Deinstallieren entfernt nicht mehr den Autostart einer portablen Kopie |
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Der Hinweis „Gilt nach einem Neustart“ erscheint auch beim Wechsel der Sprache auf „Automatisch“ |
+
+</details>
+
 ## 1.5.1
 
 - Sicherer Sensor-Helfer: Er lädt seine Programmteile nur noch aus einem Ordner, in den allein Administratoren schreiben dürfen. Nach dem Update einmal unter Einstellungen › Sensoren „Auffrischen“ klicken

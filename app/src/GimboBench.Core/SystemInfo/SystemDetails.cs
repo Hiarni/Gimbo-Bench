@@ -23,7 +23,7 @@ public static class SystemDetails
         // Momentaufnahmen (Temperatur, Spannung und Leistung im Leerlauf, Laufwerkszustand) gehören nicht ins Ergebnis:
         // unter Last stehen sie im „Takt während der Messung“
         string[] skipRows = ["Installiert am", "Laufzeit seit Start", "Prozessor-Temperatur (Tctl)", "Prozessor-Temperatur (Paket)", "CCD-Temperaturen",
-                             "Kernspannung (VCORE)", "Leistungsaufnahme gerade"];
+                             "Kernspannung (VCORE)", "Leistungsaufnahme gerade", "Ladestand", "Stromquelle", "Verbrauch jetzt"];
         return groups.Where(g => g.Key is not ("net" or "smart"))
             .Select(g => new SetupGroup
             {
@@ -35,6 +35,30 @@ public static class SystemDetails
             })
             .Where(g => g.Rows.Count > 0)
             .ToList();
+    }
+
+    /// <summary>
+    /// Die beim Start gelesenen Gruppen, aber Energie-Einstellungen und Bildschirme frisch: beides ändert sich ohne Neustart
+    /// (Energiesparplan, Netzteil/Akku, HDR, Auflösung), und ein Ergebnis soll den Stand der Messung zeigen.
+    /// </summary>
+    public static List<InfoGroup> Fresh(IReadOnlyList<InfoGroup> groups)
+    {
+        List<InfoGroup>? displays;
+        try { displays = DisplayDetails.Read(); } catch { displays = null; }
+        var list = new List<InfoGroup>();
+        bool displaysDone = false;
+        foreach (var g in groups)
+        {
+            if (g.Key == "perf") list.Add(Safe("perf", g.De, g.En, g.Headline, Performance));
+            else if (g.Key.StartsWith("display", StringComparison.Ordinal) && displays != null)
+            {
+                if (!displaysDone) list.AddRange(displays);
+                displaysDone = true;
+            }
+            else list.Add(g);
+        }
+        if (!displaysDone && displays is { Count: > 0 }) list.InsertRange(Math.Min(3, list.Count), displays);
+        return list;
     }
 
     public static List<InfoGroup> Read(Machine m)
@@ -200,7 +224,7 @@ public static class SystemDetails
         // Takt: tatsächlich eingestellt (MT/s) und echter Takt (die Hälfte, DDR = zwei Übertragungen je Takt)
         var cfgs = mods.Select(o => Int(o["ConfiguredClockSpeed"])).Where(x => x > 0).ToList();
         var rateds = mods.Select(o => Int(o["Speed"])).Where(x => x > 0).ToList();
-        var memType = mods.Select(o => Int(o["SMBIOSMemoryType"]) switch { 24 => "DDR3", 26 => "DDR4", 29 => "LPDDR3", 30 => "LPDDR4", 34 => "DDR5", 35 => "LPDDR5", _ => "" }).FirstOrDefault(x => x.Length > 0) ?? "";
+        var memType = mods.Select(o => Machine.MemoryTypeName(Int(o["SMBIOSMemoryType"]))).FirstOrDefault(x => x.Length > 0) ?? "";
         if (cfgs.Count > 0)
         {
             int run = cfgs.Min();
@@ -245,7 +269,7 @@ public static class SystemDetails
             var smMod = sm2?.Modules.FirstOrDefault(x => x.Locator == Str(o["DeviceLocator"]) && x.Bank == Str(o["BankLabel"]));
             if (maker.Equals("Unknown", StringComparison.OrdinalIgnoreCase) || maker.StartsWith("0000", StringComparison.Ordinal) || System.Text.RegularExpressions.Regex.IsMatch(maker, "^[0-9A-Fa-f]{4}$"))
                 maker = (smMod is { } sx ? Smbios.Jedec(sx.MakerId) : null) ?? Smbios.MakerFromPart(Str(o["PartNumber"])) ?? "";
-            var type = Int(o["SMBIOSMemoryType"]) switch { 20 => "DDR", 21 => "DDR2", 24 => "DDR3", 26 => "DDR4", 29 => "LPDDR3", 30 => "LPDDR4", 34 => "DDR5", 35 => "LPDDR5", _ => "" };
+            var type = Machine.MemoryTypeName(Int(o["SMBIOSMemoryType"]));
             var speed = cfg > 0 ? $"{cfg} MT/s" + (rated > cfg ? L.T($" (Modul {rated})", $" (module {rated})") : "") : rated > 0 ? $"{rated} MT/s" : "";
             var rank = (Int(o["Attributes"]) is > 0 and var at ? at : smMod?.Rank ?? 0) switch { 1 => "Single Rank", 2 => "Dual Rank", 4 => "Quad Rank", _ => "" };
             g.Add(slotDe, slotEn, string.Join(" · ", new[] { Fmt.Bytes(Long(o["Capacity"])), $"{type} {speed}".Trim(), rank, $"{maker} {Str(o["PartNumber"])}".Trim() }.Where(x => x.Length > 0)), true);
@@ -274,11 +298,13 @@ public static class SystemDetails
     private static void Gpu(InfoGroup g)
     {
         int i = 0;
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var o in Query("SELECT Name, AdapterRAM, DriverVersion, DriverDate, VideoProcessor, CurrentHorizontalResolution FROM Win32_VideoController"))
         {
             var n = Str(o["Name"]);
-            if (n.Length == 0 || n.Contains("Basic", StringComparison.OrdinalIgnoreCase) || n.Contains("Virtual", StringComparison.OrdinalIgnoreCase)) continue;
+            if (!Machine.RealGpu(n)) continue;
             i++;
+            names.Add(n);
             var prefix = i > 1 ? $" {i}" : "";
             g.Add("Grafikkarte" + prefix, "Graphics card" + prefix, n);
             var date = Str(o["DriverDate"]);
@@ -289,8 +315,13 @@ public static class SystemDetails
         if (nv != null)
             foreach (var (de, en, v, adv) in nv.Details()) g.Add(de, en, v, adv);
         else
-            foreach (var (name, bytes) in VideoMemory())
+        {
+            // nur erkannte Karten: Treiber-Einträge ausgebauter Karten bleiben in der Registry stehen (passt kein Name, alle zeigen)
+            var vm = VideoMemory().ToList();
+            if (vm.Any(v => names.Contains(v.Name))) vm = vm.Where(v => names.Contains(v.Name)).ToList();
+            foreach (var (name, bytes) in vm)
                 g.Add("Grafikspeicher" + (i > 1 ? $" ({name})" : ""), "Video memory" + (i > 1 ? $" ({name})" : ""), Fmt.Bytes(bytes));
+        }
     }
 
     /// <summary>Grafikspeicher je Karte aus dem Treiber-Eintrag (Win32_VideoController meldet höchstens 4 GB).</summary>
@@ -347,25 +378,10 @@ public static class SystemDetails
 
     private static void Disks(InfoGroup g)
     {
-        const string ns = @"root\Microsoft\Windows\Storage";
-        var letters = new Dictionary<int, List<string>>();
-        var styles = new Dictionary<int, string>();
+        const string ns = Machine.StorageNs;
         // jede Abfrage für sich: fällt der Speicher-Anbieter aus, bleiben die übrigen Angaben
-        try
-        {
-            using (var parts = new ManagementObjectSearcher(ns, "SELECT DiskNumber, DriveLetter FROM MSFT_Partition"))
-                foreach (ManagementObject p in parts.Get())
-                {
-                    var letter = p["DriveLetter"] is char c && c != ' ' ? c.ToString() : Str(p["DriveLetter"]);
-                    if (letter.Length != 1 || !char.IsLetter(letter[0])) continue;
-                    var n = Int(p["DiskNumber"]);
-                    if (!letters.TryGetValue(n, out var l)) letters[n] = l = [];
-                    l.Add(letter.ToUpperInvariant() + ":");
-                }
-        }
-        catch
-        {
-        }
+        var letters = Machine.DriveLetters();
+        var styles = new Dictionary<int, string>();
         try
         {
             using var disks = new ManagementObjectSearcher(ns, "SELECT Number, PartitionStyle FROM MSFT_Disk");
@@ -390,11 +406,7 @@ public static class SystemDetails
             using var s = new ManagementObjectSearcher(ns, "SELECT DeviceId, FriendlyName, Size, MediaType, BusType, FirmwareVersion, HealthStatus, SpindleSpeed FROM MSFT_PhysicalDisk");
             foreach (ManagementObject o in s.Get())
             {
-                var busType = Int(o["BusType"]);
-                if (busType is 14 or 15) continue;
-                var media = Int(o["MediaType"]) switch { 3 => "HDD", 4 => "SSD", 5 => "SCM", _ => "" };
-                var bus = busType switch { 17 => "NVMe", 11 => "SATA", 7 => "USB", 8 => "RAID", 10 => "SAS", 18 => "SCM", _ => "" };
-                if (bus == "NVMe" && media.Length == 0) media = "SSD";
+                if (Machine.DiskKind(Int(o["MediaType"]), Int(o["BusType"])) is not var (media, bus)) continue;
                 int num = Int(o["DeviceId"]);
                 letters.TryGetValue(num, out var l);
                 var parts = new List<string> { Str(o["FriendlyName"]), Fmt.Bytes(Long(o["Size"])), $"{media} {bus}".Trim() };

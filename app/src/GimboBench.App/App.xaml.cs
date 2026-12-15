@@ -63,7 +63,7 @@ public partial class App : Application
         // Sensor-Helfer (über die Windows-Aufgabe mit Adminrechten gestartet): bedient die App, bis keine mehr verbunden ist
         if (args.Contains("--sensors"))
         {
-            GimboBench.Core.LowLevel.SensorService.Run(ViewModels.MainViewModel.AppVersion);
+            GimboBench.Core.LowLevel.SensorService.Run(Arg(args, "--sensors"));
             Shutdown();
             return;
         }

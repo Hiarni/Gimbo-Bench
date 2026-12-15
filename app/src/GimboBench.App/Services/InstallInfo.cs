@@ -66,7 +66,8 @@ public static class InstallInfo
     /// </summary>
     public static void Cleanup(string exePath)
     {
-        try { Autostart.Set(false, false); } catch { }
+        // nur der eigene Eintrag: eine portable Kopie mit Autostart soll ihn behalten
+        try { if (Autostart.IsOn) Autostart.Set(false, false); } catch { }
         try
         {
             int self = Environment.ProcessId;

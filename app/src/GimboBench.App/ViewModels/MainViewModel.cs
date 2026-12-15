@@ -205,7 +205,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             Ram = m.RamSummary,
             Os = m.Os,
             TestVersion = Scoring.TestVersion,
-            Setup = SystemDetails.Snapshot(m.Groups().Concat(LowLevelForResults())),
+            Setup = SystemDetails.Snapshot((Demo ? m.Groups() : SystemDetails.Fresh(m.Groups())).Concat(LowLevelForResults())),
             Tests = results,
         };
         if (_clocks.ToGroup() is { } clock) run.Setup.Insert(0, clock);
@@ -228,7 +228,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public ObservableCollection<CategoryCard> Categories { get; }
 
     [ObservableProperty] private double _totalScore;
-    [ObservableProperty] private double _totalPrevious;
     [ObservableProperty] private string _totalWhen = "";
     [ObservableProperty] private string _cpuName = "";
     [ObservableProperty] private string _gpuName = "";
@@ -269,22 +268,19 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         foreach (var c in Categories)
         {
             // nur vollständige Messungen: ein schneller Lauf nur mit einem Kern zeigte sonst „−23 %“, obwohl nichts langsamer wurde
-            var runs = Store.Own.Where(r => Scoring.Complete(r, c.Category) && r.CategoryScore(c.Category) > 0).Take(2).ToList();
-            c.Score = runs.Count > 0 ? runs[0].CategoryScore(c.Category) : 0;
-            c.Previous = runs.Count > 1 ? runs[1].CategoryScore(c.Category) : 0;
-            c.When = runs.Count > 0 ? runs[0].When.ToString(L.T("dd.MM.yyyy", "dd MMM yyyy"), L.Culture) : "";
+            var last = Store.Own.FirstOrDefault(r => Scoring.Complete(r, c.Category) && r.CategoryScore(c.Category) > 0);
+            c.Score = last?.CategoryScore(c.Category) ?? 0;
+            c.When = last != null ? last.When.ToString(L.T("dd.MM.yyyy", "dd MMM yyyy"), L.Culture) : "";
             if (c.Score > 0)
             {
                 sum += Scoring.Weight(c.Category) * Math.Log(c.Score);
                 w += Scoring.Weight(c.Category);
-                if (runs[0].When > newest) newest = runs[0].When;
+                if (last!.When > newest) newest = last.When;
             }
         }
         TotalWhen = newest == default ? "" : newest.ToString(L.T("dd.MM.yyyy · HH:mm", "dd MMM yyyy · HH:mm"), L.Culture);
         // der Gesamtwert zählt erst, wenn alle vier Bereiche gemessen sind (sonst wäre er nicht vergleichbar)
         TotalScore = Categories.All(c => c.Score > 0) ? Math.Exp(sum / w) : 0;
-        var full = Store.Own.Where(r => r.Kind == "all").Skip(1).FirstOrDefault();
-        TotalPrevious = full?.Total ?? 0;
         OnPropertyChanged(nameof(MissingText));
     }
 
@@ -705,7 +701,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     [ObservableProperty] private string _updateStatus = "";
     [ObservableProperty] private bool _updateAvailable;
-    [ObservableProperty] private bool _updateBusy;
 
     public Func<bool, Task>? CheckUpdateHandler { get; set; }
     public Func<Task>? InstallUpdateHandler { get; set; }
@@ -759,7 +754,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     private readonly UiLanguage _startLanguage = L.German ? UiLanguage.German : UiLanguage.English;
 
-    public bool RestartNeeded => Settings.Language != UiLanguage.Auto && Settings.Language != _startLanguage;
+    // „Automatisch“ zählt als die Sprache von Windows: auch der Wechsel dorthin kann die Oberfläche ändern
+    public bool RestartNeeded => (Settings.Language != UiLanguage.Auto ? Settings.Language : L.SystemGerman ? UiLanguage.German : UiLanguage.English) != _startLanguage;
 
     [RelayCommand]
     private void ResetWindow()

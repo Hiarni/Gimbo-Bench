@@ -63,6 +63,16 @@ public class ScoringTests
         Assert.Equal(10000, run.CategoryScore(BenchCategory.Cpu), 6);
         Assert.Equal(10000, run.Total, 6);
     }
+
+    [Fact]
+    public void WorldsDoNotChangeTheGraphicsScore()
+    {
+        // geteilt wird der Grafikwert ohne Welten: lokal muss er gleich sein
+        var run = new BenchRun();
+        run.Tests.Add(new TestResult { Id = "gpu.flops", Category = BenchCategory.Gpu, Score = 10000 });
+        run.Tests.Add(new TestResult { Id = "gpu.world.forest", Category = BenchCategory.Gpu, Score = 5000 });
+        Assert.Equal(10000, run.CategoryScore(BenchCategory.Gpu), 6);
+    }
 }
 
 public class WorldTests

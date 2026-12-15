@@ -36,12 +36,9 @@ public sealed class WorldInfo
 
     public string Version { get; set; } = "1.0.0";
 
-    /// <summary>Größe des Downloads in Bytes (nur zur Anzeige).</summary>
-    public long DownloadBytes { get; set; }
-
-    /// <summary>Wird die Welt auf Wunsch geladen: Adresse des Pakets (ZIP) und dessen SHA-256.</summary>
+    /// <summary>Adresse des Pakets (ZIP), wenn die Welt geladen werden kann; ohne sie gilt sie als geplant.
+    /// Herunterladen gibt es noch nicht: mit ihm auch eine Prüfsumme einführen und prüfen.</summary>
     public string? DownloadUrl { get; set; }
-    public string? Sha256 { get; set; }
 
     [JsonIgnore] public string Folder { get; set; } = "";
     [JsonIgnore] public string Name => L.T(De, En);

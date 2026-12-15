@@ -174,8 +174,6 @@ public sealed partial class MainViewModel
 
     // ------------------------------------------------------------------ CPU
 
-    public int CpuThreadsMax => Environment.ProcessorCount;
-
     [ObservableProperty] private WriteableBitmap? _renderImage;
     [ObservableProperty] private string _renderInfo = "";
     [ObservableProperty] private bool _renderActive;

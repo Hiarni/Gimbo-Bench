@@ -66,7 +66,8 @@ public static class SensorSetup
         File.WriteAllLines(Marker, [version, DateTime.Now.ToString("o")]);
 
         var xml = TaskXml(target, userSid);
-        var tmp = Path.Combine(Path.GetTempPath(), $"gimbo-task-{Guid.NewGuid():N}.xml");
+        // im geschützten Ordner, nicht in %TEMP%: dort könnte ein Programm des Kontos die Datei austauschen, bevor schtasks sie liest
+        var tmp = Path.Combine(Folder, "task.xml");
         File.WriteAllText(tmp, xml, System.Text.Encoding.Unicode);
         try
         {
@@ -138,8 +139,10 @@ public static class SensorSetup
     }
 
     /// <summary>
-    /// Aufgabe: startet nur auf Abruf, mit höchsten Rechten im angemeldeten Konto, ohne Zeitlimit, auch im Akkubetrieb.
-    /// Das Konto selbst darf die Aufgabe lesen und starten (Sicherheitsbeschreibung), ändern dürfen sie nur Administratoren.
+    /// Aufgabe: startet nur auf Abruf als SYSTEM, ohne Zeitlimit, auch im Akkubetrieb. Nicht im Benutzerkonto: dessen Umgebungsvariablen
+    /// (HKCU\Environment) darf jedes Programm des Kontos setzen und so eine DLL in den Helfer mit Adminrechten laden lassen.
+    /// Das Konto selbst darf die Aufgabe lesen und starten (Sicherheitsbeschreibung), ändern dürfen sie nur Administratoren;
+    /// seine SID steht im Argument, damit nur es sich mit dem Helfer verbinden darf.
     /// </summary>
     internal static string TaskXml(string exe, string sid) => $"""
         <?xml version="1.0" encoding="UTF-16"?>
@@ -151,8 +154,7 @@ public static class SensorSetup
           </RegistrationInfo>
           <Principals>
             <Principal id="Author">
-              <UserId>{SecurityElement.Escape(sid)}</UserId>
-              <LogonType>InteractiveToken</LogonType>
+              <UserId>S-1-5-18</UserId>
               <RunLevel>HighestAvailable</RunLevel>
             </Principal>
           </Principals>
@@ -175,7 +177,7 @@ public static class SensorSetup
           <Actions Context="Author">
             <Exec>
               <Command>"{SecurityElement.Escape(exe)}"</Command>
-              <Arguments>--sensors</Arguments>
+              <Arguments>--sensors {SecurityElement.Escape(sid)}</Arguments>
             </Exec>
           </Actions>
         </Task>

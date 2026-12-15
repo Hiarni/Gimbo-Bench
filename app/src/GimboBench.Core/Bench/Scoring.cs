@@ -93,7 +93,9 @@ public static class Scoring
         return n == 0 ? 0 : Math.Exp(sum / n);
     }
 
-    public static double Category(IEnumerable<TestResult> tests) => GeoMean(tests.Where(t => t.Ok).Select(t => t.Score));
+    // 3D-Welten zeigen eigene Bilder pro Sekunde und Punkte, zählen aber nicht im Bereich: geteilt wird er ohne sie, sonst wichen beide Werte ab
+    public static double Category(IEnumerable<TestResult> tests) =>
+        GeoMean(tests.Where(t => t.Ok && !t.Id.StartsWith("gpu.world.", StringComparison.Ordinal)).Select(t => t.Score));
 
     /// <summary>Gesamtwert: gewichtetes geometrisches Mittel der vorhandenen Kategorien.</summary>
     public static double Total(BenchRun run)

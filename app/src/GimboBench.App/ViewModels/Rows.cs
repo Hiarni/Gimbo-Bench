@@ -129,7 +129,6 @@ public sealed partial class CategoryCard : ObservableObject
     [ObservableProperty] private double _score;
     [ObservableProperty] private string _hardware = "";
     [ObservableProperty] private string _when = "";
-    [ObservableProperty] private double _previous;
 
     public string ScoreText => Fmt.Score(Score);
     public double Fraction => Math.Clamp(Score / (Scoring.Base * 2), 0, 1);
@@ -417,12 +416,4 @@ public sealed partial class CoreTile : ObservableObject
     }
 
     partial void OnMhzChanged(double value) => OnPropertyChanged(nameof(MhzText));
-}
-
-public sealed class InfoCard
-{
-    public required string Title { get; init; }
-    public required string Headline { get; init; }
-    public required string Icon { get; init; }
-    public ObservableCollection<Core.SystemInfo.InfoRow> Rows { get; } = [];
 }

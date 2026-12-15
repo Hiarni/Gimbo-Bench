@@ -47,7 +47,6 @@ public sealed class DiskBench
 
     private static bool Same(string a, string b) => string.Equals(a.TrimEnd('\\'), b.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>Testordner entfernen, wenn er leer ist (nach Abbruch, Fehler oder Ende).</summary>
     /// <summary>Testdateien früherer Läufe löschen: nach Bluescreen oder Stromausfall greift DeleteOnClose nicht, sonst blieben bis zu 16 GB liegen.</summary>
     public static void RemoveLeftovers(string dir)
     {
@@ -62,6 +61,7 @@ public sealed class DiskBench
         }
     }
 
+    /// <summary>Testordner entfernen, wenn er leer ist (nach Abbruch, Fehler oder Ende).</summary>
     public static void RemoveIfEmpty(string dir)
     {
         try { if (Directory.Exists(dir) && !Directory.EnumerateFileSystemEntries(dir).Any()) Directory.Delete(dir); } catch { }

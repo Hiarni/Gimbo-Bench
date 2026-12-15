@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using System.Text.Json;
 using GimboBench.Core.Bench;
 using GimboBench.Core.Bench.Cpu;
@@ -169,5 +170,43 @@ public class FixTests
         var back = JsonSerializer.Deserialize<LowLevelReport>(JsonSerializer.Serialize(rep, LowLevelReport.Json))!;
         Assert.Equal("en", back.Lang);
         Assert.Equal("x", back.Fingerprint);
+    }
+
+    [Fact]
+    public void BetaIsNotNewerThanTheFinalVersion()
+    {
+        var v = new Version(1, 6, 0);
+        Assert.False(AppUpdate.IsNewer(v, AppUpdate.Beta, v, AppUpdate.Final));
+        Assert.True(AppUpdate.IsNewer(v, AppUpdate.Final, v, AppUpdate.Beta));
+        Assert.True(AppUpdate.IsNewer(new Version(1, 6, 1), AppUpdate.Beta, v, AppUpdate.Final));
+    }
+
+    [Fact]
+    public async Task UpdateRejectsWrongChecksumAndOlderVersion()
+    {
+        var dir = Directory.CreateTempSubdirectory("gimbo-update-test").FullName;
+        try
+        {
+            // ein echtes Windows-Programm (über 1 MB) mit bekannter Version: die Laufzeit-Bibliothek, Version 10.x
+            var zip = Path.Combine(dir, "update.zip");
+            using (var z = ZipFile.Open(zip, ZipArchiveMode.Create))
+                z.CreateEntryFromFile(typeof(object).Assembly.Location, AppUpdate.ExeName);
+            var exe = Path.Combine(dir, AppUpdate.ExeName);
+
+            var damaged = new AppRelease(new Version(1, 0, 0), "test", LocalFile: zip, Sha256: new string('0', 64));
+            await Assert.ThrowsAsync<InvalidOperationException>(() => AppUpdate.PrepareAsync(null, damaged, exe));
+            Assert.False(File.Exists(exe + ".new"));
+
+            var older = new AppRelease(new Version(99, 0, 0), "test", LocalFile: zip);
+            await Assert.ThrowsAsync<InvalidOperationException>(() => AppUpdate.PrepareAsync(null, older, exe));
+            Assert.False(File.Exists(exe + ".new"));
+
+            var fine = new AppRelease(new Version(1, 0, 0), "test", LocalFile: zip);
+            Assert.Equal(exe + ".new", await AppUpdate.PrepareAsync(null, fine, exe));
+        }
+        finally
+        {
+            Directory.Delete(dir, true);
+        }
     }
 }

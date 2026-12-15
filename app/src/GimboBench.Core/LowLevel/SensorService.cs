@@ -30,15 +30,12 @@ public sealed class SensorMessage
 /// <summary>
 /// Der Sensor-Helfer: läuft mit Adminrechten (gestartet über die Windows-Aufgabe aus <see cref="SensorSetup"/>) und bedient
 /// die App über eine Named Pipe, die nur das eigene Benutzerkonto öffnen darf. Befehle, je eine Zeile:
-///   hello                → {"Protocol":1,"Version":"…"}
 ///   watch                → jede Sekunde eine Zeile <see cref="SensorMessage"/>, bis die App trennt
 ///   lowlevel de|en [dump] → eine Zeile <see cref="LowLevelReport"/>, dann Ende
 /// Ohne verbundene App beendet sich der Helfer nach kurzer Zeit von selbst. Nur lesend.
 /// </summary>
 public static class SensorService
 {
-    public const int Protocol = 1;
-
     public static string PipeName(string sid) => "GimboBench.Sensors." + sid;
 
     public static string CurrentSid => WindowsIdentity.GetCurrent().User?.Value ?? "";
@@ -46,11 +43,12 @@ public static class SensorService
     private static readonly TimeSpan IdleExit = TimeSpan.FromSeconds(30);
 
     /// <summary>Hauptschleife des Helfers. Kehrt zurück, wenn länger keine App verbunden war.</summary>
-    public static void Run(string version)
+    public static void Run(string? userSid)
     {
         // die Aufgabe startet mit niedriger Priorität; unter Volllast (Stresstest, App auf „Hoch“) bekäme der Helfer sonst keine Rechenzeit
         try { System.Diagnostics.Process.GetCurrentProcess().PriorityClass = System.Diagnostics.ProcessPriorityClass.High; } catch { }
-        var sid = CurrentSid;
+        // SID des Kontos, das verbinden darf (aus der Aufgabe; ältere Aufgaben liefen im Konto selbst). Prüfen, denn sie landet im SDDL.
+        var sid = new System.Security.Principal.SecurityIdentifier(userSid ?? CurrentSid).Value;
         using var cpu = CpuSensors.TryOpen();
         var latest = CpuReading.Empty;
         object gate = new();
@@ -110,7 +108,7 @@ public static class SensorService
             {
                 try
                 {
-                    await Serve(server, version, () => { lock (gate) return latest; }, () => Interlocked.Increment(ref watchers), () => Interlocked.Decrement(ref watchers));
+                    await Serve(server, () => { lock (gate) return latest; }, () => Interlocked.Increment(ref watchers), () => Interlocked.Decrement(ref watchers));
                 }
                 catch
                 {
@@ -128,7 +126,7 @@ public static class SensorService
         try { Task.WaitAll([.. serving, measure], 3000); } catch { }
     }
 
-    private static async Task Serve(NamedPipeServerStream pipe, string version, Func<CpuReading> latest, Action watchOn, Action watchOff)
+    private static async Task Serve(NamedPipeServerStream pipe, Func<CpuReading> latest, Action watchOn, Action watchOff)
     {
         using var reader = new StreamReader(pipe, Encoding.UTF8, false, 1024, leaveOpen: true);
         using var writer = new StreamWriter(pipe, new UTF8Encoding(false), 4096, leaveOpen: true) { AutoFlush = true, NewLine = "\n" };
@@ -140,9 +138,6 @@ public static class SensorService
             if (parts.Length == 0) continue;
             switch (parts[0])
             {
-                case "hello":
-                    await writer.WriteLineAsync(JsonSerializer.Serialize(new { Protocol, Version = version }));
-                    break;
                 case "watch":
                     watchOn();
                     try
@@ -309,7 +304,8 @@ public sealed class SensorClient : IDisposable
             var pipe = new NamedPipeClientStream(".", name, PipeDirection.InOut, PipeOptions.Asynchronous);
             try
             {
-                await pipe.ConnectAsync(attempt == 0 ? 300 : 8000, ct);
+                // ohne Oberflächen-Thread weiter: StartHelper wartet auf schtasks und ließe sonst das Fenster stehen
+                await pipe.ConnectAsync(attempt == 0 ? 300 : 8000, ct).ConfigureAwait(false);
                 return pipe;
             }
             catch (Exception) when (!ct.IsCancellationRequested)
@@ -333,21 +329,5 @@ public sealed class SensorClient : IDisposable
         timeout.CancelAfter(TimeSpan.FromSeconds(60));
         var line = await reader.ReadLineAsync(timeout.Token);
         return line == null ? null : JsonSerializer.Deserialize<LowLevelReport>(line);
-    }
-
-    /// <summary>Version des laufenden Helfers (startet ihn bei Bedarf); null, wenn er nicht antwortet.</summary>
-    public static async Task<(int Protocol, string Version)?> HelloAsync(CancellationToken ct = default)
-    {
-        using var pipe = await Connect(ct, startHelper: true);
-        if (pipe == null) return null;
-        using var reader = new StreamReader(pipe, Encoding.UTF8);
-        using var writer = new StreamWriter(pipe, new UTF8Encoding(false)) { AutoFlush = true, NewLine = "\n" };
-        await writer.WriteLineAsync("hello");
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        timeout.CancelAfter(TimeSpan.FromSeconds(5));
-        var line = await reader.ReadLineAsync(timeout.Token);
-        if (line == null) return null;
-        using var doc = JsonDocument.Parse(line);
-        return (doc.RootElement.GetProperty("Protocol").GetInt32(), doc.RootElement.GetProperty("Version").GetString() ?? "");
     }
 }

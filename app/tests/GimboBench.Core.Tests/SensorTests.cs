@@ -138,4 +138,16 @@ public class SensorTests
         item[0] = 0;
         Assert.True(double.IsNaN(Igcl.Item(item, 0, out _)));
     }
+
+    [Fact]
+    public void HelperTaskRunsAsSystemAndNamesTheUser()
+    {
+        var xml = System.Xml.Linq.XDocument.Parse(SensorSetup.TaskXml(@"C:\Program Files\Gimbo Bench\Sensoren\x.exe", "S-1-5-21-1-2-3-1001"));
+        System.Xml.Linq.XNamespace ns = "http://schemas.microsoft.com/windows/2004/02/mit/task";
+        // als SYSTEM: Umgebungsvariablen aus dem Benutzerkonto dürfen den Helfer mit Adminrechten nicht erreichen
+        Assert.Equal("S-1-5-18", xml.Descendants(ns + "UserId").Single().Value);
+        Assert.Empty(xml.Descendants(ns + "LogonType"));
+        Assert.Equal("--sensors S-1-5-21-1-2-3-1001", xml.Descendants(ns + "Arguments").Single().Value);
+        Assert.Contains("(A;;GRGX;;;S-1-5-21-1-2-3-1001)", xml.Descendants(ns + "SecurityDescriptor").Single().Value);
+    }
 }

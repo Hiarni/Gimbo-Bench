@@ -352,6 +352,8 @@ public sealed partial class MainViewModel
         {
             try
             {
+                // Grenze vor dem Lesen: eine versehentlich gewählte Riesendatei soll nicht erst ganz in den Speicher
+                if (new FileInfo(f).Length > 20_000_000) throw new InvalidDataException("file too large");
                 var got = Store.Import(File.ReadAllText(f));
                 if (got.Added.Count == 0 && got.AlreadyThere == 0) failed.Add(Path.GetFileName(f));
                 added.AddRange(got.Added);

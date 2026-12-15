@@ -16,7 +16,7 @@ public static class L
     private static readonly CultureInfo EnCulture = CultureInfo.GetCultureInfo("en-GB");
 
     // Sprache des Systems beim Start merken: das Programm stellt die Thread-Kultur danach selbst um.
-    private static readonly bool SystemGerman = DetectSystem();
+    public static readonly bool SystemGerman = DetectSystem();
 
     public static bool German { get; private set; } = SystemGerman;
 
@@ -24,7 +24,6 @@ public static class L
 
     public static string T(string de, string en) => German ? de : en;
 
-    /// <summary>Fest geschriebene Zahl mit Dezimalkomma (Demo-Werte) in der eingestellten Sprache.</summary>
     /// <summary>Deutsche Zahl im Text für Englisch umschreiben: Dezimalkomma wird Punkt, Tausender-Leerzeichen wird Komma.</summary>
     public static string Dec(string de) => German ? de : System.Text.RegularExpressions.Regex.Replace(de.Replace(',', '.'), @"(?<=\d)[ \u00A0\u202F](?=\d{3}(?!\d))", ",");
 

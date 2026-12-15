@@ -185,7 +185,7 @@ public sealed class Machine
                 var maker = Str(o["Manufacturer"]);
                 if (maker.Equals("Unknown", StringComparison.OrdinalIgnoreCase) || maker.StartsWith("0000", StringComparison.Ordinal)) maker = "";
                 m.RamModules.Add(new RamModule(slot, Long(o["Capacity"]), speed, maker, Str(o["PartNumber"]),
-                    Int(o["SMBIOSMemoryType"]) switch { 20 => "DDR", 21 => "DDR2", 24 => "DDR3", 26 => "DDR4", 29 => "LPDDR3", 30 => "LPDDR4", 34 => "DDR5", 35 => "LPDDR5", _ => "" }));
+                    MemoryTypeName(Int(o["SMBIOSMemoryType"]))));
             }
             // Windows zählt den Teil nicht mit, den die Grafik im Prozessor fest belegt (16 GB stünden sonst als 14 GB da)
             long installed = m.RamModules.Sum(x => x.Bytes);
@@ -196,7 +196,7 @@ public sealed class Machine
             foreach (var o in Query("SELECT Name FROM Win32_VideoController"))
             {
                 var n = Str(o["Name"]);
-                if (n.Length > 0 && !n.Contains("Basic", StringComparison.OrdinalIgnoreCase) && !n.Contains("Virtual", StringComparison.OrdinalIgnoreCase)) m.Gpus.Add(n);
+                if (RealGpu(n)) m.Gpus.Add(n);
             }
             // die Karte mit dem meisten eigenen Speicher zuerst: sonst stünde oft die Grafik im Prozessor vor der Grafikkarte
             if (m.Gpus.Count > 1)
@@ -224,16 +224,27 @@ public sealed class Machine
         return m;
     }
 
-    private void ReadDisks()
+    /// <summary>Echte Grafik, nicht der Windows-Standardtreiber oder ein virtueller Adapter (Fernzugriff).</summary>
+    internal static bool RealGpu(string name) =>
+        name.Length > 0 && !name.Contains("Basic", StringComparison.OrdinalIgnoreCase) && !name.Contains("Virtual", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Speichertyp aus SMBIOS (Typ 17, „Memory Type“); leer, wenn unbekannt.</summary>
+    internal static string MemoryTypeName(int smbiosType) =>
+        smbiosType switch { 20 => "DDR", 21 => "DDR2", 24 => "DDR3", 26 => "DDR4", 29 => "LPDDR3", 30 => "LPDDR4", 34 => "DDR5", 35 => "LPDDR5", _ => "" };
+
+    internal const string StorageNs = @"root\Microsoft\Windows\Storage";
+
+    /// <summary>Laufwerksbuchstaben je Datenträger-Nummer; leer, wenn der Speicher-Anbieter fehlt.</summary>
+    internal static Dictionary<int, List<string>> DriveLetters()
     {
-        const string ns = @"root\Microsoft\Windows\Storage";
         var letters = new Dictionary<int, List<string>>();
         try
         {
-            using var parts = new ManagementObjectSearcher(ns, "SELECT DiskNumber, DriveLetter FROM MSFT_Partition");
+            using var parts = new ManagementObjectSearcher(StorageNs, "SELECT DiskNumber, DriveLetter FROM MSFT_Partition");
             foreach (ManagementObject p in parts.Get())
             {
-                var letter = p["DriveLetter"] is char c && c != '\0' ? c.ToString() : Str(p["DriveLetter"]);
+                // ohne Buchstabe meldet WMI das Zeichen 0; IsLetter sortiert es aus
+                var letter = p["DriveLetter"] is char c ? c.ToString() : Str(p["DriveLetter"]);
                 if (letter.Length != 1 || !char.IsLetter(letter[0])) continue;
                 var n = Int(p["DiskNumber"]);
                 if (!letters.TryGetValue(n, out var l)) letters[n] = l = [];
@@ -243,14 +254,25 @@ public sealed class Machine
         catch
         {
         }
-        using var s = new ManagementObjectSearcher(ns, "SELECT DeviceId, FriendlyName, Size, MediaType, BusType FROM MSFT_PhysicalDisk");
+        return letters;
+    }
+
+    /// <summary>Medium und Anschluss aus MSFT_PhysicalDisk; null für virtuelle Datenträger (VHD, Dateien).</summary>
+    internal static (string Media, string Bus)? DiskKind(int mediaType, int busType)
+    {
+        if (busType is 14 or 15) return null;
+        var media = mediaType switch { 3 => "HDD", 4 => "SSD", 5 => "SCM", _ => "" };
+        var bus = busType switch { 17 => "NVMe", 11 => "SATA", 7 => "USB", 8 => "RAID", 10 => "SAS", 18 => "SCM", _ => "" };
+        return (bus == "NVMe" && media.Length == 0 ? "SSD" : media, bus);
+    }
+
+    private void ReadDisks()
+    {
+        var letters = DriveLetters();
+        using var s = new ManagementObjectSearcher(StorageNs, "SELECT DeviceId, FriendlyName, Size, MediaType, BusType FROM MSFT_PhysicalDisk");
         foreach (ManagementObject o in s.Get())
         {
-            var busType = Int(o["BusType"]);
-            if (busType is 14 or 15) continue; // virtuelle Datenträger (VHD, Dateien)
-            var media = Int(o["MediaType"]) switch { 3 => "HDD", 4 => "SSD", 5 => "SCM", _ => "" };
-            var bus = busType switch { 17 => "NVMe", 11 => "SATA", 7 => "USB", 8 => "RAID", 10 => "SAS", 18 => "SCM", _ => "" };
-            if (bus == "NVMe" && media.Length == 0) media = "SSD";
+            if (DiskKind(Int(o["MediaType"]), Int(o["BusType"])) is not var (media, bus)) continue;
             letters.TryGetValue(Int(o["DeviceId"]), out var l);
             Disks.Add(new DiskDevice(Str(o["FriendlyName"]), Long(o["Size"]), media, bus, l is null ? "" : string.Join(" ", l.OrderBy(x => x))));
         }

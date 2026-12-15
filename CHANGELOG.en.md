@@ -12,6 +12,31 @@
 
 </div>
 
+## 1.5.2
+
+- Even safer sensor helper: it runs under the Windows system account instead of your user account, so no other program can slip program parts into it. After the update, click “Refresh” once under Settings › Sensors
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-en-11.svg" alt="11 bug fixes – Show list"></picture></summary>
+
+<br>
+
+| Area | What is better now |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Sensors-14B8A6?style=flat-square" alt="Sensors"></picture> | The sensor helper also delivers values for a standard account that enters the administrator password during setup |
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | Results store power plan, power source and displays as they were during the measurement instead of at program start; momentary battery values no longer end up in the result |
+| <picture><img src="https://img.shields.io/badge/Stability_test-EF4444?style=flat-square" alt="Stability test"></picture> | On Intel processors with performance and efficiency cores, the single-core test checks every core exactly once and names the right core on an error |
+| <picture><img src="https://img.shields.io/badge/Benchmark-3B82F6?style=flat-square" alt="Benchmark"></picture> | A shader file damaged by a crash is compiled again instead of making all graphics tests fail for good |
+| <picture><img src="https://img.shields.io/badge/3D_world_tour-EC4899?style=flat-square" alt="3D world tour"></picture> | 3D worlds do not count towards the graphics score, so it is the same in the app and online; they still show their frames per second and points |
+| <picture><img src="https://img.shields.io/badge/System_info-10B981?style=flat-square" alt="System info"></picture> | Video memory of a removed graphics card no longer appears next to the installed one |
+| <picture><img src="https://img.shields.io/badge/System_info-10B981?style=flat-square" alt="System info"></picture> | The memory speed also names DDR and DDR2 |
+| <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | The window no longer freezes while Windows starts the sensor helper |
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | An accidentally chosen huge file is rejected right away when importing instead of hanging the app |
+| <picture><img src="https://img.shields.io/badge/Setup-64748B?style=flat-square" alt="Setup"></picture> | Uninstalling no longer removes the autostart of a portable copy |
+| <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | The note “Applies after restarting” also appears when switching the language to “Automatic” |
+
+</details>
+
 ## 1.5.1
 
 - Safer sensor helper: it now loads its program parts only from a folder that only administrators can write to. After the update, click “Refresh” once under Settings › Sensors
