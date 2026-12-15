@@ -107,8 +107,8 @@ public static class LowLevelReader
         }
         A(CpuDetails.IsAmd ? "Prozessor-Temperatur (Tctl)" : "Prozessor-Temperatur (Paket)", CpuDetails.IsAmd ? "Processor temperature (Tctl)" : "Processor temperature (package)",
           double.IsFinite(r.Temp) ? $"{r.Temp:0.0} °C".Replace(".", L.Culture.NumberFormat.NumberDecimalSeparator) : null);
-        if (r.CcdTemps.Length > 0)
-            A("CCD-Temperaturen", "CCD temperatures", string.Join(" · ", r.CcdTemps.Select((t, i) => $"CCD{i + 1} {t:0} °C")));
+        if (r.Ccds.Length > 0)
+            A("CCD-Temperaturen", "CCD temperatures", string.Join(" · ", r.Ccds.Select(c => $"CCD{c.Index + 1} {c.Temp:0} °C")));
         A("Kernspannung (VCORE)", "Core voltage (VCORE)", V((float)r.Vcore));
         if (!g.Rows.Any(x => x.De.StartsWith("SoC-Spannung", StringComparison.Ordinal))) A("SoC-Spannung (VSOC)", "SoC voltage (VSOC)", V((float)r.Vsoc));
         A("Leistungsaufnahme gerade", "Power draw right now", double.IsFinite(r.Power) ? $"{Fmt.N0(r.Power)} W" : null);

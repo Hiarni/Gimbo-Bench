@@ -41,7 +41,6 @@ public static class DiskHealth
             using var h = CreateFile($@"\\.\PhysicalDrive{n}", 0xC0000000, 3, 0, 3, 0, 0);
             if (h.IsInvalid)
             {
-                if (Marshal.GetLastWin32Error() == 2 && n > 8) break;
                 continue;
             }
             try
@@ -119,7 +118,8 @@ public static class DiskHealth
         var o = new byte[1024];
         if (!DeviceIoControl(h, IoctlStorageQueryProperty, q, q.Length, o, o.Length, out int got, 0) || got < 36) return ("", 0);
         int vendorOff = BitConverter.ToInt32(o, 12), productOff = BitConverter.ToInt32(o, 16), bus = BitConverter.ToInt32(o, 28);
-        string Str(int off) => off > 0 && off < got ? System.Text.Encoding.ASCII.GetString(o, off, Array.IndexOf(o, (byte)0, off) - off).Trim() : "";
+        string Str(int off) => off > 0 && off < got
+            ? System.Text.Encoding.ASCII.GetString(o, off, (Array.IndexOf(o, (byte)0, off, got - off) is var end and >= 0 ? end : got) - off).Trim() : "";
         var vendor = Str(vendorOff);
         var product = Str(productOff);
         var model = vendor.Length > 0 && !product.StartsWith(vendor, StringComparison.OrdinalIgnoreCase) && vendor != "NVMe" ? $"{vendor} {product}" : product;

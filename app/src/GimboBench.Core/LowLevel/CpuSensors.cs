@@ -3,7 +3,8 @@ using GimboBench.Core.SystemInfo;
 namespace GimboBench.Core.LowLevel;
 
 /// <summary>Ein Messpunkt der Prozessor-Sensoren. NaN = nicht verfügbar.</summary>
-public sealed record CpuReading(double Temp, double Power, double Vcore, double Vsoc, double[] CcdTemps)
+/// <summary><paramref name="Ccds"/>: nur bestückte CCDs, mit ihrer echten Nummer (ab 0), damit Lücken (Threadripper) richtig heißen.</summary>
+public sealed record CpuReading(double Temp, double Power, double Vcore, double Vsoc, (int Index, double Temp)[] Ccds)
 {
     public static CpuReading Empty => new(double.NaN, double.NaN, double.NaN, double.NaN, []);
 }
@@ -45,7 +46,8 @@ public sealed class CpuSensors : IDisposable
         else
         {
             _tjMax = (int)((Msr(0x1A2) >> 16) & 0xFF) is var t && t is > 50 and < 130 ? t : 100;
-            _energyUnit = Math.Pow(0.5, (Msr(0x606) >> 8) & 0x1F);
+            // ältere Intel ohne Energiezähler: nur die Watt fehlen, die Temperatur bleibt
+            try { _energyUnit = Math.Pow(0.5, (Msr(0x606) >> 8) & 0x1F); } catch { _energyUnit = double.NaN; }
         }
     }
 
@@ -55,12 +57,18 @@ public sealed class CpuSensors : IDisposable
         if (PawnIo.InstalledVersion() is null) return null;
         try
         {
-            if (CpuDetails.IsAmd)
+            bool amd = CpuDetails.IsAmd;
+            if (amd && CpuDetails.Signature().Family < 0x17 || !amd && !CpuDetails.IsIntel) return null;
+            var io = PawnIo.Open(amd ? "AMDFamily17" : "IntelMSR");
+            try
             {
-                if (CpuDetails.Signature().Family < 0x17) return null;
-                return new CpuSensors(PawnIo.Open("AMDFamily17"), true);
+                return new CpuSensors(io, amd);
             }
-            if (CpuDetails.IsIntel) return new CpuSensors(PawnIo.Open("IntelMSR"), false);
+            catch
+            {
+                io.Dispose();
+                throw;
+            }
         }
         catch
         {
@@ -73,7 +81,7 @@ public sealed class CpuSensors : IDisposable
 
     private ulong Msr(uint index) => _io.Execute("ioctl_read_msr", [index], 1)[0];
 
-    private uint Smn(uint addr) => PawnIo.Locked(PawnIo.PciMutex, () => (uint)_io.Execute("ioctl_read_smn", [addr], 1)[0]);
+    private uint Smn(uint addr) => _io.Smn(addr);
 
     /// <summary>
     /// Intel: Leistungsgrenzen und Drosselgrenze. PL1/PL2 aus MSR_PKG_POWER_LIMIT (0x610) mit den Einheiten aus 0x606,
@@ -113,8 +121,9 @@ public sealed class CpuSensors : IDisposable
     public CpuReading Read()
     {
         double temp = double.NaN, power = double.NaN, vcore = double.NaN, vsoc = double.NaN;
-        var ccds = new List<double>();
-        if (_amd)
+        var ccds = new List<(int, double)>();
+        // die ganze Messung unter einer Sperre: einzeln wartete jeder der etwa 11 Werte bis zu 5 s, wenn ein anderes Programm sie hält
+        if (_amd) Try(() => PawnIo.Locked(PawnIo.PciMutex, () =>
         {
             Try(() =>
             {
@@ -131,7 +140,7 @@ public sealed class CpuSensors : IDisposable
                         uint v = Smn(_ccdBase + (uint)i * 4);
                         if ((v & 0x800) == 0 || v == 0xFFFFFFFF) continue; // 0xFFFFFFFF = PCI-Fehlerantwort, hat auch Bit 11
                         double c = (v & 0x7FF) * 0.125 - 49;
-                        if (c is > -20 and < 125) ccds.Add(c);
+                        if (c is > -20 and < 125) ccds.Add((i, c));
                     }
                 });
             if (_sviCore != 0)
@@ -141,15 +150,13 @@ public sealed class CpuSensors : IDisposable
                     vsoc = Svi(Smn(_sviSoc));
                 });
             Try(() => power = Energy(Msr(0xC001029B) & 0xFFFFFFFF));
-        }
+            return 0;
+        }));
         else
         {
             Try(() =>
             {
-                ulong s = Msr(0x1B1);
-                // Maske 0xFF wie Linux (coretemp) ab Tiger Lake; bei älteren ist Bit 23 reserviert und 0
-                double c = _tjMax - (int)((s >> 16) & 0xFF);
-                if (((s & 0x80000000) != 0 || ((s >> 16) & 0xFF) > 0) && c is > -20 and < 125) temp = c;
+                temp = PackageTemp(Msr(0x1B1), _tjMax);
             });
             Try(() => power = Energy(Msr(0x611) & 0xFFFFFFFF));
             Try(() =>
@@ -159,6 +166,18 @@ public sealed class CpuSensors : IDisposable
             });
         }
         return new CpuReading(temp, power, vcore, vsoc, [.. ccds]);
+    }
+
+    /// <summary>
+    /// IA32_PACKAGE_THERM_STATUS: Abstand zu TjMax in Bits 23:16 (Maske 0xFF wie Linux coretemp ab Tiger Lake; bei älteren ist Bit 23
+    /// reserviert und 0). Das Paket-Register hat kein Gültig-Bit (Bit 31 ist reserviert): Abstand 0 zählt nur mit Bit 0 (drosselt
+    /// wegen Hitze), sonst zeigte ein leeres Register TjMax.
+    /// </summary>
+    internal static double PackageTemp(ulong s, int tjMax)
+    {
+        int below = (int)((s >> 16) & 0xFF);
+        double c = tjMax - below;
+        return (below > 0 || (s & 1) != 0) && c is > -20 and < 125 ? c : double.NaN;
     }
 
     private static void Try(Action a)
@@ -175,7 +194,8 @@ public sealed class CpuSensors : IDisposable
         {
             ulong delta = raw >= _lastEnergy ? raw - _lastEnergy : raw + 0x100000000UL - _lastEnergy;
             double sec = (now - _lastTicks) / (double)System.Diagnostics.Stopwatch.Frequency;
-            if (sec > 0.05) w = delta * _energyUnit / sec;
+            // nach einer Pause (niemand hat zugeschaut) wäre der Wert ein Mittel über die ganze Pause
+            if (sec is > 0.05 and <= 5) w = delta * _energyUnit / sec;
             if (w is < 0 or > 1500) w = double.NaN;
         }
         _lastEnergy = raw;

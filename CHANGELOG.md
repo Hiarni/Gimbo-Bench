@@ -17,7 +17,7 @@
 - Noch sicherer Sensor-Helfer: Er läuft im Systemkonto von Windows statt in deinem Benutzerkonto, damit kein anderes Programm ihm Programmteile unterschieben kann. Nach dem Update einmal unter Einstellungen › Sensoren „Auffrischen“ klicken
 
 <details>
-<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-de-23.svg" alt="23 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-de-33.svg" alt="33 Fehlerbehebungen – Liste anzeigen"></picture></summary>
 
 <br>
 
@@ -46,6 +46,16 @@
 | <picture><img src="https://img.shields.io/badge/3D--Weltenreise-EC4899?style=flat-square" alt="3D-Weltenreise"></picture> | Das Diagramm der Weltenreise stürzt bei einer abgebrochenen Welt nicht mehr ab |
 | <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Ein Lauf mit nur einer 3D-Welt zeigt in der Liste ihre Punkte statt 0 |
 | <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Fortschrittsbalken zeigen wieder den Farbverlauf der App |
+| <picture><img src="https://img.shields.io/badge/Sensoren-14B8A6?style=flat-square" alt="Sensoren"></picture> | Intel-Prozessoren zeigen ihre Temperatur auch dann, wenn sie genau an der Höchsttemperatur drosseln |
+| <picture><img src="https://img.shields.io/badge/Sensoren-14B8A6?style=flat-square" alt="Sensoren"></picture> | AMD-Sensoren frieren nicht mehr minutenlang ein, wenn ein anderes Hardware-Programm den Zugriff gerade hält |
+| <picture><img src="https://img.shields.io/badge/Sensoren-14B8A6?style=flat-square" alt="Sensoren"></picture> | Der erste Watt-Wert nach einer Pause ist kein Mittelwert über die ganze Pause mehr |
+| <picture><img src="https://img.shields.io/badge/Sensoren-14B8A6?style=flat-square" alt="Sensoren"></picture> | Ältere Intel-Prozessoren ohne Energiezähler zeigen trotzdem ihre Temperatur |
+| <picture><img src="https://img.shields.io/badge/Systeminfo-10B981?style=flat-square" alt="Systeminfo"></picture> | Threadripper mit nicht durchgehend bestückten Chiplets zeigen die richtigen CCD-Nummern |
+| <picture><img src="https://img.shields.io/badge/Systeminfo-10B981?style=flat-square" alt="Systeminfo"></picture> | Laufwerke hinter einer Lücke in der Nummerierung und Laufwerke mit ungewöhnlichem Namen fehlen nicht mehr in der Zustandsanzeige |
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Ein zweiter Start holt das schon laufende Fenster zuverlässig nach vorn |
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Lässt sich der Schutz vor doppeltem Start nicht anlegen, startet die App trotzdem, statt sich wortlos zu schließen |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Schwache Systeme (Grafik im Prozessor, Festplatten) können online teilen; Werte außerhalb dessen, was die Online-Liste annimmt, meldet die App schon vor dem Senden |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Reißt beim Teilen die Verbindung ab, zeigt die App eine Meldung statt nichts |
 
 </details>
 

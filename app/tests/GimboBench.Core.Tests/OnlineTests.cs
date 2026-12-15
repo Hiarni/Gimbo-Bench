@@ -119,6 +119,11 @@ public class OnlineTests
         noWrite.Tests.RemoveAll(t => t.Id.EndsWith(".write") && t.Id.StartsWith("disk."));
         Assert.NotNull(OnlineResults.WhyNotShareable(noWrite, 16));
         Assert.NotNull(OnlineResults.WhyNotShareable(FullRun(threads: 8), 16));
+        var weak = FullRun();
+        weak.Tests[0].Score = 150; // schwache Grafik im Prozessor, Festplatte: geht online durch
+        Assert.Null(OnlineResults.WhyNotShareable(weak, 16));
+        weak.Tests[0].Score = 5;
+        Assert.NotNull(OnlineResults.WhyNotShareable(weak, 16));
         var cpuOnly = FullRun();
         cpuOnly.Kind = "cpu";
         cpuOnly.Tests.RemoveAll(t => t.Category != BenchCategory.Cpu);

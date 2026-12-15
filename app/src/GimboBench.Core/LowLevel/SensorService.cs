@@ -17,12 +17,18 @@ public sealed class SensorMessage
     public double? S { get; set; }
     public double[]? C { get; set; }
 
+    /// <summary>Nummern der CCDs zu <see cref="C"/> (neu in 1.5.2; fehlt bei älteren Helfern, dann der Reihe nach).</summary>
+    public int[]? I { get; set; }
+
     public static SensorMessage From(CpuReading r) => new()
     {
-        T = N(r.Temp), P = N(r.Power), V = N(r.Vcore), S = N(r.Vsoc), C = r.CcdTemps.Length > 0 ? r.CcdTemps : null,
+        T = N(r.Temp), P = N(r.Power), V = N(r.Vcore), S = N(r.Vsoc),
+        C = r.Ccds.Length > 0 ? r.Ccds.Select(c => c.Temp).ToArray() : null,
+        I = r.Ccds.Length > 0 ? r.Ccds.Select(c => c.Index).ToArray() : null,
     };
 
-    public CpuReading ToReading() => new(T ?? double.NaN, P ?? double.NaN, V ?? double.NaN, S ?? double.NaN, C ?? []);
+    public CpuReading ToReading() => new(T ?? double.NaN, P ?? double.NaN, V ?? double.NaN, S ?? double.NaN,
+        (C ?? []).Select((t, i) => (I is { } idx && i < idx.Length ? idx[i] : i, t)).ToArray());
 
     private static double? N(double v) => double.IsFinite(v) ? Math.Round(v, 4) : null;
 }

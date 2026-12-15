@@ -9,7 +9,8 @@ namespace GimboBench.Core.LowLevel;
 /// <summary>
 /// Zugang zum Treiber PawnIO (pawnio.eu): lädt ein signiertes Modul und ruft dessen Funktionen auf.
 /// Spricht den Treiber direkt über DeviceIoControl an (keine fremde DLL nötig). Braucht Administratorrechte.
-/// Gimbo Bench nutzt nur lesende Funktionen.
+/// Gelesen wird fast nur; geschrieben wird allein, was das Lesen braucht: die Seitenwahl auf dem Speicher-Bus (Spd, danach wieder
+/// zurück) und der Befehl an den Steuerchip, seine Werte-Tabelle aufzufrischen (AmdZen). Keine Register des Prozessors.
 /// </summary>
 public sealed class PawnIo : IDisposable
 {
@@ -118,6 +119,9 @@ public sealed class PawnIo : IDisposable
     }
 
     public const string PciMutex = @"Global\Access_PCI";
+
+    /// <summary>AMD-SMN-Register lesen (Modul AMDFamily17), unter der gemeinsamen PCI-Sperre.</summary>
+    public uint Smn(uint addr) => Locked(PciMutex, () => (uint)Execute("ioctl_read_smn", [addr], 1)[0]);
     public const string SmbusMutex = @"Global\Access_SMBUS.HTP.Method";
 
     [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]

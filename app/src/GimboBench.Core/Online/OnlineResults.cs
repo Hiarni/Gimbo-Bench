@@ -259,6 +259,10 @@ public static class OnlineResults
                 return L.T($"Die Mehrkern-Tests liefen mit {m.Value:0} von {logicalProcessors} Threads. Für die Online-Liste bitte mit allen Threads messen.",
                            $"The multi-core tests ran with {m.Value:0} of {logicalProcessors} threads. For the online list please measure with all threads.");
         }
+        // dieselbe Grenze wie die Prüfung online (accept.py): ein Tausendstel bis zum 40-Fachen des Referenz-PCs je Test
+        if (run.Tests.FirstOrDefault(t => t.Ok && Scoring.Reference.ContainsKey(t.Id) && t.Score is < 10 or > 400_000) is { } odd)
+            return L.T($"Der Wert von „{odd.De}“ liegt außerhalb dessen, was die Online-Liste annimmt.",
+                       $"The value of “{odd.En}” is outside what the online list accepts.");
         return null;
     }
 
@@ -341,8 +345,9 @@ public static class OnlineResults
                 using var doc = JsonDocument.Parse(await res.Content.ReadAsStringAsync(ct));
                 code = doc.RootElement.TryGetProperty("error", out var e) ? e.GetString() ?? "" : "";
             }
-            catch (JsonException)
+            catch (Exception) when (!ct.IsCancellationRequested)
             {
+                // Antwort unlesbar oder Verbindung beim Lesen abgerissen: dann ohne Fehlercode melden
             }
             throw new ShareException(code switch
             {

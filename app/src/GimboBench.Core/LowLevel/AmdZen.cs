@@ -24,7 +24,7 @@ public sealed class AmdZen : IDisposable
         _smu?.Dispose();
     }
 
-    public uint Smn(uint addr) => PawnIo.Locked(PawnIo.PciMutex, () => (uint)_fam17.Execute("ioctl_read_smn", [addr], 1)[0]);
+    public uint Smn(uint addr) => _fam17.Smn(addr);
 
     private static uint Bits(uint v, int hi, int lo) => (v >> lo) & (uint)((1L << (hi - lo + 1)) - 1);
 

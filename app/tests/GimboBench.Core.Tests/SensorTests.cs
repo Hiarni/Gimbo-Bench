@@ -140,6 +140,24 @@ public class SensorTests
     }
 
     [Fact]
+    public void IntelPackageTempKeepsTjMaxWhileThrottling()
+    {
+        Assert.Equal(70, CpuSensors.PackageTemp(30UL << 16, 100));           // 30 °C unter TjMax
+        Assert.Equal(100, CpuSensors.PackageTemp(1, 100));                   // genau TjMax, drosselt (Bit 0)
+        Assert.True(double.IsNaN(CpuSensors.PackageTemp(0, 100)));           // leeres Register
+    }
+
+    [Fact]
+    public void CcdNumbersSurviveThePipe()
+    {
+        var r = new CpuReading(60, 80, double.NaN, double.NaN, [(0, 55.0), (2, 57.0)]);
+        var back = System.Text.Json.JsonSerializer.Deserialize<SensorMessage>(System.Text.Json.JsonSerializer.Serialize(SensorMessage.From(r)))!.ToReading();
+        Assert.Equal([(0, 55.0), (2, 57.0)], back.Ccds);
+        // älterer Helfer ohne Nummern: der Reihe nach
+        Assert.Equal([(0, 55.0), (1, 57.0)], new SensorMessage { C = [55, 57] }.ToReading().Ccds);
+    }
+
+    [Fact]
     public void HelperTaskRunsAsSystemAndNamesTheUser()
     {
         var xml = System.Xml.Linq.XDocument.Parse(SensorSetup.TaskXml(@"C:\Program Files\Gimbo Bench\Sensoren\x.exe", "S-1-5-21-1-2-3-1001"));

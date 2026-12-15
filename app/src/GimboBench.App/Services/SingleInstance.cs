@@ -1,3 +1,5 @@
+using System.Runtime.InteropServices;
+
 namespace GimboBench.App.Services;
 
 /// <summary>Nur ein Programm gleichzeitig. Ein zweiter Start holt das laufende Fenster nach vorn und beendet sich.</summary>
@@ -6,7 +8,7 @@ public sealed class SingleInstance : IDisposable
     private const string MutexName = @"Local\GimboBench.Instanz";
     private const string ShowName = @"Local\GimboBench.Anzeigen";
 
-    private readonly Mutex _mutex;
+    private readonly Mutex? _mutex;
     private readonly EventWaitHandle? _show;
     private readonly bool _owner;
     private RegisteredWaitHandle? _wait;
@@ -14,13 +16,18 @@ public sealed class SingleInstance : IDisposable
     /// <param name="wait">Wie lange auf eine noch laufende Instanz warten (nach einem Update beendet sich die alte gerade).</param>
     public SingleInstance(TimeSpan wait = default)
     {
-        _mutex = new Mutex(false, MutexName);
         try
         {
+            _mutex = new Mutex(false, MutexName);
             _owner = _mutex.WaitOne(wait);
         }
         catch (AbandonedMutexException)
         {
+            _owner = true;
+        }
+        catch
+        {
+            // Sperre lässt sich nicht anlegen (Name belegt, Rechte): lieber normal starten als wortlos abbrechen
             _owner = true;
         }
         try
@@ -37,8 +44,13 @@ public sealed class SingleInstance : IDisposable
 
     public void SignalFirst()
     {
+        // Nur das gerade angeklickte Programm darf ein Fenster nach vorn holen: dieses Recht an das laufende weitergeben
+        AllowSetForegroundWindow(-1);
         try { _show?.Set(); } catch { }
     }
+
+    [DllImport("user32.dll")]
+    private static extern bool AllowSetForegroundWindow(int processId);
 
     public void OnShow(Action show)
     {
@@ -51,8 +63,8 @@ public sealed class SingleInstance : IDisposable
         _show?.Dispose();
         if (_owner)
         {
-            try { _mutex.ReleaseMutex(); } catch { }
+            try { _mutex?.ReleaseMutex(); } catch { }
         }
-        _mutex.Dispose();
+        _mutex?.Dispose();
     }
 }
