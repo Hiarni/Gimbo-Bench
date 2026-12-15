@@ -76,7 +76,7 @@ public sealed class ScoreRing : FrameworkElement
         dc.DrawGeometry(null, track, Arc(c, r, Start, Sweep));
         // Teilstriche
         var tick = Paint.Pen(new SolidColorBrush(Color.FromArgb(0x30, 0xFF, 0xFF, 0xFF)), 1.2);
-        for (int i = 0; i <= 10; i++)
+        for (int i = 0; i <= 10 && r - t / 2 - 14 > 2; i++) // kleine Ringe: kein Platz, sonst kreuzen sich die Striche in der Mitte
         {
             double a = (Start + Sweep * i / 10) * Math.PI / 180;
             var p1 = new Point(c.X + Math.Cos(a) * (r - t / 2 - 6), c.Y + Math.Sin(a) * (r - t / 2 - 6));
@@ -434,7 +434,13 @@ public sealed class LineChart : FrameworkElement
             for (int i = 0; i < n; i++)
             {
                 var v = values[i];
-                if (!double.IsFinite(v)) continue;
+                if (!double.IsFinite(v))
+                {
+                    // Lücke: Linie und Fläche hier beenden, statt quer über den fehlenden Abschnitt zu ziehen
+                    if (started) a.LineTo(new Point(last.X, h), false, false);
+                    started = false;
+                    continue;
+                }
                 var p = new Point(x0 + i * step, h - 1 - (h - 3) * Math.Clamp(v / max, 0, 1));
                 if (!started)
                 {

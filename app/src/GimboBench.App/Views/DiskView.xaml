@@ -55,7 +55,7 @@
                 <Border Grid.Column="2" VerticalAlignment="Top" Style="{StaticResource Card}">
                     <StackPanel>
                         <TextBlock Style="{StaticResource H2}" Text="{local:T 'Laufwerk', 'Drive'}" />
-                        <ComboBox Margin="0,12,0,0" DisplayMemberPath="Name" ItemsSource="{Binding DriveChoices}" SelectedIndex="{Binding DriveIndex}" IsEnabled="{Binding CanStart}" />
+                        <ComboBox Margin="0,12,0,0" AutomationProperties.Name="{local:T 'Laufwerk', 'Drive'}" DisplayMemberPath="Name" ItemsSource="{Binding DriveChoices}" SelectedIndex="{Binding DriveIndex}" IsEnabled="{Binding CanStart}" />
                         <TextBlock Margin="0,18,0,6" Style="{StaticResource Caps}" Text="{local:T 'TESTDATEI', 'TEST FILE'}" />
                         <WrapPanel>
                             <RadioButton Content="256 MB" Style="{StaticResource Segment}" GroupName="ds" IsChecked="{Binding Settings.DiskSizeMb, Converter={StaticResource Eq}, ConverterParameter=256}" />
@@ -76,7 +76,7 @@
                                 <TextBlock Style="{StaticResource Caps}" Text="LIVE" />
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Style="{StaticResource Num}" Text="{Binding LiveRateText}" />
-                                    <TextBlock Margin="5,0,0,4" VerticalAlignment="Bottom" Style="{StaticResource Caps}" Text="MB/s" />
+                                    <TextBlock Margin="5,0,0,4" VerticalAlignment="Bottom" Style="{StaticResource Caps}" Text="{Binding LiveRateUnit}" />
                                 </StackPanel>
                                 <c:LineChart Height="80" Margin="0,8,0,0" Values="{Binding LiveRate}" Unit="{Binding LiveRateUnit}" Label="Live" Stroke="{StaticResource DiskBrush}" />
                             </StackPanel>

@@ -66,7 +66,7 @@ public sealed class Tray : IDisposable
     }
 
     /// <summary>Hinweistext beim Überfahren (höchstens 127 Zeichen).</summary>
-    public void SetStatus(string text, bool busy)
+    public void SetStatus(string text)
     {
         var t = string.IsNullOrEmpty(text) ? "Gimbo Bench" : "Gimbo Bench · " + text;
         _icon.Text = t.Length > 127 ? t[..127] : t;

@@ -115,7 +115,7 @@ public partial class App : Application
             InstallInfo.RefreshVersion(ExePath, MainViewModel.AppVersion);
         }
 
-        _settings = demo ? new AppSettings() : AppSettings.Load();
+        _settings = demo ? new AppSettings { ReadOnly = true } : AppSettings.Load();
         var lang = Arg(args, "--lang");
         L.Set(lang == "de" ? UiLanguage.German : lang == "en" ? UiLanguage.English : _settings.Language);
         UseLanguageCulture();
@@ -191,12 +191,12 @@ public partial class App : Application
         _vm.CheckUpdateHandler = manual => CheckUpdateAsync(manual);
         _vm.InstallUpdateHandler = InstallUpdateAsync;
         _vm.SettingsApplied += ApplySettings;
-        _vm.BusyChanged += () => _tray?.SetStatus(_vm.IsBusy ? _vm.BusyTitle : "", _vm.IsBusy);
+        _vm.BusyChanged += () => _tray?.SetStatus(_vm.IsBusy ? _vm.BusyTitle : "");
         _vm.RunFinished += run =>
         {
             if (_settings.PlaySound) System.Media.SystemSounds.Asterisk.Play();
             if (_window is not { IsVisible: true })
-                _tray?.Balloon(L.T("Komplett-Test fertig", "Full benchmark done"), L.T($"{Fmt.Score(run.Total)} Punkte", $"{Fmt.Score(run.Total)} points"));
+                _tray?.Balloon(L.T("Komplett-Test fertig", "Full benchmark done"), run.Total > 0 ? L.T($"{Fmt.Score(run.Total)} Punkte", $"{Fmt.Score(run.Total)} points") : L.T("Ohne Gesamtwert, Details in der App", "No total score, details in the app"));
         };
 
         _window = new MainWindow(_vm);

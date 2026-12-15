@@ -39,7 +39,7 @@
                                     <TextBlock Style="{StaticResource Caps}" Text="LIVE" />
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Style="{StaticResource Num}" Text="{Binding LiveRateText}" />
-                                        <TextBlock Margin="5,0,0,4" VerticalAlignment="Bottom" Style="{StaticResource Caps}" Text="GB/s" />
+                                        <TextBlock Margin="5,0,0,4" VerticalAlignment="Bottom" Style="{StaticResource Caps}" Text="{Binding LiveRateUnit}" />
                                     </StackPanel>
                                 </StackPanel>
                                 <c:LineChart Height="64" Values="{Binding LiveRate}" Unit="{Binding LiveRateUnit}" Label="Live" Stroke="{StaticResource MemBrush}" />

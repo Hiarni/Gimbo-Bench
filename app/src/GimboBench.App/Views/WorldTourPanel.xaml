@@ -145,7 +145,7 @@
                     <Border Style="{StaticResource Chip}" Background="#22000000"><TextBlock Style="{StaticResource Caps}" Foreground="{StaticResource Text1}" Text="Unreal Engine 5" /></Border>
                     <Border Style="{StaticResource Chip}" Background="#22000000"><TextBlock Style="{StaticResource Caps}" Foreground="{StaticResource Text1}" Text="Lumen" /></Border>
                     <Border Style="{StaticResource Chip}" Background="#22000000"><TextBlock Style="{StaticResource Caps}" Foreground="{StaticResource Text1}" Text="Nanite" /></Border>
-                    <Border Style="{StaticResource Chip}" Background="#22000000"><TextBlock Style="{StaticResource Caps}" Foreground="{StaticResource Text1}" Text="Raytracing" /></Border>
+                    <Border Style="{StaticResource Chip}" Background="#22000000"><TextBlock Style="{StaticResource Caps}" Foreground="{StaticResource Text1}" Text="{local:T 'Raytracing', 'Ray tracing'}" /></Border>
                     <Border Style="{StaticResource Chip}" Background="#22000000"><TextBlock Style="{StaticResource Caps}" Foreground="{StaticResource Text1}" Text="DLSS · FSR · XeSS" /></Border>
                 </WrapPanel>
                 <!-- schmal: die Welten als kleine Liste statt Bühnenbilder -->

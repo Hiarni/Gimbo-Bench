@@ -124,8 +124,18 @@ public sealed class AppSettings
     /// <summary>Gesendete Ergebnisse, die noch nicht in der Online-Liste stehen (die Prüfung läuft alle paar Minuten).</summary>
     public List<string> OnlinePending { get; set; } = [];
 
+    /// <summary>Eigene Ergebnisse, die zuletzt in der Online-Liste standen: gilt auch, wenn die Liste aus oder offline ist.</summary>
+    public List<string> OnlineShared { get; set; } = [];
+
+    /// <summary>Lokal gelöscht, online noch zu entfernen: wird gesendet, sobald der Dienst erreichbar ist.</summary>
+    public List<string> OnlineRemove { get; set; } = [];
+
     [JsonIgnore]
     public bool LoadFailed { get; private set; }
+
+    /// <summary>Vorführung und Screenshots: nie speichern, sonst überschrieben sie die echten Einstellungen samt Online-Schlüssel.</summary>
+    [JsonIgnore]
+    public bool ReadOnly { get; init; }
 
     private static readonly JsonSerializerOptions Json = new()
     {
@@ -200,7 +210,7 @@ public sealed class AppSettings
     /// <summary>false, wenn nicht gespeichert wurde (Datei beim Start unlesbar oder Schreibfehler).</summary>
     public bool Save()
     {
-        if (LoadFailed) return false; // unlesbare Datei nicht mit Standardwerten überschreiben
+        if (LoadFailed || ReadOnly) return false; // unlesbare Datei nicht mit Standardwerten überschreiben
         try
         {
             Directory.CreateDirectory(Folder);

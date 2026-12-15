@@ -148,6 +148,8 @@ public sealed partial class MainViewModel
             if (!shared.SetEquals(_sharedIds))
             {
                 _sharedIds = shared;
+                Settings.OnlineShared = [.. shared];
+                Settings.Save();
                 LoadHistory();
             }
             TidyPending();
@@ -405,10 +407,11 @@ public sealed partial class MainViewModel
         _pendingWatch = true;
         try
         {
-            while (Settings.OnlinePending.Count > 0 && OnlineEnabled)
+            while (Settings.OnlinePending.Count > 0 && OnlineEnabled || Settings.OnlineRemove.Count > 0)
             {
                 await Task.Delay(TimeSpan.FromMinutes(2));
-                await EnsureOnline(force: true);
+                await FlushRemovals();
+                if (OnlineEnabled) await EnsureOnline(force: true);
             }
         }
         catch
@@ -437,7 +440,54 @@ public sealed partial class MainViewModel
             Settings.Save();
             LoadHistory();
         }
-        if (Settings.OnlinePending.Count > 0) WatchPending();
+        if (Settings.OnlinePending.Count > 0 || Settings.OnlineRemove.Count > 0) WatchPending();
+    }
+
+    /// <summary>Geteilt oder gesendet: beim Kürzen des Verlaufs nicht wegfallen lassen, nur darüber lässt es sich online wieder entfernen.</summary>
+    private bool IsProtected(BenchRun r) => !r.Imported && (_sharedIds.Contains(r.Id.ToString("D")) || IsPending(r.Id.ToString("D")));
+
+    /// <summary>Lässt sich ein geteiltes Ergebnis von hier aus entfernen? (nicht über GitHub geteilt, Schlüssel vorhanden)</summary>
+    private bool CanRemoveOnline(BenchRun run) =>
+        Settings.OnlineKey.Length >= 32
+        && _online?.Results.FirstOrDefault(e => e.Id.Equals(run.Id.ToString("D"), StringComparison.OrdinalIgnoreCase)) is not { Issue: > 0 };
+
+    /// <summary>Vor dem lokalen Löschen: ein geteiltes Ergebnis zum Entfernen vormerken und überall austragen.</summary>
+    private void ForgetOnline(BenchRun run)
+    {
+        var id = run.Id.ToString("D");
+        if (Demo || !(_sharedIds.Contains(id) || IsPending(id))) return;
+        if (CanRemoveOnline(run) && !Settings.OnlineRemove.Contains(id, StringComparer.OrdinalIgnoreCase)) Settings.OnlineRemove.Add(id);
+        _sharedIds.Remove(id);
+        Settings.OnlineShared.RemoveAll(s => s.Equals(id, StringComparison.OrdinalIgnoreCase));
+        Settings.OnlinePending.RemoveAll(p => p.StartsWith(id + "|", StringComparison.OrdinalIgnoreCase));
+        Settings.Save();
+    }
+
+    private Task? _flush;
+
+    /// <summary>Vorgemerktes Entfernen senden; was nicht durchgeht (offline, gebremst), bleibt für den nächsten Versuch.</summary>
+    private Task FlushRemovals() => _flush is { IsCompleted: false } ? _flush : _flush = SendRemovals();
+
+    private async Task SendRemovals()
+    {
+        if (Demo || Settings.OnlineRemove.Count == 0) return;
+        try
+        {
+            _onlineHttp ??= OnlineResults.CreateClient();
+            var api = _online?.Api is { Length: > 0 } a ? a : (await OnlineResults.LoadIndexAsync(_onlineHttp, false)).Api;
+            if (api is not { Length: > 0 } || Settings.OnlineKey.Length < 32) return;
+            foreach (var id in Settings.OnlineRemove.ToList())
+            {
+                if (Guid.TryParse(id, out var g)) await OnlineResults.RemoveAsync(_onlineHttp, api, g, Settings.OnlineKey);
+                Settings.OnlineRemove.Remove(id);
+                Settings.Save();
+            }
+        }
+        catch
+        {
+            // offline oder gebremst: der Rest geht beim nächsten Versuch (alle 2 Minuten bzw. beim nächsten Start)
+        }
+        if (Settings.OnlineRemove.Count > 0) WatchPending();
     }
 
     [RelayCommand]

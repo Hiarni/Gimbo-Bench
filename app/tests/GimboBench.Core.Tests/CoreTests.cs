@@ -55,6 +55,24 @@ public class ScoringTests
     public void GeoMeanIgnoresZeros() => Assert.Equal(20, Scoring.GeoMean([10, 40, 0]), 6);
 
     [Fact]
+    public void DemoSettingsNeverOverwriteTheRealFile()
+    {
+        var keep = AppSettings.Folder;
+        AppSettings.Folder = Path.Combine(Path.GetTempPath(), "gimbo-test-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            Assert.False(new AppSettings { ReadOnly = true }.Save());
+            Assert.False(File.Exists(AppSettings.FilePath));
+            Assert.True(new AppSettings().Save()); // Gegenprobe: normal wird gespeichert
+        }
+        finally
+        {
+            try { Directory.Delete(AppSettings.Folder, true); } catch { }
+            AppSettings.Folder = keep;
+        }
+    }
+
+    [Fact]
     public void ShortSettingsOnlyBlockTheTestsTheyChange()
     {
         // ohne Aufwärmen und mit kleinem Speichertest: Laufwerk bleibt teilbar, Prozessor und Speicher nicht

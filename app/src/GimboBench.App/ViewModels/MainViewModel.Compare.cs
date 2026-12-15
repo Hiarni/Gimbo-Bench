@@ -42,8 +42,6 @@ public sealed partial class CompareRow : ObservableObject
 
     public string AText => A > 0 ? Fmt.Score(A) : "–";
     public string BText => B > 0 ? Fmt.Score(B) : "–";
-    public double FracA => Math.Max(A, B) > 0 ? A / Math.Max(A, B) : 0;
-    public double FracB => Math.Max(A, B) > 0 ? B / Math.Max(A, B) : 0;
 
     /// <summary>Für die Balken im Kopf: Anteil an 20 000 Punkten (Balkenende), Strich bei 10 000.</summary>
     public double Bar20A => Math.Clamp(A / (Scoring.Base * 2), 0, 1);
@@ -117,12 +115,6 @@ public sealed partial class MainViewModel
     /// <summary>Name der Gegenseite für Spaltenköpfe und „schneller als …“: Referenz-PC, Datum eines früheren Laufs oder Prozessor des anderen PCs.</summary>
     public string CompareName => CompareRun?.ShortName ?? "";
 
-    /// <summary>Systemangaben des gewählten Ergebnisses.</summary>
-    public IReadOnlyList<SetupGroup> SelectedSetup => SelectedRun?.Run.Setup ?? [];
-
-    public bool SelectedHasSetup => SelectedSetup.Count > 0;
-
-    public bool CanCompare => SelectedRun != null;
 
     partial void OnCompareRunChanged(RunItem? value)
     {
@@ -152,9 +144,6 @@ public sealed partial class MainViewModel
         if (again != null && again != CompareRun) CompareRun = again;
         else if (again == null) CompareRun = DefaultCompare();
         else RefreshCompare();
-        OnPropertyChanged(nameof(SelectedSetup));
-        OnPropertyChanged(nameof(SelectedHasSetup));
-        OnPropertyChanged(nameof(CanCompare));
     }
 
     /// <summary>
@@ -237,7 +226,7 @@ public sealed partial class MainViewModel
 
         // Gesamt und Bereiche
         // Gesamtwert nur bei gleicher Art: ein reiner Prozessor-Lauf hat als „Gesamt“ nur seine Prozessor-Punkte
-        if (a.Kind == b.Kind && (a.Total > 0 || b.Total > 0))
+        if ((a.Kind == b.Kind || a.Kind == "all" && b.Kind == "ref") && (a.Total > 0 || b.Total > 0))
             CompareTotal = new CompareRow { Name = L.T("Gesamtwert", "Total score"), Color = Res("AccentGrad"), IsHeader = true, A = a.Total, B = b.Total };
         // nur Bereiche, die beide gemessen haben: ein reiner Grafik-Lauf gegen einen Komplett-Test zeigt sonst lauter „–“
         var cats = a.Categories.Intersect(b.Categories).OrderBy(c => c).ToList();
@@ -267,7 +256,7 @@ public sealed partial class MainViewModel
                     var mb = tb?.Metrics.FirstOrDefault(m => m.Key == k);
                     return new CompareMetric((ma ?? mb)!.Name, ma?.Text ?? "–", mb?.Text ?? "–");
                 }).ToList();
-                if (ta is { Seconds: > 0 }) metrics.Add(new CompareMetric(L.T("Dauer", "Duration"), $"{ta.Seconds:0.#} s".Replace('.', L.Culture.NumberFormat.NumberDecimalSeparator[0]), tb is { Seconds: > 0 } ? $"{tb.Seconds:0.#} s".Replace('.', L.Culture.NumberFormat.NumberDecimalSeparator[0]) : "–"));
+                if (ta is { Seconds: > 0 }) metrics.Add(new CompareMetric(L.T("Dauer", "Duration"), $"{ta.Seconds:0.#} s", tb is { Seconds: > 0 } ? $"{tb.Seconds:0.#} s" : "–"));
                 CompareRows.Add(new CompareRow
                 {
                     Id = id,
@@ -388,7 +377,7 @@ public sealed partial class MainViewModel
                 : L.T("Keine neuen Ergebnisse gefunden (keine Gimbo-Bench-Datei).", "No new results found (not a Gimbo Bench file).") + known1;
         if (Store.SaveError != null && added.Count > 0)
             Notice += L.T(" Achtung: konnte nicht gespeichert werden (", " Note: could not be saved (") + Store.SaveError + ").";
-        NoticeIsError = added.Count == 0 && !(known > 0 && failed.Count == 0) || Store.SaveError != null;
+        NoticeIsError = added.Count == 0 && !(known > 0 && failed.Count == 0) || added.Count > 0 && Store.SaveError != null;
     }
 
     /// <summary>Teilen-Bild des gewählten Ergebnisses (oder des Vergleichs) als PNG.</summary>

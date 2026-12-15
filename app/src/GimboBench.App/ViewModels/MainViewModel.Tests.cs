@@ -101,10 +101,12 @@ public sealed partial class MainViewModel
     private void RefreshPrevious()
     {
         var own = Store.Own.Where(r => r.TestVersion == Scoring.TestVersion).ToList(); // ältere Testversionen haben andere Bezugswerte
+        // nur zurücksetzen, was gespeichert war und jetzt fehlt: ein abgebrochener (nie gespeicherter) Lauf bleibt stehen
+        var stored = Store.Own.SelectMany(r => r.Tests).Select(t => (t.Id, t.Score)).ToHashSet();
         foreach (var (id, row) in _rows)
         {
             var scores = own.SelectMany(r => r.Tests).Where(t => t.Id == id && t.Ok).ToList();
-            if (!IsBusy && row.State == RowState.Done && !scores.Any(s => Math.Abs(s.Score - row.Score) < 1e-6))
+            if (!IsBusy && row.State == RowState.Done && _stored.Contains((id, row.Score)) && !stored.Contains((id, row.Score)))
                 row.Reset(); // der gezeigte Lauf wurde gelöscht
             if (row.State == RowState.Waiting && scores.Count > 0 && !IsBusy) row.Apply(scores[0]);
             // Vergleich: der Lauf vor dem, der gerade angezeigt wird
@@ -130,9 +132,13 @@ public sealed partial class MainViewModel
         {
             var last = own.SelectMany(r => r.Tests).FirstOrDefault(t => t.Id == w.Info.TestId && t.Ok);
             if (last != null && w.Fps <= 0) w.Apply(last);
-            else if (last == null && w.Fps > 0 && !IsBusy) w.Apply(new TestResult()); // gelöscht
+            // gelöscht; eine Welt in eigener Einstellung hat 0 Punkte, ist also nie „Ok“, aber gespeichert
+            else if (last == null && w.Fps > 0 && !IsBusy && !stored.Any(s => s.Id == w.Info.TestId)) w.Apply(new TestResult());
         }
+        _stored = stored;
     }
+
+    private HashSet<(string Id, double Score)> _stored = [];
 
     private void ResetRows(IEnumerable<TestRow> rows)
     {
@@ -261,6 +267,7 @@ public sealed partial class MainViewModel
         // zwei Puffer dieser Größe: höchstens ein Viertel des freien Speichers je Puffer, sonst lagert Windows aus und misst die Festplatte
         double freeGb = !double.IsNaN(Latest.RamTotalGb) && Latest.RamTotalGb > 0 ? Latest.RamTotalGb - Latest.RamUsedGb : double.NaN;
         int sizeMb = double.IsFinite(freeGb) ? (int)Math.Clamp(freeGb * 1024 / 4, 256, Settings.MemSizeMb) : Settings.MemSizeMb;
+        if (sizeMb < 1024) _standardKinds.ExceptWith(["mem", "all"]); // verkleinert gemessen: nicht teilbar
         var bench = new MemoryBench { SizeMb = sizeMb, Threads = Environment.ProcessorCount };
         var ctx = Ctx(ct, from, to);
         return Task.Factory.StartNew(() => bench.Run(ctx), ct, TaskCreationOptions.LongRunning, TaskScheduler.Default);
@@ -662,15 +669,21 @@ public sealed partial class MainViewModel
         var run = SaveRun("all", all);
         // einzelne Tests mit Fehler brechen ihren Bereich nicht mehr ab: auch sie nennen, sonst hieße es nur „Fertig: – Punkte.“
         failed.AddRange(all.Where(t => t.Error != null && !t.Id.EndsWith(".error")).Select(t => L.T(t.De, t.En)));
+        // ohne Gesamtwert sagen, welcher Bereich fehlt (auch, wenn Tests in den Einstellungen aus sind)
+        var partial = run.Total > 0 ? [] : Scoring.AllCategories.Where(c => !Scoring.Complete(run, c)).Select(CategoryName).ToList();
+        var done = run.Total > 0
+            ? L.T($"Fertig: {Fmt.Score(run.Total)} Punkte.", $"Done: {Fmt.Score(run.Total)} points.")
+            : L.T($"Fertig, ohne Gesamtwert: {string.Join(", ", partial)} unvollständig (Tests in den Einstellungen aus oder nicht gemessen).",
+                  $"Done, no total score: {string.Join(", ", partial)} incomplete (tests turned off in the settings or not measured).");
         if (failed.Count == 0)
         {
-            Notice = L.T($"Fertig: {Fmt.Score(run.Total)} Punkte.", $"Done: {Fmt.Score(run.Total)} points.");
+            Notice = done;
             NoticeIsError = false;
         }
         else if (!NoticeIsError)
         {
-            Notice = L.T($"Fertig: {Fmt.Score(run.Total)} Punkte. Nicht gemessen: {string.Join(", ", failed)} (Grund in den Ergebnissen).",
-                         $"Done: {Fmt.Score(run.Total)} points. Not measured: {string.Join(", ", failed)} (reason in the results).");
+            Notice = done + L.T($" Nicht gemessen: {string.Join(", ", failed)} (Grund in den Ergebnissen).",
+                                $" Not measured: {string.Join(", ", failed)} (reason in the results).");
             NoticeIsError = true;
         }
         Page = "home";

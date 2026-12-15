@@ -19,7 +19,7 @@
 - Shared results are also removed from the online list when you delete them, and results measured with shortened settings can no longer be shared
 
 <details>
-<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-en-94.svg" alt="94 bug fixes – Show list"></picture></summary>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-en-110.svg" alt="110 bug fixes – Show list"></picture></summary>
 
 <br>
 
@@ -108,7 +108,6 @@
 | <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | The demo no longer leaves a file in the temp folder |
 | <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | Online list: a removed result can no longer be resubmitted with a slightly altered ID |
 | <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | Online list: other websites can no longer send results through their visitors’ browsers |
-| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | Online list: extra limits per IPv6 network and for everyone together keep sharing available even under abuse |
 | <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | Online list: a removal is no longer lost when the inbox is full |
 | <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | Shortened settings only block sharing for the tests they affect |
 | <picture><img src="https://img.shields.io/badge/Benchmark-3B82F6?style=flat-square" alt="Benchmark"></picture> | The complete test also names single tests that could not be measured |
@@ -119,6 +118,23 @@
 | <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | Keeping fewer results asks first if that would delete results |
 | <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | The description of automatic updates says the program restarts briefly |
 | <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | A warm-up time entered by hand that is too long is limited to 2 minutes |
+| <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | The demo and screenshots no longer overwrite the real settings and the online key |
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | A shared result can always be deleted; it is removed online right away or, without a connection, at the next start |
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | Shared results are recognised even with the online list turned off and are removed online when deleted |
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | Online list: extra limit per IPv6 network and a daily cap for everyone; junk and removals do not count towards it |
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | Online list: two results shared at the same moment are no longer lost |
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | A result can only be shared with the settings from the start of the test and only if the memory test was not reduced |
+| <picture><img src="https://img.shields.io/badge/Benchmark-3B82F6?style=flat-square" alt="Benchmark"></picture> | Values on the test pages no longer disappear when another result is deleted |
+| <picture><img src="https://img.shields.io/badge/Benchmark-3B82F6?style=flat-square" alt="Benchmark"></picture> | A complete test without a total score says which area is incomplete |
+| <picture><img src="https://img.shields.io/badge/Benchmark-3B82F6?style=flat-square" alt="Benchmark"></picture> | The live box no longer shows values of another test and always the matching unit |
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | The total score also shows when comparing with the reference PC |
+| <picture><img src="https://img.shields.io/badge/Stability_test-EF4444?style=flat-square" alt="Stability test"></picture> | Charts show missing readings as a gap instead of a drop to 0 |
+| <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | The question when reducing the history states the right number |
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | Compare rows open with the keyboard; lists, drop-downs and tiles have names for screen readers |
+| <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | Long hints and error texts wrap instead of being cut off |
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | A harmless notice when importing no longer shows as an error |
+| <picture><img src="https://img.shields.io/badge/Benchmark-3B82F6?style=flat-square" alt="Benchmark"></picture> | Small score rings no longer draw ticks through the centre |
+| <picture><img src="https://img.shields.io/badge/3D_world_tour-EC4899?style=flat-square" alt="3D world tour"></picture> | The tech badges of the 3D worlds are translated, the reference PC mentions the new measurement |
 
 </details>
 

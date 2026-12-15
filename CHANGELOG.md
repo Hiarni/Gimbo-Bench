@@ -19,7 +19,7 @@
 - Geteilte Ergebnisse verschwinden beim Löschen auch aus der Online-Liste, und mit verkürzten Messeinstellungen lässt sich nicht mehr teilen
 
 <details>
-<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-de-94.svg" alt="94 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-de-110.svg" alt="110 Fehlerbehebungen – Liste anzeigen"></picture></summary>
 
 <br>
 
@@ -108,7 +108,6 @@
 | <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Die Vorführung lässt keine Datei im Temp-Ordner zurück |
 | <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Online-Liste: ein entferntes Ergebnis lässt sich nicht mehr über eine leicht veränderte Kennung wieder einreichen |
 | <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Online-Liste: fremde Webseiten können nicht mehr über den Browser ihrer Besucher Ergebnisse senden |
-| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Online-Liste: zusätzliche Grenzen je IPv6-Netz und für alle zusammen halten das Teilen auch bei Missbrauch erreichbar |
 | <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Online-Liste: ein Entfernen geht bei vollem Eingang nicht mehr verloren |
 | <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Verkürzte Einstellungen sperren das Teilen nur noch für die Tests, die sie betreffen |
 | <picture><img src="https://img.shields.io/badge/Messung-3B82F6?style=flat-square" alt="Messung"></picture> | Der Komplett-Test nennt auch einzelne Tests, die nicht gemessen werden konnten |
@@ -119,6 +118,23 @@
 | <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Weniger Ergebnisse aufheben fragt vorher, wenn dadurch Ergebnisse gelöscht würden |
 | <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Die Beschreibung der automatischen Updates sagt, dass das Programm dabei kurz neu startet |
 | <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Eine von Hand zu lang eingetragene Aufwärmzeit wird auf 2 Minuten begrenzt |
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Vorführung und Screenshots überschreiben nicht mehr die echten Einstellungen samt Online-Schlüssel |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Ein geteiltes Ergebnis lässt sich immer löschen; online entfernt wird es sofort oder, ohne Verbindung, beim nächsten Start |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Geteilte Ergebnisse werden auch bei ausgeschalteter Online-Liste erkannt und beim Löschen online entfernt |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Online-Liste: zusätzliche Bremse je IPv6-Netz und eine Tagesgrenze für alle; Müll und Entfernen zählen nicht zu ihr |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Online-Liste: zwei gleichzeitig geteilte Ergebnisse gehen nicht mehr verloren |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Teilbar ist ein Ergebnis nur mit den Einstellungen vom Start des Tests und nur, wenn der Speichertest nicht verkleinert wurde |
+| <picture><img src="https://img.shields.io/badge/Messung-3B82F6?style=flat-square" alt="Messung"></picture> | Werte auf den Testseiten verschwinden nicht mehr, wenn ein anderes Ergebnis gelöscht wird |
+| <picture><img src="https://img.shields.io/badge/Messung-3B82F6?style=flat-square" alt="Messung"></picture> | Ein Komplett-Test ohne Gesamtwert sagt, welcher Bereich unvollständig ist |
+| <picture><img src="https://img.shields.io/badge/Messung-3B82F6?style=flat-square" alt="Messung"></picture> | Das Live-Feld zeigt keine Werte eines anderen Tests mehr und immer die passende Einheit |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Der Gesamtwert erscheint auch im Vergleich mit dem Referenz-PC |
+| <picture><img src="https://img.shields.io/badge/Stabilit%C3%A4tstest-EF4444?style=flat-square" alt="Stabilitätstest"></picture> | Diagramme zeigen fehlende Messwerte als Lücke statt als Einbruch auf 0 |
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Die Rückfrage beim Verkleinern des Verlaufs nennt die richtige Zahl |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Vergleichszeilen lassen sich mit der Tastatur aufklappen; Listen, Auswahlfelder und Kacheln haben Namen für Bildschirmleser |
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Lange Hinweise und Fehlertexte werden umgebrochen statt abgeschnitten |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Ein harmloser Hinweis beim Einlesen erscheint nicht mehr als Fehler |
+| <picture><img src="https://img.shields.io/badge/Messung-3B82F6?style=flat-square" alt="Messung"></picture> | Kleine Punkte-Ringe zeichnen keine Striche mehr durch die Mitte |
+| <picture><img src="https://img.shields.io/badge/3D--Weltenreise-EC4899?style=flat-square" alt="3D-Weltenreise"></picture> | Technik-Abzeichen der 3D-Welten sind übersetzt, der Referenz-PC nennt die neue Messung |
 
 </details>
 

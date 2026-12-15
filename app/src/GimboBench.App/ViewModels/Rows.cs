@@ -189,8 +189,8 @@ public sealed class RunItem
     /// <summary>Erklärung beim Darüberfahren in der Vergleichsauswahl.</summary>
     public string Tip => Origin switch
     {
-        "ref" => L.T($"Referenz-PC: {Core.Bench.TestInfo.ReferencePc}. Gemessen am 07.12.2026, jeder Test zählt dort 10 000 Punkte.",
-                     $"Reference PC: {Core.Bench.TestInfo.ReferencePc}. Measured on 7 Dec 2026, every test scores 10,000 points there."),
+        "ref" => L.T($"Referenz-PC: {Core.Bench.TestInfo.ReferencePc}. Gemessen am 07.12.2026 (Grafik-Rechentests am 15.12.2026), jeder Test zählt dort 10 000 Punkte.",
+                     $"Reference PC: {Core.Bench.TestInfo.ReferencePc}. Measured on 7 Dec 2026 (graphics compute tests on 15 Dec 2026), every test scores 10,000 points there."),
         "here" => L.T("Früherer Lauf auf diesem PC", "Earlier run on this PC"),
         "file" => L.T($"Aus einer Datei eingelesen: {Run.Cpu} · {Run.Gpu}", $"Read from a file: {Run.Cpu} · {Run.Gpu}"),
         _ => L.T($"Aus der Online-Liste: {Run.Cpu} · {Run.Gpu}", $"From the online list: {Run.Cpu} · {Run.Gpu}"),
@@ -242,11 +242,9 @@ public sealed class RunItem
         "disk" => MainViewModel.Res("DiskBrush"),
         _ => MainViewModel.Res("AccentGrad"),
     };
-    public string Cpu => Fmt.Score(Run.CategoryScore(BenchCategory.Cpu));
-    public string Gpu => Fmt.Score(Run.CategoryScore(BenchCategory.Gpu));
-    public string Mem => Fmt.Score(Run.CategoryScore(BenchCategory.Memory));
-    public string Disk => Fmt.Score(Run.CategoryScore(BenchCategory.Disk));
-    public string Note => Run.Note;
+
+    /// <summary>So lesen Bildschirmleser den Eintrag in Verlauf und Vergleichsauswahl vor.</summary>
+    public override string ToString() => $"{KindName} · {When} · {Total}";
 }
 
 /// <summary>Eine 3D-Welt im Grafiktest.</summary>
@@ -336,11 +334,11 @@ public sealed partial class WorldCard : ObservableObject
         new() { Id = "wildnis", De = "Wildnis", En = "Wilderness",
             DescDe = "Früher Morgen an einem Bergfluss. Die Kamera folgt dem Wasser durch dichten Mischwald, Wind fährt durch Farn und Äste, dann zieht Regen auf und Nebel bleibt zwischen den Stämmen hängen. Jedes Blatt wirft Schatten und der Fluss spiegelt den Wald: die schwerste der vier Welten.",
             DescEn = "Early morning at a mountain river. The camera follows the water through dense mixed forest, wind moves through ferns and branches, then rain sets in and fog hangs between the trunks. Every leaf casts a shadow and the river reflects the forest: the heaviest of the four worlds.",
-            Tech = ["Nanite", "Lumen", "Raytracing", L.T("Volumetrischer Nebel", "Volumetric fog")] },
+            Tech = ["Nanite", "Lumen", L.T("Raytracing", "Ray tracing"), L.T("Volumetrischer Nebel", "Volumetric fog")] },
         new() { Id = "giesserei", De = "Gießerei 2050", En = "Foundry 2050",
             DescDe = "Nachtschicht in einer Gießerei ohne Menschen. Roboterarme gießen glühenden Stahl, Funken springen über den Boden, Rauch zieht unter das Hallendach. Das flüssige Metall ist das hellste Licht im Raum, und jede Stahlfläche wirft sein Glühen zurück.",
             DescEn = "Night shift in a foundry with no people in it. Robot arms pour glowing steel, sparks skip across the floor, smoke drifts up under the roof. The molten metal is the brightest light in the hall, and every steel surface throws its glow back.",
-            Tech = [L.T("Partikel", "Particles"), "Lumen", "Raytracing"] },
+            Tech = [L.T("Partikel", "Particles"), "Lumen", L.T("Raytracing", "Ray tracing")] },
         new() { Id = "neon", De = "Neon-Stadt", En = "Neon City",
             DescDe = "Regennacht zwischen engen Hochhäusern. Leuchtreklamen in allen Farben, Pfützen auf dem Asphalt, darüber eine Hochbahn und Verkehr auf mehreren Ebenen. Hunderte Lichter auf einmal und Spiegelungen auf jeder nassen Fläche halten die Raytracing-Kerne beschäftigt.",
             DescEn = "A rainy night between cramped high-rises. Neon signs in every colour, puddles on the asphalt, an elevated railway above and traffic on several levels. Hundreds of lights at once and reflections on every wet surface keep the ray tracing cores busy.",
@@ -348,7 +346,7 @@ public sealed partial class WorldCard : ObservableObject
         new() { Id = "pfad", De = "Pfad-Raytracing", En = "Path tracing",
             DescDe = "Ein stilles Atelier mit Glas, Messing und Samt, ganz ohne klassisches Rastern: Jedes Pixel entsteht aus Lichtstrahlen, die mehrmals durch den Raum springen. Klein und kurz, zeigt aber ohne Umweg, wie viel Raytracing deine Karte schafft.",
             DescEn = "A quiet studio full of glass, brass and velvet, without any classic rasterising: every pixel comes from light rays bouncing through the room several times. Small and short, but it shows directly how much ray tracing your card can handle.",
-            Tech = ["Path Tracing", "Hardware-RT", "DLSS"] },
+            Tech = [L.T("Pfad-Raytracing", "Path tracing"), L.T("Hardware-RT", "Hardware RT"), "DLSS"] },
     ];
 
     public string Name => Info.Name;
@@ -367,13 +365,7 @@ public sealed partial class WorldCard : ObservableObject
     public string FpsText => Fps > 0 ? Fmt.N1(Fps) : "–";
     public string Low1Text => Low1 > 0 ? Fmt.N1(Low1) : "–";
     public string ScoreText => Fmt.Score(Score);
-    public bool HasResult => Fps > 0;
-
-    partial void OnFpsChanged(double value)
-    {
-        OnPropertyChanged(nameof(FpsText));
-        OnPropertyChanged(nameof(HasResult));
-    }
+    partial void OnFpsChanged(double value) => OnPropertyChanged(nameof(FpsText));
 
     partial void OnLow1Changed(double value) => OnPropertyChanged(nameof(Low1Text));
 
@@ -406,7 +398,7 @@ public sealed partial class CoreTile : ObservableObject
     [ObservableProperty] private double _mhz = double.NaN;
 
     public string LoadText => $"{Load:0} %";
-    public string MhzText => double.IsNaN(Mhz) || Mhz <= 0 ? "" : $"{Mhz / 1000:0.00} GHz".Replace('.', L.Culture.NumberFormat.NumberDecimalSeparator[0]);
+    public string MhzText => double.IsNaN(Mhz) || Mhz <= 0 ? "" : $"{Mhz / 1000:0.00} GHz";
     public double Fraction => Math.Clamp(Load / 100, 0, 1);
 
     partial void OnLoadChanged(double value)

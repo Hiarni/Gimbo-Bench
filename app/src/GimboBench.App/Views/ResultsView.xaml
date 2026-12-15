@@ -143,7 +143,7 @@
                                 <Button Grid.Column="2" Margin="8,0,0,0" Command="{Binding SwapCompareCommand}" Style="{StaticResource Ghost}" IsEnabled="{Binding CanSwapCompare}" ToolTip="{local:T 'Seiten tauschen', 'Swap sides'}" AutomationProperties.Name="{local:T 'Seiten tauschen', 'Swap sides'}">
                                     <ui:SymbolIcon FontSize="14" Symbol="ArrowSwap24" />
                                 </Button>
-                                <ComboBox Grid.Column="1" ItemsSource="{Binding CompareChoices}" SelectedItem="{Binding CompareRun}">
+                                <ComboBox Grid.Column="1" AutomationProperties.Name="{local:T 'Vergleichen mit', 'Compare with'}" ItemsSource="{Binding CompareChoices}" SelectedItem="{Binding CompareRun}">
                                     <ComboBox.ItemTemplate>
                                         <DataTemplate>
                                             <DockPanel ToolTip="{Binding Tip}" Background="Transparent">
@@ -267,7 +267,7 @@
                                                     </TextBlock>
                                                 </DockPanel>
                                                 <!-- Test -->
-                                                <ToggleButton HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Cursor="Hand" Focusable="False" IsChecked="{Binding IsExpanded}" Visibility="{Binding IsTest, Converter={StaticResource Vis}}">
+                                                <ToggleButton HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Cursor="Hand" AutomationProperties.Name="{Binding Name}" IsChecked="{Binding IsExpanded}" Visibility="{Binding IsTest, Converter={StaticResource Vis}}">
                                                     <ToggleButton.Template>
                                                         <ControlTemplate TargetType="ToggleButton">
                                                             <Border x:Name="Bd" Margin="0,0,0,3" Padding="12,9,14,9" Background="#08FFFFFF" CornerRadius="10">

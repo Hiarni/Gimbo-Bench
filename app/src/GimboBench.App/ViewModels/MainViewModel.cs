@@ -33,6 +33,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         Settings = settings;
         Store = store;
         Demo = demo;
+        _sharedIds = new(settings.OnlineShared, StringComparer.OrdinalIgnoreCase);
+        if (settings.OnlineRemove.Count > 0) _ui.BeginInvoke(() => _ = FlushRemovals()); // beim letzten Mal offline gelöscht
         // Start immer auf der Übersicht und die Einstellungen bei „Allgemein“ (wie in den anderen Gimbo-Programmen)
         _page = "home";
         settings.LastSettingsTab = 0;
@@ -143,6 +145,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         if (IsBusy) return;
         _clocks = new RunClocks();
+        // Einstellungen beim Start festhalten: wer sie während des Laufs ändert, macht ihn nicht nachträglich teilbar
+        _standardKinds = new[] { "cpu", "gpu", "mem", "disk", "all" }.Where(Settings.StandardMeasuring).ToHashSet();
         BusyKind = kind;
         BusyTitle = title;
         IsBusy = true; // erst nach dem Titel: das Symbol im Infobereich liest ihn beim Wechsel auf „beschäftigt“
@@ -179,8 +183,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             BusyKind = "";
             BusyProgress = 0;
             StopTracerView();
+            ResetLive(""); // sonst zeigt die nächste Testseite die Werte dieses Tests unter ihrer Einheit
         }
     }
+
+    private HashSet<string> _standardKinds = [];
 
     /// <summary>Messkontext eines Abschnitts: Fortschritt von <paramref name="from"/> bis <paramref name="to"/> des Gesamtlaufs.</summary>
     private BenchContext Ctx(CancellationToken ct, double from, double to) => new(ct)
@@ -205,7 +212,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             Ram = m.RamSummary,
             Os = m.Os,
             TestVersion = Scoring.TestVersion,
-            StandardSettings = Settings.StandardMeasuring(kind),
+            StandardSettings = _standardKinds.Contains(kind),
             Setup = SystemDetails.Snapshot((Demo ? m.Groups() : SystemDetails.Fresh(m.Groups())).Concat(LowLevelForResults())),
             Tests = results,
         };
@@ -213,7 +220,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         if (results.Count > 0 && !Demo)
         {
             // geteilte Läufe nicht wegkürzen: nur über sie lassen sie sich wieder aus der Online-Liste nehmen
-            Store.Add(run, Settings.HistoryKeep, r => !r.Imported && (_sharedIds.Contains(r.Id.ToString("D")) || IsPending(r.Id.ToString("D"))));
+            Store.Add(run, Settings.HistoryKeep, IsProtected);
             // neue Messung: ähnliche Systeme dazu suchen (die Liste wird bei Bedarf neu geladen)
             _ = EnsureOnline();
             if (Store.SaveError != null)
@@ -354,9 +361,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         if (Sensors != null)
         {
             var h = Sensors.History();
-            HistoryCpu = h.Select(x => double.IsNaN(x.CpuLoad) ? 0 : x.CpuLoad).ToArray();
-            HistoryCpuClock = h.Select(x => double.IsNaN(x.CpuMhz) ? 0 : x.CpuMhz / 1000).ToArray();
-            HistoryGpu = h.Select(x => double.IsNaN(x.GpuLoad) ? 0 : x.GpuLoad).ToArray();
+            // fehlende Werte bleiben NaN: das Diagramm zeigt eine Lücke statt eines Einbruchs auf 0
+            HistoryCpu = h.Select(x => x.CpuLoad).ToArray();
+            HistoryCpuClock = h.Select(x => x.CpuMhz > 0 ? x.CpuMhz / 1000 : double.NaN).ToArray();
+            HistoryGpu = h.Select(x => x.GpuLoad).ToArray();
             // fehlende Sensoren bleiben NaN: das Diagramm lässt sie aus, statt eine Linie bei 0 °C / 0 W zu zeichnen
             HistoryGpuTemp = h.Select(x => x.GpuTemp).ToArray();
             HistoryGpuPower = h.Select(x => x.GpuPower).ToArray();
@@ -533,15 +541,19 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         item ??= SelectedRun;
         if (item == null) return;
-        if (item.IsShared || item.IsPending)
+        if (!(item.IsShared || item.IsPending))
         {
-            // geteilt: sonst bliebe es online stehen, ohne dass es sich je wieder entfernen ließe
-            if (!Dialog.Confirm(L.T("Dieses Ergebnis ist online geteilt. Beim Löschen wird es auch aus der Online-Liste genommen.",
-                                    "This result is shared online. Deleting it also removes it from the online list."), L.T("Löschen", "Delete"))) return;
-            if (!await RemoveFromOnline(item.Run)) return;
+            if (!Dialog.Ask(L.T("Dieses Ergebnis löschen?", "Delete this result?"))) return;
         }
-        else if (!Dialog.Ask(L.T("Dieses Ergebnis löschen?", "Delete this result?"))) return;
+        else if (!Dialog.Confirm(CanRemoveOnline(item.Run)
+                     ? L.T("Dieses Ergebnis ist online geteilt. Beim Löschen wird es auch aus der Online-Liste genommen, ohne Verbindung beim nächsten Start.",
+                           "This result is shared online. Deleting it also removes it from the online list, without a connection at the next start.")
+                     : L.T("Dieses Ergebnis ist online geteilt, lässt sich von hier aus aber nicht entfernen (über GitHub oder von einer anderen Installation geteilt). Es bleibt online stehen.",
+                           "This result is shared online but cannot be removed from here (shared via GitHub or from another installation). It stays online."),
+                     L.T("Löschen", "Delete"))) return;
+        ForgetOnline(item.Run);
         Store.Remove(item.Run);
+        await FlushRemovals();
     }
 
     [RelayCommand]
@@ -553,9 +565,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 ? L.T($"Alle {History.Count} Ergebnisse löschen? Das lässt sich nicht rückgängig machen.", $"Delete all {History.Count} results? This cannot be undone.")
                 : L.T($"Alle {History.Count} Ergebnisse löschen? {shared.Count} davon sind online geteilt und werden auch dort entfernt. Das lässt sich nicht rückgängig machen.",
                       $"Delete all {History.Count} results? {shared.Count} of them are shared online and will be removed there too. This cannot be undone."))) return;
-        foreach (var r in shared)
-            if (!await RemoveFromOnline(r.Run)) return; // lieber nichts löschen als ein geteiltes Ergebnis unentfernbar machen
+        foreach (var r in shared) ForgetOnline(r.Run);
         Store.Clear();
+        await FlushRemovals();
     }
 
     [RelayCommand]
@@ -754,10 +766,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         set
         {
             if (Settings.HistoryKeep == value) return;
-            int own = Store.Own.Count();
-            if (value < Settings.HistoryKeep && own > value
-                && !Dialog.Ask(L.T($"Du hast {own} eigene Ergebnisse. Beim nächsten Test werden die ältesten {own - value} endgültig gelöscht (online geteilte bleiben). Fortfahren?",
-                                   $"You have {own} results of your own. At the next test the oldest {own - value} will be deleted for good (results shared online stay). Continue?")))
+            int drop = Store.Own.Count(r => !IsProtected(r)) + 1 - value; // der nächste Test kommt dazu
+            if (value < Settings.HistoryKeep && drop > 0
+                && !Dialog.Ask(L.T($"Beim nächsten Test werden die ältesten {drop} Ergebnisse endgültig gelöscht (online geteilte bleiben). Fortfahren?",
+                                   $"At the next test the oldest {drop} results will be deleted for good (results shared online stay). Continue?")))
             {
                 _ui.BeginInvoke(() => OnPropertyChanged()); // Auswahl zurückstellen
                 return;

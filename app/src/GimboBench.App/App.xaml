@@ -469,7 +469,7 @@
                     <StackPanel Grid.Column="1" Margin="14,0,8,0" VerticalAlignment="Center">
                         <TextBlock Style="{StaticResource Body}" FontWeight="SemiBold"><Run Text="{Binding Name, Mode=OneWay}" /><InlineUIContainer BaselineAlignment="Center"><ui:SymbolIcon Margin="6,0,0,0" FontSize="13" Foreground="{StaticResource Text3}" Symbol="Info16" /></InlineUIContainer></TextBlock>
                         <TextBlock x:Name="Det" Style="{StaticResource Muted}" FontSize="11.5" Text="{Binding Detail}" Visibility="{Binding Detail, Converter={StaticResource Vis}}" />
-                        <TextBlock Style="{StaticResource Muted}" FontSize="11.5" Foreground="{StaticResource ErrBrush}" Text="{Binding Error}" Visibility="{Binding HasError, Converter={StaticResource Vis}}" />
+                        <TextBlock Style="{StaticResource Muted}" FontSize="11.5" Foreground="{StaticResource ErrBrush}" TextWrapping="Wrap" TextTrimming="None" Text="{Binding Error}" Visibility="{Binding HasError, Converter={StaticResource Vis}}" />
                     </StackPanel>
                     <StackPanel Grid.Column="2" Margin="0,0,16,0" HorizontalAlignment="Right" VerticalAlignment="Center" Orientation="Horizontal">
                         <TextBlock Style="{StaticResource Num}" FontSize="22" Text="{Binding ValueText}" />
