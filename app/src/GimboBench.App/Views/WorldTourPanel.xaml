@@ -139,14 +139,14 @@
                         </StackPanel>
                     </Border>
                 </StackPanel>
-                <TextBlock Margin="0,14,0,0" DockPanel.Dock="Top" FontFamily="{StaticResource HeadFont}" FontWeight="SemiBold" FontSize="36" Foreground="{StaticResource Text1}" TextWrapping="Wrap" Text="{local:T 'Ein Lauf. Vier Welten.', 'One run. Four worlds.'}" />
-                <TextBlock Margin="0,10,0,0" DockPanel.Dock="Top" Style="{StaticResource Muted}" FontSize="13.5" LineHeight="20" TextWrapping="Wrap" TextTrimming="None" Text="{local:T 'Ein Kameraflug ohne Ladepause: vom Bergwald durch die Gießerei und die Neon-Stadt bis ins Raytracing-Atelier. Danach siehst du eine Gesamtpunktzahl und für jede Welt, wie flüssig sie lief und an welchen Stellen es gehakt hat.', 'One camera flight with no loading breaks: from the mountain forest through the foundry and the neon city into the ray tracing studio. Afterwards you get one overall score and, for each world, how smoothly it ran and where it hitched.'}" />
+                <TextBlock Margin="0,14,0,0" DockPanel.Dock="Top" FontFamily="{StaticResource HeadFont}" FontWeight="SemiBold" FontSize="36" Foreground="{StaticResource Text1}" TextWrapping="Wrap" Text="{local:T 'Ein Lauf. Fünf Welten.', 'One run. Five worlds.'}" />
+                <TextBlock Margin="0,10,0,0" DockPanel.Dock="Top" Style="{StaticResource Muted}" FontSize="13.5" LineHeight="20" TextWrapping="Wrap" TextTrimming="None" Text="{local:T 'Ein Kameraflug durch einen ganzen Tag: Morgennebel im Bergwald, Gewitter an der Steilküste, Schneesturm im Hochland, Sandsturm im Canyon und Regen in der Industriestadt bei Nacht. Danach siehst du eine Gesamtpunktzahl und für jede Welt, wie flüssig sie lief und an welchen Stellen es gehakt hat.', 'One camera flight through a whole day: morning mist in the mountain forest, a thunderstorm at the cliff coast, a snowstorm in the highlands, a sandstorm in the canyon and rain in the industrial city at night. Afterwards you get one overall score and, for each world, how smoothly it ran and where it hitched.'}" />
                 <WrapPanel Margin="0,14,0,0" DockPanel.Dock="Top">
                     <Border Style="{StaticResource Chip}" Background="#22000000"><TextBlock Style="{StaticResource Caps}" Foreground="{StaticResource Text1}" Text="Unreal Engine 5" /></Border>
                     <Border Style="{StaticResource Chip}" Background="#22000000"><TextBlock Style="{StaticResource Caps}" Foreground="{StaticResource Text1}" Text="Lumen" /></Border>
                     <Border Style="{StaticResource Chip}" Background="#22000000"><TextBlock Style="{StaticResource Caps}" Foreground="{StaticResource Text1}" Text="Nanite" /></Border>
                     <Border Style="{StaticResource Chip}" Background="#22000000"><TextBlock Style="{StaticResource Caps}" Foreground="{StaticResource Text1}" Text="{local:T 'Raytracing', 'Ray tracing'}" /></Border>
-                    <Border Style="{StaticResource Chip}" Background="#22000000"><TextBlock Style="{StaticResource Caps}" Foreground="{StaticResource Text1}" Text="DLSS · FSR · XeSS" /></Border>
+                    <Border Style="{StaticResource Chip}" Background="#22000000"><TextBlock Style="{StaticResource Caps}" Foreground="{StaticResource Text1}" Text="Niagara · Chaos" /></Border>
                 </WrapPanel>
                 <!-- schmal: die Welten als kleine Liste statt Bühnenbilder -->
                 <ItemsControl x:Name="ChapterList" Margin="0,12,0,0" DockPanel.Dock="Top" ItemsSource="{Binding TourChapters}" Focusable="False" Visibility="Collapsed">
@@ -166,10 +166,17 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
                 <DockPanel Margin="0,14,0,0" VerticalAlignment="Bottom">
-                    <Button Height="40" IsEnabled="False" Style="{StaticResource Ghost}">
+                    <Button Height="40" IsEnabled="False" Style="{StaticResource Ghost}" Visibility="{Binding HasPlannedWorlds, Converter={StaticResource Vis}}">
                         <StackPanel Orientation="Horizontal">
                             <ui:SymbolIcon Margin="0,0,8,0" FontSize="15" Symbol="Clock24" />
                             <TextBlock Text="{local:T 'Bald verfügbar', 'Coming soon'}" />
+                        </StackPanel>
+                    </Button>
+                    <Button Height="40" Style="{StaticResource GoButton}" Command="{Binding RunWorldCommand}" CommandParameter="{Binding TourWorld}" IsEnabled="{Binding CanStart}"
+                            Visibility="{Binding HasTourWorld, Converter={StaticResource Vis}}">
+                        <StackPanel Orientation="Horizontal">
+                            <ui:SymbolIcon Margin="0,0,8,0" FontSize="15" Symbol="Play24" Filled="True" />
+                            <TextBlock Text="{local:T 'Weltenreise starten', 'Start world tour'}" />
                         </StackPanel>
                     </Button>
                     <TextBlock Margin="16,0,0,0" VerticalAlignment="Center" Style="{StaticResource Muted}" Foreground="{StaticResource Text3}" TextWrapping="Wrap" TextTrimming="None">

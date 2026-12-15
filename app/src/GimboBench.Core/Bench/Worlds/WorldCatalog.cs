@@ -36,6 +36,12 @@ public sealed class WorldInfo
 
     public string Version { get; set; } = "1.0.0";
 
+    /// <summary>Kapitel einer Weltenreise: Zonen mit eigenem Referenzwert und eigenen Szenen. Leer bei einer einzelnen Welt.</summary>
+    public List<WorldInfo> Chapters { get; set; } = [];
+
+    /// <summary>Szenen eines Kapitels mit Startzeit in Sekunden (die Kamerafahrt ist fest, also stehen sie hier).</summary>
+    public List<WorldScene> Scenes { get; set; } = [];
+
     /// <summary>Adresse des Pakets (ZIP), wenn die Welt geladen werden kann; ohne sie gilt sie als geplant.
     /// Herunterladen gibt es noch nicht: mit ihm auch eine Prüfsumme einführen und prüfen.</summary>
     public string? DownloadUrl { get; set; }
@@ -103,8 +109,16 @@ public static class WorldCatalog
             var root = Path.GetFullPath(dir).TrimEnd('\\') + "\\";
             return Path.GetFullPath(Path.Combine(dir, rel)).StartsWith(root, StringComparison.OrdinalIgnoreCase);
         }
-        return System.Text.RegularExpressions.Regex.IsMatch(w.Id, "^[a-z0-9-]{1,40}$") && Inside(w.Exe) && Inside(w.Preview);
+        static bool SafeId(string id) => System.Text.RegularExpressions.Regex.IsMatch(id, "^[a-z0-9-]{1,40}$");
+        return SafeId(w.Id) && w.Chapters.All(c => SafeId(c.Id) && c.Chapters.Count == 0) && Inside(w.Exe) && Inside(w.Preview);
     }
+}
+
+public sealed class WorldScene
+{
+    public double T { get; set; }
+    public string De { get; set; } = "";
+    public string En { get; set; } = "";
 }
 
 /// <summary>Einstellungen eines Laufs in einer Welt.</summary>
@@ -141,6 +155,9 @@ public sealed class WorldRunResult
     public bool Aborted { get; set; }
     public string? Error { get; set; }
 
+    /// <summary>Weltenreise: Bildzeiten je Kapitel (Zone).</summary>
+    public List<WorldPart> Worlds { get; set; } = [];
+
     public double AvgFps => FrameMs.Count == 0 || Seconds <= 0 ? 0 : FrameMs.Count / Seconds;
 
     /// <summary>1 % Tiefstwert: Durchschnitt der langsamsten 1 % der Bilder, als Bilder/s.</summary>
@@ -160,10 +177,20 @@ public sealed class WorldRunResult
         ms.Count == 0 ? 0 : ms.OrderBy(x => x).ElementAt((int)Math.Min(ms.Count - 1, Math.Ceiling(ms.Count * p) - 1));
 }
 
+/// <summary>Ein Kapitel der Weltenreise im Ergebnis.</summary>
+public sealed class WorldPart
+{
+    public string Id { get; set; } = "";
+    public double Seconds { get; set; }
+    public List<double> FrameMs { get; set; } = [];
+    public List<WorldScene> Scenes { get; set; } = [];
+}
+
 /// <summary>
 /// Startet eine Welt und liest ihr Ergebnis. Schnittstelle zur Welt (Befehlszeile):
 /// <c>-GimboOut="datei.json" -GimboSeconds=60 -GimboQuality=2 -GimboScaling=100 -GimboUpscaler=0 -GimboRT=1 -GimboHud=1 -GimboLang=de
-/// -ResX=2560 -ResY=1440 -windowed|-fullscreen</c>. Die Welt schreibt am Ende <c>{ "frameMs": [...], "seconds": .., "adapter": "..", "rhi": ".." }</c>.
+/// -ResX=2560 -ResY=1440 -windowed|-fullscreen</c>. Die Welt schreibt am Ende <c>{ "frameMs": [...], "seconds": .., "adapter": "..", "rhi": ".." }</c>,
+/// eine Weltenreise statt der Bildzeiten <c>"worlds": [ { "id", "seconds", "frameMs": [...], "scenes": [ { "t", "de", "en" } ] } ]</c>.
 /// Esc in der Welt bricht ab (dann fehlt die Datei oder sie trägt "aborted": true).
 /// </summary>
 public static class WorldRunner
@@ -199,9 +226,9 @@ public static class WorldRunner
         };
         using var p = Process.Start(psi) ?? throw new InvalidOperationException("Start failed");
         Running = p;
-        // eine hängende Welt beendet sich nie: nach doppelter Flugzeit plus 3 Minuten (Laden der Shader) gilt sie als eingefroren
+        // eine hängende Welt beendet sich nie: nach doppelter Flugzeit plus 10 Minuten (Shader beim ersten Start, Laden der Zonen) gilt sie als eingefroren
         using var hang = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        if (!o.Loop) hang.CancelAfter(TimeSpan.FromSeconds(world.Seconds * 2 + 180));
+        if (!o.Loop) hang.CancelAfter(TimeSpan.FromSeconds(world.Seconds * 2 + 600));
         try
         {
             await p.WaitForExitAsync(hang.Token).ConfigureAwait(false);
@@ -225,6 +252,11 @@ public static class WorldRunner
                     ? new WorldRunResult { Error = L.T($"Die Welt ist abgestürzt (Code {p.ExitCode}).", $"The world crashed (code {p.ExitCode}).") }
                     : new WorldRunResult { Aborted = true };
             var r = JsonSerializer.Deserialize<WorldRunResult>(File.ReadAllText(outFile), WorldCatalog.Json) ?? new WorldRunResult { Aborted = true };
+            if (r.FrameMs.Count == 0 && r.Worlds.Count > 0)
+            {
+                r.FrameMs = [.. r.Worlds.SelectMany(w => w.FrameMs)];
+                r.Seconds = r.Worlds.Sum(w => w.Seconds);
+            }
             if (r.FrameMs.Count == 0 && r.Error is null) r.Aborted = true;
             return r;
         }
@@ -243,6 +275,25 @@ public static class WorldRunner
     }
 
     public static bool IsReference(WorldRunOptions o) => o.Width == 2560 && o.Height == 1440 && o.Quality == 2 && o.Scaling == 100 && o.RayTracing && o.Upscaler == 0;
+
+    /// <summary>
+    /// Ergebnis eines Laufs als Testergebnisse: zuerst die Welt, bei einer Weltenreise danach jedes Kapitel mit eigenen Punkten und Bildzeiten.
+    /// Der Gesamtwert der Reise ist das geometrische Mittel der Kapitel, wie in der Ergebnisansicht.
+    /// </summary>
+    public static List<TestResult> ToResults(WorldInfo world, WorldRunResult r, WorldRunOptions o)
+    {
+        var main = ToResult(world, r, o);
+        if (world.Chapters.Count == 0) return [main];
+        var list = new List<TestResult> { main };
+        foreach (var c in world.Chapters)
+            if (r.Worlds.FirstOrDefault(p => p.Id == c.Id) is { } p)
+                list.Add(ToResult(c, new WorldRunResult { FrameMs = p.FrameMs, Seconds = p.Seconds, Error = r.Error, Aborted = r.Aborted }, o));
+        main.Series = null; // die Bildzeiten stehen in den Kapiteln (die ganze Reise überschritte die Grenze von 20 000 Werten je Test)
+        if (main.Error is null && list.Count != world.Chapters.Count + 1)
+            main.Error = L.T("Nicht alle Zonen wurden gemessen.", "Not all zones were measured.");
+        main.Score = main.Error is null && IsReference(o) ? Scoring.GeoMean(list.Skip(1).Select(t => t.Score)) : 0;
+        return list;
+    }
 
     /// <summary>Ergebnis eines Laufs als Testergebnis mit Punkten.</summary>
     public static TestResult ToResult(WorldInfo world, WorldRunResult r, WorldRunOptions o)

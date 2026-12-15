@@ -178,7 +178,7 @@ public sealed partial class MainViewModel
         {
             double refValue;
             if (Scoring.Reference.TryGetValue(t.Id, out var r)) refValue = r;
-            else if (Worlds.FirstOrDefault(w => w.Info.TestId == t.Id) is { } w) refValue = w.Info.ReferenceFps;
+            else if (Worlds.SelectMany(w => w.Info.Chapters.Prepend(w.Info)).FirstOrDefault(w => w.TestId == t.Id) is { } w) refValue = w.ReferenceFps;
             else continue;
             var main = t.Metrics.FirstOrDefault();
             var rt = new TestResult { Id = t.Id, Category = t.Category, De = t.De, En = t.En, Score = Scoring.Base };

@@ -136,6 +136,7 @@ public sealed partial class MainViewModel
             else if (last == null && w.Fps > 0 && !IsBusy && !stored.Any(s => s.Id == w.Info.TestId)) w.Apply(new TestResult());
         }
         _stored = stored;
+        LoadTour();
     }
 
     private HashSet<(string Id, double Score)> _stored = [];
@@ -369,8 +370,8 @@ public sealed partial class MainViewModel
 
     public bool HasWorlds => Worlds.Count > 0;
 
-    /// <summary>Noch keine Welt installiert: die Weltenreise steht als „in Entwicklung“ im Banner.</summary>
-    public bool HasPlannedWorlds => !HasWorlds;
+    /// <summary>Die Weltenreise ist noch nicht installiert: sie steht als „in Entwicklung“ im Banner.</summary>
+    public bool HasPlannedWorlds => !HasTourWorld;
 
     private void LoadGpuAdapters()
     {
@@ -439,7 +440,7 @@ public sealed partial class MainViewModel
         foreach (var w in WorldCatalog.Load()) Worlds.Add(new WorldCard(w));
         OnPropertyChanged(nameof(HasWorlds));
         OnPropertyChanged(nameof(HasPlannedWorlds));
-        LoadTour();
+        LoadTourChapters();
         RefreshPrevious();
     }
 
@@ -493,7 +494,7 @@ public sealed partial class MainViewModel
         German = L.German,
     };
 
-    private async Task<TestResult> WorldCore(WorldCard card, bool reference, CancellationToken ct)
+    private async Task<List<TestResult>> WorldCore(WorldCard card, bool reference, CancellationToken ct)
     {
         card.Running = true;
         try
@@ -502,9 +503,9 @@ public sealed partial class MainViewModel
             var o = WorldOptions(reference);
             var r = await WorldRunner.RunAsync(card.Info, o, ct);
             ct.ThrowIfCancellationRequested();
-            var t = WorldRunner.ToResult(card.Info, r, o);
-            ApplyResult(t);
-            return t;
+            var list = WorldRunner.ToResults(card.Info, r, o);
+            list.ForEach(ApplyResult);
+            return list;
         }
         finally
         {
@@ -516,8 +517,7 @@ public sealed partial class MainViewModel
     private Task RunWorld(WorldCard? card) => card == null || !card.Info.Installed ? Task.CompletedTask : Guard("gpu", card.Info.Name, async ct =>
     {
         await WarmUp(ct, cpu: false, gpu: true);
-        var t = await WorldCore(card, false, ct);
-        SaveRun("gpu", [t]);
+        SaveRun("gpu", await WorldCore(card, false, ct));
     });
 
     private Task<List<TestResult>> ComputeCore(CancellationToken ct, double from, double to)
@@ -603,7 +603,7 @@ public sealed partial class MainViewModel
         for (int i = 0; i < worlds.Count; i++)
         {
             BusyProgress = from + step * i;
-            list.Add(await WorldCore(worlds[i], true, ct));
+            list.AddRange(await WorldCore(worlds[i], true, ct));
         }
         list.AddRange(await ComputeCore(ct, from + step * worlds.Count, to));
         return list;

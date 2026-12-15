@@ -168,6 +168,26 @@ public class WorldTests
     }
 
     [Fact]
+    public void TourScoresEachZoneAndTheirMean()
+    {
+        var tour = new WorldInfo { Id = "weltenreise", Chapters = [new() { Id = "a", ReferenceFps = 60 }, new() { Id = "b", ReferenceFps = 30 }] };
+        Assert.True(WorldCatalog.Valid(tour, "C:\\w"));
+        WorldPart Part(string id, double fps) => new() { Id = id, Seconds = 10, FrameMs = Enumerable.Repeat(1000.0 / fps, (int)(fps * 10)).ToList() };
+        // a läuft wie die Referenz (10 000), b doppelt so schnell (20 000): Gesamtwert ist das geometrische Mittel
+        var r = new WorldRunResult { Worlds = [Part("a", 60), Part("b", 60)] };
+        var list = WorldRunner.ToResults(tour, r, new WorldRunOptions());
+        Assert.Equal(["gpu.world.weltenreise", "gpu.world.a", "gpu.world.b"], list.Select(t => t.Id));
+        Assert.Equal(Scoring.Base, list[1].Score, 0);
+        Assert.Equal(2 * Scoring.Base, list[2].Score, 0);
+        Assert.Equal(Math.Sqrt(2) * Scoring.Base, list[0].Score, 0);
+        Assert.Null(list[0].Series);
+        // fehlt eine Zone, gibt es keinen Gesamtwert
+        var part = WorldRunner.ToResults(tour, new WorldRunResult { Worlds = [Part("a", 60)] }, new WorldRunOptions());
+        Assert.False(part[0].Ok);
+        Assert.False(WorldCatalog.Valid(new WorldInfo { Id = "x", Chapters = [new() { Id = "../bad" }] }, "C:\\w"));
+    }
+
+    [Fact]
     public void AbortedGivesNoScore()
     {
         var t = WorldRunner.ToResult(new WorldInfo { Id = "x" }, new WorldRunResult { Aborted = true }, new WorldRunOptions());

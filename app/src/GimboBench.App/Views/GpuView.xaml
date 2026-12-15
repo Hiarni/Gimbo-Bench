@@ -36,6 +36,12 @@
                     <!-- Weltenreise: eine Sequenz aus mehreren Welten, als Banner; darunter das Ergebnis (bis zur Fertigstellung nur als Beispiel) -->
                     <v:WorldTourPanel />
                     <ItemsControl ItemsSource="{Binding Worlds}">
+                        <!-- die Weltenreise steht schon als Banner darüber -->
+                        <ItemsControl.ItemContainerStyle>
+                            <Style TargetType="ContentPresenter">
+                                <Setter Property="Visibility" Value="{Binding IsTour, Converter={StaticResource NotVis}}" />
+                            </Style>
+                        </ItemsControl.ItemContainerStyle>
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
                                 <UniformGrid Columns="2" />

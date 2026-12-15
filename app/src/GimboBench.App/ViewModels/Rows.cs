@@ -279,7 +279,7 @@ public sealed partial class WorldCard : ObservableObject
     public bool Planned => !Info.Installed && string.IsNullOrEmpty(Info.DownloadUrl);
 
     /// <summary>Farbstimmung der Karte, solange es kein Vorschaubild gibt.</summary>
-    public Brush Art => Arts.TryGetValue(Info.Id, out var a) ? a.Brush : Arts["wildnis"].Brush;
+    public Brush Art => Arts.TryGetValue(Info.Id, out var a) ? a.Brush : Arts["weltenreise"].Brush;
 
     /// <summary>Großes Sinnbild auf der Karte ohne Vorschaubild.</summary>
     public Wpf.Ui.Controls.SymbolRegular Symbol => Arts.TryGetValue(Info.Id, out var a) ? a.Symbol : Wpf.Ui.Controls.SymbolRegular.Cube24;
@@ -287,7 +287,7 @@ public sealed partial class WorldCard : ObservableObject
     public bool ShowArt => Preview == null;
 
     /// <summary>Leuchtfarbe der Welt (Zeitleiste, Verlauf, Ergebnis).</summary>
-    public Brush Accent => Accents.TryGetValue(Info.Id, out var a) ? a : Accents["wildnis"];
+    public Brush Accent => Accents.TryGetValue(Info.Id, out var a) ? a : Accents["weltenreise"];
 
     /// <summary>Kapitelnummer in der Weltenreise („01“ …).</summary>
     public string Number { get; set; } = "";
@@ -297,18 +297,22 @@ public sealed partial class WorldCard : ObservableObject
 
     private static readonly Dictionary<string, (Brush Brush, Wpf.Ui.Controls.SymbolRegular Symbol)> Arts = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["wildnis"] = (MakeArt("#1F7A4D", "#0E3B3A", "#0B1418"), Wpf.Ui.Controls.SymbolRegular.LeafTwo24),
-        ["giesserei"] = (MakeArt("#C2541B", "#5A1E12", "#120B0B"), Wpf.Ui.Controls.SymbolRegular.Fire24),
-        ["neon"] = (MakeArt("#B5179E", "#1B3A8C", "#0A0B1A"), Wpf.Ui.Controls.SymbolRegular.City24),
-        ["pfad"] = (MakeArt("#6D4AE0", "#2A1F6B", "#0C0A1A"), Wpf.Ui.Controls.SymbolRegular.Lightbulb24),
+        ["weltenreise"] = (MakeArt("#6D4AE0", "#1B3A8C", "#0A0B1A"), Wpf.Ui.Controls.SymbolRegular.Globe24),
+        ["bergwald"] = (MakeArt("#1F7A4D", "#0E3B3A", "#0B1418"), Wpf.Ui.Controls.SymbolRegular.LeafTwo24),
+        ["kueste"] = (MakeArt("#1E6FA8", "#123A5C", "#0A121C"), Wpf.Ui.Controls.SymbolRegular.WeatherThunderstorm24),
+        ["hochland"] = (MakeArt("#8FB3D9", "#34506E", "#0D1520"), Wpf.Ui.Controls.SymbolRegular.WeatherSnow24),
+        ["canyon"] = (MakeArt("#D9822B", "#6B2E14", "#160C08"), Wpf.Ui.Controls.SymbolRegular.WeatherSunny24),
+        ["nachtstadt"] = (MakeArt("#B5179E", "#1B3A8C", "#0A0B1A"), Wpf.Ui.Controls.SymbolRegular.City24),
     };
 
     private static readonly Dictionary<string, Brush> Accents = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["wildnis"] = Solid("#34D399"),
-        ["giesserei"] = Solid("#FB923C"),
-        ["neon"] = Solid("#F472B6"),
-        ["pfad"] = Solid("#A78BFA"),
+        ["weltenreise"] = Solid("#A78BFA"),
+        ["bergwald"] = Solid("#34D399"),
+        ["kueste"] = Solid("#38BDF8"),
+        ["hochland"] = Solid("#CBD5E1"),
+        ["canyon"] = Solid("#FB923C"),
+        ["nachtstadt"] = Solid("#F472B6"),
     };
 
     private static Brush Solid(string c)
@@ -328,26 +332,35 @@ public sealed partial class WorldCard : ObservableObject
         return brush;
     }
 
-    /// <summary>Die geplanten Welten (Name, Beschreibung, Technik). Fertige Welten bringen dieselben Angaben in ihrer world.json mit.</summary>
+    /// <summary>Weltenreise mit Kapiteln: steht als Banner über den Karten, nicht als eigene Karte.</summary>
+    public bool IsTour => Info.Chapters.Count > 0;
+
+    /// <summary>Die Zonen der Weltenreise, solange sie nicht installiert ist. Die fertige Reise bringt dieselben Angaben in ihrer world.json mit.</summary>
     public static IEnumerable<Core.Bench.Worlds.WorldInfo> PlannedWorlds() =>
     [
-        new() { Id = "wildnis", De = "Wildnis", En = "Wilderness",
-            DescDe = "Früher Morgen an einem Bergfluss. Die Kamera folgt dem Wasser durch dichten Mischwald, Wind fährt durch Farn und Äste, dann zieht Regen auf und Nebel bleibt zwischen den Stämmen hängen. Jedes Blatt wirft Schatten und der Fluss spiegelt den Wald: die schwerste der vier Welten.",
-            DescEn = "Early morning at a mountain river. The camera follows the water through dense mixed forest, wind moves through ferns and branches, then rain sets in and fog hangs between the trunks. Every leaf casts a shadow and the river reflects the forest: the heaviest of the four worlds.",
-            Tech = ["Nanite", "Lumen", L.T("Raytracing", "Ray tracing"), L.T("Volumetrischer Nebel", "Volumetric fog")] },
-        new() { Id = "giesserei", De = "Gießerei 2050", En = "Foundry 2050",
-            DescDe = "Nachtschicht in einer Gießerei ohne Menschen. Roboterarme gießen glühenden Stahl, Funken springen über den Boden, Rauch zieht unter das Hallendach. Das flüssige Metall ist das hellste Licht im Raum, und jede Stahlfläche wirft sein Glühen zurück.",
-            DescEn = "Night shift in a foundry with no people in it. Robot arms pour glowing steel, sparks skip across the floor, smoke drifts up under the roof. The molten metal is the brightest light in the hall, and every steel surface throws its glow back.",
-            Tech = [L.T("Partikel", "Particles"), "Lumen", L.T("Raytracing", "Ray tracing")] },
-        new() { Id = "neon", De = "Neon-Stadt", En = "Neon City",
-            DescDe = "Regennacht zwischen engen Hochhäusern. Leuchtreklamen in allen Farben, Pfützen auf dem Asphalt, darüber eine Hochbahn und Verkehr auf mehreren Ebenen. Hunderte Lichter auf einmal und Spiegelungen auf jeder nassen Fläche halten die Raytracing-Kerne beschäftigt.",
-            DescEn = "A rainy night between cramped high-rises. Neon signs in every colour, puddles on the asphalt, an elevated railway above and traffic on several levels. Hundreds of lights at once and reflections on every wet surface keep the ray tracing cores busy.",
-            Tech = [L.T("RT-Spiegelungen", "RT reflections"), "Lumen", "DLSS"] },
-        new() { Id = "pfad", De = "Pfad-Raytracing", En = "Path tracing",
-            DescDe = "Ein stilles Atelier mit Glas, Messing und Samt, ganz ohne klassisches Rastern: Jedes Pixel entsteht aus Lichtstrahlen, die mehrmals durch den Raum springen. Klein und kurz, zeigt aber ohne Umweg, wie viel Raytracing deine Karte schafft.",
-            DescEn = "A quiet studio full of glass, brass and velvet, without any classic rasterising: every pixel comes from light rays bouncing through the room several times. Small and short, but it shows directly how much ray tracing your card can handle.",
-            Tech = [L.T("Pfad-Raytracing", "Path tracing"), L.T("Hardware-RT", "Hardware RT"), "DLSS"] },
+        new() { Id = "bergwald", De = "Bergwald", En = "Mountain Forest", Seconds = 60,
+            Scenes = [S(0, "Morgennebel", "Morning mist"), S(15, "Flusslauf", "River"), S(32, "Wasserfall", "Waterfall"), S(47, "Lichtung", "Clearing")],
+            DescDe = "Morgennebel über einem Bergfluss, Lichtstrahlen zwischen den Stämmen, ein Wasserfall und eine Lichtung voller Gras und Farn im Wind.",
+            DescEn = "Morning mist over a mountain river, light shafts between the trunks, a waterfall and a clearing full of grass and ferns in the wind." },
+        new() { Id = "kueste", De = "Steilküste", En = "Cliff Coast", Seconds = 60,
+            Scenes = [S(0, "Klippen", "Cliffs"), S(14, "Brandung", "Surf"), S(30, "Gewitterfront", "Storm front"), S(46, "Regen an den Felsen", "Rain on the rocks")],
+            DescDe = "Mittag an den Klippen: Brandung und Gischt, dann zieht ein Gewitter auf, Regen macht die Felsen nass und Blitze erhellen das Meer.",
+            DescEn = "Midday at the cliffs: surf and spray, then a thunderstorm rolls in, rain soaks the rocks and lightning lights up the sea." },
+        new() { Id = "hochland", De = "Schneehochland", En = "Snowy Highlands", Seconds = 60,
+            Scenes = [S(0, "Pass", "Mountain pass"), S(16, "Schneesturm", "Snowstorm"), S(32, "Gletscher", "Glacier"), S(46, "Lawine", "Avalanche")],
+            DescDe = "Ein Pass im Schneesturm, Wolken ziehen durch die Gipfel, über dem Gletscher bricht eine Lawine los.",
+            DescEn = "A mountain pass in a snowstorm, clouds drift through the peaks, an avalanche breaks loose above the glacier." },
+        new() { Id = "canyon", De = "Wüstencanyon", En = "Desert Canyon", Seconds = 60,
+            Scenes = [S(0, "Felsentor", "Rock arch"), S(15, "Sandsturm", "Sandstorm"), S(31, "Steinbruch", "Quarry"), S(45, "Sonnenuntergang", "Sunset")],
+            DescDe = "Goldenes Abendlicht im Canyon, ein Sandsturm zieht durch das Felsentor, im Steinbruch fliegt eine Wand in die Luft.",
+            DescEn = "Golden evening light in the canyon, a sandstorm sweeps through the rock arch, a wall is blasted in the quarry." },
+        new() { Id = "nachtstadt", De = "Industriestadt bei Nacht", En = "Industrial City at Night", Seconds = 60,
+            Scenes = [S(0, "Hochstraße", "Elevated road"), S(15, "Funkenregen", "Spark shower"), S(30, "Raffinerie", "Refinery"), S(45, "Explosion", "Explosion")],
+            DescDe = "Regennacht zwischen Hightech-Anlagen: nasse Straßen spiegeln die Lichter, Funken und Dampf, dann eine Explosion.",
+            DescEn = "A rainy night among high-tech plants: wet streets mirror the lights, sparks and steam, then an explosion." },
     ];
+
+    private static Core.Bench.Worlds.WorldScene S(double t, string de, string en) => new() { T = t, De = de, En = en };
 
     public string Name => Info.Name;
     public string Description => Info.Description;

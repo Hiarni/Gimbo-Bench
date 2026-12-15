@@ -217,21 +217,62 @@ public static class TourMath
 
 public partial class MainViewModel
 {
-    /// <summary>Die Welten der Weltenreise in ihrer Reihenfolge (für das Banner).</summary>
-    public ObservableCollection<WorldCard> TourChapters { get; } = new(WorldCard.PlannedWorlds().Select((w, i) => new WorldCard(w) { Number = (i + 1).ToString("00") }));
+    /// <summary>Die Zonen der Weltenreise in ihrer Reihenfolge (für das Banner): aus der installierten Reise, sonst die geplanten.</summary>
+    public ObservableCollection<WorldCard> TourChapters { get; } = [];
 
-    /// <summary>Gesamtdauer der Weltenreise, etwa „≈ 4 min“.</summary>
+    /// <summary>Die installierte Weltenreise (eine Welt mit Kapiteln), sonst null.</summary>
+    public WorldCard? TourWorld => Worlds.FirstOrDefault(w => w.Info.Chapters.Count > 0 && w.Installed);
+
+    public bool HasTourWorld => TourWorld != null;
+
+    /// <summary>Gesamtdauer der Weltenreise, etwa „≈ 5 min“.</summary>
     public string TourDuration => $"≈ {Math.Round(TourChapters.Sum(c => c.Info.Seconds) / 60.0)} min";
 
-    /// <summary>Ergebnis der Weltenreise; bis die Welten fertig sind nur in der Vorführung als Beispiel.</summary>
+    /// <summary>Ergebnis der Weltenreise: der letzte eigene Lauf, in der Vorführung ein Beispiel.</summary>
     public TourResult? Tour { get; private set; }
 
     public bool HasTour => Tour != null;
 
+    private void LoadTourChapters()
+    {
+        TourChapters.Clear();
+        var chapters = TourWorld?.Info.Chapters ?? [.. WorldCard.PlannedWorlds()];
+        foreach (var (w, i) in chapters.Select((w, i) => (w, i)))
+            TourChapters.Add(new WorldCard(w) { Number = (i + 1).ToString("00") });
+        OnPropertyChanged(nameof(TourWorld));
+        OnPropertyChanged(nameof(HasTourWorld));
+        OnPropertyChanged(nameof(TourDuration));
+    }
+
     public void LoadTour()
     {
-        Tour = Demo ? DemoData.Tour(TourChapters) : null;
+        Tour = Demo ? DemoData.Tour(TourChapters) : LastTour();
         OnPropertyChanged(nameof(Tour));
         OnPropertyChanged(nameof(HasTour));
+    }
+
+    /// <summary>Der letzte vollständige Lauf der Weltenreise mit der aktuellen Testversion (Bildzeiten je Zone stehen in den Kapitel-Tests).</summary>
+    private TourResult? LastTour()
+    {
+        if (TourWorld is not { } tour) return null;
+        foreach (var run in Store.Own.Where(r => r.TestVersion == Scoring.TestVersion).OrderByDescending(r => r.When))
+        {
+            var main = run.Tests.FirstOrDefault(t => t.Id == tour.Info.TestId);
+            if (main is null) continue;
+            if (main.Error is not null) return null; // der letzte Versuch scheiterte: kein älteres Ergebnis als aktuell zeigen
+            var inputs = new List<TourInput>();
+            foreach (var c in TourChapters)
+            {
+                var t = run.Tests.FirstOrDefault(x => x.Id == c.Info.TestId);
+                if (t?.Series is not { Count: > 0 } ms) return null;
+                // ohne Punkte (eigene Einstellung) auch keine Punkte in der Ansicht
+                inputs.Add(new TourInput(c, t.Score > 0 ? c.Info.ReferenceFps : 0, [.. ms], [.. c.Info.Scenes.Select(x => (x.T, L.T(x.De, x.En)))]));
+            }
+            string settings = main.Score > 0
+                ? L.T("Referenzeinstellung · 2560 × 1440 · Ultra · nativ · Raytracing an", "Reference settings · 2560 × 1440 · Ultra · native · ray tracing on")
+                : L.T("Eigene Einstellung · ohne Punkte", "Custom settings · no points");
+            return TourMath.Build(inputs, settings, run.When, false);
+        }
+        return null;
     }
 }

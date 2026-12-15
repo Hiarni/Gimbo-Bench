@@ -253,26 +253,23 @@ internal static class DemoData
         return t;
     }
 
-    /// <summary>Beispiel einer Weltenreise auf dem Demo-PC (RTX 4080 SUPER, 1440p, Ultra, Raytracing an): Bildzeiten je Welt mit Einbrüchen und einzelnen Rucklern an festen Stellen.</summary>
+    /// <summary>Beispiel einer Weltenreise auf dem Demo-PC (RTX 4080 SUPER, 1440p, Ultra, Raytracing an): Bildzeiten je Zone mit Einbrüchen und einzelnen Rucklern an festen Stellen.</summary>
     public static ViewModels.TourResult Tour(IEnumerable<ViewModels.WorldCard> chapters)
     {
-        // je Welt: Referenz-FPS, Grund-FPS, Szenen, Einbrüche (Mitte s, Breite s, Anteil), Ruckler (s, ms)
-        var plan = new Dictionary<string, (double Ref, double Fps, (double, string, string)[] Scenes, (double, double, double)[] Dips, (double, double)[] Hitches)>
+        // je Zone: Referenz-FPS, Grund-FPS, Einbrüche (Mitte s, Breite s, Anteil), Ruckler (s, ms); die Szenen kommen aus der Zone
+        var plan = new Dictionary<string, (double Ref, double Fps, (double, double, double)[] Dips, (double, double)[] Hitches)>
         {
-            ["wildnis"] = (55, 82, [(0, "Waldrand", "Forest edge"), (14, "Flusslauf", "River"), (32, "Wasserfall", "Waterfall"), (46, "Gewitter", "Thunderstorm")],
-                [(24, 5, 0.12), (42, 3.5, 0.40), (53, 4, 0.22)], [(13.4, 44), (52.8, 41)]),
-            ["giesserei"] = (66, 100, [(0, "Werkstor", "Gate"), (15, "Schmelzofen", "Furnace"), (30, "Funkenregen", "Spark shower"), (45, "Roboterstraße", "Robot line")],
-                [(21, 4, 0.18), (36, 4, 0.30)], [(31.2, 33)]),
-            ["neon"] = (66, 93, [(0, "Hochbahn", "Skytrain"), (16, "Marktgasse", "Market alley"), (33, "Kreuzung im Regen", "Rainy crossing"), (48, "Dachterrasse", "Rooftop")],
-                [(37, 5, 0.34), (50, 3, 0.15)], [(16.3, 38), (36.6, 47), (49.1, 29)]),
-            ["pfad"] = (24, 43, [(0, "Atelier", "Studio"), (20, "Glasvitrine", "Glass cabinet"), (40, "Spiegelsaal", "Hall of mirrors")],
-                [(27, 5, 0.18), (47, 6, 0.30)], [(40.2, 68)]),
+            ["bergwald"] = (55, 82, [(24, 5, 0.12), (36, 3.5, 0.30), (53, 4, 0.22)], [(13.4, 44), (52.8, 41)]),
+            ["kueste"] = (60, 88, [(33, 5, 0.34), (50, 3, 0.15)], [(30.3, 38), (36.6, 47)]),
+            ["hochland"] = (62, 90, [(20, 4, 0.18), (48, 4, 0.30)], [(46.2, 33)]),
+            ["canyon"] = (58, 84, [(18, 5, 0.26), (34, 4, 0.40)], [(31.1, 52)]),
+            ["nachtstadt"] = (50, 76, [(17, 5, 0.18), (47, 6, 0.36)], [(45.2, 68)]),
         };
         var inputs = new List<ViewModels.TourInput>();
         int seed = 7;
         foreach (var c in chapters)
         {
-            var p = plan[c.Info.Id];
+            if (!plan.TryGetValue(c.Info.Id, out var p)) continue;
             var rnd = new Random(seed++);
             var ms = new List<double>();
             double t = 0;
@@ -293,8 +290,8 @@ internal static class DemoData
                 ms.Add(frame);
                 t += frame / 1000;
             }
-            inputs.Add(new ViewModels.TourInput(c, p.Ref, [.. ms], [.. p.Scenes.Select(x => (x.Item1, L.T(x.Item2, x.Item3)))]));
+            inputs.Add(new ViewModels.TourInput(c, p.Ref, [.. ms], [.. c.Info.Scenes.Select(x => (x.T, L.T(x.De, x.En)))]));
         }
-        return ViewModels.TourMath.Build(inputs, L.T("2560 × 1440 · Ultra · Raytracing an · nativ", "2560 × 1440 · Ultra · ray tracing on · native"), new DateTime(2026, 12, 8, 20, 14, 0), true);
+        return ViewModels.TourMath.Build(inputs, L.T("Referenzeinstellung · 2560 × 1440 · Ultra · nativ · Raytracing an", "Reference settings · 2560 × 1440 · Ultra · native · ray tracing on"), new DateTime(2026, 12, 8, 20, 14, 0), true);
     }
 }
