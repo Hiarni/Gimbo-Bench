@@ -402,7 +402,7 @@ public static partial class AppUpdate
     }
 
     /// <summary>
-    /// Entpackte Laufzeit-Dateien alter Versionen (%TEMP%\.net\GimboBench\&lt;Kennung&gt;, etwa 8 MB je Version).
+    /// Entpackte Laufzeit-Dateien alter Versionen (%TEMP%\.net\&lt;EXE-Name ohne Endung, im Setup „Gimbo Bench“&gt;\&lt;Kennung&gt;, etwa 8 MB je Version).
     /// Nur wenn der eigene Ordner an einer geladenen DLL erkennbar ist; erst umbenennen, das klappt nur, wenn darin nichts geöffnet ist.
     /// </summary>
     private static void CleanupExtracted(string exePath)

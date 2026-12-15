@@ -228,11 +228,14 @@ public sealed class Machine
     internal static bool RealGpu(string name) =>
         name.Length > 0 && !name.Contains("Basic", StringComparison.OrdinalIgnoreCase) && !name.Contains("Virtual", StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>Speichertyp aus SMBIOS (Typ 17, „Memory Type“); leer, wenn unbekannt.</summary>
-    /// <summary>Firmware vor SMBIOS 3.0 meldet bei DDR3 und älter den eingestellten Takt in MHz statt MT/s: dann genau die Hälfte des Nenntakts.</summary>
+    /// <summary>
+    /// Firmware vor SMBIOS 3.0 meldet bei DDR3 und älter (auch LPDDR3) den eingestellten Takt in MHz statt MT/s: dann etwa die Hälfte
+    /// des Nenntakts. Dann gilt der Nenntakt, denn verdoppelt gäbe 1066 → 2132 statt 2133 und einen falschen „läuft langsamer“.
+    /// </summary>
     internal static int MtPerSec(int configured, int rated, int smbiosType) =>
-        smbiosType is 20 or 21 or 24 && rated > 0 && Math.Abs(configured * 2 - rated) <= 2 ? configured * 2 : configured;
+        smbiosType is 20 or 21 or 24 or 29 && rated > 0 && Math.Abs(configured * 2 - rated) <= 2 ? rated : configured;
 
+    /// <summary>Speichertyp aus SMBIOS (Typ 17, „Memory Type“); leer, wenn unbekannt.</summary>
     internal static string MemoryTypeName(int smbiosType) =>
         smbiosType switch { 20 => "DDR", 21 => "DDR2", 24 => "DDR3", 26 => "DDR4", 29 => "LPDDR3", 30 => "LPDDR4", 34 => "DDR5", 35 => "LPDDR5", _ => "" };
 
@@ -244,8 +247,7 @@ public sealed class Machine
         var letters = new Dictionary<int, List<string>>();
         try
         {
-            using var parts = new ManagementObjectSearcher(StorageNs, "SELECT DiskNumber, DriveLetter FROM MSFT_Partition");
-            foreach (ManagementObject p in parts.Get())
+            foreach (var p in Query("SELECT DiskNumber, DriveLetter FROM MSFT_Partition", StorageNs))
             {
                 // ohne Buchstabe meldet WMI das Zeichen 0; IsLetter sortiert es aus
                 var letter = p["DriveLetter"] is char c ? c.ToString() : Str(p["DriveLetter"]);
@@ -273,8 +275,7 @@ public sealed class Machine
     private void ReadDisks()
     {
         var letters = DriveLetters();
-        using var s = new ManagementObjectSearcher(StorageNs, "SELECT DeviceId, FriendlyName, Size, MediaType, BusType FROM MSFT_PhysicalDisk");
-        foreach (ManagementObject o in s.Get())
+        foreach (var o in Query("SELECT DeviceId, FriendlyName, Size, MediaType, BusType FROM MSFT_PhysicalDisk", StorageNs))
         {
             if (DiskKind(Int(o["MediaType"]), Int(o["BusType"])) is not var (media, bus)) continue;
             letters.TryGetValue(Int(o["DeviceId"]), out var l);
@@ -389,9 +390,11 @@ public sealed class Machine
         ];
     }
 
-    private static IEnumerable<ManagementBaseObject> Query(string wql)
+    /// <summary>WMI-Abfrage für alle Systemangaben (auch SystemDetails, Spd).</summary>
+    internal static IEnumerable<ManagementBaseObject> Query(string wql, string scope = @"root\cimv2")
     {
-        using var s = new ManagementObjectSearcher(new ManagementScope(@"root\cimv2"), new ObjectQuery(wql), new System.Management.EnumerationOptions { Timeout = TimeSpan.FromSeconds(5) });
+        // Zeitlimit: ein kaputtes WMI oder ein hängender Speicher-Anbieter hängt sonst ohne Ende (Laufwerke, TPM, Speichermodule)
+        using var s = new ManagementObjectSearcher(new ManagementScope(scope), new ObjectQuery(wql), new System.Management.EnumerationOptions { Timeout = TimeSpan.FromSeconds(5) });
         foreach (var o in s.Get()) yield return o;
     }
 

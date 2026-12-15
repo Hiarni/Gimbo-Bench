@@ -109,8 +109,9 @@ public sealed class AppSettings
     public int StressMemPercent { get; set; } = 70;
     public int StressGpuTempLimit { get; set; } = 90;
 
-    /// <summary>Stabilitätstest endet, wenn der Prozessor so heiß wird (nur mit Sensor-Helfer messbar).</summary>
-    public int StressCpuTempLimit { get; set; } = 95;
+    /// <summary>Stabilitätstest endet, wenn der Prozessor heißer wird (nur mit Sensor-Helfer messbar).
+    /// 100: Ryzen 7000/9000 regeln ab Werk auf 95 °C, viele Intel auf 100 °C; darunter bräche der Test im Normalbetrieb ab.</summary>
+    public int StressCpuTempLimit { get; set; } = 100;
 
     // Ergebnisse
     public int HistoryKeep { get; set; } = 200;

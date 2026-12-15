@@ -149,12 +149,17 @@ public sealed partial class MainViewModel
             shared.ExceptWith(GoneIds); // herausgenommen: die Liste führt es bis zur nächsten Prüfung noch
             // über GitHub geteilte merken: ist die Liste später aus, darf das Löschen kein Entfernen versprechen
             var github = _online.Results.Where(e => e.Issue > 0 && shared.Contains(e.Id)).Select(e => e.Id).ToList();
+            if (Store.ReadOnly)
+            {
+                // gesperrte Ergebnisdatei = nur die Läufe dieser Sitzung geladen: nur dazunehmen, nichts austragen
+                shared.UnionWith(_sharedIds);
+                github = [.. github.Union(Settings.OnlineViaGithub, StringComparer.OrdinalIgnoreCase)];
+            }
             // gemerkt wird nur dazu: eine ältere Liste (Zwischenspeicher, Ersatz-Server) darf den Schutz beim Löschen nicht wegnehmen
             var known = new HashSet<string>(Settings.OnlineShared, StringComparer.OrdinalIgnoreCase);
-            known.IntersectWith(Store.Own.Select(r => r.Id.ToString("D")));
+            if (!Store.ReadOnly) known.IntersectWith(Store.Own.Select(r => r.Id.ToString("D")));
             known.UnionWith(shared);
-            // gesperrte Ergebnisdatei = keine eigenen Ergebnisse geladen: nichts austragen, sonst fehlten danach Abzeichen und Warnungen
-            if (!Store.ReadOnly && (!shared.SetEquals(_sharedIds) || !known.SetEquals(Settings.OnlineShared) || !github.ToHashSet(StringComparer.OrdinalIgnoreCase).SetEquals(Settings.OnlineViaGithub)))
+            if (!shared.SetEquals(_sharedIds) || !known.SetEquals(Settings.OnlineShared) || !github.ToHashSet(StringComparer.OrdinalIgnoreCase).SetEquals(Settings.OnlineViaGithub))
             {
                 _sharedIds = shared;
                 Settings.OnlineShared = [.. known];

@@ -74,7 +74,7 @@ public static class SystemDetails
         {
             Safe("cpu", "Prozessor", "Processor", m.CpuName, g => Cpu(m, g)),
             Safe("ram", "Arbeitsspeicher", "Memory", m.RamSummary, g => Ram(m, g)),
-            Safe("gpu", "Grafik", "Graphics", m.GpuSummary, Gpu),
+            Safe("gpu", "Grafik", "Graphics", m.GpuSummary, g => Gpu(m, g)),
             Safe("board", "Mainboard und Firmware", "Motherboard and firmware", m.Board, Board),
             Safe("battery", "Akku", "Battery", "", Battery),
             Safe("disk", "Laufwerke", "Drives", m.Disks.Count > 0 ? L.T($"{m.Disks.Count} Datenträger", $"{m.Disks.Count} drives") : "", Disks),
@@ -106,7 +106,7 @@ public static class SystemDetails
     private static void Cpu(Machine m, InfoGroup g)
     {
         // mehrere Sockel (Server, VMware-VM mit 8 × 1 Kern): Kerne zusammenzählen, Angaben nur einmal
-        var cpus = Query("SELECT Manufacturer, NumberOfCores, NumberOfLogicalProcessors, MaxClockSpeed, SocketDesignation, VirtualizationFirmwareEnabled, CurrentVoltage FROM Win32_Processor").ToList();
+        var cpus = Machine.Query("SELECT Manufacturer, NumberOfCores, NumberOfLogicalProcessors, MaxClockSpeed, SocketDesignation, VirtualizationFirmwareEnabled, CurrentVoltage FROM Win32_Processor").ToList();
         foreach (var o in cpus.Take(1))
         {
             g.Add("Hersteller", "Manufacturer", Str(o["Manufacturer"]) switch { "AuthenticAMD" => "AMD", "GenuineIntel" => "Intel", var s => s });
@@ -142,7 +142,7 @@ public static class SystemDetails
             g.Add("Microcode", "Microcode", "0x" + mc.ToString("X"), true);
         // Caches: Win32_CacheMemory (Level 3 = L1, 4 = L2, 5 = L3), Summe über alle Kerne
         var caches = new Dictionary<int, long>();
-        foreach (var o in Query("SELECT Level, InstalledSize FROM Win32_CacheMemory"))
+        foreach (var o in Machine.Query("SELECT Level, InstalledSize FROM Win32_CacheMemory"))
             caches[Int(o["Level"])] = caches.GetValueOrDefault(Int(o["Level"])) + Long(o["InstalledSize"]);
         var cpuCaches = CpuDetails.Caches();
         if (cpuCaches.Count == 0 && caches.TryGetValue(3, out var l1)) g.Add("L1-Cache", "L1 cache", Fmt.Bytes(l1 * 1024.0), true);
@@ -223,12 +223,12 @@ public static class SystemDetails
         g.Add("Gesamt", "Total", m.RamBytes > 0 ? Fmt.Bytes(m.RamBytes) : null);
         int slots = 0;
         long maxKb = 0;
-        foreach (var o in Query("SELECT MemoryDevices, MaxCapacityEx, MaxCapacity FROM Win32_PhysicalMemoryArray"))
+        foreach (var o in Machine.Query("SELECT MemoryDevices, MaxCapacityEx, MaxCapacity FROM Win32_PhysicalMemoryArray"))
         {
             slots += Int(o["MemoryDevices"]);
             maxKb = Math.Max(maxKb, Math.Max(Long(o["MaxCapacityEx"]), Long(o["MaxCapacity"])));
         }
-        var mods = Query("SELECT BankLabel, DeviceLocator, Capacity, ConfiguredClockSpeed, Speed, Manufacturer, PartNumber, SMBIOSMemoryType, ConfiguredVoltage, MinVoltage, MaxVoltage, FormFactor, Attributes FROM Win32_PhysicalMemory").ToList();
+        var mods = Machine.Query("SELECT BankLabel, DeviceLocator, Capacity, ConfiguredClockSpeed, Speed, Manufacturer, PartNumber, SMBIOSMemoryType, ConfiguredVoltage, MinVoltage, MaxVoltage, FormFactor, Attributes FROM Win32_PhysicalMemory").ToList();
         if (slots > 0) g.Add("Steckplätze belegt", "Slots used", $"{mods.Count} / {slots}");
         g.Add("Höchstausbau", "Maximum capacity", maxKb > 0 ? Fmt.Bytes(maxKb * 1024.0) : null, true);
         // Takt: tatsächlich eingestellt (MT/s) und echter Takt (die Hälfte, DDR = zwei Übertragungen je Takt)
@@ -306,11 +306,11 @@ public static class SystemDetails
 
     // ------------------------------------------------------------------ Grafik
 
-    private static void Gpu(InfoGroup g)
+    private static void Gpu(Machine m, InfoGroup g)
     {
         int i = 0;
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var o in Query("SELECT Name, DriverVersion, DriverDate FROM Win32_VideoController"))
+        foreach (var o in Machine.Query("SELECT Name, DriverVersion, DriverDate FROM Win32_VideoController"))
         {
             var n = Str(o["Name"]);
             if (!Machine.RealGpu(n)) continue;
@@ -322,7 +322,8 @@ public static class SystemDetails
             g.Add("Treiberversion (Windows)" + prefix, "Driver version (Windows)" + prefix,
                 Str(o["DriverVersion"]) + Fmt.WmiDate(date), true);
         }
-        using var nv = Sensors.Nvml.TryOpen();
+        // die Karte, die im Ergebnis steht: bei mehreren NVIDIA-Karten sonst die erste am PCI-Bus (oft die kleine für den zweiten Bildschirm)
+        using var nv = Sensors.Nvml.TryOpen(m.GpuSummary);
         if (nv != null)
             foreach (var (de, en, v, adv) in nv.Details()) g.Add(de, en, v, adv);
         else
@@ -352,20 +353,20 @@ public static class SystemDetails
 
     private static void Board(InfoGroup g)
     {
-        foreach (var o in Query("SELECT Manufacturer, Model FROM Win32_ComputerSystem"))
+        foreach (var o in Machine.Query("SELECT Manufacturer, Model FROM Win32_ComputerSystem"))
         {
             var sys = $"{Str(o["Manufacturer"])} {Str(o["Model"])}".Trim();
             if (!sys.Contains("To Be Filled", StringComparison.OrdinalIgnoreCase) && !sys.Contains("System Product", StringComparison.OrdinalIgnoreCase)
                 && !sys.Contains("Default string", StringComparison.OrdinalIgnoreCase))
                 g.Add("System", "System", sys, true);
         }
-        foreach (var o in Query("SELECT Manufacturer, Product, Version FROM Win32_BaseBoard"))
+        foreach (var o in Machine.Query("SELECT Manufacturer, Product, Version FROM Win32_BaseBoard"))
         {
             g.Add("Mainboard", "Motherboard", $"{Str(o["Manufacturer"])} {Str(o["Product"])}".Trim());
             var ver = Str(o["Version"]);
             if (ver.Length > 0 && !ver.Contains("Default", StringComparison.OrdinalIgnoreCase) && ver != "x.x") g.Add("Revision", "Revision", ver, true);
         }
-        foreach (var o in Query("SELECT Manufacturer, SMBIOSBIOSVersion, ReleaseDate, SMBIOSMajorVersion, SMBIOSMinorVersion FROM Win32_BIOS"))
+        foreach (var o in Machine.Query("SELECT Manufacturer, SMBIOSBIOSVersion, ReleaseDate, SMBIOSMajorVersion, SMBIOSMinorVersion FROM Win32_BIOS"))
         {
             var date = Str(o["ReleaseDate"]);
             g.Add("BIOS", "BIOS", $"{Str(o["Manufacturer"])} {Str(o["SMBIOSBIOSVersion"])}".Trim() + Fmt.WmiDate(date));
@@ -376,8 +377,7 @@ public static class SystemDetails
             g.Add("Secure Boot", "Secure Boot", sb == 1 ? L.T("an", "on") : L.T("aus", "off"), true);
         try
         {
-            using var s = new ManagementObjectSearcher(@"root\cimv2\Security\MicrosoftTpm", "SELECT SpecVersion, IsEnabled_InitialValue FROM Win32_Tpm");
-            foreach (ManagementObject o in s.Get())
+            foreach (var o in Machine.Query("SELECT SpecVersion, IsEnabled_InitialValue FROM Win32_Tpm", @"root\cimv2\Security\MicrosoftTpm"))
                 g.Add("TPM", "TPM", Str(o["SpecVersion"]).Split(',').FirstOrDefault() is { Length: > 0 } v ? "TPM " + v.Trim() : L.T("vorhanden", "present"), true);
         }
         catch
@@ -396,8 +396,7 @@ public static class SystemDetails
         var styles = new Dictionary<int, string>();
         try
         {
-            using var disks = new ManagementObjectSearcher(ns, "SELECT Number, PartitionStyle FROM MSFT_Disk");
-            foreach (ManagementObject d in disks.Get()) styles[Int(d["Number"])] = Int(d["PartitionStyle"]) switch { 1 => "MBR", 2 => "GPT", _ => "" };
+            foreach (var d in Machine.Query("SELECT Number, PartitionStyle FROM MSFT_Disk", ns)) styles[Int(d["Number"])] = Int(d["PartitionStyle"]) switch { 1 => "MBR", 2 => "GPT", _ => "" };
         }
         catch
         {
@@ -406,8 +405,7 @@ public static class SystemDetails
         var reliability = new Dictionary<string, (int Temp, int Wear)>();
         try
         {
-            using var r = new ManagementObjectSearcher(ns, "SELECT DeviceId, Temperature, Wear FROM MSFT_StorageReliabilityCounter");
-            foreach (ManagementObject o in r.Get()) reliability[Str(o["DeviceId"])] = (Int(o["Temperature"]), Int(o["Wear"]));
+            foreach (var o in Machine.Query("SELECT DeviceId, Temperature, Wear FROM MSFT_StorageReliabilityCounter", ns)) reliability[Str(o["DeviceId"])] = (Int(o["Temperature"]), Int(o["Wear"]));
         }
         catch
         {
@@ -415,8 +413,7 @@ public static class SystemDetails
         var rows = new List<(string Key, string Text)>();
         try
         {
-            using var s = new ManagementObjectSearcher(ns, "SELECT DeviceId, FriendlyName, Size, MediaType, BusType, FirmwareVersion, HealthStatus, SpindleSpeed FROM MSFT_PhysicalDisk");
-            foreach (ManagementObject o in s.Get())
+            foreach (var o in Machine.Query("SELECT DeviceId, FriendlyName, Size, MediaType, BusType, FirmwareVersion, HealthStatus, SpindleSpeed FROM MSFT_PhysicalDisk", ns))
             {
                 if (Machine.DiskKind(Int(o["MediaType"]), Int(o["BusType"])) is not var (media, bus)) continue;
                 int num = Int(o["DeviceId"]);
@@ -446,7 +443,7 @@ public static class SystemDetails
             g.Add(nameDe, nameEn, t);
         }
         // Partitionen mit Dateisystem und Füllstand (nicht im gespeicherten Ergebnis)
-        foreach (var o in Query("SELECT DeviceID, VolumeName, FileSystem, Size, FreeSpace FROM Win32_LogicalDisk WHERE DriveType = 3"))
+        foreach (var o in Machine.Query("SELECT DeviceID, VolumeName, FileSystem, Size, FreeSpace FROM Win32_LogicalDisk WHERE DriveType = 3"))
         {
             long size = Long(o["Size"]), free = Long(o["FreeSpace"]);
             if (size <= 0) continue;
@@ -474,7 +471,7 @@ public static class SystemDetails
             g.Add("Installiert am", "Installed on", DateTimeOffset.FromUnixTimeSeconds(inst).LocalDateTime.ToString(L.T("dd.MM.yyyy", "dd MMM yyyy"), L.Culture), true);
         var up = TimeSpan.FromMilliseconds(Environment.TickCount64);
         g.Add("Laufzeit seit Start", "Uptime", up.TotalDays >= 1 ? L.T($"{(int)up.TotalDays} T {up.Hours} h", $"{(int)up.TotalDays} d {up.Hours} h") : $"{up.Hours} h {up.Minutes} min", true);
-        foreach (var o in Query("SELECT AllocatedBaseSize FROM Win32_PageFileUsage"))
+        foreach (var o in Machine.Query("SELECT AllocatedBaseSize FROM Win32_PageFileUsage"))
             g.Add("Auslagerungsdatei", "Page file", Fmt.Bytes(Long(o["AllocatedBaseSize"]) * 1048576.0), true);
         g.Add(".NET", ".NET", RuntimeInformation.FrameworkDescription, true);
     }
@@ -496,7 +493,7 @@ public static class SystemDetails
         if (old?.Rows.FirstOrDefault(r => r.De == "Virtualisierungsbasierte Sicherheit") is { } vbs) g.Rows.Add(vbs);
         else try
         {
-            foreach (var o in Query("SELECT VirtualizationBasedSecurityStatus FROM Win32_DeviceGuard", @"root\Microsoft\Windows\DeviceGuard"))
+            foreach (var o in Machine.Query("SELECT VirtualizationBasedSecurityStatus FROM Win32_DeviceGuard", @"root\Microsoft\Windows\DeviceGuard"))
                 g.Add("Virtualisierungsbasierte Sicherheit", "Virtualization-based security", Int(o["VirtualizationBasedSecurityStatus"]) == 2 ? L.T("läuft", "running") : L.T("aus", "off"));
         }
         catch
@@ -539,7 +536,7 @@ public static class SystemDetails
         // einzelne Klassen fehlen je nach Gerät; Desktop-PCs haben keine, dann bleibt die Gruppe leer und verschwindet
         static List<ManagementBaseObject> Wmi(string wql)
         {
-            try { return Query(wql, @"root\wmi").ToList(); } catch { return []; }
+            try { return Machine.Query(wql, @"root\wmi").ToList(); } catch { return []; }
         }
         var info = Wmi("SELECT InstanceName, DesignedCapacity, DeviceName, ManufactureName FROM BatteryStaticData");
         if (info.Count == 0) return;
@@ -590,12 +587,6 @@ public static class SystemDetails
 
     // ------------------------------------------------------------------ Hilfen
 
-    private static IEnumerable<ManagementBaseObject> Query(string wql, string scope = @"root\cimv2")
-    {
-        // Zeitlimit: ein kaputtes WMI hängt sonst ohne Ende (kommt auf alten Windows-10-PCs vor)
-        using var s = new ManagementObjectSearcher(new ManagementScope(scope), new ObjectQuery(wql), new System.Management.EnumerationOptions { Timeout = TimeSpan.FromSeconds(5) });
-        foreach (var o in s.Get()) yield return o;
-    }
 
     private static string Str(object? o) => o?.ToString()?.Trim() ?? "";
 

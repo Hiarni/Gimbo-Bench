@@ -98,7 +98,7 @@
                             <ComboBoxItem Content="85 %" Tag="85" />
                         </ComboBox>
                     </c:SettingCard>
-                    <c:SettingCard Icon="Temperature24" Header="{local:T 'Temperaturgrenze der Grafikkarte', 'Graphics card temperature limit'}" Description="{local:T 'Wird sie erreicht, endet der Test zum Schutz', 'When reached, the test ends for protection'}">
+                    <c:SettingCard Icon="Temperature24" Header="{local:T 'Temperaturgrenze der Grafikkarte', 'Graphics card temperature limit'}" Description="{local:T 'Wird sie überschritten, endet der Test zum Schutz', 'When exceeded, the test ends for protection'}">
                         <ComboBox Width="200" SelectedValue="{Binding Settings.StressGpuTempLimit}" SelectedValuePath="Tag">
                             <ComboBoxItem Content="80 °C" Tag="80" />
                             <ComboBoxItem Content="85 °C" Tag="85" />
@@ -106,12 +106,14 @@
                             <ComboBoxItem Content="95 °C" Tag="95" />
                         </ComboBox>
                     </c:SettingCard>
-                    <c:SettingCard Icon="Temperature24" Header="{local:T 'Temperaturgrenze des Prozessors', 'Processor temperature limit'}" Description="{local:T 'Wird sie erreicht, endet der Test zum Schutz (braucht die Freigabe für Sensoren)', 'When reached, the test ends for protection (needs the sensor permission)'}">
+                    <c:SettingCard Icon="Temperature24" Header="{local:T 'Temperaturgrenze des Prozessors', 'Processor temperature limit'}" Description="{local:T 'Wird sie überschritten, endet der Test zum Schutz (braucht den Sensor-Helfer). Viele Prozessoren regeln absichtlich bis 95–100 °C', 'When exceeded, the test ends for protection (needs the sensor helper). Many processors regulate up to 95–100 °C on purpose'}">
                         <ComboBox Width="200" SelectedValue="{Binding Settings.StressCpuTempLimit}" SelectedValuePath="Tag">
                             <ComboBoxItem Content="85 °C" Tag="85" />
                             <ComboBoxItem Content="90 °C" Tag="90" />
                             <ComboBoxItem Content="95 °C" Tag="95" />
                             <ComboBoxItem Content="100 °C" Tag="100" />
+                            <ComboBoxItem Content="105 °C" Tag="105" />
+                            <ComboBoxItem Content="110 °C" Tag="110" />
                         </ComboBox>
                     </c:SettingCard>
                 </c:SettingGroup>

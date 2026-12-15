@@ -10,6 +10,8 @@ public class HardwareTests
     {
         Assert.Equal(1600, Machine.MtPerSec(800, 1600, 24));  // DDR3, Firmware meldet MHz
         Assert.Equal(1600, Machine.MtPerSec(1600, 1600, 24));
+        Assert.Equal(2133, Machine.MtPerSec(1066, 2133, 24)); // krummer Nenntakt: nicht 2132 (sonst „läuft langsamer“)
+        Assert.Equal(667, Machine.MtPerSec(333, 667, 21));
         Assert.Equal(1600, Machine.MtPerSec(1600, 3200, 26)); // DDR4 auf halber Nenngeschwindigkeit bleibt, wie es ist
         // gleich heißende Zeile: Grafik bekommt ihren eigenen Text, Arbeitsspeicher den alten
         Assert.NotSame(InfoHints.For("Speichertakt", "gpu"), InfoHints.For("Speichertakt", "ram"));

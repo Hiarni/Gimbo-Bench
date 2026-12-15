@@ -19,7 +19,7 @@
 - Geteilte Ergebnisse verschwinden beim Löschen auch aus der Online-Liste, und mit verkürzten Messeinstellungen lässt sich nicht mehr teilen
 
 <details>
-<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-de-160.svg" alt="160 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-de-167.svg" alt="167 Fehlerbehebungen – Liste anzeigen"></picture></summary>
 
 <br>
 
@@ -185,6 +185,13 @@
 | <picture><img src="https://img.shields.io/badge/Systeminfo-10B981?style=flat-square" alt="Systeminfo"></picture> | Laptops mit verlötetem LPDDR zeigen keine falsche Kanal-Zahl mehr, „Default string“ erscheint nicht mehr als System-Name |
 | <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Bildschirmleser nennen Knöpfe in den Einstellungen wieder mit ihrem eigenen Text |
 | <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Alte entpackte Programmdateien im Temp-Ordner und abgebrochene Update-Downloads werden aufgeräumt, auch beim Deinstallieren |
+| <picture><img src="https://img.shields.io/badge/Stabilit%C3%A4tstest-EF4444?style=flat-square" alt="Stabilitätstest"></picture> | Die Temperaturgrenze bricht erst beim Überschreiten ab; Vorgabe für den Prozessor 100 °C, wählbar bis 110 °C. Ryzen 7000/9000 und viele Intel-Prozessoren, die absichtlich bis 95–100 °C regeln, schaffen damit ein „Stabil“ |
+| <picture><img src="https://img.shields.io/badge/Stabilit%C3%A4tstest-EF4444?style=flat-square" alt="Stabilitätstest"></picture> | Fehlt die Temperatur von Prozessor oder Grafikkarte (Helfer fehlt oder ausgefallen, Prozessor oder Treiber ohne Sensor), sagt der Stresstest deutlich, dass die Grenze gerade nicht schützt |
+| <picture><img src="https://img.shields.io/badge/Systeminfo-10B981?style=flat-square" alt="Systeminfo"></picture> | Bei mehreren NVIDIA-Karten stammen Speicher, Leistungsgrenze, PCIe und vBIOS von der Karte, die im Ergebnis steht, nicht von der ersten |
+| <picture><img src="https://img.shields.io/badge/Systeminfo-10B981?style=flat-square" alt="Systeminfo"></picture> | DDR3 mit krummem Nenntakt (z. B. 2133) meldet nicht mehr fälschlich „läuft langsamer“ |
+| <picture><img src="https://img.shields.io/badge/Systeminfo-10B981?style=flat-square" alt="Systeminfo"></picture> | Abfragen zu Laufwerken, TPM und Speichermodulen haben ein Zeitlimit und können den Start nicht mehr aufhalten |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Ist die Ergebnisdatei gesperrt, bekommen in dieser Sitzung geteilte Ergebnisse trotzdem ihr Abzeichen „GETEILT“ |
+| <picture><img src="https://img.shields.io/badge/Setup-64748B?style=flat-square" alt="Setup"></picture> | Die Deinstallation entfernt die entpackten Programmdateien im richtigen Temp-Ordner |
 
 </details>
 

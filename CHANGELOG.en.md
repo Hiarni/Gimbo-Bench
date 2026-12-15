@@ -19,7 +19,7 @@
 - Shared results are also removed from the online list when you delete them, and results measured with shortened settings can no longer be shared
 
 <details>
-<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-en-160.svg" alt="160 bug fixes – Show list"></picture></summary>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-en-167.svg" alt="167 bug fixes – Show list"></picture></summary>
 
 <br>
 
@@ -185,6 +185,13 @@
 | <picture><img src="https://img.shields.io/badge/System_info-10B981?style=flat-square" alt="System info"></picture> | Laptops with soldered LPDDR no longer show a wrong channel count, “Default string” no longer appears as system name |
 | <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | Screen readers name buttons in the settings by their own text again |
 | <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | Old unpacked program files in the temp folder and aborted update downloads are cleaned up, also on uninstall |
+| <picture><img src="https://img.shields.io/badge/Stability_test-EF4444?style=flat-square" alt="Stability test"></picture> | The temperature limit only stops the test when exceeded; processor default 100 °C, selectable up to 110 °C. Ryzen 7000/9000 and many Intel processors that regulate up to 95–100 °C on purpose can now reach “Stable” |
+| <picture><img src="https://img.shields.io/badge/Stability_test-EF4444?style=flat-square" alt="Stability test"></picture> | If the processor or graphics card temperature is missing (helper missing or down, processor or driver without sensor), the stress test clearly says the limit is not protecting right now |
+| <picture><img src="https://img.shields.io/badge/System_info-10B981?style=flat-square" alt="System info"></picture> | With several NVIDIA cards, memory, power limit, PCIe and vBIOS come from the card named in the result, not from the first one |
+| <picture><img src="https://img.shields.io/badge/System_info-10B981?style=flat-square" alt="System info"></picture> | DDR3 with an odd rated speed (e.g. 2133) no longer wrongly reports “runs slower” |
+| <picture><img src="https://img.shields.io/badge/System_info-10B981?style=flat-square" alt="System info"></picture> | Queries for drives, TPM and memory modules have a timeout and can no longer hold up the start |
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | If the results file is locked, results shared in this session still get their “SHARED” badge |
+| <picture><img src="https://img.shields.io/badge/Setup-64748B?style=flat-square" alt="Setup"></picture> | Uninstall removes the unpacked program files from the correct temp folder |
 
 </details>
 

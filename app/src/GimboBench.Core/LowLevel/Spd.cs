@@ -91,8 +91,7 @@ public static class Spd
         var list = new List<Slot>();
         try
         {
-            using var s = new ManagementObjectSearcher("SELECT BankLabel, DeviceLocator, PartNumber FROM Win32_PhysicalMemory");
-            foreach (var o in s.Get())
+            foreach (var o in SystemInfo.Machine.Query("SELECT BankLabel, DeviceLocator, PartNumber FROM Win32_PhysicalMemory"))
                 list.Add(new Slot($"{o["BankLabel"]} {o["DeviceLocator"]}".Replace("P0 ", "").Replace("CHANNEL", L.T("Kanal", "Channel")).Trim(), (o["PartNumber"]?.ToString() ?? "").Trim()));
         }
         catch
