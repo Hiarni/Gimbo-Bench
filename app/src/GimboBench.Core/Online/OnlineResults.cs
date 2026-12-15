@@ -7,6 +7,7 @@ using System.Text.RegularExpressions;
 using GimboBench.Core.Bench;
 using GimboBench.Core.Results;
 using GimboBench.Core.Settings;
+using GimboBench.Core.SystemInfo;
 using GimboBench.Core.Util;
 
 namespace GimboBench.Core.Online;
@@ -158,7 +159,9 @@ public static class OnlineResults
     {
         var index = JsonSerializer.Deserialize<OnlineIndex>(json, Json) ?? throw new InvalidDataException("empty index");
         if (index.Version != 1) throw new InvalidDataException("unknown index version " + index.Version);
-        index.Api = Uri.TryCreate(index.Api, UriKind.Absolute, out var api) && api.Scheme == Uri.UriSchemeHttps ? api.ToString().TrimEnd('/') : "";
+        // nur Worker im eigenen Cloudflare-Konto: an diese Adresse geht beim Entfernen der Schlüssel der Installation
+        index.Api = Uri.TryCreate(index.Api, UriKind.Absolute, out var api) && api.Scheme == Uri.UriSchemeHttps
+                    && api.Host.EndsWith(ApiDomain, StringComparison.OrdinalIgnoreCase) ? api.ToString().TrimEnd('/') : "";
         index.Results = (index.Results ?? []).Where(e => e != null && Guid.TryParse(e.Id, out _) && double.IsFinite(e.Total)).ToList();
         foreach (var e in index.Results)
         {
@@ -275,6 +278,7 @@ public static class OnlineResults
         var copy = JsonSerializer.Deserialize<BenchRun>(JsonSerializer.Serialize(run, Json), Json)!;
         copy.Note = "";
         copy.Imported = false;
+        copy.When = run.When.ToUniversalTime(); // ohne Abstand zur Weltzeit, der verriete die Gegend
         copy.Tests = copy.Tests.Where(t => t.Ok && Scoring.Reference.ContainsKey(t.Id)).ToList();
         foreach (var t in copy.Tests)
         {
@@ -282,9 +286,27 @@ public static class OnlineResults
             t.SeriesX = null;
             t.Error = null;
         }
-        copy.Setup = copy.Setup.Where(g => g.Key != "net").ToList();
+        // derselbe Filter wie beim Speichern, auch für Läufe aus älteren Versionen
+        copy.Setup = copy.Setup.Where(g => g.Key is not ("net" or "smart")).ToList();
+        foreach (var g in copy.Setup)
+        {
+            g.Rows = g.Rows.Where(r => !SystemDetails.SkipRow(r.De)).ToList();
+            // ein selbst benannter Energiesparplan ist eigener Text: nur die Pläne von Windows mit Namen
+            foreach (var r in g.Rows.Where(r => r.De == "Energiesparplan" && !StandardPlans.Contains(r.Value)))
+                r.Value = L.T("eigener Plan", "custom plan");
+        }
+        copy.Setup.RemoveAll(g => g.Rows.Count == 0);
         return copy;
     }
+
+    /// <summary>Hostname-Ende der zugelassenen Worker-Adressen (Cloudflare-Konto des Projekts).</summary>
+    public const string ApiDomain = ".hiarni.workers.dev";
+
+    private static readonly HashSet<string> StandardPlans = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Ausbalanciert", "Balanced", "Höchstleistung", "High performance", "Energiesparmodus", "Power saver",
+        "Ultimative Leistung", "Ultimate Performance",
+    };
 
     public static string Encode(BenchRun shared)
     {

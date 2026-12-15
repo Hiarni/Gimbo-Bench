@@ -215,11 +215,18 @@ public partial class App : Application
     {
         if (_vm == null) return;
         await _vm.StartAsync();
-        if (_settings.Updates != UpdateMode.Manual && DateTime.Now - _settings.LastUpdateCheck > TimeSpan.FromHours(6))
-        {
-            await Task.Delay(TimeSpan.FromSeconds(4));
+        await Task.Delay(TimeSpan.FromSeconds(4));
+        await CheckUpdateIfDueAsync();
+        // läuft die App tagelang im Infobereich (Autostart), alle 6 Stunden erneut, nur wenn gerade kein Test läuft
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromHours(1) };
+        timer.Tick += async (_, _) => await CheckUpdateIfDueAsync();
+        timer.Start();
+    }
+
+    private async Task CheckUpdateIfDueAsync()
+    {
+        if (_vm is { IsBusy: false } && _settings.Updates != UpdateMode.Manual && DateTime.Now - _settings.LastUpdateCheck > TimeSpan.FromHours(6))
             await CheckUpdateAsync(false);
-        }
     }
 
     private static FrameworkElement? FindNamed(DependencyObject root, string name)

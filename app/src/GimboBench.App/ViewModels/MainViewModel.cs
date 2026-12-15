@@ -142,10 +142,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private async Task Guard(string kind, string title, Func<CancellationToken, Task> work)
     {
         if (IsBusy) return;
-        IsBusy = true;
         _clocks = new RunClocks();
         BusyKind = kind;
         BusyTitle = title;
+        IsBusy = true; // erst nach dem Titel: das Symbol im Infobereich liest ihn beim Wechsel auf „beschäftigt“
         BusyStatus = L.T("Vorbereiten …", "Preparing …");
         BusyProgress = 0;
         Notice = "";
@@ -201,7 +201,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             AppVersion = AppVersion,
             Cpu = m.CpuName,
             // von Hand gewählte Karte (z. B. die Grafik im Prozessor eines Laptops): deren Name, nicht der der stärksten Karte
-            Gpu = Settings.GpuAdapter >= 0 && _adapters.FirstOrDefault(a => a.Index == Settings.GpuAdapter) is { } chosen ? chosen.Name : m.GpuSummary,
+            Gpu = ChosenAdapter?.Name ?? m.GpuSummary,
             Ram = m.RamSummary,
             Os = m.Os,
             TestVersion = Scoring.TestVersion,

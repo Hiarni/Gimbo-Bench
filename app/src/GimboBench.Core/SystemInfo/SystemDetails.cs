@@ -18,12 +18,18 @@ public static class SystemDetails
     /// Systemangaben zum Speichern im Ergebnis und zum Vergleichen mit anderen PCs: ohne Netzwerk, ohne Installationsdatum und Laufzeit
     /// (sagen nichts über die Leistung und verraten zu viel).
     /// </summary>
+    /// <summary>
+    /// Zeilen, die nicht ins Ergebnis gehören: Momentaufnahmen (Temperatur, Spannung und Leistung im Leerlauf, Akku; unter Last stehen
+    /// sie im „Takt während der Messung“), Installationsdatum, Laufzeit und Partitionen (Laufwerksnamen).
+    /// </summary>
+    public static bool SkipRow(string de) =>
+        SkipRows.Contains(de) || de.StartsWith("Partition ", StringComparison.Ordinal);
+
+    private static readonly string[] SkipRows = ["Installiert am", "Laufzeit seit Start", "Prozessor-Temperatur (Tctl)", "Prozessor-Temperatur (Paket)",
+        "CCD-Temperaturen", "Kernspannung (VCORE)", "Leistungsaufnahme gerade", "Ladestand", "Stromquelle", "Verbrauch jetzt"];
+
     public static List<SetupGroup> Snapshot(IEnumerable<InfoGroup> groups)
     {
-        // Momentaufnahmen (Temperatur, Spannung und Leistung im Leerlauf, Laufwerkszustand) gehören nicht ins Ergebnis:
-        // unter Last stehen sie im „Takt während der Messung“
-        string[] skipRows = ["Installiert am", "Laufzeit seit Start", "Prozessor-Temperatur (Tctl)", "Prozessor-Temperatur (Paket)", "CCD-Temperaturen",
-                             "Kernspannung (VCORE)", "Leistungsaufnahme gerade", "Ladestand", "Stromquelle", "Verbrauch jetzt"];
         return groups.Where(g => g.Key is not ("net" or "smart"))
             .Select(g => new SetupGroup
             {
@@ -31,7 +37,7 @@ public static class SystemDetails
                 De = g.De,
                 En = g.En,
                 Headline = g.Headline,
-                Rows = g.Rows.Where(r => !skipRows.Contains(r.De) && !r.De.StartsWith("Partition ", StringComparison.Ordinal)).Select(r => new SetupRow { De = r.De, En = r.En, Value = r.Value, Advanced = r.Advanced || g.Advanced, Section = r.Section }).ToList(),
+                Rows = g.Rows.Where(r => !SkipRow(r.De)).Select(r => new SetupRow { De = r.De, En = r.En, Value = r.Value, Advanced = r.Advanced || g.Advanced, Section = r.Section }).ToList(),
             })
             .Where(g => g.Rows.Count > 0)
             .ToList();

@@ -203,6 +203,11 @@ public class FixTests
 
             var fine = new AppRelease(new Version(1, 0, 0), "test", LocalFile: zip);
             Assert.Equal(exe + ".new", await AppUpdate.PrepareAsync(null, fine, exe));
+
+            // Download ohne Prüfsumme: abgelehnt, bevor etwas geladen wird (die Adresse wird nie angefragt)
+            var noDigest = new AppRelease(new Version(1, 0, 0), "GitHub", ZipUrl: new Uri("https://invalid.example/x.zip"));
+            var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => AppUpdate.PrepareAsync(null, noDigest, exe));
+            Assert.Contains(L.T("Prüfsumme", "checksum"), ex.Message);
         }
         finally
         {

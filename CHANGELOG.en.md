@@ -17,7 +17,7 @@
 - Even safer sensor helper: it runs under the Windows system account instead of your user account, so no other program can slip program parts into it. After the update, click “Refresh” once under Settings › Sensors
 
 <details>
-<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-en-33.svg" alt="33 bug fixes – Show list"></picture></summary>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-en-47.svg" alt="47 bug fixes – Show list"></picture></summary>
 
 <br>
 
@@ -56,6 +56,20 @@
 | <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | If the guard against a second start cannot be created, the app starts anyway instead of closing without a word |
 | <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | Weak systems (graphics in the processor, hard disks) can share online; the app reports values outside what the online list accepts before sending |
 | <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | If the connection drops while sharing, the app shows a message instead of nothing |
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | The online key is only sent to the Gimbo Bench server, even if the downloaded online list names another address |
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | Exported results no longer contain a profile path with the Windows user name in error texts |
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | Shared results carry the time in UTC (no time zone), no battery values from older runs and „custom plan“ instead of a self-named power plan |
+| <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | Updates without a checksum from GitHub are no longer installed |
+| <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | When the app runs in the tray for days, it checks for updates every 6 hours instead of only at startup |
+| <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | The tray icon shows the running test on hover instead of the previous one |
+| <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | The tray card is placed correctly even with monitors at different scaling |
+| <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | If the settings are damaged, the online key is kept and shared results can still be removed |
+| <picture><img src="https://img.shields.io/badge/Stability_test-EF4444?style=flat-square" alt="Stability test"></picture> | The graphics memory test only uses free graphics memory; Windows no longer moves part of it to system memory |
+| <picture><img src="https://img.shields.io/badge/Stability_test-EF4444?style=flat-square" alt="Stability test"></picture> | If the graphics driver crashes under load, it counts as a graphics error instead of a cancellation |
+| <picture><img src="https://img.shields.io/badge/Benchmark-3B82F6?style=flat-square" alt="Benchmark"></picture> | The chosen graphics card stays chosen even when Windows changes the order of the cards |
+| <picture><img src="https://img.shields.io/badge/Benchmark-3B82F6?style=flat-square" alt="Benchmark"></picture> | Without a graphics driver (e.g. in a virtual machine) the app no longer measures the Windows fallback renderer as a graphics card |
+| <picture><img src="https://img.shields.io/badge/Benchmark-3B82F6?style=flat-square" alt="Benchmark"></picture> | A damaged shader file of the right size is detected and compiled again |
+| <picture><img src="https://img.shields.io/badge/System_info-10B981?style=flat-square" alt="System info"></picture> | The overclocker values are saved safely and survive a crash while writing |
 
 </details>
 

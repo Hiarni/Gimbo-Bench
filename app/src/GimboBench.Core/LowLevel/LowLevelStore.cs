@@ -29,7 +29,7 @@ public static class LowLevelStore
         {
             Directory.CreateDirectory(AppSettings.Folder);
             rep.PmDump = null;
-            File.WriteAllText(FilePath, JsonSerializer.Serialize(rep, LowLevelReport.Json));
+            Files.ReplaceDurably(FilePath, JsonSerializer.Serialize(rep, LowLevelReport.Json));
         }
         catch
         {

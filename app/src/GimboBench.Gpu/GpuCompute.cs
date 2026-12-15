@@ -179,10 +179,22 @@ public sealed class GpuCompute : IDisposable
         using var bUav = _d.CreateUnorderedAccessView(b);
         using var eUav = _d.CreateUnorderedAccessView(errors);
 
-        // Grafikspeicher-Blöcke (je 64 MB), bis zum gewünschten Anteil des freien Grafikspeichers
+        // Grafikspeicher-Blöcke (je 64 MB), bis zum gewünschten Anteil des freien Grafikspeichers. Frei = Budget, das Windows der App
+        // zugesteht, minus was sie schon belegt; mit dem gesamten Speicher lagerte Windows den Rest in den Arbeitsspeicher aus
         var blocks = new List<(ID3D11Buffer Buf, ID3D11UnorderedAccessView Uav)>();
         const uint blockCount = 16_000_000;
-        long want = (long)(VramBytes * Math.Clamp(vramFraction, 0, 0.85));
+        long free = VramBytes;
+        try
+        {
+            using var a3 = _adapter.QueryInterface<IDXGIAdapter3>();
+            var info = a3.QueryVideoMemoryInfo(0, MemorySegmentGroup.Local);
+            free = (long)Math.Min((ulong)VramBytes, info.Budget > info.CurrentUsage ? info.Budget - info.CurrentUsage : 0);
+        }
+        catch
+        {
+            // älteres Windows ohne Budget-Abfrage: wie bisher der ganze Grafikspeicher
+        }
+        long want = (long)(free * Math.Clamp(vramFraction, 0, 0.85));
         try
         {
             for (long have = 0; have + blockCount * 4L <= want; have += blockCount * 4L)
@@ -299,6 +311,14 @@ public sealed class GpuCompute : IDisposable
             }
             if (pending) Check(round % 2 == 1 ? errStage0 : errStage1);
         }
+        catch (SharpGen.Runtime.SharpGenException ex) when (DeviceLost(ex.ResultCode.Code) && !ct.IsCancellationRequested)
+        {
+            // Windows hat den Grafiktreiber neu gestartet (Absturz unter Last): das ist ein Stabilitätsfehler, kein Abbruch
+            string why;
+            try { why = $"0x{_d.DeviceRemovedReason.Code:X8}"; } catch { why = $"0x{ex.ResultCode.Code:X8}"; }
+            state.GpuError(1, Core.Util.L.T($"Grafiktreiber unter Last abgestürzt und von Windows neu gestartet ({why})",
+                                            $"Graphics driver crashed under load and was restarted by Windows ({why})"));
+        }
         finally
         {
             _c.CSSetUnorderedAccessView(2, null!);
@@ -310,6 +330,9 @@ public sealed class GpuCompute : IDisposable
             }
         }
     }
+
+    /// <summary>DXGI_ERROR_DEVICE_REMOVED, _HUNG, _RESET, DRIVER_INTERNAL_ERROR.</summary>
+    private static bool DeviceLost(int code) => (uint)code is 0x887A0005 or 0x887A0006 or 0x887A0007 or 0x887A0020;
 
     private static uint Rotl(uint x, int r) => (x << r) | (x >> (32 - r));
 

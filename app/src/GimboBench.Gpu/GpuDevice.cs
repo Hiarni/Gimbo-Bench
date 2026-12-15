@@ -51,6 +51,10 @@ public static class GpuDevice
         {
             var list = Adapters();
             if (adapterIndex < 0 || adapterIndex >= list.Count) adapterIndex = Best(list);
+            // Windows-Ersatzgrafik (VM, kein Treiber) rechnet auf dem Prozessor: ein „Grafikwert“ davon wäre falsch
+            if (adapterIndex >= list.Count || list[adapterIndex].Software)
+                throw new InvalidOperationException(Core.Util.L.T("Keine Grafikkarte mit Treiber gefunden (nur die Windows-Ersatzgrafik).",
+                                                                  "No graphics card with a driver found (only the Windows fallback renderer)."));
             factory.EnumAdapters1((uint)adapterIndex, out adapter).CheckError();
             FeatureLevel[] levels = [FeatureLevel.Level_11_1, FeatureLevel.Level_11_0];
             D3D11.D3D11CreateDevice(adapter, DriverType.Unknown, DeviceCreationFlags.BgraSupport, levels, out ID3D11Device device, out ID3D11DeviceContext context).CheckError();
@@ -90,9 +94,9 @@ public static class Shaders
         var file = Path.Combine(CacheDir, $"{name}-{entry}-{key}.cso");
         try
         {
-            // nur vollständige Dateien: nach einem Absturz beim Schreiben kann eine leere oder halbe Datei liegen (Kopf „DXBC“, Gesamtgröße bei 24)
-            if (File.Exists(file) && File.ReadAllBytes(file) is { Length: > 32 } b && b.AsSpan(0, 4).SequenceEqual("DXBC"u8) && BitConverter.ToUInt32(b, 24) == b.Length)
-                return b;
+            // nur unbeschädigte Dateien: am Ende steht die SHA-256 des Codes (eine halbe oder verfälschte Datei wird neu übersetzt)
+            if (File.Exists(file) && File.ReadAllBytes(file) is { Length: > 64 } b && SHA256.HashData(b.AsSpan(0, b.Length - 32)).AsSpan().SequenceEqual(b.AsSpan(b.Length - 32)))
+                return b.AsMemory(0, b.Length - 32);
         }
         catch
         {
@@ -110,7 +114,7 @@ public static class Shaders
         try
         {
             Directory.CreateDirectory(CacheDir);
-            File.WriteAllBytes(file, code.ToArray());
+            File.WriteAllBytes(file, [.. code.Span, .. SHA256.HashData(code.Span)]);
         }
         catch
         {

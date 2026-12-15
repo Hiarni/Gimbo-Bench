@@ -1,5 +1,6 @@
 using GimboBench.Core.Bench;
 using GimboBench.Core.Online;
+using GimboBench.Core.Settings;
 
 namespace GimboBench.Core.Tests;
 
@@ -43,7 +44,15 @@ public class OnlineTests
     {
         var run = FullRun();
         run.Tests.Add(new TestResult { Id = "disk.extra", Category = BenchCategory.Disk, Error = @"Zugriff verweigert: C:\Users\max\AppData" });
+        run.Setup.Add(new SetupGroup { Key = "perf", Rows = [new SetupRow { De = "Energiesparplan", Value = "Stefans Gaming" }, new SetupRow { De = "Ladestand", Value = "57 %" },
+                                                             new SetupRow { De = "Spielmodus", Value = "an" }] });
+        run.Setup.Add(new SetupGroup { Key = "smart", Rows = [new SetupRow { De = "Zustand", Value = "gut" }] });
         var shared = OnlineResults.ForSharing(run);
+        var perf = shared.Setup.Single(g => g.Key == "perf").Rows;
+        Assert.DoesNotContain(perf, r => r.Value == "Stefans Gaming" || r.De == "Ladestand");
+        Assert.Contains(perf, r => r.De == "Spielmodus");
+        Assert.DoesNotContain(shared.Setup, g => g.Key == "smart");
+        Assert.Equal(DateTimeKind.Utc, shared.When.Kind);
         Assert.Equal("", shared.Note);
         Assert.DoesNotContain(shared.Setup, g => g.Key == "net");
         Assert.All(shared.Tests, t => Assert.Null(t.Series));
@@ -52,6 +61,15 @@ public class OnlineTests
         // das Original bleibt unverändert
         Assert.Equal("mein PC im Büro", run.Note);
         Assert.NotNull(run.Tests[0].Series);
+    }
+
+    [Fact]
+    public void BrokenSettingsKeepTheOnlineKey()
+    {
+        var key = OnlineResults.NewKey();
+        Assert.Equal(key, AppSettings.RescueKey($"{{ \"Language\": \"de\", \"OnlineKey\": \"{key}\", \"GpuWidth\": 25"));
+        Assert.Equal("", AppSettings.RescueKey("{ \"OnlineKey\": \"\" , kaputt"));
+        Assert.Equal("", AppSettings.RescueKey("Müll"));
     }
 
     [Fact]
@@ -100,7 +118,9 @@ public class OnlineTests
     [Fact]
     public void IndexKeepsOnlyHttpsApi()
     {
-        Assert.Equal("https://gimbo-bench.example.workers.dev", OnlineResults.ParseIndex("""{"v":1,"api":"https://gimbo-bench.example.workers.dev/","results":[]}""").Api);
+        Assert.Equal("https://gimbo-bench.hiarni.workers.dev", OnlineResults.ParseIndex("""{"v":1,"api":"https://gimbo-bench.hiarni.workers.dev/","results":[]}""").Api);
+        Assert.Equal("", OnlineResults.ParseIndex("""{"v":1,"api":"https://gimbo-bench.evil.workers.dev","results":[]}""").Api);
+        Assert.Equal("", OnlineResults.ParseIndex("""{"v":1,"api":"https://evilhiarni.workers.dev","results":[]}""").Api);
         Assert.Equal("", OnlineResults.ParseIndex("""{"v":1,"api":"http://evil.example","results":[]}""").Api);
         Assert.Equal("", OnlineResults.ParseIndex("""{"v":1,"results":[]}""").Api);
     }

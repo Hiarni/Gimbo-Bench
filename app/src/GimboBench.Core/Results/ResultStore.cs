@@ -119,7 +119,15 @@ public sealed class ResultStore
     /// <summary>Eigene Durchläufe (ohne eingelesene Ergebnisse anderer PCs).</summary>
     public IEnumerable<BenchRun> Own => Runs.Where(r => !r.Imported);
 
-    public static string Export(BenchRun run) => JsonSerializer.Serialize(run, new JsonSerializerOptions(Json) { WriteIndented = true });
+    /// <summary>Zum Weitergeben: Fehlertexte ohne den eigenen Profilpfad (er enthält den Windows-Benutzernamen).</summary>
+    public static string Export(BenchRun run)
+    {
+        var copy = JsonSerializer.Deserialize<BenchRun>(JsonSerializer.Serialize(run, Json), Json)!;
+        var profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        foreach (var t in copy.Tests.Where(t => t.Error != null && profile.Length > 3))
+            t.Error = t.Error!.Replace(profile, "%USERPROFILE%", StringComparison.OrdinalIgnoreCase);
+        return JsonSerializer.Serialize(copy, new JsonSerializerOptions(Json) { WriteIndented = true });
+    }
 
     /// <summary>
     /// Ergebnisdatei eines anderen PCs einlesen (eine Messung oder eine Liste). Fremde Dateien sind nicht vertrauenswürdig:

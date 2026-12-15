@@ -344,6 +344,13 @@ public sealed partial class MainViewModel
     private void LoadGpuAdapters()
     {
         try { _adapters = GpuDevice.Adapters(); } catch { _adapters = []; }
+        if (Settings.GpuAdapter >= 0 && _adapters.Count > 0)
+        {
+            // Wahl aus 1.5.1 und älter: Platznummer einmal in die feste Kennung übernehmen
+            Settings.GpuLuid = _adapters.FirstOrDefault(a => a.Index == Settings.GpuAdapter)?.Luid ?? 0;
+            Settings.GpuAdapter = -1;
+            Settings.Save(); // im Konstruktor: nur speichern, ohne die übrigen Benachrichtigungen
+        }
         GpuChoices.Clear();
         GpuChoices.Add(new Choice(-1, L.T("Automatisch (schnellste)", "Automatic (fastest)")));
         foreach (var a in _adapters.Where(a => !a.Software))
@@ -353,10 +360,10 @@ public sealed partial class MainViewModel
 
     public int GpuAdapterValue
     {
-        get => Settings.GpuAdapter;
+        get => ChosenAdapter?.Index ?? -1;
         set
         {
-            Settings.GpuAdapter = value;
+            Settings.GpuLuid = _adapters.FirstOrDefault(a => a.Index == value)?.Luid ?? 0;
             SettingsChanged();
             SelectSensorGpu();
         }
@@ -369,7 +376,10 @@ public sealed partial class MainViewModel
             Task.Run(() => s.SelectGpu(a.Name, a.VendorId, a.Luid, a.VramBytes));
     }
 
-    private int AdapterIndex => Settings.GpuAdapter >= 0 ? Settings.GpuAdapter : (_adapters.Count > 0 ? GpuDevice.Best(_adapters) : 0);
+    /// <summary>Die von Hand gewählte Karte; null = automatisch oder nicht mehr eingebaut (dann die schnellste).</summary>
+    private GpuAdapter? ChosenAdapter => Settings.GpuLuid == 0 ? null : _adapters.FirstOrDefault(a => a.Luid == Settings.GpuLuid && !a.Software);
+
+    private int AdapterIndex => ChosenAdapter?.Index ?? (_adapters.Count > 0 ? GpuDevice.Best(_adapters) : 0);
 
     public void LoadWorlds()
     {

@@ -17,7 +17,7 @@
 - Noch sicherer Sensor-Helfer: Er läuft im Systemkonto von Windows statt in deinem Benutzerkonto, damit kein anderes Programm ihm Programmteile unterschieben kann. Nach dem Update einmal unter Einstellungen › Sensoren „Auffrischen“ klicken
 
 <details>
-<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-de-33.svg" alt="33 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-de-47.svg" alt="47 Fehlerbehebungen – Liste anzeigen"></picture></summary>
 
 <br>
 
@@ -56,6 +56,20 @@
 | <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Lässt sich der Schutz vor doppeltem Start nicht anlegen, startet die App trotzdem, statt sich wortlos zu schließen |
 | <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Schwache Systeme (Grafik im Prozessor, Festplatten) können online teilen; Werte außerhalb dessen, was die Online-Liste annimmt, meldet die App schon vor dem Senden |
 | <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Reißt beim Teilen die Verbindung ab, zeigt die App eine Meldung statt nichts |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Der Online-Schlüssel geht nur noch an den Gimbo-Bench-Server, auch wenn die heruntergeladene Online-Liste eine andere Adresse nennt |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Exportierte Ergebnisse enthalten in Fehlertexten keinen Profilpfad mit dem Windows-Benutzernamen mehr |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Geteilte Ergebnisse tragen die Zeit in Weltzeit (ohne Zeitzone), keine Akku-Werte aus älteren Läufen und statt eines selbst benannten Energiesparplans „eigener Plan“ |
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Updates ohne Prüfsumme von GitHub werden nicht mehr eingespielt |
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Läuft die App tagelang im Infobereich, sucht sie alle 6 Stunden nach Updates statt nur beim Start |
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Das Symbol im Infobereich zeigt beim Darüberfahren den laufenden Test statt des vorigen |
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Die Karte am Infobereich sitzt auch bei Bildschirmen mit verschiedener Skalierung richtig |
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Sind die Einstellungen beschädigt, bleibt der Online-Schlüssel erhalten und geteilte Ergebnisse lassen sich weiter entfernen |
+| <picture><img src="https://img.shields.io/badge/Stabilit%C3%A4tstest-EF4444?style=flat-square" alt="Stabilitätstest"></picture> | Der Grafikspeicher-Test belegt nur noch freien Grafikspeicher; Windows lagert nichts mehr in den Arbeitsspeicher aus |
+| <picture><img src="https://img.shields.io/badge/Stabilit%C3%A4tstest-EF4444?style=flat-square" alt="Stabilitätstest"></picture> | Stürzt der Grafiktreiber unter Last ab, zählt das als Grafikfehler statt als Abbruch |
+| <picture><img src="https://img.shields.io/badge/Messung-3B82F6?style=flat-square" alt="Messung"></picture> | Die gewählte Grafikkarte bleibt gewählt, auch wenn Windows die Reihenfolge der Karten ändert |
+| <picture><img src="https://img.shields.io/badge/Messung-3B82F6?style=flat-square" alt="Messung"></picture> | Ohne Grafiktreiber (z. B. in einer virtuellen Maschine) misst die App keine Windows-Ersatzgrafik mehr als Grafikkarte |
+| <picture><img src="https://img.shields.io/badge/Messung-3B82F6?style=flat-square" alt="Messung"></picture> | Eine beschädigte Shader-Datei mit richtiger Größe wird erkannt und neu übersetzt |
+| <picture><img src="https://img.shields.io/badge/Systeminfo-10B981?style=flat-square" alt="Systeminfo"></picture> | Die Übertakter-Werte werden sicher gespeichert und überstehen einen Absturz beim Schreiben |
 
 </details>
 

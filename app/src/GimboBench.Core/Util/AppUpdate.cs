@@ -188,6 +188,10 @@ public static partial class AppUpdate
 
     public static async Task<string> PrepareAsync(HttpClient? http, AppRelease release, string exePath, IProgress<double>? progress = null, CancellationToken ct = default, IProgress<string>? detail = null)
     {
+        // Download: ohne Prüfsumme von GitHub nichts laden und einspielen (ein verstümmelter Download sähe sonst gültig aus)
+        if (release.LocalFile == null && release.Sha256 is not { Length: 64 })
+            throw new InvalidOperationException(L.T("GitHub hat für das Update keine Prüfsumme geliefert. Es wurde nichts geändert, bitte später noch einmal versuchen.",
+                                                    "GitHub sent no checksum for the update. Nothing was changed, please try again later."));
         var dir = Path.GetDirectoryName(exePath)!;
         var newExe = exePath + ".new";
         var ext = release.ZipUrl is { } z && !z.AbsolutePath.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) ? ".exe" : ".zip";

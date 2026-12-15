@@ -1,5 +1,7 @@
 using System.ComponentModel;
+using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Interop;
 using System.Windows.Media;
 using GimboBench.App.ViewModels;
 using GimboBench.Core.Util;
@@ -52,10 +54,11 @@ public partial class TrayFlyout : Window
         var screen = System.Windows.Forms.Screen.FromPoint(cursor);
         var work = screen.WorkingArea;
         var bounds = screen.Bounds;
-        // erst unsichtbar zeigen, damit Größe und DPI des Bildschirms bekannt sind
+        // erst unsichtbar auf den Bildschirm des Klicks setzen und zeigen, damit Größe und dessen DPI bekannt sind.
+        // Alles in Pixeln über Windows: Left/Top rechnete WPF mit dem Faktor eines anderen Bildschirms um (gemischte Skalierung)
         Opacity = 0;
-        Left = work.Left;
-        Top = work.Top;
+        var hwnd = new WindowInteropHelper(this).EnsureHandle();
+        Move(hwnd, work.Left, work.Top);
         Show();
         UpdateLayout();
         var dpi = VisualTreeHelper.GetDpi(this);
@@ -72,11 +75,15 @@ public partial class TrayFlyout : Window
         x = Math.Clamp(x, work.Left, Math.Max(work.Left, work.Right - w));
         y = Math.Clamp(y, work.Top, Math.Max(work.Top, work.Bottom - h));
 
-        Left = x / sx;
-        Top = y / sy;
+        Move(hwnd, (int)x, (int)y);
         Opacity = 1;
         Activate();
     }
+
+    private static void Move(IntPtr hwnd, int x, int y) => SetWindowPos(hwnd, IntPtr.Zero, x, y, 0, 0, 0x0001 | 0x0004 | 0x0010); // NOSIZE, NOZORDER, NOACTIVATE
+
+    [DllImport("user32.dll")]
+    private static extern bool SetWindowPos(IntPtr hWnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
 
     private void Close2()
     {
