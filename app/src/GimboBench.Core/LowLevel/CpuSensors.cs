@@ -19,7 +19,6 @@ public sealed class CpuSensors : IDisposable
 {
     private readonly PawnIo _io;
     private readonly bool _amd;
-    private readonly int _family, _model;
     private readonly double _tctlOffset;
     private readonly uint _ccdBase;
     private readonly int _ccdCount;
@@ -34,13 +33,11 @@ public sealed class CpuSensors : IDisposable
         _io = io;
         _amd = amd;
         var sig = CpuDetails.Signature();
-        _family = sig.Family;
-        _model = sig.Model;
         if (amd)
         {
             _tctlOffset = TctlOffset(CpuDetails.Name());
-            (_ccdBase, _ccdCount) = CcdLayout(_family, _model);
-            (_sviCore, _sviSoc) = SviPlanes(_family, _model);
+            (_ccdBase, _ccdCount) = CcdLayout(sig.Family, sig.Model);
+            (_sviCore, _sviSoc) = SviPlanes(sig.Family, sig.Model);
             _energyUnit = Math.Pow(0.5, (Msr(0xC0010299) >> 8) & 0x1F);
         }
         else

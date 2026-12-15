@@ -64,7 +64,7 @@ public sealed class PathTracer
     }
 
     /// <summary>Rechnet die nächste Kachel und gibt die Zahl der Abtastungen zurück.</summary>
-    public double RenderNext(int thread)
+    public double RenderNext()
     {
         long n = Interlocked.Increment(ref _next);
         int tile = Order[(int)(n % TileCount)];

@@ -377,6 +377,7 @@ public static class OnlineResults
             {
                 "slow_down" => L.T("Zu viele Anfragen kurz hintereinander. Bitte in einer Minute noch einmal.", "Too many requests in a row. Please try again in a minute."),
                 "daily_limit" => L.T("Für heute ist das Limit erreicht. Bitte morgen noch einmal.", "The limit for today has been reached. Please try again tomorrow."),
+                "busy" => L.T("Heute wurden schon sehr viele Ergebnisse geteilt. Bitte morgen noch einmal.", "A great many results have been shared today. Please try again tomorrow."),
                 "too_large" => L.T("Das Ergebnis ist zu groß zum Senden.", "The result is too large to send."),
                 _ => L.T($"Der Online-Dienst hat abgelehnt ({(int)res.StatusCode}{(code.Length > 0 ? ", " + code : "")}).", $"The online service declined ({(int)res.StatusCode}{(code.Length > 0 ? ", " + code : "")})."),
             });

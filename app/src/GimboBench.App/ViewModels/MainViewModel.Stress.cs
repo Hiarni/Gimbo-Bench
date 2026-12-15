@@ -192,6 +192,8 @@ public sealed partial class MainViewModel
                 : L.T($"Stabil: keine Fehler in {Fmt.Duration(ran)}", $"Stable: no errors in {Fmt.Duration(ran)}");
             StressVerdictTone = early ? 0 : 1;
         }
+        // ein langer Test, der von selbst endet (Zeit um, Fehler, Schutz), meldet sich wie der Komplett-Test
+        if (!userStop && Settings.PlaySound) System.Media.SystemSounds.Asterisk.Play();
         _stressAbortReason = "";
         // endlos läuft bis zum Beenden: das ist kein Abbruch
         if (early) throw new OperationCanceledException();

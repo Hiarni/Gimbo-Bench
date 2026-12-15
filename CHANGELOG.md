@@ -19,7 +19,7 @@
 - Geteilte Ergebnisse verschwinden beim Löschen auch aus der Online-Liste, und mit verkürzten Messeinstellungen lässt sich nicht mehr teilen
 
 <details>
-<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-de-81.svg" alt="81 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-de-94.svg" alt="94 Fehlerbehebungen – Liste anzeigen"></picture></summary>
 
 <br>
 
@@ -106,6 +106,19 @@
 | <picture><img src="https://img.shields.io/badge/3D--Weltenreise-EC4899?style=flat-square" alt="3D-Weltenreise"></picture> | Eine 3D-Welt mit unsinniger Laufzeit in ihrer Beschreibung bricht die Zeitgrenze nicht mehr |
 | <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Geöffnete Online-Ergebnisse sammeln sich nicht mehr unbegrenzt im Speicher |
 | <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Die Vorführung lässt keine Datei im Temp-Ordner zurück |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Online-Liste: ein entferntes Ergebnis lässt sich nicht mehr über eine leicht veränderte Kennung wieder einreichen |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Online-Liste: fremde Webseiten können nicht mehr über den Browser ihrer Besucher Ergebnisse senden |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Online-Liste: zusätzliche Grenzen je IPv6-Netz und für alle zusammen halten das Teilen auch bei Missbrauch erreichbar |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Online-Liste: ein Entfernen geht bei vollem Eingang nicht mehr verloren |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Verkürzte Einstellungen sperren das Teilen nur noch für die Tests, die sie betreffen |
+| <picture><img src="https://img.shields.io/badge/Messung-3B82F6?style=flat-square" alt="Messung"></picture> | Der Komplett-Test nennt auch einzelne Tests, die nicht gemessen werden konnten |
+| <picture><img src="https://img.shields.io/badge/Messung-3B82F6?style=flat-square" alt="Messung"></picture> | Der Speichertest nimmt höchstens die Hälfte des freien Arbeitsspeichers |
+| <picture><img src="https://img.shields.io/badge/Systeminfo-10B981?style=flat-square" alt="Systeminfo"></picture> | SATA-SSDs von WD und SanDisk zeigen keine feste Lebensdauer von 100 % mehr |
+| <picture><img src="https://img.shields.io/badge/Stabilit%C3%A4tstest-EF4444?style=flat-square" alt="Stabilitätstest"></picture> | Der Ton am Ende kommt auch beim Stabilitätstest |
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Läuft Gimbo Bench schon als Administrator, startet keine zweite Instanz mehr |
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Weniger Ergebnisse aufheben fragt vorher, wenn dadurch Ergebnisse gelöscht würden |
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Die Beschreibung der automatischen Updates sagt, dass das Programm dabei kurz neu startet |
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Eine von Hand zu lang eingetragene Aufwärmzeit wird auf 2 Minuten begrenzt |
 
 </details>
 

@@ -25,6 +25,12 @@ public sealed class SingleInstance : IDisposable
         {
             _owner = true;
         }
+        catch (UnauthorizedAccessException)
+        {
+            // die Sperre gibt es, aber eine als Administrator gestartete Instanz hat sie angelegt: es läuft schon eine
+            _owner = false;
+            Elevated = true;
+        }
         catch
         {
             // Sperre lässt sich nicht anlegen (Name belegt, Rechte): lieber normal starten als wortlos abbrechen
@@ -41,6 +47,9 @@ public sealed class SingleInstance : IDisposable
     }
 
     public bool IsFirst => _owner;
+
+    /// <summary>Es läuft schon eine Instanz mit Administratorrechten, die sich von hier aus nicht nach vorn holen lässt.</summary>
+    public bool Elevated { get; }
 
     public void SignalFirst()
     {

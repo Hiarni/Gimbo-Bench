@@ -55,6 +55,18 @@ public class ScoringTests
     public void GeoMeanIgnoresZeros() => Assert.Equal(20, Scoring.GeoMean([10, 40, 0]), 6);
 
     [Fact]
+    public void ShortSettingsOnlyBlockTheTestsTheyChange()
+    {
+        // ohne Aufwärmen und mit kleinem Speichertest: Laufwerk bleibt teilbar, Prozessor und Speicher nicht
+        var s = new GimboBench.Core.Settings.AppSettings { WarmupSeconds = 0, MemSizeMb = 512 };
+        Assert.True(s.StandardMeasuring("disk"));
+        Assert.False(s.StandardMeasuring("cpu"));
+        Assert.False(s.StandardMeasuring("mem"));
+        Assert.False(s.StandardMeasuring("all"));
+        Assert.True(new GimboBench.Core.Settings.AppSettings().StandardMeasuring("all"));
+    }
+
+    [Fact]
     public void IncompleteFullRunHasNoTotal()
     {
         // Komplett-Test mit nur einem Bereich: kein Gesamtwert, sonst stünde in Liste und Übersicht je ein anderer

@@ -90,7 +90,7 @@ public sealed class CpuBench
                 var tracer = new PathTracer(RenderWidth, RenderHeight);
                 RenderView?.Invoke(tracer);
                 unitScale = 1e-6; // Abtastungen → Millionen
-                return TimedRunner.Run(threads, warm, measure, i => new FuncWorker(() => tracer.RenderNext(i)), ctx, from, to, v => Rate(v * 1e-6));
+                return TimedRunner.Run(threads, warm, measure, i => new FuncWorker(() => tracer.RenderNext()), ctx, from, to, v => Rate(v * 1e-6));
             }
             case "lz":
                 return TimedRunner.Run(threads, warm, measure, i => new LzWorker(i), ctx, from, to, Rate);

@@ -3,6 +3,7 @@ using GimboBench.Core.Bench.Cpu;
 using GimboBench.Core.Bench.Disk;
 using GimboBench.Core.Online;
 using GimboBench.Core.SystemInfo;
+using GimboBench.App.ViewModels;
 using GimboBench.Core.Util;
 
 namespace GimboBench.App;
@@ -126,8 +127,9 @@ internal static class DemoData
         {
             Kind = "all",
             When = when,
-            AppVersion = "1.0.0",
+            AppVersion = MainViewModel.AppVersion,
             TestVersion = Scoring.TestVersion,
+            StandardSettings = true,
             Cpu = cpu,
             Gpu = gpu,
             Ram = ram,

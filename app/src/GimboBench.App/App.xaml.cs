@@ -103,6 +103,9 @@ public partial class App : Application
             _single = new SingleInstance(args.Contains("--nach-update") ? TimeSpan.FromSeconds(15) : TimeSpan.Zero);
             if (!_single.IsFirst)
             {
+                if (_single.Elevated)
+                    Dialog.Info(L.T("Gimbo Bench läuft schon, als Administrator gestartet. Bitte dieses Fenster verwenden oder es zuerst beenden.",
+                                    "Gimbo Bench is already running, started as administrator. Please use that window or close it first."));
                 _single.SignalFirst();
                 Shutdown();
                 return;

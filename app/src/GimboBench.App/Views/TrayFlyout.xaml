@@ -129,7 +129,7 @@
                 <Button HorizontalAlignment="Stretch" Click="Open_Click" Style="{StaticResource Ghost}">
                     <StackPanel Orientation="Horizontal"><ui:SymbolIcon Margin="0,0,6,0" FontSize="15" Symbol="WindowNew24" /><TextBlock Text="{local:T 'Öffnen', 'Open'}" /></StackPanel>
                 </Button>
-                <Button x:Name="RunAll" Grid.Column="2" Height="34" HorizontalAlignment="Stretch" Click="RunAll_Click" Style="{StaticResource GoButton}" IsEnabled="{Binding CanStart}" Content="{local:T 'Komplett-Test', 'Full benchmark'}" />
+                <Button Grid.Column="2" Height="34" HorizontalAlignment="Stretch" Click="RunAll_Click" Style="{StaticResource GoButton}" IsEnabled="{Binding CanStart}" Content="{local:T 'Komplett-Test', 'Full benchmark'}" />
             </Grid>
         </StackPanel>
     </Border>

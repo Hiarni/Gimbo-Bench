@@ -49,7 +49,6 @@ public sealed class AppSettings
     /// <summary>Aufwärmen vor Prozessor-, Grafik- und Komplett-Test in Sekunden; 0 = aus.</summary>
     public int WarmupSeconds { get; set; } = 30;
     public bool PlaySound { get; set; } = true;
-    public bool Animations { get; set; } = true;
     public int LastSettingsTab { get; set; }
     public WindowPlace? Window { get; set; }
 
@@ -72,12 +71,10 @@ public sealed class AppSettings
     public int GpuHeight { get; set; } = 1440;
     public bool GpuFullscreen { get; set; }
     public GpuQuality GpuQuality { get; set; } = GpuQuality.Ultra;
-    public int GpuSeconds { get; set; } = 60;
     public bool GpuShowHud { get; set; } = true;
     public int GpuScaling { get; set; } = 100; // Renderauflösung in Prozent (Hochskalierung)
     public int GpuUpscaler { get; set; } // 0 = eingebaut (temporal), 1 = DLSS
     public bool GpuRayTracing { get; set; } = true;
-    public string SkippedVersion { get; set; } = "";
 
     // Arbeitsspeicher
     public int MemSizeMb { get; set; } = 1024;
@@ -86,8 +83,15 @@ public sealed class AppSettings
     /// Mindestens die Standardwerte, die die Punkte verändern: kürzere Messzeit ohne Aufwärmen bleibt im kurzen Leistungshoch der Prozessoren,
     /// eine kleine Testdatei passt in den schnellen Zwischenspeicher einer SSD. Längere Werte sind erlaubt.
     /// </summary>
-    [System.Text.Json.Serialization.JsonIgnore]
-    public bool StandardMeasuring => CpuSeconds >= 10 && WarmupSeconds >= 15 && MemSizeMb >= 1024 && DiskSizeMb >= 1024 && DiskSeconds >= 5;
+    /// Je Art nur, was sie misst: ohne Aufwärmen bleibt ein reiner Laufwerkstest teilbar.
+    public bool StandardMeasuring(string kind) => kind switch
+    {
+        "cpu" => CpuSeconds >= 10 && WarmupSeconds >= 15,
+        "gpu" => WarmupSeconds >= 15,
+        "mem" => MemSizeMb >= 1024,
+        "disk" => DiskSizeMb >= 1024 && DiskSeconds >= 5,
+        _ => CpuSeconds >= 10 && WarmupSeconds >= 15 && MemSizeMb >= 1024 && DiskSizeMb >= 1024 && DiskSeconds >= 5,
+    };
 
     // Datenträger
     public string DiskDrive { get; set; } = "";
@@ -177,7 +181,7 @@ public sealed class AppSettings
     {
         CpuSeconds = Math.Clamp(CpuSeconds, 3, 120);
         CpuThreads = Math.Clamp(CpuThreads, 0, 1024);
-        GpuSeconds = Math.Clamp(GpuSeconds, 10, 600);
+        WarmupSeconds = Math.Clamp(WarmupSeconds, 0, 120);
         GpuWidth = Math.Clamp(GpuWidth, 640, 7680);
         GpuHeight = Math.Clamp(GpuHeight, 360, 4320);
         GpuScaling = Math.Clamp(GpuScaling, 33, 100);

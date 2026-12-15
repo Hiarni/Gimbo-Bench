@@ -258,7 +258,10 @@ public sealed partial class MainViewModel
         _curve.Clear();
         CacheSizes = [.. MemoryBench.CurveBytes.Select(b => (double)b)];
         CacheLatency = [];
-        var bench = new MemoryBench { SizeMb = Settings.MemSizeMb, Threads = Environment.ProcessorCount };
+        // zwei Puffer dieser Größe: höchstens ein Viertel des freien Speichers je Puffer, sonst lagert Windows aus und misst die Festplatte
+        double freeGb = !double.IsNaN(Latest.RamTotalGb) && Latest.RamTotalGb > 0 ? Latest.RamTotalGb - Latest.RamUsedGb : double.NaN;
+        int sizeMb = double.IsFinite(freeGb) ? (int)Math.Clamp(freeGb * 1024 / 4, 256, Settings.MemSizeMb) : Settings.MemSizeMb;
+        var bench = new MemoryBench { SizeMb = sizeMb, Threads = Environment.ProcessorCount };
         var ctx = Ctx(ct, from, to);
         return Task.Factory.StartNew(() => bench.Run(ctx), ct, TaskCreationOptions.LongRunning, TaskScheduler.Default);
     }
@@ -657,6 +660,8 @@ public sealed partial class MainViewModel
         ResetLive("");
         await Phase(BenchCategory.Gpu, () => GpuAllCore(ct, 0.72, 1.00));
         var run = SaveRun("all", all);
+        // einzelne Tests mit Fehler brechen ihren Bereich nicht mehr ab: auch sie nennen, sonst hieße es nur „Fertig: – Punkte.“
+        failed.AddRange(all.Where(t => t.Error != null && !t.Id.EndsWith(".error")).Select(t => L.T(t.De, t.En)));
         if (failed.Count == 0)
         {
             Notice = L.T($"Fertig: {Fmt.Score(run.Total)} Punkte.", $"Done: {Fmt.Score(run.Total)} points.");
@@ -684,7 +689,7 @@ public sealed partial class MainViewModel
         var pt = new PathTracer(CpuBench.RenderWidth, CpuBench.RenderHeight);
         Parallel.For(0, Environment.ProcessorCount, t =>
         {
-            for (int i = 0; i < pt.TileCount * 32 / Environment.ProcessorCount; i++) pt.RenderNext(t);
+            for (int i = 0; i < pt.TileCount * 32 / Environment.ProcessorCount; i++) pt.RenderNext();
         });
         RenderImage = new WriteableBitmap(pt.Width, pt.Height, 96, 96, PixelFormats.Bgra32, null);
         var buf = new byte[pt.Width * pt.Height * 4];

@@ -190,7 +190,9 @@ public static class DiskHealth
                 break;
             }
         int life = -1;
-        foreach (int id in new[] { 231, 202, 177, 233, 169 })
+        // 233 ist nur bei Intel die Abnutzung; bei WD/SanDisk ein Schreibzähler, dessen Normalwert immer bei 100 steht
+        bool intel = model.Contains("INTEL", StringComparison.OrdinalIgnoreCase) || model.StartsWith("SSDSC", StringComparison.OrdinalIgnoreCase);
+        foreach (int id in intel ? new[] { 231, 202, 177, 233 } : new[] { 231, 202, 177 })
             if (attrs.TryGetValue(id, out var w) && w.Current is > 0 and <= 100)
             {
                 life = w.Current;

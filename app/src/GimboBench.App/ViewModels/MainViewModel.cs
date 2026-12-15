@@ -205,7 +205,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             Ram = m.RamSummary,
             Os = m.Os,
             TestVersion = Scoring.TestVersion,
-            StandardSettings = Settings.StandardMeasuring,
+            StandardSettings = Settings.StandardMeasuring(kind),
             Setup = SystemDetails.Snapshot((Demo ? m.Groups() : SystemDetails.Fresh(m.Groups())).Concat(LowLevelForResults())),
             Tests = results,
         };
@@ -745,6 +745,27 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(PresetHint));
         OnPropertyChanged(nameof(StressPreset));
         OnlineSettingChanged();
+    }
+
+    /// <summary>Ergebnisse aufheben: kleiner als vorhanden löscht beim nächsten Test endgültig, darum erst nachfragen.</summary>
+    public int HistoryKeep
+    {
+        get => Settings.HistoryKeep;
+        set
+        {
+            if (Settings.HistoryKeep == value) return;
+            int own = Store.Own.Count();
+            if (value < Settings.HistoryKeep && own > value
+                && !Dialog.Ask(L.T($"Du hast {own} eigene Ergebnisse. Beim nächsten Test werden die ältesten {own - value} endgültig gelöscht (online geteilte bleiben). Fortfahren?",
+                                   $"You have {own} results of your own. At the next test the oldest {own - value} will be deleted for good (results shared online stay). Continue?")))
+            {
+                _ui.BeginInvoke(() => OnPropertyChanged()); // Auswahl zurückstellen
+                return;
+            }
+            Settings.HistoryKeep = value;
+            SettingsChanged();
+            OnPropertyChanged();
+        }
     }
 
     public int LanguageIndex

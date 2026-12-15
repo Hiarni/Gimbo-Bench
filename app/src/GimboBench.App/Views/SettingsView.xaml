@@ -71,7 +71,7 @@
                     <c:SettingCard Icon="TopSpeed24" Header="{local:T 'Hohe Priorität während der Tests', 'High priority during tests'}" Description="{local:T 'Weniger Störung durch andere Programme, genauere Werte', 'Less interference from other programs, more exact values'}">
                         <ui:ToggleSwitch IsChecked="{Binding Settings.HighPriority}" />
                     </c:SettingCard>
-                    <c:SettingCard Icon="Temperature24" Header="{local:T 'Aufwärmen vor dem Test', 'Warm-up before the test'}" Description="{local:T 'Prozessor und Grafikkarte erst auf Betriebstemperatur bringen, damit ein kalter Start nicht besser abschneidet als der zweite Lauf', 'Bring processor and graphics card to operating temperature first, so a cold start does not score better than a second run'}">
+                    <c:SettingCard Icon="Temperature24" Header="{local:T 'Aufwärmen vor dem Test', 'Warm-up before the test'}" Description="{local:T 'Prozessor und Grafikkarte erst auf Betriebstemperatur bringen, damit ein kalter Start nicht besser abschneidet als der zweite Lauf. Ohne Aufwärmen lassen sich Prozessor- und Grafikergebnisse nicht online teilen', 'Bring processor and graphics card to operating temperature first, so a cold start does not score better than a second run. Without warm-up, processor and graphics results cannot be shared online'}">
                         <ComboBox Width="200" SelectedValue="{Binding Settings.WarmupSeconds}" SelectedValuePath="Tag">
                             <ComboBoxItem Content="{local:T 'Aus', 'Off'}" Tag="0" />
                             <ComboBoxItem Content="15 s" Tag="15" />
@@ -79,7 +79,7 @@
                             <ComboBoxItem Content="60 s" Tag="60" />
                         </ComboBox>
                     </c:SettingCard>
-                    <c:SettingCard Icon="Ram20" Header="{local:T 'Datenmenge im Speichertest', 'Data size in the memory test'}" Description="{local:T 'Größer als jeder Cache, damit wirklich der Arbeitsspeicher gemessen wird', 'Larger than any cache, so the memory itself is measured'}">
+                    <c:SettingCard Icon="Ram20" Header="{local:T 'Datenmenge im Speichertest', 'Data size in the memory test'}" Description="{local:T 'Größer als jeder Cache, damit wirklich der Arbeitsspeicher gemessen wird. Der Test belegt das Doppelte, höchstens die Hälfte des freien Speichers. Unter 1 GB lässt sich nicht online teilen', 'Larger than any cache, so the memory itself is measured. The test uses twice this, at most half of the free memory. Below 1 GB results cannot be shared online'}">
                         <ComboBox Width="200" SelectedValue="{Binding Settings.MemSizeMb}" SelectedValuePath="Tag">
                             <ComboBoxItem Content="512 MB" Tag="512" />
                             <ComboBoxItem Content="1 GB" Tag="1024" />
@@ -132,8 +132,8 @@
 
                 <TextBlock Style="{StaticResource GroupTitle}" Text="{local:T 'Verlauf', 'History'}" />
                 <c:SettingGroup>
-                    <c:SettingCard Icon="DataHistogram24" Header="{local:T 'Ergebnisse aufheben', 'Results to keep'}" Description="{local:T 'Ältere fallen weg, sobald die Zahl erreicht ist', 'Older ones are dropped once the number is reached'}">
-                        <ComboBox Width="200" SelectedValue="{Binding Settings.HistoryKeep}" SelectedValuePath="Tag">
+                    <c:SettingCard Icon="DataHistogram24" Header="{local:T 'Ergebnisse aufheben', 'Results to keep'}" Description="{local:T 'Ältere werden beim nächsten Test endgültig gelöscht, sobald die Zahl erreicht ist; online geteilte bleiben', 'Older ones are deleted for good at the next test once the number is reached; results shared online stay'}">
+                        <ComboBox Width="200" SelectedValue="{Binding HistoryKeep}" SelectedValuePath="Tag">
                             <ComboBoxItem Content="50" Tag="50" />
                             <ComboBoxItem Content="200" Tag="200" />
                             <ComboBoxItem Content="1000" Tag="1000" />
@@ -149,7 +149,7 @@
             <StackPanel Visibility="{Binding IsChecked, ElementName=TabUpdate, Converter={StaticResource Vis}}">
                 <TextBlock Style="{StaticResource GroupTitle}" Text="{local:T 'Neue Versionen', 'New versions'}" />
                 <c:SettingGroup>
-                    <c:SettingCard Wide="True" Icon="ArrowSync24" Header="Updates" Description="{local:T 'Automatisch: Eine neue Version wird geladen, geprüft und beim nächsten Start ohne Rückfrage eingespielt, nie während eines Tests.', 'Automatic: a new version is downloaded, verified and applied at the next start without asking, never during a test.'}">
+                    <c:SettingCard Wide="True" Icon="ArrowSync24" Header="Updates" Description="{local:T 'Automatisch: Eine neue Version wird geladen, geprüft und ohne Rückfrage eingespielt, sobald kein Test läuft. Das Programm startet dabei kurz neu.', 'Automatic: a new version is downloaded, verified and applied without asking as soon as no test is running. The program restarts briefly.'}">
                         <StackPanel Orientation="Horizontal">
                             <RadioButton Content="{local:T 'Automatisch installieren', 'Install automatically'}" GroupName="up" Style="{StaticResource Segment}" IsChecked="{Binding Settings.Updates, Converter={StaticResource Eq}, ConverterParameter=Automatic}" />
                             <RadioButton Content="{local:T 'Nur Bescheid geben', 'Notify only'}" GroupName="up" Style="{StaticResource Segment}" IsChecked="{Binding Settings.Updates, Converter={StaticResource Eq}, ConverterParameter=Notify}" />
