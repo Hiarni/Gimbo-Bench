@@ -19,7 +19,7 @@
 - Shared results are also removed from the online list when you delete them, and results measured with shortened settings can no longer be shared
 
 <details>
-<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-en-150.svg" alt="150 bug fixes – Show list"></picture></summary>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-en-160.svg" alt="160 bug fixes – Show list"></picture></summary>
 
 <br>
 
@@ -175,6 +175,16 @@
 | <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | The hint on the share button matches what it does right now |
 | <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | “Start only in the notification area” can only be chosen with the notification area icon |
 | <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | Screen readers name switches, drop-downs and buttons by their title, the online list is fully reachable with Tab |
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | A failed removal from the online list is now detected reliably, even when nobody else shares anything |
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | Deleting after removing it from the list still removes the result online if the removal had failed |
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | A locked results file no longer wipes the remembered shared results |
+| <picture><img src="https://img.shields.io/badge/Benchmark-3B82F6?style=flat-square" alt="Benchmark"></picture> | Saving after a test no longer waits on a slow or broken Windows query; all system queries have a time limit |
+| <picture><img src="https://img.shields.io/badge/System_info-10B981?style=flat-square" alt="System info"></picture> | Explanations match the row: processor voltage, graphics memory clock and graphics temperature limit have their own texts |
+| <picture><img src="https://img.shields.io/badge/System_info-10B981?style=flat-square" alt="System info"></picture> | PCs with several processors and VMware VMs show the right core count instead of one row per socket |
+| <picture><img src="https://img.shields.io/badge/System_info-10B981?style=flat-square" alt="System info"></picture> | DDR3 with older firmware shows the right memory speed instead of half |
+| <picture><img src="https://img.shields.io/badge/System_info-10B981?style=flat-square" alt="System info"></picture> | Laptops with soldered LPDDR no longer show a wrong channel count, “Default string” no longer appears as system name |
+| <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | Screen readers name buttons in the settings by their own text again |
+| <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | Old unpacked program files in the temp folder and aborted update downloads are cleaned up, also on uninstall |
 
 </details>
 

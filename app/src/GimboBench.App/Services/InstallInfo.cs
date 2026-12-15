@@ -34,13 +34,6 @@ public static class InstallInfo
         return null;
     }
 
-    /// <summary>Läuft diese EXE aus dem Ordner, den das Setup eingetragen hat?</summary>
-    public static bool IsInstalled(string exePath)
-    {
-        using var k = Find(exePath, false);
-        return k != null;
-    }
-
     /// <summary>
     /// Nach einem Update aus dem Programm heraus (tauscht nur die EXE) die Version unter „Apps“ nachziehen,
     /// damit Windows und später winget den richtigen Stand sehen.

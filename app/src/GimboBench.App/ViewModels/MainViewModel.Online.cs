@@ -145,7 +145,7 @@ public sealed partial class MainViewModel
             OnlineError = _online.FromCache;
             var shared = new HashSet<string>(_online.Results.Select(e => e.Id), StringComparer.OrdinalIgnoreCase);
             shared.IntersectWith(Store.Own.Select(r => r.Id.ToString("D")));
-            if (!_online.FromCache) ConfirmGone(shared);
+            if (!_online.FromCache && !Store.ReadOnly) ConfirmGone(shared);
             shared.ExceptWith(GoneIds); // herausgenommen: die Liste führt es bis zur nächsten Prüfung noch
             // über GitHub geteilte merken: ist die Liste später aus, darf das Löschen kein Entfernen versprechen
             var github = _online.Results.Where(e => e.Issue > 0 && shared.Contains(e.Id)).Select(e => e.Id).ToList();
@@ -153,7 +153,8 @@ public sealed partial class MainViewModel
             var known = new HashSet<string>(Settings.OnlineShared, StringComparer.OrdinalIgnoreCase);
             known.IntersectWith(Store.Own.Select(r => r.Id.ToString("D")));
             known.UnionWith(shared);
-            if (!shared.SetEquals(_sharedIds) || !known.SetEquals(Settings.OnlineShared) || !github.ToHashSet(StringComparer.OrdinalIgnoreCase).SetEquals(Settings.OnlineViaGithub))
+            // gesperrte Ergebnisdatei = keine eigenen Ergebnisse geladen: nichts austragen, sonst fehlten danach Abzeichen und Warnungen
+            if (!Store.ReadOnly && (!shared.SetEquals(_sharedIds) || !known.SetEquals(Settings.OnlineShared) || !github.ToHashSet(StringComparer.OrdinalIgnoreCase).SetEquals(Settings.OnlineViaGithub)))
             {
                 _sharedIds = shared;
                 Settings.OnlineShared = [.. known];
@@ -514,9 +515,10 @@ public sealed partial class MainViewModel
     private void ForgetOnline(BenchRun run)
     {
         var id = run.Id.ToString("D");
-        // vor der Prüfung unten: ein herausgenommenes gilt nicht mehr als geschützt, sein Eintrag fiele sonst nie weg
-        if (Settings.OnlineGone.RemoveAll(g => g.Split('|')[0].Equals(id, StringComparison.OrdinalIgnoreCase)) > 0) Settings.Save();
-        if (Demo || !IsProtected(run)) return;
+        // herausgenommen zählt als gesendet: war das Herausnehmen gescheitert, muss das Löschen es noch entfernen
+        bool gone = Settings.OnlineGone.RemoveAll(g => g.Split('|')[0].Equals(id, StringComparison.OrdinalIgnoreCase)) > 0;
+        if (gone) Settings.Save();
+        if (Demo || !(gone || IsProtected(run))) return;
         if (CanRemoveOnline(run) && !Settings.OnlineRemove.Contains(id, StringComparer.OrdinalIgnoreCase)) Settings.OnlineRemove.Add(id);
         _sharedIds.Remove(id);
         Settings.OnlineShared.RemoveAll(s => s.Equals(id, StringComparison.OrdinalIgnoreCase));
@@ -659,8 +661,8 @@ public sealed partial class MainViewModel
     {
         if (!CanRemoveOnline(run)) // kennt auch die gemerkten GitHub-Einträge, wenn die Liste noch nicht geladen ist
         {
-            Dialog.Info(L.T("Dieses Ergebnis lässt sich von hier aus nicht aus der Online-Liste nehmen (über GitHub oder von einer anderen Installation geteilt). Es wird nicht gelöscht.",
-                            "This result cannot be removed from the online list from here (shared via GitHub or from another installation). It is not deleted."));
+            Dialog.Info(L.T("Dieses Ergebnis lässt sich von hier aus nicht aus der Online-Liste nehmen (über GitHub oder von einer anderen Installation geteilt). Auf diesem PC bleibt es erhalten.",
+                            "This result cannot be removed from the online list from here (shared via GitHub or from another installation). It stays on this PC."));
             return false;
         }
         if (await OnlineApi() is not { } api) return false;

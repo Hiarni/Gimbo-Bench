@@ -398,6 +398,41 @@ public static partial class AppUpdate
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
         }
+        CleanupExtracted(exePath);
+    }
+
+    /// <summary>
+    /// Entpackte Laufzeit-Dateien alter Versionen (%TEMP%\.net\GimboBench\&lt;Kennung&gt;, etwa 8 MB je Version).
+    /// Nur wenn der eigene Ordner an einer geladenen DLL erkennbar ist; erst umbenennen, das klappt nur, wenn darin nichts geöffnet ist.
+    /// </summary>
+    private static void CleanupExtracted(string exePath)
+    {
+        try
+        {
+            var net = Path.Combine(Path.GetTempPath(), ".net", Path.GetFileNameWithoutExtension(exePath));
+            if (!Directory.Exists(net)) return;
+            var mine = System.Diagnostics.Process.GetCurrentProcess().Modules.Cast<System.Diagnostics.ProcessModule>()
+                .Select(m => Path.GetDirectoryName(m.FileName) ?? "")
+                .Where(d => d.StartsWith(net + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            if (mine.Count == 0) return; // eigener Ordner unbekannt: lieber nichts anfassen
+            foreach (var d in Directory.GetDirectories(net))
+            {
+                if (mine.Contains(d)) continue;
+                try
+                {
+                    var gone = d + ".weg";
+                    Directory.Move(d, gone);
+                    Directory.Delete(gone, true);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                }
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+        }
     }
 
     public static bool CanWrite(string exePath)

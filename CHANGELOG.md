@@ -19,7 +19,7 @@
 - Geteilte Ergebnisse verschwinden beim Löschen auch aus der Online-Liste, und mit verkürzten Messeinstellungen lässt sich nicht mehr teilen
 
 <details>
-<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-de-150.svg" alt="150 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-de-160.svg" alt="160 Fehlerbehebungen – Liste anzeigen"></picture></summary>
 
 <br>
 
@@ -175,6 +175,16 @@
 | <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Der Hinweis am Teilen-Knopf passt zu dem, was er gerade tut |
 | <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | „Nur im Infobereich starten“ ist nur mit dem Symbol im Infobereich wählbar |
 | <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Bildschirmleser nennen Schalter, Auswahlfelder und Knöpfe mit ihrem Titel, die Online-Liste ist mit Tab ganz erreichbar |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Ein gescheitertes Herausnehmen aus der Online-Liste wird jetzt zuverlässig erkannt, auch wenn sonst niemand etwas teilt |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Löschen nach dem Herausnehmen entfernt das Ergebnis online sicher mit, falls das Herausnehmen gescheitert war |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Eine gesperrte Ergebnisdatei löscht nicht mehr die gemerkten geteilten Ergebnisse |
+| <picture><img src="https://img.shields.io/badge/Messung-3B82F6?style=flat-square" alt="Messung"></picture> | Das Speichern nach einem Test hängt nicht mehr an einer langsamen oder kaputten Windows-Abfrage; alle Systemabfragen haben ein Zeitlimit |
+| <picture><img src="https://img.shields.io/badge/Systeminfo-10B981?style=flat-square" alt="Systeminfo"></picture> | Erklärungen passen zur Zeile: Prozessor-Spannung, Grafikspeicher-Takt und Temperaturgrenze der Grafikkarte haben eigene Texte |
+| <picture><img src="https://img.shields.io/badge/Systeminfo-10B981?style=flat-square" alt="Systeminfo"></picture> | PCs mit mehreren Prozessoren und VMware-VMs zeigen die richtige Kernzahl statt einer Zeile je Sockel |
+| <picture><img src="https://img.shields.io/badge/Systeminfo-10B981?style=flat-square" alt="Systeminfo"></picture> | DDR3 mit älterer Firmware zeigt den richtigen Speichertakt statt der Hälfte |
+| <picture><img src="https://img.shields.io/badge/Systeminfo-10B981?style=flat-square" alt="Systeminfo"></picture> | Laptops mit verlötetem LPDDR zeigen keine falsche Kanal-Zahl mehr, „Default string“ erscheint nicht mehr als System-Name |
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Bildschirmleser nennen Knöpfe in den Einstellungen wieder mit ihrem eigenen Text |
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Alte entpackte Programmdateien im Temp-Ordner und abgebrochene Update-Downloads werden aufgeräumt, auch beim Deinstallieren |
 
 </details>
 

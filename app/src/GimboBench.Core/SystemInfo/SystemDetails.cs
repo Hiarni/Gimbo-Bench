@@ -15,10 +15,6 @@ namespace GimboBench.Core.SystemInfo;
 public static class SystemDetails
 {
     /// <summary>
-    /// Systemangaben zum Speichern im Ergebnis und zum Vergleichen mit anderen PCs: ohne Netzwerk, ohne Installationsdatum und Laufzeit
-    /// (sagen nichts über die Leistung und verraten zu viel).
-    /// </summary>
-    /// <summary>
     /// Zeilen, die nicht ins Ergebnis gehören: Momentaufnahmen (Temperatur, Spannung und Leistung im Leerlauf, Akku; unter Last stehen
     /// sie im „Takt während der Messung“), Installationsdatum, Laufzeit und Partitionen (Laufwerksnamen).
     /// </summary>
@@ -28,6 +24,10 @@ public static class SystemDetails
     private static readonly string[] SkipRows = ["Installiert am", "Laufzeit seit Start", "Prozessor-Temperatur (Tctl)", "Prozessor-Temperatur (Paket)",
         "CCD-Temperaturen", "Kernspannung (VCORE)", "Leistungsaufnahme gerade", "Ladestand", "Stromquelle", "Verbrauch jetzt"];
 
+    /// <summary>
+    /// Systemangaben zum Speichern im Ergebnis und zum Vergleichen mit anderen PCs: ohne Netzwerk, ohne Installationsdatum und Laufzeit
+    /// (sagen nichts über die Leistung und verraten zu viel).
+    /// </summary>
     public static List<SetupGroup> Snapshot(IEnumerable<InfoGroup> groups)
     {
         return groups.Where(g => g.Key is not ("net" or "smart"))
@@ -55,7 +55,8 @@ public static class SystemDetails
         bool displaysDone = false;
         foreach (var g in groups)
         {
-            if (g.Key == "perf") list.Add(Safe("perf", g.De, g.En, g.Headline, Performance));
+            // VBS über WMI nicht neu fragen: ändert sich nur mit einem Neustart, und das hier läuft beim Speichern im Fenster-Thread
+            if (g.Key == "perf") list.Add(Safe("perf", g.De, g.En, g.Headline, ng => Performance(ng, g)));
             else if (g.Key.StartsWith("display", StringComparison.Ordinal) && displays != null)
             {
                 if (!displaysDone) list.AddRange(displays);
@@ -104,10 +105,13 @@ public static class SystemDetails
 
     private static void Cpu(Machine m, InfoGroup g)
     {
-        foreach (var o in Query("SELECT Manufacturer, NumberOfCores, NumberOfLogicalProcessors, MaxClockSpeed, SocketDesignation, VirtualizationFirmwareEnabled, Architecture, CurrentVoltage FROM Win32_Processor"))
+        // mehrere Sockel (Server, VMware-VM mit 8 × 1 Kern): Kerne zusammenzählen, Angaben nur einmal
+        var cpus = Query("SELECT Manufacturer, NumberOfCores, NumberOfLogicalProcessors, MaxClockSpeed, SocketDesignation, VirtualizationFirmwareEnabled, CurrentVoltage FROM Win32_Processor").ToList();
+        foreach (var o in cpus.Take(1))
         {
             g.Add("Hersteller", "Manufacturer", Str(o["Manufacturer"]) switch { "AuthenticAMD" => "AMD", "GenuineIntel" => "Intel", var s => s });
-            g.Add("Kerne / Threads", "Cores / threads", $"{Int(o["NumberOfCores"])} / {Int(o["NumberOfLogicalProcessors"])}");
+            g.Add("Kerne / Threads", "Cores / threads", $"{cpus.Sum(c => Int(c["NumberOfCores"]))} / {cpus.Sum(c => Int(c["NumberOfLogicalProcessors"]))}");
+            if (cpus.Count > 1) g.Add("Prozessoren", "Processors", cpus.Count.ToString());
             g.Add("Grundtakt", "Base clock", Int(o["MaxClockSpeed"]) is > 0 and var mhz ? $"{Fmt.N0(mhz)} MHz" : null);
             g.Add("Sockel", "Socket", Str(o["SocketDesignation"]));
             // Spannung laut Firmware-Tabelle (SMBIOS), in Zehntel Volt: WMI liefert sie meist schon ohne Bit 7 (z. B. 11 = 1,1 V).
@@ -224,11 +228,11 @@ public static class SystemDetails
             slots += Int(o["MemoryDevices"]);
             maxKb = Math.Max(maxKb, Math.Max(Long(o["MaxCapacityEx"]), Long(o["MaxCapacity"])));
         }
-        var mods = Query("SELECT BankLabel, DeviceLocator, Capacity, ConfiguredClockSpeed, Speed, Manufacturer, PartNumber, SMBIOSMemoryType, ConfiguredVoltage, MinVoltage, MaxVoltage, FormFactor, DataWidth, Attributes FROM Win32_PhysicalMemory").ToList();
+        var mods = Query("SELECT BankLabel, DeviceLocator, Capacity, ConfiguredClockSpeed, Speed, Manufacturer, PartNumber, SMBIOSMemoryType, ConfiguredVoltage, MinVoltage, MaxVoltage, FormFactor, Attributes FROM Win32_PhysicalMemory").ToList();
         if (slots > 0) g.Add("Steckplätze belegt", "Slots used", $"{mods.Count} / {slots}");
         g.Add("Höchstausbau", "Maximum capacity", maxKb > 0 ? Fmt.Bytes(maxKb * 1024.0) : null, true);
         // Takt: tatsächlich eingestellt (MT/s) und echter Takt (die Hälfte, DDR = zwei Übertragungen je Takt)
-        var cfgs = mods.Select(o => Int(o["ConfiguredClockSpeed"])).Where(x => x > 0).ToList();
+        var cfgs = mods.Select(o => Machine.MtPerSec(Int(o["ConfiguredClockSpeed"]), Int(o["Speed"]), Int(o["SMBIOSMemoryType"]))).Where(x => x > 0).ToList();
         var rateds = mods.Select(o => Int(o["Speed"])).Where(x => x > 0).ToList();
         var memType = mods.Select(o => Machine.MemoryTypeName(Int(o["SMBIOSMemoryType"]))).FirstOrDefault(x => x.Length > 0) ?? "";
         if (cfgs.Count > 0)
@@ -240,7 +244,8 @@ public static class SystemDetails
         }
         var volts = mods.Select(o => Int(o["ConfiguredVoltage"])).Where(v => v > 0).Distinct().ToList();
         var channels = mods.Select(o => Channel(Str(o["BankLabel"]), Str(o["DeviceLocator"]))).Where(c => c.Length > 0).Distinct().Count();
-        if (channels > 0)
+        // verlöteter LPDDR meldet jeden schmalen Kanal einzeln („8 Channel“): dort keine Betriebsart
+        if (channels > 0 && !memType.StartsWith("LP", StringComparison.Ordinal))
             g.Add("Betriebsart", "Channel mode", channels switch
             {
                 1 => L.T("Single-Channel (ein Kanal, halbe Bandbreite)", "single channel (half the bandwidth)"),
@@ -267,7 +272,7 @@ public static class SystemDetails
             g.Add("Spannung der Module (min / max)", "Module voltage (min / max)", $"{(vmin / 1000.0).ToString("0.000", L.Culture)} / {(vmax / 1000.0).ToString("0.000", L.Culture)} V", true);
         foreach (var o in mods)
         {
-            int cfg = Int(o["ConfiguredClockSpeed"]), rated = Int(o["Speed"]);
+            int rated = Int(o["Speed"]), cfg = Machine.MtPerSec(Int(o["ConfiguredClockSpeed"]), rated, Int(o["SMBIOSMemoryType"]));
             var slot = (Str(o["BankLabel"]).Replace("P0 ", "") + " " + Str(o["DeviceLocator"])).Trim();
             // Zeilenname fest je Sprache (nicht nach der gerade eingestellten), damit der Vergleich Läufe beider Sprachen zuordnet
             string slotDe = slot.Replace("CHANNEL", "Kanal"), slotEn = slot.Replace("CHANNEL", "Channel");
@@ -305,7 +310,7 @@ public static class SystemDetails
     {
         int i = 0;
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var o in Query("SELECT Name, AdapterRAM, DriverVersion, DriverDate, VideoProcessor, CurrentHorizontalResolution FROM Win32_VideoController"))
+        foreach (var o in Query("SELECT Name, DriverVersion, DriverDate FROM Win32_VideoController"))
         {
             var n = Str(o["Name"]);
             if (!Machine.RealGpu(n)) continue;
@@ -350,7 +355,8 @@ public static class SystemDetails
         foreach (var o in Query("SELECT Manufacturer, Model FROM Win32_ComputerSystem"))
         {
             var sys = $"{Str(o["Manufacturer"])} {Str(o["Model"])}".Trim();
-            if (!sys.Contains("To Be Filled", StringComparison.OrdinalIgnoreCase) && !sys.Contains("System Product", StringComparison.OrdinalIgnoreCase))
+            if (!sys.Contains("To Be Filled", StringComparison.OrdinalIgnoreCase) && !sys.Contains("System Product", StringComparison.OrdinalIgnoreCase)
+                && !sys.Contains("Default string", StringComparison.OrdinalIgnoreCase))
                 g.Add("System", "System", sys, true);
         }
         foreach (var o in Query("SELECT Manufacturer, Product, Version FROM Win32_BaseBoard"))
@@ -475,7 +481,9 @@ public static class SystemDetails
 
     // ------------------------------------------------------------------ Einstellungen, die Messwerte verändern
 
-    private static void Performance(InfoGroup g)
+    private static void Performance(InfoGroup g) => Performance(g, null);
+
+    private static void Performance(InfoGroup g, InfoGroup? old)
     {
         g.Add("Energiesparplan", "Power plan", PowerPlan());
         DisplayDetails.WindowsGraphics(g);
@@ -485,10 +493,10 @@ public static class SystemDetails
         g.Add("Spielmodus", "Game Mode", gm is int v && v == 0 ? L.T("aus", "off") : L.T("an", "on"));
         if (Registry.GetValue(@"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity", "Enabled", null) is int hvci)
             g.Add("Speicher-Integrität (HVCI)", "Memory integrity (HVCI)", hvci == 1 ? L.T("an (kostet etwas Leistung)", "on (costs some performance)") : L.T("aus", "off"));
-        try
+        if (old?.Rows.FirstOrDefault(r => r.De == "Virtualisierungsbasierte Sicherheit") is { } vbs) g.Rows.Add(vbs);
+        else try
         {
-            using var s = new ManagementObjectSearcher(@"root\Microsoft\Windows\DeviceGuard", "SELECT VirtualizationBasedSecurityStatus FROM Win32_DeviceGuard");
-            foreach (ManagementObject o in s.Get())
+            foreach (var o in Query("SELECT VirtualizationBasedSecurityStatus FROM Win32_DeviceGuard", @"root\Microsoft\Windows\DeviceGuard"))
                 g.Add("Virtualisierungsbasierte Sicherheit", "Virtualization-based security", Int(o["VirtualizationBasedSecurityStatus"]) == 2 ? L.T("läuft", "running") : L.T("aus", "off"));
         }
         catch
@@ -522,8 +530,6 @@ public static class SystemDetails
             LocalFree(guidPtr);
         }
     }
-
-    // ------------------------------------------------------------------ Netzwerk
 
     // ------------------------------------------------------------------ Akku (Laptops)
 
@@ -586,7 +592,8 @@ public static class SystemDetails
 
     private static IEnumerable<ManagementBaseObject> Query(string wql, string scope = @"root\cimv2")
     {
-        using var s = new ManagementObjectSearcher(scope, wql);
+        // Zeitlimit: ein kaputtes WMI hängt sonst ohne Ende (kommt auf alten Windows-10-PCs vor)
+        using var s = new ManagementObjectSearcher(new ManagementScope(scope), new ObjectQuery(wql), new System.Management.EnumerationOptions { Timeout = TimeSpan.FromSeconds(5) });
         foreach (var o in s.Get()) yield return o;
     }
 

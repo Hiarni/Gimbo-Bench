@@ -36,7 +36,7 @@ jobs:
       version: ${{ steps.version.outputs.version }}
       prerelease: ${{ steps.version.outputs.prerelease }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Versionsnummer pruefen (Tag oder Eingabe muss zur Version im Projekt passen)
         id: version
@@ -66,7 +66,7 @@ jobs:
           "prerelease=$pre" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
           "Version $tag passt zu $projVer (Vorabversion: $pre)"
 
-      - uses: actions/setup-dotnet@v6
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
           dotnet-version: '10.0.x'
 
@@ -94,11 +94,10 @@ jobs:
       - name: Setup bauen (Inno Setup, Installation pro Benutzer)
         shell: pwsh
         run: |
+          # immer die feste Version, auch wenn der Runner schon ein (anderes) Inno Setup mitbringt: ein neues kann das Setup-Skript anders bauen
+          choco install innosetup --version 6.7.1 --allow-downgrade --force --no-progress -y | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup 6.7.1 ließ sich nicht installieren (Exit-Code $LASTEXITCODE)" }
           $iscc = @("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
-          if (-not $iscc) {
-            choco install innosetup --version 6.7.1 --no-progress -y | Out-Null # feste Version: ein neues Inno Setup kann das Setup-Skript anders bauen
-            $iscc = @("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
-          }
           if (-not $iscc) { throw 'Inno Setup (ISCC.exe) nicht gefunden' }
           [xml]$proj = Get-Content 'app/src/GimboBench.App/GimboBench.App.csproj' -Raw -Encoding utf8
           $ver = @($proj.Project.PropertyGroup | ForEach-Object { $_.Version } | Where-Object { $_ }) | Select-Object -First 1
@@ -120,7 +119,7 @@ jobs:
           }
 
       # Fuer ein Release muessen Setup und ZIP ankommen (der Release-Job holt sie hier ab), sonst darf das Hochladen scheitern.
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         continue-on-error: ${{ steps.version.outputs.version == '' }}
         with:
           name: Gimbo-Bench
@@ -130,7 +129,7 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         continue-on-error: true
         with:
@@ -148,9 +147,9 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: Gimbo-Bench
 

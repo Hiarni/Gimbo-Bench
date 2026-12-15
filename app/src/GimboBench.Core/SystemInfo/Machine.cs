@@ -10,7 +10,10 @@ public sealed record InfoRow(string De, string En, string Value, bool Advanced =
     public string Name => L.T(De, En);
 
     /// <summary>Erklärung beim Darüberfahren, nur für nicht selbsterklärende Angaben.</summary>
-    public InfoHint? Hint => InfoHints.For(De);
+    public InfoHint? Hint => InfoHints.For(De, Area);
+
+    /// <summary>Schlüssel der Gruppe: gleich heißende Zeilen (Speichertakt bei RAM und Grafik) bekommen so die passende Erklärung.</summary>
+    public string? Area { get; init; }
 
     public bool HasHint => Hint != null;
 }
@@ -69,7 +72,7 @@ public sealed class InfoGroup
 
     public void Add(string de, string en, string? value, bool advanced = false, string? section = null)
     {
-        if (!string.IsNullOrWhiteSpace(value)) Rows.Add(new InfoRow(de, en, value.Trim(), advanced, section));
+        if (!string.IsNullOrWhiteSpace(value)) Rows.Add(new InfoRow(de, en, value.Trim(), advanced, section) { Area = Key });
     }
 }
 
@@ -83,7 +86,6 @@ public sealed record DiskDevice(string Model, long Bytes, string Media, string B
 public sealed class Machine
 {
     public string CpuName { get; private set; } = "";
-    public int Cores { get; private set; }
     public int BaseMhz { get; private set; }
     public int L2Kb { get; private set; }
     public int L3Kb { get; private set; }
@@ -135,7 +137,6 @@ public sealed class Machine
     {
         _demo = true,
         CpuName = "AMD Ryzen 7 7800X3D 8-Core Processor",
-        Cores = 8,
         BaseMhz = 4200,
         L2Kb = 8192,
         L3Kb = 98304,
@@ -160,10 +161,9 @@ public sealed class Machine
         var m = new Machine();
         Try(() =>
         {
-            foreach (var o in Query("SELECT Name, NumberOfCores, MaxClockSpeed, L2CacheSize, L3CacheSize FROM Win32_Processor"))
+            foreach (var o in Query("SELECT Name, MaxClockSpeed, L2CacheSize, L3CacheSize FROM Win32_Processor"))
             {
                 m.CpuName = Str(o["Name"]);
-                m.Cores += Int(o["NumberOfCores"]);
                 m.BaseMhz = Int(o["MaxClockSpeed"]);
                 m.L2Kb = Int(o["L2CacheSize"]);
                 m.L3Kb = Int(o["L3CacheSize"]);
@@ -178,7 +178,7 @@ public sealed class Machine
             foreach (var o in Query("SELECT TotalPhysicalMemory FROM Win32_ComputerSystem")) m.RamBytes = Long(o["TotalPhysicalMemory"]);
             foreach (var o in Query("SELECT BankLabel, DeviceLocator, Capacity, ConfiguredClockSpeed, Speed, Manufacturer, PartNumber, SMBIOSMemoryType FROM Win32_PhysicalMemory"))
             {
-                int speed = Int(o["ConfiguredClockSpeed"]);
+                int speed = MtPerSec(Int(o["ConfiguredClockSpeed"]), Int(o["Speed"]), Int(o["SMBIOSMemoryType"]));
                 if (speed <= 0) speed = Int(o["Speed"]);
                 var slot = (Str(o["BankLabel"]).Replace("P0 ", "").Replace("CHANNEL", "Kanal/Channel") + " " + Str(o["DeviceLocator"])).Trim();
                 if (slot.StartsWith("Kanal/Channel", StringComparison.Ordinal)) slot = L.T("Kanal", "Channel") + slot["Kanal/Channel".Length..];
@@ -229,6 +229,10 @@ public sealed class Machine
         name.Length > 0 && !name.Contains("Basic", StringComparison.OrdinalIgnoreCase) && !name.Contains("Virtual", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Speichertyp aus SMBIOS (Typ 17, „Memory Type“); leer, wenn unbekannt.</summary>
+    /// <summary>Firmware vor SMBIOS 3.0 meldet bei DDR3 und älter den eingestellten Takt in MHz statt MT/s: dann genau die Hälfte des Nenntakts.</summary>
+    internal static int MtPerSec(int configured, int rated, int smbiosType) =>
+        smbiosType is 20 or 21 or 24 && rated > 0 && Math.Abs(configured * 2 - rated) <= 2 ? configured * 2 : configured;
+
     internal static string MemoryTypeName(int smbiosType) =>
         smbiosType switch { 20 => "DDR", 21 => "DDR2", 24 => "DDR3", 26 => "DDR4", 29 => "LPDDR3", 30 => "LPDDR4", 34 => "DDR5", 35 => "LPDDR5", _ => "" };
 
@@ -387,7 +391,7 @@ public sealed class Machine
 
     private static IEnumerable<ManagementBaseObject> Query(string wql)
     {
-        using var s = new ManagementObjectSearcher(wql);
+        using var s = new ManagementObjectSearcher(new ManagementScope(@"root\cimv2"), new ObjectQuery(wql), new System.Management.EnumerationOptions { Timeout = TimeSpan.FromSeconds(5) });
         foreach (var o in s.Get()) yield return o;
     }
 

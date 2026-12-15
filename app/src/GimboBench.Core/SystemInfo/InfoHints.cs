@@ -19,8 +19,9 @@ public static class InfoHints
     private static readonly Dictionary<string, InfoHint> Map = new(StringComparer.OrdinalIgnoreCase);
     private static readonly List<(string Prefix, InfoHint Hint)> Prefixes = [];
 
-    public static InfoHint? For(string de)
+    public static InfoHint? For(string de, string? area = null)
     {
+        if (area == "gpu" && Map.TryGetValue("gpu:" + de, out var g)) return g;
         if (Map.TryGetValue(de, out var h)) return h;
         foreach (var (p, hint) in Prefixes)
             if (de.StartsWith(p, StringComparison.OrdinalIgnoreCase)) return hint;
@@ -143,7 +144,13 @@ public static class InfoHints
         H("Spannung (laut BIOS)", "Die Spannung, die das BIOS in seiner Tabelle meldet: meist Standard oder XMP/EXPO. Eine von Hand eingestellte Spannung steht dort oft nicht, Windows kann sie ohne Mainboard-Sensor nicht messen.",
             "The voltage the BIOS reports in its table: usually default or XMP/EXPO. A voltage set by hand is often missing there; Windows cannot measure it without a mainboard sensor.",
             "Standard: DDR4 1,2 V, DDR5 1,1 V. Mit XMP/EXPO üblich: DDR4 bis 1,35 V, DDR5 1,25–1,40 V.", "Default: DDR4 1.2 V, DDR5 1.1 V. Common with XMP/EXPO: DDR4 up to 1.35 V, DDR5 1.25–1.40 V.");
-        H("Spannung der Module (min / max)|Spannung (laut Firmware)", "Spannung der Speichermodule.", "Voltage of the memory modules.",
+        H("Spannung (laut Firmware)", "Prozessor-Spannung aus der Firmware-Tabelle (SMBIOS). Oft ein fester Vorgabewert; die echte Kernspannung unter Last steht bei aktivem Sensor-Helfer unter „Takte, Spannungen und Grenzen“.",
+            "Processor voltage from the firmware table (SMBIOS). Often a fixed default; the real core voltage under load is shown under “Clocks, voltages and limits” when the sensor helper is active.");
+        H("gpu:Speichertakt", "Takt des Grafikspeichers und die Datenrate je Pin. Höher heißt mehr Bandbreite für Texturen und hohe Auflösungen.",
+            "Clock of the graphics memory and the data rate per pin. Higher means more bandwidth for textures and high resolutions.");
+        H("gpu:Temperaturgrenze", "Ab dieser Temperatur nimmt die Grafikkarte Takt zurück; bei der Notabschaltung schaltet sie sich zum Schutz ab.",
+            "Above this temperature the graphics card reduces its clock; at the shutdown limit it switches off to protect itself.");
+        H("Spannung der Module (min / max)", "Spannung der Speichermodule.", "Voltage of the memory modules.",
             "Standard: DDR4 1,2 V, DDR5 1,1 V. Mit XMP/EXPO üblich: DDR4 bis 1,35 V, DDR5 1,25–1,40 V.", "Default: DDR4 1.2 V, DDR5 1.1 V. Common with XMP/EXPO: DDR4 up to 1.35 V, DDR5 1.25–1.40 V.");
 
         // ------------------------------------------------ Prozessor

@@ -34,7 +34,9 @@ public sealed class SettingCard : ContentControl
     protected override void OnContentChanged(object oldContent, object newContent)
     {
         base.OnContentChanged(oldContent, newContent);
-        if (newContent is FrameworkElement fe && string.IsNullOrEmpty(AutomationProperties.GetName(fe)))
+        // nur Schalter und Auswahl: ein Knopf („Zurücksetzen“) hat seinen eigenen Text als Namen
+        if (newContent is System.Windows.Controls.Primitives.ToggleButton or ComboBox && newContent is FrameworkElement fe
+            && string.IsNullOrEmpty(AutomationProperties.GetName(fe)))
             fe.SetBinding(AutomationProperties.NameProperty, new Binding(nameof(Header)) { Source = this });
     }
 

@@ -291,7 +291,7 @@ public sealed partial class MainViewModel
                 var ra = ga?.Rows.FirstOrDefault(r => SetupRow.Canon(r.De) == n);
                 var rb = gb?.Rows.FirstOrDefault(r => SetupRow.Canon(r.De) == n);
                 var r0 = (n == rb?.De ? rb : ra) ?? rb!;
-                CompareSetup.Add(new CompareSetupRow { Name = r0.Name, A = ra == null ? "–" : SetupRow.CleanClock(ra.Value), B = rb == null ? "–" : SetupRow.CleanClock(rb.Value), Advanced = r0.Advanced, Hint = GimboBench.Core.SystemInfo.InfoHints.For(n) });
+                CompareSetup.Add(new CompareSetupRow { Name = r0.Name, A = ra == null ? "–" : SetupRow.CleanClock(ra.Value), B = rb == null ? "–" : SetupRow.CleanClock(rb.Value), Advanced = r0.Advanced, Hint = GimboBench.Core.SystemInfo.InfoHints.For(n, key) });
             }
         }
         if (CompareSetup.Count == 0)

@@ -108,3 +108,8 @@ end;
 Type: files; Name: "{app}\{#AppExe}.old"
 Type: files; Name: "{app}\{#AppExe}.new"
 Type: files; Name: "{app}\{#AppExe}.old.*"
+; abgebrochene Update-Downloads und Reste des Schreibtests (sonst bliebe der Programmordner stehen)
+Type: files; Name: "{app}\.gimbo-update-*"
+Type: files; Name: "{app}\.gimbo-schreibtest-*"
+; entpackte Laufzeit-Dateien der EXE (eine Kopie je Version)
+Type: filesandordirs; Name: "{localappdata}\Temp\.net\GimboBench"
