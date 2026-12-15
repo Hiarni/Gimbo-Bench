@@ -17,7 +17,7 @@
 - Even safer sensor helper: it runs under the Windows system account instead of your user account, so no other program can slip program parts into it. After the update, click “Refresh” once under Settings › Sensors
 
 <details>
-<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-en-47.svg" alt="47 bug fixes – Show list"></picture></summary>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-en-63.svg" alt="63 bug fixes – Show list"></picture></summary>
 
 <br>
 
@@ -58,7 +58,7 @@
 | <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | If the connection drops while sharing, the app shows a message instead of nothing |
 | <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | The online key is only sent to the Gimbo Bench server, even if the downloaded online list names another address |
 | <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | Exported results no longer contain a profile path with the Windows user name in error texts |
-| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | Shared results carry the time in UTC (no time zone), no battery values from older runs and „custom plan“ instead of a self-named power plan |
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | Shared results carry no battery values from older runs and „custom plan“ instead of a self-named power plan |
 | <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | Updates without a checksum from GitHub are no longer installed |
 | <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | When the app runs in the tray for days, it checks for updates every 6 hours instead of only at startup |
 | <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | The tray icon shows the running test on hover instead of the previous one |
@@ -70,6 +70,22 @@
 | <picture><img src="https://img.shields.io/badge/Benchmark-3B82F6?style=flat-square" alt="Benchmark"></picture> | Without a graphics driver (e.g. in a virtual machine) the app no longer measures the Windows fallback renderer as a graphics card |
 | <picture><img src="https://img.shields.io/badge/Benchmark-3B82F6?style=flat-square" alt="Benchmark"></picture> | A damaged shader file of the right size is detected and compiled again |
 | <picture><img src="https://img.shields.io/badge/System_info-10B981?style=flat-square" alt="System info"></picture> | The overclocker values are saved safely and survive a crash while writing |
+| <picture><img src="https://img.shields.io/badge/Stability_test-EF4444?style=flat-square" alt="Stability test"></picture> | Memory errors from the last pass count even if the test ends right then |
+| <picture><img src="https://img.shields.io/badge/Stability_test-EF4444?style=flat-square" alt="Stability test"></picture> | If the single-core test cannot pin a core (e.g. Process Lasso), it says so instead of „core 5 of 8“ |
+| <picture><img src="https://img.shields.io/badge/Stability_test-EF4444?style=flat-square" alt="Stability test"></picture> | Run time and „stable for …“ are right even on the night the clocks change |
+| <picture><img src="https://img.shields.io/badge/Stability_test-EF4444?style=flat-square" alt="Stability test"></picture> | Running out of memory while starting a processor thread no longer closes the app |
+| <picture><img src="https://img.shields.io/badge/Stability_test-EF4444?style=flat-square" alt="Stability test"></picture> | The notes state how much the drive test writes and the temperature limit for the processor |
+| <picture><img src="https://img.shields.io/badge/3D_world_tour-EC4899?style=flat-square" alt="3D world tour"></picture> | A frozen world is closed after a time limit, and no world keeps running when the app closes |
+| <picture><img src="https://img.shields.io/badge/3D_world_tour-EC4899?style=flat-square" alt="3D world tour"></picture> | A crashed world reports an error instead of „cancelled“ |
+| <picture><img src="https://img.shields.io/badge/3D_world_tour-EC4899?style=flat-square" alt="3D world tour"></picture> | World descriptions may not name a program or picture outside their folder |
+| <picture><img src="https://img.shields.io/badge/Sensors-14B8A6?style=flat-square" alt="Sensors"></picture> | The NVIDIA interface is properly shut down after an unsuccessful card search |
+| <picture><img src="https://img.shields.io/badge/Sensors-14B8A6?style=flat-square" alt="Sensors"></picture> | With several NVIDIA cards, hotspot, base clock and overclock no longer show up for the wrong card |
+| <picture><img src="https://img.shields.io/badge/Sensors-14B8A6?style=flat-square" alt="Sensors"></picture> | Intel graphics shows watts even when the driver does not count the whole-card counter |
+| <picture><img src="https://img.shields.io/badge/Sensors-14B8A6?style=flat-square" alt="Sensors"></picture> | Older AMD cards (e.g. RX 580) get their live values the older way |
+| <picture><img src="https://img.shields.io/badge/Sensors-14B8A6?style=flat-square" alt="Sensors"></picture> | NVIDIA libraries are only loaded from the Windows folder |
+| <picture><img src="https://img.shields.io/badge/System_info-10B981?style=flat-square" alt="System info"></picture> | Unequal core blocks (e.g. Ryzen AI 9 HX 370) show as „4 + 8 cores“ instead of „6 each“ |
+| <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | A calculation error in the stress test appears in English in the English interface |
+| <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | Icon-only buttons have a name for screen readers |
 
 </details>
 

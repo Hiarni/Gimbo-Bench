@@ -8,7 +8,9 @@ using Vortice.DXGI;
 
 namespace GimboBench.Gpu;
 
-public sealed record GpuAdapter(int Index, string Name, long VramBytes, uint VendorId, bool Software, long Luid = 0)
+/// <param name="Luid">Kennung von Windows, gilt nur bis zum nächsten Neustart (für die Sensoren zur Laufzeit).</param>
+/// <param name="Key">Bleibt über Neustarts gleich: Hersteller, Gerät, Untersystem, Revision und bei gleichen Karten die Nummer.</param>
+public sealed record GpuAdapter(int Index, string Name, long VramBytes, uint VendorId, bool Software, long Luid = 0, string Key = "")
 {
     public string Vendor => VendorId switch
     {
@@ -33,7 +35,9 @@ public static class GpuDevice
             {
                 var d = a.Description1;
                 bool sw = (d.Flags & AdapterFlags.Software) != 0;
-                list.Add(new GpuAdapter((int)i, d.Description.Trim(), (long)(ulong)(nuint)d.DedicatedVideoMemory, d.VendorId, sw, (long)d.Luid.HighPart << 32 | d.Luid.LowPart));
+                var id = $"{d.VendorId:X4}:{d.DeviceId:X4}:{d.SubsystemId:X8}:{d.Revision:X2}";
+                list.Add(new GpuAdapter((int)i, d.Description.Trim(), (long)(ulong)(nuint)d.DedicatedVideoMemory, d.VendorId, sw,
+                                        (long)d.Luid.HighPart << 32 | d.Luid.LowPart, $"{id}#{list.Count(x => x.Key.StartsWith(id + "#"))}"));
             }
         }
         return list;

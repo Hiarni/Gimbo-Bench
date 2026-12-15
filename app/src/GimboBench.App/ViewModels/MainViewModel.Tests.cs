@@ -347,7 +347,7 @@ public sealed partial class MainViewModel
         if (Settings.GpuAdapter >= 0 && _adapters.Count > 0)
         {
             // Wahl aus 1.5.1 und älter: Platznummer einmal in die feste Kennung übernehmen
-            Settings.GpuLuid = _adapters.FirstOrDefault(a => a.Index == Settings.GpuAdapter)?.Luid ?? 0;
+            Settings.GpuKey = _adapters.FirstOrDefault(a => a.Index == Settings.GpuAdapter)?.Key ?? "";
             Settings.GpuAdapter = -1;
             Settings.Save(); // im Konstruktor: nur speichern, ohne die übrigen Benachrichtigungen
         }
@@ -363,7 +363,7 @@ public sealed partial class MainViewModel
         get => ChosenAdapter?.Index ?? -1;
         set
         {
-            Settings.GpuLuid = _adapters.FirstOrDefault(a => a.Index == value)?.Luid ?? 0;
+            Settings.GpuKey = _adapters.FirstOrDefault(a => a.Index == value)?.Key ?? "";
             SettingsChanged();
             SelectSensorGpu();
         }
@@ -377,7 +377,7 @@ public sealed partial class MainViewModel
     }
 
     /// <summary>Die von Hand gewählte Karte; null = automatisch oder nicht mehr eingebaut (dann die schnellste).</summary>
-    private GpuAdapter? ChosenAdapter => Settings.GpuLuid == 0 ? null : _adapters.FirstOrDefault(a => a.Luid == Settings.GpuLuid && !a.Software);
+    private GpuAdapter? ChosenAdapter => Settings.GpuKey.Length == 0 ? null : _adapters.FirstOrDefault(a => a.Key == Settings.GpuKey && !a.Software);
 
     private int AdapterIndex => ChosenAdapter?.Index ?? (_adapters.Count > 0 ? GpuDevice.Best(_adapters) : 0);
 

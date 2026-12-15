@@ -65,7 +65,7 @@ public sealed class LzWorker : IWorker
         _offset = (_offset + 65537) % (_src.Length - Block);
         int n = Compress(input, _packed, _head, _prev);
         int m = Decompress(_packed.AsSpan(0, n), _unpacked);
-        if (m != Block || !input.SequenceEqual(_unpacked)) throw new InvalidOperationException("LZ: Rechenfehler beim Entpacken (Prozessor instabil?)");
+        if (m != Block || !input.SequenceEqual(_unpacked)) throw new InvalidOperationException(Util.L.T("LZ: Rechenfehler beim Entpacken (Prozessor instabil?)", "LZ: calculation error while unpacking (processor unstable?)"));
         return Block * 2 / 1e6; // MB verarbeitet (packen + entpacken)
     }
 

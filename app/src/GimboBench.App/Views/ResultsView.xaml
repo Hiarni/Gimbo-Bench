@@ -36,7 +36,7 @@
                 <Button Margin="8,4,0,4" Command="{Binding ImportRunsCommand}" Style="{StaticResource Ghost}" ToolTip="{local:T 'Ergebnisdatei eines anderen PCs einlesen und vergleichen', 'Import a result file from another PC and compare'}">
                     <StackPanel Orientation="Horizontal"><ui:SymbolIcon Margin="0,0,6,0" FontSize="14" Symbol="ArrowImport24" /><TextBlock Text="{local:T 'Importieren', 'Import'}" /></StackPanel>
                 </Button>
-                <Button Margin="8,4,0,4" Command="{Binding DeleteRunCommand}" Style="{StaticResource Ghost}" IsEnabled="{Binding HasSelection}" ToolTip="{local:T 'Gewähltes Ergebnis löschen', 'Delete the selected result'}">
+                <Button Margin="8,4,0,4" Command="{Binding DeleteRunCommand}" Style="{StaticResource Ghost}" IsEnabled="{Binding HasSelection}" ToolTip="{local:T 'Gewähltes Ergebnis löschen', 'Delete the selected result'}" AutomationProperties.Name="{local:T 'Gewähltes Ergebnis löschen', 'Delete the selected result'}">
                     <ui:SymbolIcon FontSize="14" Symbol="Delete24" />
                 </Button>
                 <Button Margin="8,4,0,4" Command="{Binding ClearHistoryCommand}" Content="{local:T 'Alle löschen', 'Delete all'}" Style="{StaticResource Ghost}" IsEnabled="{Binding HasHistory}" />
@@ -140,7 +140,7 @@
                             <Grid Margin="0,12,0,0">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" MaxWidth="520" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                 <TextBlock Margin="0,0,10,0" VerticalAlignment="Center" Style="{StaticResource Muted}" Text="{local:T 'Vergleichen mit', 'Compare with'}" />
-                                <Button Grid.Column="2" Margin="8,0,0,0" Command="{Binding SwapCompareCommand}" Style="{StaticResource Ghost}" IsEnabled="{Binding CompareIsReference, Converter={StaticResource Not}}" ToolTip="{local:T 'Seiten tauschen', 'Swap sides'}">
+                                <Button Grid.Column="2" Margin="8,0,0,0" Command="{Binding SwapCompareCommand}" Style="{StaticResource Ghost}" IsEnabled="{Binding CompareIsReference, Converter={StaticResource Not}}" ToolTip="{local:T 'Seiten tauschen', 'Swap sides'}" AutomationProperties.Name="{local:T 'Seiten tauschen', 'Swap sides'}">
                                     <ui:SymbolIcon FontSize="14" Symbol="ArrowSwap24" />
                                 </Button>
                                 <ComboBox Grid.Column="1" ItemsSource="{Binding CompareChoices}" SelectedItem="{Binding CompareRun}">

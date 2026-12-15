@@ -113,9 +113,10 @@ public static class CpuStress
                 ulong intExpected = IntChain((ulong)id + 1);
                 var round = 0;
                 // einmal je Thread: ein neuer LzWorker legt jedes Mal 1,7 MB an, das zwang alle Threads in häufige Speicherbereinigungen
-                using var lz = new Cpu.LzWorker(id);
+                Cpu.LzWorker? lz = null;
                 try
                 {
+                    lz = new Cpu.LzWorker(id); // im try: ein Speichermangel hier trifft sonst einen Thread ohne Fehlerbehandlung und beendet die App
                     while (!ct.IsCancellationRequested)
                     {
                         var got = Chain(seed);
@@ -128,7 +129,7 @@ public static class CpuStress
                         // sonst verbrächte der Modus für die höchste Leistung den größten Teil der Zeit mit Ganzzahl-Arbeit
                         if (round % (mode == CpuStressMode.Mixed ? 2 : 256) == 0)
                         {
-                            try { lz.Step(); }
+                            try { lz!.Step(); }
                             catch (InvalidOperationException ex) { state.CpuError(ex.Message); }
                         }
                     }
@@ -137,6 +138,10 @@ public static class CpuStress
                 {
                     // ein Fehler auf einem eigenen Thread würde sonst das ganze Programm beenden
                     state.CpuError(Util.L.T($"Thread {id + 1} abgebrochen: {ex.Message}", $"Thread {id + 1} aborted: {ex.Message}"));
+                }
+                finally
+                {
+                    lz?.Dispose();
                 }
             })
             {
@@ -174,8 +179,10 @@ public static class CpuStress
                 while (!ct.IsCancellationRequested)
                 {
                     int cpu = firsts[core];
-                    SetThreadAffinityMask(GetCurrentThread(), (nuint)1 << cpu);
-                    state.CpuWhere = Util.L.T($"Kern {core + 1} von {cores}", $"core {core + 1} of {cores}");
+                    // 0 = nicht festzuhalten (Process Lasso, feste Kernzuweisung): dann sagt der Test nichts über einzelne Kerne
+                    state.CpuWhere = SetThreadAffinityMask(GetCurrentThread(), (nuint)1 << cpu) != 0
+                        ? Util.L.T($"Kern {core + 1} von {cores}", $"core {core + 1} of {cores}")
+                        : Util.L.T("nicht an einzelne Kerne zu binden (anderes Programm legt die Kerne fest)", "cannot be bound to single cores (another program sets the cores)");
                     var until = Environment.TickCount64 + 20_000;
                     while (Environment.TickCount64 < until && !ct.IsCancellationRequested)
                     {
@@ -296,7 +303,8 @@ public static unsafe class MemStress
                 });
                 // prüfen
                 long errors = 0;
-                Parallel.For(0, chunks.Count, new ParallelOptions { MaxDegreeOfParallelism = threads, CancellationToken = ct }, i =>
+                // ohne Abbruch: höchstens ein Durchgang, und gefundene Fehler dürfen beim Beenden nicht verloren gehen
+                Parallel.For(0, chunks.Count, new ParallelOptions { MaxDegreeOfParallelism = threads }, i =>
                 {
                     long len = Math.Min(chunkLen, total - i * chunkLen);
                     var e = Check((ulong*)chunks[i], len / 8, (ulong)i * (ulong)(chunkLen / 8), key, kind);

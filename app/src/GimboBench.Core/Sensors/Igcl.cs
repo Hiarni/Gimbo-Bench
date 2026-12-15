@@ -137,7 +137,7 @@ public sealed unsafe class Igcl : IGpuSensors
             double Rate(double now, double before) => dt > 0 && now >= before ? (now - before) / dt : double.NaN;
             double gpuE = Item(t, GpuEnergy), cardE = Item(t, CardEnergy), busy = Item(t, GlobalActivity);
             double power = Rate(cardE, _lastCardEnergy); // ganze Karte, sonst nur der Chip
-            if (double.IsNaN(power)) power = Rate(gpuE, _lastGpuEnergy);
+            if (!(power > 0)) power = Rate(gpuE, _lastGpuEnergy); // auch bei 0: manche Treiber melden den Kartenzähler, zählen aber nicht
             double load = Rate(busy, _lastBusy) * 100;
             (_lastTs, _lastGpuEnergy, _lastCardEnergy, _lastBusy) = (ts, gpuE, cardE, busy);
 

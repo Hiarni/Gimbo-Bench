@@ -140,6 +140,7 @@ public partial class MainWindow : Window
             e.Cancel = true;
             return;
         }
+        Core.Bench.Worlds.WorldRunner.KillRunning(); // sonst liefe eine Welt ohne Gimbo Bench weiter
         base.OnClosing(e);
     }
 

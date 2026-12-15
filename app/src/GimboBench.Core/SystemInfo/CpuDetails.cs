@@ -306,10 +306,15 @@ public static class CpuDetails
             int e = cores.Count - p;
             return L.T($"{p} Leistungskerne (P) + {e} Effizienzkerne (E)", $"{p} performance cores (P) + {e} efficiency cores (E)");
         }
-        int llcs = cores.Select(c => c.Llc).Distinct().Count();
-        int per = cores.Count / Math.Max(1, llcs);
-        if (IsAmd && llcs > 1)
-            return L.T($"{llcs} Kern-Gruppen (CCD/CCX) mit je {per} Kernen und eigenem L3", $"{llcs} core complexes (CCD/CCX), {per} cores each with own L3");
+        var perL3 = cores.GroupBy(c => c.Llc).Select(g => g.Count()).ToList();
+        if (perL3.Count > 1)
+        {
+            // ungleiche Gruppen (z. B. Ryzen AI 9 HX 370: 4 + 8 Kerne) als Summe, gleiche als „je“
+            string split = perL3.Distinct().Count() == 1 ? L.T($"je {perL3[0]} Kernen", $"{perL3[0]} cores each") : string.Join(" + ", perL3) + L.T(" Kernen", " cores");
+            return IsAmd
+                ? L.T($"{perL3.Count} Kern-Gruppen (CCD/CCX) mit {split} und eigenem L3", $"{perL3.Count} core complexes (CCD/CCX) with {split}, own L3 each")
+                : L.T($"{perL3.Count} L3-Caches mit {split}", $"{perL3.Count} L3 caches with {split}");
+        }
         return L.T($"{cores.Count} Kerne an einem gemeinsamen L3", $"{cores.Count} cores sharing one L3");
     }
 

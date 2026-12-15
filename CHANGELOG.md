@@ -17,7 +17,7 @@
 - Noch sicherer Sensor-Helfer: Er läuft im Systemkonto von Windows statt in deinem Benutzerkonto, damit kein anderes Programm ihm Programmteile unterschieben kann. Nach dem Update einmal unter Einstellungen › Sensoren „Auffrischen“ klicken
 
 <details>
-<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-de-47.svg" alt="47 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-de-63.svg" alt="63 Fehlerbehebungen – Liste anzeigen"></picture></summary>
 
 <br>
 
@@ -58,7 +58,7 @@
 | <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Reißt beim Teilen die Verbindung ab, zeigt die App eine Meldung statt nichts |
 | <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Der Online-Schlüssel geht nur noch an den Gimbo-Bench-Server, auch wenn die heruntergeladene Online-Liste eine andere Adresse nennt |
 | <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Exportierte Ergebnisse enthalten in Fehlertexten keinen Profilpfad mit dem Windows-Benutzernamen mehr |
-| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Geteilte Ergebnisse tragen die Zeit in Weltzeit (ohne Zeitzone), keine Akku-Werte aus älteren Läufen und statt eines selbst benannten Energiesparplans „eigener Plan“ |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Geteilte Ergebnisse tragen keine Akku-Werte aus älteren Läufen und statt eines selbst benannten Energiesparplans „eigener Plan“ |
 | <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Updates ohne Prüfsumme von GitHub werden nicht mehr eingespielt |
 | <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Läuft die App tagelang im Infobereich, sucht sie alle 6 Stunden nach Updates statt nur beim Start |
 | <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Das Symbol im Infobereich zeigt beim Darüberfahren den laufenden Test statt des vorigen |
@@ -70,6 +70,22 @@
 | <picture><img src="https://img.shields.io/badge/Messung-3B82F6?style=flat-square" alt="Messung"></picture> | Ohne Grafiktreiber (z. B. in einer virtuellen Maschine) misst die App keine Windows-Ersatzgrafik mehr als Grafikkarte |
 | <picture><img src="https://img.shields.io/badge/Messung-3B82F6?style=flat-square" alt="Messung"></picture> | Eine beschädigte Shader-Datei mit richtiger Größe wird erkannt und neu übersetzt |
 | <picture><img src="https://img.shields.io/badge/Systeminfo-10B981?style=flat-square" alt="Systeminfo"></picture> | Die Übertakter-Werte werden sicher gespeichert und überstehen einen Absturz beim Schreiben |
+| <picture><img src="https://img.shields.io/badge/Stabilit%C3%A4tstest-EF4444?style=flat-square" alt="Stabilitätstest"></picture> | Speicherfehler aus dem letzten Durchgang zählen auch, wenn der Test genau dann endet |
+| <picture><img src="https://img.shields.io/badge/Stabilit%C3%A4tstest-EF4444?style=flat-square" alt="Stabilitätstest"></picture> | Kann der Einzelkern-Test keinen Kern festhalten (z. B. Process Lasso), sagt er das statt „Kern 5 von 8“ |
+| <picture><img src="https://img.shields.io/badge/Stabilit%C3%A4tstest-EF4444?style=flat-square" alt="Stabilitätstest"></picture> | Laufzeit und „Stabil seit …“ stimmen auch in der Nacht der Zeitumstellung |
+| <picture><img src="https://img.shields.io/badge/Stabilit%C3%A4tstest-EF4444?style=flat-square" alt="Stabilitätstest"></picture> | Ein Speichermangel beim Start eines Prozessor-Threads beendet nicht mehr die App |
+| <picture><img src="https://img.shields.io/badge/Stabilit%C3%A4tstest-EF4444?style=flat-square" alt="Stabilitätstest"></picture> | Die Hinweise nennen die Schreibmenge des Laufwerkstests und die Temperaturgrenze für den Prozessor |
+| <picture><img src="https://img.shields.io/badge/3D--Weltenreise-EC4899?style=flat-square" alt="3D-Weltenreise"></picture> | Eine hängende Welt wird nach einer Zeitgrenze beendet, und beim Schließen der App läuft keine Welt weiter |
+| <picture><img src="https://img.shields.io/badge/3D--Weltenreise-EC4899?style=flat-square" alt="3D-Weltenreise"></picture> | Eine abgestürzte Welt meldet einen Fehler statt „abgebrochen“ |
+| <picture><img src="https://img.shields.io/badge/3D--Weltenreise-EC4899?style=flat-square" alt="3D-Weltenreise"></picture> | Welt-Beschreibungen dürfen kein Programm und kein Bild außerhalb ihres Ordners nennen |
+| <picture><img src="https://img.shields.io/badge/Sensoren-14B8A6?style=flat-square" alt="Sensoren"></picture> | Die NVIDIA-Schnittstelle wird nach einer erfolglosen Kartensuche sauber abgemeldet |
+| <picture><img src="https://img.shields.io/badge/Sensoren-14B8A6?style=flat-square" alt="Sensoren"></picture> | Mit mehreren NVIDIA-Karten stehen Hotspot, Basistakt und Übertaktung nicht mehr bei der falschen Karte |
+| <picture><img src="https://img.shields.io/badge/Sensoren-14B8A6?style=flat-square" alt="Sensoren"></picture> | Intel-Grafik zeigt Watt auch, wenn der Treiber den Zähler der ganzen Karte nicht zählt |
+| <picture><img src="https://img.shields.io/badge/Sensoren-14B8A6?style=flat-square" alt="Sensoren"></picture> | Ältere AMD-Karten (z. B. RX 580) bekommen ihre Live-Werte über den älteren Weg |
+| <picture><img src="https://img.shields.io/badge/Sensoren-14B8A6?style=flat-square" alt="Sensoren"></picture> | NVIDIA-Bibliotheken werden nur aus dem Windows-Ordner geladen |
+| <picture><img src="https://img.shields.io/badge/Systeminfo-10B981?style=flat-square" alt="Systeminfo"></picture> | Ungleich große Kernblöcke (z. B. Ryzen AI 9 HX 370) stehen als „4 + 8 Kerne“ statt „je 6“ |
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Ein Rechenfehler im Stresstest erscheint in der englischen Oberfläche auf Englisch |
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Knöpfe nur mit Symbol haben einen Namen für Bildschirmleser |
 
 </details>
 

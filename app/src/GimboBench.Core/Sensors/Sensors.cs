@@ -439,11 +439,12 @@ public sealed class Nvml : IGpuSensors
         _lib = lib;
         var init = (delegate* unmanaged<int>)NativeLibrary.GetExport(lib, "nvmlInit_v2");
         if (init() != 0) throw new InvalidOperationException();
+        _shutdown = (delegate* unmanaged<int>)NativeLibrary.GetExport(lib, "nvmlShutdown");
         var byIndex = (delegate* unmanaged<uint, nint*, int>)NativeLibrary.GetExport(lib, "nvmlDeviceGetHandleByIndex_v2");
         var count = (delegate* unmanaged<uint*, int>)NativeLibrary.GetExport(lib, "nvmlDeviceGetCount_v2");
         var name = (delegate* unmanaged<nint, byte*, uint, int>)NativeLibrary.GetExport(lib, "nvmlDeviceGetName");
         uint n = 0;
-        if (count(&n) != 0 || n == 0) throw new InvalidOperationException();
+        if (count(&n) != 0 || n == 0) throw Fail();
         var buf = stackalloc byte[96];
         // die Karte mit dem gesuchten Namen; ohne Namen die erste
         // shortcut: zwei gleiche Karten sind über den Namen nicht zu unterscheiden, dann gilt die erste; Zuordnung über die PCI-Adresse, falls das je jemand meldet
@@ -457,18 +458,24 @@ public sealed class Nvml : IGpuSensors
             if (_dev != 0 && !Match(devName)) continue;
             _dev = dev;
             Name = devName;
-            _first = i == 0;
+            _first = i == 0 && n == 1; // NvAPI zählt die Karten womöglich anders: nur bei einer einzigen Karte passt deren erste sicher
             if (want == null || Match(devName)) break;
         }
         // mehrere Karten und die gesuchte ist nicht dabei: lieber keine Werte als die einer anderen Karte
-        if (_dev == 0 || want != null && n > 1 && !Match(Name)) throw new InvalidOperationException();
+        if (_dev == 0 || want != null && n > 1 && !Match(Name)) throw Fail();
         _temp = (delegate* unmanaged<nint, int, uint*, int>)NativeLibrary.GetExport(lib, "nvmlDeviceGetTemperature");
         _clock = (delegate* unmanaged<nint, int, uint*, int>)NativeLibrary.GetExport(lib, "nvmlDeviceGetClockInfo");
         _power = (delegate* unmanaged<nint, uint*, int>)NativeLibrary.GetExport(lib, "nvmlDeviceGetPowerUsage");
         _util = (delegate* unmanaged<nint, uint*, int>)NativeLibrary.GetExport(lib, "nvmlDeviceGetUtilizationRates");
         _fan = (delegate* unmanaged<nint, uint*, int>)NativeLibrary.GetExport(lib, "nvmlDeviceGetFanSpeed");
         _mem = (delegate* unmanaged<nint, ulong*, int>)NativeLibrary.GetExport(lib, "nvmlDeviceGetMemoryInfo");
-        _shutdown = (delegate* unmanaged<int>)NativeLibrary.GetExport(lib, "nvmlShutdown");
+    }
+
+    /// <summary>Nach erfolgreicher Anmeldung wieder abmelden, bevor die Bibliothek freigegeben wird (sonst kann NVML abstürzen).</summary>
+    private unsafe InvalidOperationException Fail()
+    {
+        _shutdown();
+        return new InvalidOperationException();
     }
 
     private readonly bool _first;
@@ -478,7 +485,9 @@ public sealed class Nvml : IGpuSensors
     {
         foreach (var path in new[] { "nvml.dll", Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), @"NVIDIA Corporation\NVSMI\nvml.dll") })
         {
-            if (!NativeLibrary.TryLoad(path, out var lib)) continue;
+            // nur aus System32 bzw. dem festen NVIDIA-Ordner, nie aus dem aktuellen Ordner oder dem PATH
+            if (!(Path.IsPathRooted(path) ? NativeLibrary.TryLoad(path, out var lib)
+                                          : NativeLibrary.TryLoad(path, typeof(Nvml).Assembly, DllImportSearchPath.System32, out lib))) continue;
             try
             {
                 return new Nvml(lib, name);

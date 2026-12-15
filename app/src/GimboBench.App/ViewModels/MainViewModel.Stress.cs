@@ -36,7 +36,7 @@ public sealed partial class MainViewModel
     [ObservableProperty] private string _stressDetail = "";
 
     private StressState? _stress;
-    private DateTime _stressStart;
+    private readonly System.Diagnostics.Stopwatch _stressClock = new(); // nicht die Uhrzeit: Zeitumstellung und Uhrabgleich verschöben die Laufzeit
     private TimeSpan _stressLength;
     private CancellationTokenSource? _stressCts;
     private string _stressAbortReason = "";
@@ -95,7 +95,7 @@ public sealed partial class MainViewModel
         var mode = (CpuStressMode)Settings.StressCpuMode;
         var state = new StressState();
         _stress = state;
-        _stressStart = DateTime.Now;
+        _stressClock.Restart();
         _stressLength = Settings.StressMinutes > 0 ? TimeSpan.FromMinutes(Settings.StressMinutes) : Timeout.InfiniteTimeSpan;
         _stressAbortReason = "";
         StressCpuErrors = StressMemErrors = StressGpuErrors = StressVramErrors = StressDiskErrors = 0;
@@ -166,7 +166,7 @@ public sealed partial class MainViewModel
         }
         bool userStop = ct.IsCancellationRequested;
         bool early = userStop && _stressLength != Timeout.InfiniteTimeSpan;
-        var ran = DateTime.Now - _stressStart;
+        var ran = _stressClock.Elapsed;
         if (state.Errors > 0)
         {
             StressVerdict = L.T($"Fehler gefunden ({state.Errors:N0})", $"Errors found ({state.Errors:N0})");
@@ -202,7 +202,7 @@ public sealed partial class MainViewModel
     {
         var st = _stress;
         if (st == null || BusyKind != "stress") return;
-        var ran = DateTime.Now - _stressStart;
+        var ran = _stressClock.Elapsed;
         StressElapsed = $"{(int)ran.TotalHours:00}:{ran.Minutes:00}:{ran.Seconds:00}";
         if (_stressLength == Timeout.InfiniteTimeSpan)
         {

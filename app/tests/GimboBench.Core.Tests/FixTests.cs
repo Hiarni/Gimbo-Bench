@@ -182,6 +182,17 @@ public class FixTests
     }
 
     [Fact]
+    public void WorldDescriptionStaysInItsFolder()
+    {
+        var dir = @"C:\Gimbo\worlds\wald";
+        Assert.True(Bench.Worlds.WorldCatalog.Valid(new Bench.Worlds.WorldInfo { Id = "wald", Exe = @"Binaries\Wald.exe", Preview = "preview.jpg" }, dir));
+        Assert.False(Bench.Worlds.WorldCatalog.Valid(new Bench.Worlds.WorldInfo { Id = "wald", Exe = @"C:\Windows\System32\cmd.exe" }, dir));
+        Assert.False(Bench.Worlds.WorldCatalog.Valid(new Bench.Worlds.WorldInfo { Id = "wald", Exe = @"..\..\evil.exe" }, dir));
+        Assert.False(Bench.Worlds.WorldCatalog.Valid(new Bench.Worlds.WorldInfo { Id = "wald", Exe = "w.exe", Preview = @"\\server\share\p.jpg" }, dir));
+        Assert.False(Bench.Worlds.WorldCatalog.Valid(new Bench.Worlds.WorldInfo { Id = "wald\" -x", Exe = "w.exe" }, dir));
+    }
+
+    [Fact]
     public async Task UpdateRejectsWrongChecksumAndOlderVersion()
     {
         var dir = Directory.CreateTempSubdirectory("gimbo-update-test").FullName;

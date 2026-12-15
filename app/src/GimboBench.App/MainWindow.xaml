@@ -198,10 +198,10 @@
                 </StackPanel>
 
                 <StackPanel Grid.Column="2" VerticalAlignment="Top" Orientation="Horizontal">
-                    <Button Click="Screenshot_Click" Content="&#xE722;" FontSize="13" Style="{StaticResource Caption}" ToolTip="{local:T 'Bildschirmfoto dieser Seite: in die Zwischenablage und unter Bilder\\Gimbo Bench', 'Screenshot of this page: to the clipboard and Pictures\\Gimbo Bench'}" />
-                    <Button Click="Minimize_Click" Content="&#xE921;" Style="{StaticResource Caption}" />
-                    <Button x:Name="MaxButton" Click="Maximize_Click" Content="&#xE922;" Style="{StaticResource Caption}" />
-                    <Button Click="Close_Click" Content="&#xE8BB;" Style="{StaticResource CaptionClose}" />
+                    <Button Click="Screenshot_Click" Content="&#xE722;" FontSize="13" Style="{StaticResource Caption}" AutomationProperties.Name="{local:T 'Bildschirmfoto', 'Screenshot'}" ToolTip="{local:T 'Bildschirmfoto dieser Seite: in die Zwischenablage und unter Bilder\\Gimbo Bench', 'Screenshot of this page: to the clipboard and Pictures\\Gimbo Bench'}" />
+                    <Button Click="Minimize_Click" Content="&#xE921;" Style="{StaticResource Caption}" AutomationProperties.Name="{local:T 'Minimieren', 'Minimize'}" />
+                    <Button x:Name="MaxButton" Click="Maximize_Click" Content="&#xE922;" Style="{StaticResource Caption}" AutomationProperties.Name="{local:T 'Maximieren', 'Maximize'}" />
+                    <Button Click="Close_Click" Content="&#xE8BB;" Style="{StaticResource CaptionClose}" AutomationProperties.Name="{local:T 'Schließen', 'Close'}" />
                 </StackPanel>
             </Grid>
 
@@ -218,7 +218,7 @@
                 <StackPanel Orientation="Horizontal">
                     <Ellipse x:Name="NoticeDot" Width="8" Height="8" Margin="0,0,10,0" Fill="{StaticResource OkBrush}" />
                     <TextBlock Style="{StaticResource Body}" MaxWidth="760" Text="{Binding Notice}" TextWrapping="Wrap" />
-                    <Button Margin="14,0,0,0" Height="24" Padding="6,0" Click="CloseNotice_Click" Style="{StaticResource Ghost}" Background="Transparent" BorderBrush="Transparent">
+                    <Button Margin="14,0,0,0" Height="24" Padding="6,0" Click="CloseNotice_Click" Style="{StaticResource Ghost}" Background="Transparent" BorderBrush="Transparent" AutomationProperties.Name="{local:T 'Hinweis schließen', 'Close notice'}">
                         <ui:SymbolIcon FontSize="12" Symbol="Dismiss24" />
                     </Button>
                 </StackPanel>

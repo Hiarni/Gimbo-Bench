@@ -65,9 +65,9 @@ public sealed class AppSettings
     public bool CpuMulti { get; set; } = true;
 
     // GPU
-    public int GpuAdapter { get; set; } = -1; // alt (bis 1.5.1): Platz in der Windows-Liste, wird beim Start in GpuLuid übernommen
-    /// <summary>Gewählte Karte über ihre feste Kennung (die Reihenfolge ändert Windows, z. B. mit der Einstellung „Hohe Leistung“); 0 = schnellste.</summary>
-    public long GpuLuid { get; set; }
+    public int GpuAdapter { get; set; } = -1; // alt (bis 1.5.1): Platz in der Windows-Liste, wird beim Start in GpuKey übernommen
+    /// <summary>Gewählte Karte über ihre Gerätenummern (die Reihenfolge ändert Windows, z. B. mit der Einstellung „Hohe Leistung“); leer = schnellste.</summary>
+    public string GpuKey { get; set; } = "";
     public int GpuWidth { get; set; } = 2560;
     public int GpuHeight { get; set; } = 1440;
     public bool GpuFullscreen { get; set; }

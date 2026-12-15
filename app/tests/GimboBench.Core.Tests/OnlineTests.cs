@@ -52,7 +52,6 @@ public class OnlineTests
         Assert.DoesNotContain(perf, r => r.Value == "Stefans Gaming" || r.De == "Ladestand");
         Assert.Contains(perf, r => r.De == "Spielmodus");
         Assert.DoesNotContain(shared.Setup, g => g.Key == "smart");
-        Assert.Equal(DateTimeKind.Utc, shared.When.Kind);
         Assert.Equal("", shared.Note);
         Assert.DoesNotContain(shared.Setup, g => g.Key == "net");
         Assert.All(shared.Tests, t => Assert.Null(t.Series));

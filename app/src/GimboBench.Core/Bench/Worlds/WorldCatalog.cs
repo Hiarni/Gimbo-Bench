@@ -76,7 +76,7 @@ public static class WorldCatalog
                 try
                 {
                     var w = JsonSerializer.Deserialize<WorldInfo>(File.ReadAllText(file), Json);
-                    if (w is null || w.Id.Length == 0 || found.ContainsKey(w.Id)) continue;
+                    if (w is null || !Valid(w, dir) || found.ContainsKey(w.Id)) continue;
                     w.Folder = dir;
                     found[w.Id] = w;
                 }
@@ -87,6 +87,22 @@ public static class WorldCatalog
             }
         }
         return [.. found.Values.OrderBy(w => w.Id, StringComparer.Ordinal)];
+    }
+
+    /// <summary>
+    /// Nur Welten, deren Kennung harmlos ist (sie steht in den Startparametern) und deren Programm und Vorschaubild im eigenen Ordner liegen
+    /// (sonst startete eine Beschreibung ein beliebiges Programm oder lüde ein Bild von einer Netzwerkadresse).
+    /// </summary>
+    internal static bool Valid(WorldInfo w, string dir)
+    {
+        bool Inside(string rel)
+        {
+            if (rel.Length == 0) return true;
+            if (Path.IsPathRooted(rel)) return false;
+            var root = Path.GetFullPath(dir).TrimEnd('\\') + "\\";
+            return Path.GetFullPath(Path.Combine(dir, rel)).StartsWith(root, StringComparison.OrdinalIgnoreCase);
+        }
+        return System.Text.RegularExpressions.Regex.IsMatch(w.Id, "^[a-z0-9-]{1,40}$") && Inside(w.Exe) && Inside(w.Preview);
     }
 }
 
@@ -181,18 +197,32 @@ public static class WorldRunner
             WorkingDirectory = world.Folder,
         };
         using var p = Process.Start(psi) ?? throw new InvalidOperationException("Start failed");
+        Running = p;
+        // eine hängende Welt beendet sich nie: nach doppelter Flugzeit plus 3 Minuten (Laden der Shader) gilt sie als eingefroren
+        using var hang = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        if (!o.Loop) hang.CancelAfter(TimeSpan.FromSeconds(world.Seconds * 2 + 180));
         try
         {
-            await p.WaitForExitAsync(ct).ConfigureAwait(false);
+            await p.WaitForExitAsync(hang.Token).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
             try { p.Kill(true); } catch { }
-            return new WorldRunResult { Aborted = true };
+            return ct.IsCancellationRequested
+                ? new WorldRunResult { Aborted = true }
+                : new WorldRunResult { Error = L.T("Die Welt reagierte nicht mehr und wurde beendet.", "The world stopped responding and was closed.") };
+        }
+        finally
+        {
+            Running = null;
         }
         try
         {
-            if (!File.Exists(outFile)) return new WorldRunResult { Aborted = true };
+            // ohne Ergebnis und mit Fehlercode: abgestürzt (Esc beendet die Welt mit Code 0)
+            if (!File.Exists(outFile))
+                return p.ExitCode != 0
+                    ? new WorldRunResult { Error = L.T($"Die Welt ist abgestürzt (Code {p.ExitCode}).", $"The world crashed (code {p.ExitCode}).") }
+                    : new WorldRunResult { Aborted = true };
             var r = JsonSerializer.Deserialize<WorldRunResult>(File.ReadAllText(outFile), WorldCatalog.Json) ?? new WorldRunResult { Aborted = true };
             if (r.FrameMs.Count == 0 && r.Error is null) r.Aborted = true;
             return r;
@@ -201,6 +231,14 @@ public static class WorldRunner
         {
             try { File.Delete(outFile); } catch { }
         }
+    }
+
+    /// <summary>Die laufende Welt; beim Beenden der App wird sie mit beendet.</summary>
+    public static Process? Running { get; private set; }
+
+    public static void KillRunning()
+    {
+        try { Running?.Kill(true); } catch { }
     }
 
     public static bool IsReference(WorldRunOptions o) => o.Width == 2560 && o.Height == 1440 && o.Quality == 2 && o.Scaling == 100 && o.RayTracing && o.Upscaler == 0;

@@ -153,7 +153,8 @@ public sealed unsafe class Adl : IGpuSensors
         {
             double temp = double.NaN, hot = double.NaN, memTemp = double.NaN, mhz = double.NaN, mem = double.NaN, load = double.NaN, fan = double.NaN, power = double.NaN;
             var log = new PmLogOutput();
-            if (_pmlog != null && _pmlog(_ctx, _index, &log) == 0)
+            bool pmlog = _pmlog != null && _pmlog(_ctx, _index, &log) == 0;
+            if (pmlog)
             {
                 var l = &log;
                 temp = S(l, SensorTempEdge);
@@ -167,7 +168,8 @@ public sealed unsafe class Adl : IGpuSensors
                 power = S(l, SensorBoardPower); // ab RX 7000 die ganze Karte, sonst nur der Chip
                 if (double.IsNaN(power)) power = S(l, SensorAsicPower);
             }
-            else
+            // ältere Karten können „in Ordnung“ ohne einen einzigen Wert melden: dann der alte Weg
+            if (!pmlog || double.IsNaN(temp) && double.IsNaN(mhz))
             {
                 // ältere Karten (Polaris, Vega 10 und davor)
                 var t = new Temperature { Size = sizeof(Temperature) };

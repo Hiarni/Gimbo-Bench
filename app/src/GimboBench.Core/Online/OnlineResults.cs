@@ -278,7 +278,6 @@ public static class OnlineResults
         var copy = JsonSerializer.Deserialize<BenchRun>(JsonSerializer.Serialize(run, Json), Json)!;
         copy.Note = "";
         copy.Imported = false;
-        copy.When = run.When.ToUniversalTime(); // ohne Abstand zur Weltzeit, der verriete die Gegend
         copy.Tests = copy.Tests.Where(t => t.Ok && Scoring.Reference.ContainsKey(t.Id)).ToList();
         foreach (var t in copy.Tests)
         {

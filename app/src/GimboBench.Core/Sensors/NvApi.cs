@@ -16,13 +16,20 @@ public static unsafe class NvApi
     private static nint _gpu;
     private static bool _tried;
 
+    private static readonly object Gate = new();
+
     private static bool Init()
+    {
+        lock (Gate) return InitOnce();
+    }
+
+    private static bool InitOnce()
     {
         if (_tried) return _gpu != 0;
         _tried = true;
         try
         {
-            if (!NativeLibrary.TryLoad("nvapi64.dll", out var lib)) return false;
+            if (!NativeLibrary.TryLoad("nvapi64.dll", typeof(NvApi).Assembly, DllImportSearchPath.System32, out var lib)) return false;
             _qi = NativeLibrary.GetExport(lib, "nvapi_QueryInterface");
             var qi = (delegate* unmanaged<uint, nint>)_qi;
             var init = qi(0x0150E828);
@@ -30,7 +37,8 @@ public static unsafe class NvApi
             if (init == 0 || enumGpus == 0 || ((delegate* unmanaged<int>)init)() != 0) return false;
             var handles = stackalloc nint[64];
             uint n = 0;
-            if (((delegate* unmanaged<nint*, uint*, int>)enumGpus)(handles, &n) != 0 || n == 0) return false;
+            // nur bei genau einer NVIDIA-Karte: ihre Reihenfolge muss nicht der von NVML entsprechen, Werte einer anderen Karte wären falsch
+            if (((delegate* unmanaged<nint*, uint*, int>)enumGpus)(handles, &n) != 0 || n != 1) return false;
             _gpu = handles[0];
             return true;
         }
