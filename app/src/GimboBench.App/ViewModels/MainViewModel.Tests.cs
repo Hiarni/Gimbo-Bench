@@ -235,6 +235,7 @@ public sealed partial class MainViewModel
 
     private Task<List<TestResult>> CpuCore(CancellationToken ct, double from, double to)
     {
+        if (Settings.CpuSeconds < 10) _standardKinds.ExceptWith(["cpu", "all"]); // erst jetzt gelesen: während des Laufs verkürzt = nicht teilbar
         var bench = new CpuBench
         {
             Seconds = Settings.CpuSeconds,
@@ -248,7 +249,17 @@ public sealed partial class MainViewModel
     }
 
     [RelayCommand]
-    private Task RunCpu() => Guard("cpu", L.T("Prozessor-Test", "Processor test"), async ct =>
+    private Task RunCpu()
+    {
+        if (!Settings.CpuSingle && !Settings.CpuMulti)
+        {
+            Notice = L.T("Bitte „Ein Kern“ oder „Alle Kerne“ wählen.", "Please pick “Single core” or “All cores”.");
+            return Task.CompletedTask;
+        }
+        return RunCpuChecked();
+    }
+
+    private Task RunCpuChecked() => Guard("cpu", L.T("Prozessor-Test", "Processor test"), async ct =>
     {
         ResetRows(CpuSingleRows.Concat(CpuMultiRows));
         ResetLive("");
@@ -334,6 +345,7 @@ public sealed partial class MainViewModel
 
     private Task<List<TestResult>> DiskCore(CancellationToken ct, double from, double to)
     {
+        if (!Settings.StandardMeasuring("disk")) _standardKinds.ExceptWith(["disk", "all"]); // erst jetzt gelesen: während des Laufs verkleinert = nicht teilbar
         var drive = DriveIndex >= 0 && DriveIndex < _driveRoots.Count ? _driveRoots[DriveIndex] : Path.GetPathRoot(Environment.SystemDirectory)!;
         var bench = new DiskBench { Drive = drive, SizeMb = Settings.DiskSizeMb, Seconds = Settings.DiskSeconds, Write = Settings.DiskWrite };
         var ctx = Ctx(ct, from, to);

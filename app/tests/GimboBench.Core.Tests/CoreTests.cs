@@ -188,4 +188,15 @@ public class SettingsTests
         Assert.Equal(2, s.StressCpuMode);
         Assert.Equal(105, s.StressGpuTempLimit);
     }
+
+    [Fact]
+    public void OldCpuLimitIsRaisedOnce()
+    {
+        var s = new AppSettings { StressCpuTempLimit = 95 }; // wie eine Datei vor 1.5.2
+        s.Clamp();
+        Assert.Equal(100, s.StressCpuTempLimit);
+        s.StressCpuTempLimit = 95; // danach bewusst gewählt
+        s.Clamp();
+        Assert.Equal(95, s.StressCpuTempLimit);
+    }
 }

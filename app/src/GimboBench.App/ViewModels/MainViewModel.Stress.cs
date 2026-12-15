@@ -47,8 +47,8 @@ public sealed partial class MainViewModel
 
     partial void OnStressCpuChanged(bool value) => OnPropertyChanged(nameof(StressPreset));
     partial void OnStressMemChanged(bool value) => OnPropertyChanged(nameof(StressPreset));
-    partial void OnStressGpuChanged(bool value) => OnPropertyChanged(nameof(StressPreset));
-    partial void OnStressVramChanged(bool value) => OnPropertyChanged(nameof(StressPreset));
+    partial void OnStressGpuChanged(bool value) { OnPropertyChanged(nameof(StressPreset)); OnPropertyChanged(nameof(GpuTempMissing)); }
+    partial void OnStressVramChanged(bool value) { OnPropertyChanged(nameof(StressPreset)); OnPropertyChanged(nameof(GpuTempMissing)); }
     partial void OnStressDiskChanged(bool value) => OnPropertyChanged(nameof(StressPreset));
 
     /// <summary>Dauer des Stabilitätstests in Minuten (0 = endlos); über das ViewModel, damit die markierte Vorgabe mitgeht.</summary>
@@ -254,20 +254,19 @@ public sealed partial class MainViewModel
             StressDetail = st.FirstError ?? "";
             if (Settings.StressStopOnError) _stressCts?.Cancel();
         }
-        // erst über der Grenze: viele Prozessoren regeln unter Last genau auf ihre Höchsttemperatur, das ist kein Fehler
-        if (!double.IsNaN(s.CpuTemp) && s.CpuTemp > Settings.StressCpuTempLimit)
+        // erst über der Grenze und in ganzen Grad: viele Prozessoren regeln unter Last genau auf ihre Höchsttemperatur,
+        // Ryzen meldet dabei in 0,125-°C-Schritten (95,125 bei 95 °C), das ist kein Fehler
+        if (!double.IsNaN(s.CpuTemp) && Math.Floor(s.CpuTemp) > Settings.StressCpuTempLimit)
         {
-            _stressAbortReason = L.T($"Prozessor erreichte {s.CpuTemp:0} °C (Grenze {Settings.StressCpuTempLimit} °C).", $"Processor reached {s.CpuTemp:0} °C (limit {Settings.StressCpuTempLimit} °C).")
-                + (Settings.StressCpuTempLimit < 100
-                    ? L.T(" Ryzen 7000/9000 und viele Intel-Prozessoren regeln bis 95–100 °C absichtlich; die Grenze lässt sich in den Einstellungen anheben.",
-                          " Ryzen 7000/9000 and many Intel processors regulate up to 95–100 °C on purpose; the limit can be raised in the settings.")
-                    : "");
+            _stressAbortReason = L.T($"Prozessor erreichte {Math.Floor(s.CpuTemp):0} °C (Grenze {Settings.StressCpuTempLimit} °C).", $"Processor reached {Math.Floor(s.CpuTemp):0} °C (limit {Settings.StressCpuTempLimit} °C).")
+                + L.T(" Viele Prozessoren regeln absichtlich bis 95–110 °C; die Grenze lässt sich in den Einstellungen anheben.",
+                      " Many processors regulate up to 95–110 °C on purpose; the limit can be raised in the settings.");
             _stressCts?.Cancel();
         }
-        if ((StressGpu || StressVram) && !double.IsNaN(s.GpuTemp) && s.GpuTemp > Settings.StressGpuTempLimit)
+        if ((StressGpu || StressVram) && !double.IsNaN(s.GpuTemp) && Math.Floor(s.GpuTemp) > Settings.StressGpuTempLimit)
         {
-            _stressAbortReason = L.T($"Grafikkarte erreichte {s.GpuTemp:0} °C (Grenze {Settings.StressGpuTempLimit} °C).",
-                                     $"Graphics card reached {s.GpuTemp:0} °C (limit {Settings.StressGpuTempLimit} °C).");
+            _stressAbortReason = L.T($"Grafikkarte erreichte {Math.Floor(s.GpuTemp):0} °C (Grenze {Settings.StressGpuTempLimit} °C).",
+                                     $"Graphics card reached {Math.Floor(s.GpuTemp):0} °C (limit {Settings.StressGpuTempLimit} °C).");
             _stressCts?.Cancel();
         }
     }

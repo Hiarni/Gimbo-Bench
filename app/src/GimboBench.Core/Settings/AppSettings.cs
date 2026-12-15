@@ -113,6 +113,9 @@ public sealed class AppSettings
     /// 100: Ryzen 7000/9000 regeln ab Werk auf 95 °C, viele Intel auf 100 °C; darunter bräche der Test im Normalbetrieb ab.</summary>
     public int StressCpuTempLimit { get; set; } = 100;
 
+    /// <summary>Einmalig: die alte Vorgabe 95 °C auf 100 °C gehoben (false in Dateien vor 1.5.2).</summary>
+    public bool CpuLimitRaised { get; set; }
+
     // Ergebnisse
     public int HistoryKeep { get; set; } = 200;
 
@@ -223,6 +226,12 @@ public sealed class AppSettings
         StressMemPercent = Math.Clamp(StressMemPercent, 10, 90);
         StressGpuTempLimit = Math.Clamp(StressGpuTempLimit, 60, 105);
         StressCpuTempLimit = Math.Clamp(StressCpuTempLimit, 60, 110);
+        if (!CpuLimitRaised)
+        {
+            // die alte Vorgabe brach Ryzen 7000/9000 im Normalbetrieb ab; wer danach bewusst 95 wählt, behält sie
+            if (StressCpuTempLimit == 95) StressCpuTempLimit = 100;
+            CpuLimitRaised = true;
+        }
         HistoryKeep = Math.Clamp(HistoryKeep, 10, 5000);
     }
 

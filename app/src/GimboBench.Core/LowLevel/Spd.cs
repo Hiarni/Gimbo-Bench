@@ -1,4 +1,3 @@
-using System.Management;
 using System.Text;
 using GimboBench.Core.SystemInfo;
 using GimboBench.Core.Util;

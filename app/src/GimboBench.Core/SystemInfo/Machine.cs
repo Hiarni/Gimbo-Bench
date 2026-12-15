@@ -394,7 +394,9 @@ public sealed class Machine
     internal static IEnumerable<ManagementBaseObject> Query(string wql, string scope = @"root\cimv2")
     {
         // Zeitlimit: ein kaputtes WMI oder ein hängender Speicher-Anbieter hängt sonst ohne Ende (Laufwerke, TPM, Speichermodule)
-        using var s = new ManagementObjectSearcher(new ManagementScope(scope), new ObjectQuery(wql), new System.Management.EnumerationOptions { Timeout = TimeSpan.FromSeconds(5) });
+        // der Speicher-Anbieter braucht nach dem Hochfahren oder mit schlafender Festplatte länger: dort 30 s, sonst blieben die Laufwerke leer
+        var timeout = TimeSpan.FromSeconds(scope == StorageNs ? 30 : 5);
+        using var s = new ManagementObjectSearcher(new ManagementScope(scope), new ObjectQuery(wql), new System.Management.EnumerationOptions { Timeout = timeout });
         foreach (var o in s.Get()) yield return o;
     }
 

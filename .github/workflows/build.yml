@@ -103,6 +103,8 @@ jobs:
             $iscc = Find-Iscc
           }
           if (-not $iscc) { throw 'Inno Setup (ISCC.exe) nicht gefunden' }
+          $innoVer = (Get-Item $iscc).VersionInfo.ProductVersion
+          if ($innoVer -notlike '6.7.1*') { throw "Inno Setup $innoVer statt 6.7.1" }
           [xml]$proj = Get-Content 'app/src/GimboBench.App/GimboBench.App.csproj' -Raw -Encoding utf8
           $ver = @($proj.Project.PropertyGroup | ForEach-Object { $_.Version } | Where-Object { $_ }) | Select-Object -First 1
           & $iscc "/DAppVersion=$ver" "/DSourceDir=..\publish" 'installer\GimboBench.iss'

@@ -311,14 +311,15 @@ public static partial class AppUpdate
     {
         var old = exePath + ".old";
         MoveAsideOld(old);
-        File.Move(exePath, old);
+        MoveWithRetry(exePath, old);
         try
         {
-            File.Move(newExe, exePath);
+            MoveWithRetry(newExe, exePath);
         }
         catch
         {
-            File.Move(old, exePath);
+            // die alte zurück; scheitert auch das, geht die ursprüngliche Ausnahme weiter (Unswap beim nächsten Start)
+            try { MoveWithRetry(old, exePath); } catch { }
             throw;
         }
     }

@@ -70,7 +70,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         Categories[0].Hardware = m.CpuName;
         Categories[1].Hardware = m.GpuSummary;
         Categories[2].Hardware = m.RamSummary;
-        Categories[3].Hardware = (m.Disks.FirstOrDefault(d => d.Letters.Contains("C:")) ?? m.Disks.FirstOrDefault())?.Model ?? "";
+        var sys = Path.GetPathRoot(Environment.SystemDirectory)!.TrimEnd('\\'); // wie LoadDrives: das Systemlaufwerk, nicht fest „C:“
+        Categories[3].Hardware = (m.Disks.FirstOrDefault(d => d.Letters.Contains(sys, StringComparison.OrdinalIgnoreCase)) ?? m.Disks.FirstOrDefault())?.Model ?? "";
         LoadDrives();
         LoadGpuAdapters();
         LoadWorlds();
@@ -216,9 +217,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             Os = m.Os,
             TestVersion = Scoring.TestVersion,
             StandardSettings = _standardKinds.Contains(kind),
-            Setup = SystemDetails.Snapshot((Demo ? m.Groups() : SystemDetails.Fresh(m.Groups())).Concat(LowLevelForResults())),
             Tests = results,
         };
+        run.Setup = SystemDetails.Snapshot((Demo ? m.Groups() : SystemDetails.Fresh(m.Groups(), run.Gpu)).Concat(LowLevelForResults()));
         if (_clocks.ToGroup() is { } clock) run.Setup.Insert(0, clock);
         if (results.Count > 0 && !Demo)
         {
@@ -343,7 +344,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     /// <summary>Kein Temperaturwert: dann greift die Grenze im Stresstest nicht (Helfer fehlt, Prozessor nicht unterstützt, Helfer ausgefallen).</summary>
     public bool CpuTempMissing => !Demo && double.IsNaN(Latest.CpuTemp);
 
-    public bool GpuTempMissing => !Demo && double.IsNaN(Latest.GpuTemp);
+    public bool GpuTempMissing => !Demo && (StressGpu || StressVram) && double.IsNaN(Latest.GpuTemp); // die Grafikgrenze gilt nur mit Grafiklast
 
     private void OnSensors(SensorSnapshot s)
     {

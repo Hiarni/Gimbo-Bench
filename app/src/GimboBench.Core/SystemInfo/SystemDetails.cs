@@ -47,7 +47,8 @@ public static class SystemDetails
     /// Die beim Start gelesenen Gruppen, aber Energie-Einstellungen und Bildschirme frisch: beides ändert sich ohne Neustart
     /// (Energiesparplan, Netzteil/Akku, HDR, Auflösung), und ein Ergebnis soll den Stand der Messung zeigen.
     /// </summary>
-    public static List<InfoGroup> Fresh(IReadOnlyList<InfoGroup> groups)
+    /// <param name="gpu">getestete Karte; weicht sie von der Übersicht ab (von Hand gewählt), die Grafik-Details dieser Karte</param>
+    public static List<InfoGroup> Fresh(IReadOnlyList<InfoGroup> groups, string? gpu = null)
     {
         List<InfoGroup>? displays;
         try { displays = DisplayDetails.Read(); } catch { displays = null; }
@@ -57,6 +58,8 @@ public static class SystemDetails
         {
             // VBS über WMI nicht neu fragen: ändert sich nur mit einem Neustart, und das hier läuft beim Speichern im Fenster-Thread
             if (g.Key == "perf") list.Add(Safe("perf", g.De, g.En, g.Headline, ng => Performance(ng, g)));
+            else if (g.Key == "gpu" && !string.IsNullOrEmpty(gpu) && !string.Equals(gpu, g.Headline, StringComparison.OrdinalIgnoreCase))
+                list.Add(Safe("gpu", g.De, g.En, gpu, ng => Gpu(gpu, ng)));
             else if (g.Key.StartsWith("display", StringComparison.Ordinal) && displays != null)
             {
                 if (!displaysDone) list.AddRange(displays);
@@ -74,7 +77,7 @@ public static class SystemDetails
         {
             Safe("cpu", "Prozessor", "Processor", m.CpuName, g => Cpu(m, g)),
             Safe("ram", "Arbeitsspeicher", "Memory", m.RamSummary, g => Ram(m, g)),
-            Safe("gpu", "Grafik", "Graphics", m.GpuSummary, g => Gpu(m, g)),
+            Safe("gpu", "Grafik", "Graphics", m.GpuSummary, g => Gpu(m.GpuSummary, g)),
             Safe("board", "Mainboard und Firmware", "Motherboard and firmware", m.Board, Board),
             Safe("battery", "Akku", "Battery", "", Battery),
             Safe("disk", "Laufwerke", "Drives", m.Disks.Count > 0 ? L.T($"{m.Disks.Count} Datenträger", $"{m.Disks.Count} drives") : "", Disks),
@@ -306,7 +309,7 @@ public static class SystemDetails
 
     // ------------------------------------------------------------------ Grafik
 
-    private static void Gpu(Machine m, InfoGroup g)
+    private static void Gpu(string tested, InfoGroup g)
     {
         int i = 0;
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -322,8 +325,8 @@ public static class SystemDetails
             g.Add("Treiberversion (Windows)" + prefix, "Driver version (Windows)" + prefix,
                 Str(o["DriverVersion"]) + Fmt.WmiDate(date), true);
         }
-        // die Karte, die im Ergebnis steht: bei mehreren NVIDIA-Karten sonst die erste am PCI-Bus (oft die kleine für den zweiten Bildschirm)
-        using var nv = Sensors.Nvml.TryOpen(m.GpuSummary);
+        // die getestete Karte: bei mehreren NVIDIA-Karten sonst die erste am PCI-Bus (oft die kleine für den zweiten Bildschirm)
+        using var nv = Sensors.Nvml.TryOpen(tested);
         if (nv != null)
             foreach (var (de, en, v, adv) in nv.Details()) g.Add(de, en, v, adv);
         else

@@ -113,3 +113,5 @@ Type: files; Name: "{app}\.gimbo-update-*"
 Type: files; Name: "{app}\.gimbo-schreibtest-*"
 ; entpackte Laufzeit-Dateien der EXE (eine Kopie je Version); der Ordner heißt wie die EXE ohne Endung
 Type: filesandordirs; Name: "{%TEMP}\.net\Gimbo Bench"
+; .NET nimmt zuerst TMP (meist derselbe Ordner wie TEMP)
+Type: filesandordirs; Name: "{%TMP}\.net\Gimbo Bench"
