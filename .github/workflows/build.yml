@@ -96,15 +96,16 @@ jobs:
         run: |
           # immer die feste Version (ein neues Inno Setup kann das Skript anders bauen); nur laden, wenn der Runner eine andere mitbringt
           function Find-Iscc { @("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1 }
-          $iscc = Find-Iscc
-          if (-not $iscc -or (Get-Item $iscc).VersionInfo.ProductVersion -notlike '6.7.1*') {
+          # Version laut Chocolatey ("innosetup|6.7.1"); ISCC.exe selbst meldet als ProductVersion nur 0.0.0.0
+          function Inno-Version { (choco list innosetup --exact --limit-output) -replace '^innosetup\|', '' }
+          if (-not (Find-Iscc) -or (Inno-Version) -ne '6.7.1') {
             choco install innosetup --version 6.7.1 --allow-downgrade --force --no-progress -y | Out-Null
             if ($LASTEXITCODE -ne 0) { throw "Inno Setup 6.7.1 ließ sich nicht installieren (Exit-Code $LASTEXITCODE)" }
-            $iscc = Find-Iscc
           }
+          $iscc = Find-Iscc
           if (-not $iscc) { throw 'Inno Setup (ISCC.exe) nicht gefunden' }
-          $innoVer = (Get-Item $iscc).VersionInfo.ProductVersion
-          if ($innoVer -notlike '6.7.1*') { throw "Inno Setup $innoVer statt 6.7.1" }
+          $innoVer = Inno-Version
+          if ($innoVer -ne '6.7.1') { throw "Inno Setup '$innoVer' statt 6.7.1" }
           [xml]$proj = Get-Content 'app/src/GimboBench.App/GimboBench.App.csproj' -Raw -Encoding utf8
           $ver = @($proj.Project.PropertyGroup | ForEach-Object { $_.Version } | Where-Object { $_ }) | Select-Object -First 1
           & $iscc "/DAppVersion=$ver" "/DSourceDir=..\publish" 'installer\GimboBench.iss'
