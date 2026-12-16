@@ -34,7 +34,7 @@ Prozessor · Grafik · Arbeitsspeicher · Laufwerk · Punkte für jeden Test · 
 | Bereich | Was es tut |
 |---|---|
 | **Prozessor** | Vier echte Arbeitslasten, je mit einem Kern und mit allen Kernen: Pfadverfolgung mit Live-Bild, Packen und Entpacken, Vektor-Physik (AVX), Verschlüsselung (AES, SHA). Jedes Ergebnis wird geprüft. Vor Prozessor-, Grafik- und Komplett-Test eine einstellbare Aufwärmphase, damit ein kalter Start nicht besser abschneidet |
-| **Grafik** | Rechenleistung (FP32) und Bandbreite des Grafikspeichers über DirectX 11, bei mehreren Grafikkarten wählbar. Dazu die 3D-Weltenreise mit Unreal Engine 5: eine Kamerafahrt durch fünf Zonen auf echten Geländedaten (Bergwald mit Wasserfall und Tieren mit Fell, Steilküste im Gewitter, Hochland im Schnee, Canyon mit Sandsturm und Sprengung, Industriestadt bei Nacht im Regen) mit Nanite, Lumen und Raytracing, Hochskalierung und Wetter, am Ende ein Gesamtergebnis und jede Zone im Detail (FPS, 1 % und 0,1 % Tief, Ruckler, auffällige Stellen je Szene) |
+| **Grafik** | Rechenleistung (FP32) und Bandbreite des Grafikspeichers über DirectX 11, bei mehreren Grafikkarten wählbar. Dazu die 3D-Weltenreise mit Unreal Engine 5: eine Kamerafahrt durch fünf Zonen auf echten Geländedaten (Bergwald mit Wasserfall und Tieren mit Fell, Steilküste im Gewitter, Hochland im Schnee, Canyon mit Sandsturm und Sprengung, Industriestadt bei Nacht im Regen) mit Nanite, Lumen und Raytracing, Hochskalierung und Wetter, am Ende ein Gesamtergebnis und jede Zone im Detail (FPS, 1 % und 0,1 % Tief, Ruckler, auffällige Stellen je Szene). Der genaue Bericht zeigt unter der Maus Zeit, Zone, Szene und Bildzeit, lässt sich zoomen, listet jede Szene und jeden Ruckler, zeigt die Verteilung der Bildzeiten und speichert alles als HTML-Seite oder CSV für Excel |
 | **Arbeitsspeicher** | Lesen, Schreiben und Kopieren mit allen Kernen, Latenz und Latenz-Kurve über alle Cache-Stufen |
 | **Laufwerk** | Große Dateien und kleine 4-KB-Blöcke, je mit vielen oder einzelnen Aufträgen, Lesen und Schreiben, direkt am Windows-Zwischenspeicher vorbei |
 | **Stabilität** | Prozessor (mehrere Lastarten), Grafik, Grafikspeicher und Laufwerk einzeln oder zusammen, Burn-in, feste oder endlose Dauer, Rechenfehler werden erkannt, Abbruch bei Überschreiten der Temperaturgrenze (ab Werk 100 °C, einstellbar). Live-Kurven für Last, Takt, Temperatur und Leistung von Prozessor und Grafikkarte, mit Hotspot und Temperatur des Grafikspeichers. Grafikkarten von NVIDIA, AMD und Intel liefern ihre Werte über die Schnittstelle ihres Treibers, immer von der Karte, die getestet wird; andere Grafik zeigt Last und Grafikspeicher |
@@ -88,6 +88,10 @@ Prozessor · Grafik · Arbeitsspeicher · Laufwerk · Punkte für jeden Test · 
 <tr>
 <td width="50%"><img src="docs/screenshots/system-smart.png" alt="Laufwerkszustand"><br><sub><b>Laufwerkszustand (SMART)</b></sub></td>
 <td width="50%"><img src="docs/screenshots/settings.png" alt="Einstellungen"><br><sub><b>Einstellungen</b></sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/screenshots/gpu-report.png" alt="Bericht der Weltenreise"><br><sub><b>Weltenreise · genauer Bericht mit Zoom und Export (Beispiel)</b></sub></td>
+<td width="50%"><img src="docs/screenshots/gpu-report-zone.png" alt="Bericht einer Zone"><br><sub><b>Bericht einer Zone · Szenen und Verteilung (Beispiel)</b></sub></td>
 </tr>
 </table>
 

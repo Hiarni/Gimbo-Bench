@@ -18,6 +18,9 @@ public static class L
     // Sprache des Systems beim Start merken: das Programm stellt die Thread-Kultur danach selbst um.
     public static readonly bool SystemGerman = DetectSystem();
 
+    // Regionseinstellungen von Windows beim Start (Listentrennzeichen, Dezimalzeichen) für Dateien wie CSV, die Excel öffnet
+    public static readonly CultureInfo Region = CultureInfo.CurrentCulture;
+
     public static bool German { get; private set; } = SystemGerman;
 
     public static CultureInfo Culture => German ? DeCulture : EnCulture;

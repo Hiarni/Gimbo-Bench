@@ -229,6 +229,14 @@
                         </Border>
                         <TextBlock Margin="0,8,0,0" HorizontalAlignment="Right" Style="{StaticResource Muted}" FontSize="12" Foreground="{StaticResource Text3}" Text="{Binding WhenText}" />
                     </StackPanel>
+                    <Button Margin="0,0,16,0" DockPanel.Dock="Right" VerticalAlignment="Top" Style="{StaticResource Ghost}"
+                            Command="{Binding DataContext.OpenTourReportCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                            ToolTip="{local:T 'Alle Szenen, alle Ruckler, Verteilung der Bildzeiten, Zoom, Export als HTML und CSV.', 'All scenes, all stutters, frame time distribution, zoom, export as HTML and CSV.'}">
+                        <StackPanel Orientation="Horizontal">
+                            <ui:SymbolIcon Margin="0,0,8,0" FontSize="15" Symbol="DataArea24" />
+                            <TextBlock Text="{local:T 'Genauer Bericht', 'Detailed report'}" />
+                        </StackPanel>
+                    </Button>
                     <StackPanel>
                         <TextBlock Style="{StaticResource Caps}" Text="{local:T 'ERGEBNIS DER WELTENREISE', 'WORLD TOUR RESULT'}" />
                         <TextBlock Margin="0,4,0,0" Style="{StaticResource H2}" FontSize="18" Text="{Binding SettingsText}" />
@@ -284,7 +292,7 @@
                             </StackPanel>
                             <TextBlock Style="{StaticResource Muted}" FontSize="11.5" Foreground="{StaticResource Text3}" Text="{local:T 'Bildzeit je Bild in ms, Linie = Schnitt, Schleier = Spitzen. Unten ist besser.', 'Frame time per frame in ms, line = average, haze = peaks. Lower is better.'}" />
                         </DockPanel>
-                        <c:TourChart Height="190" Data="{Binding Chart}" />
+                        <c:TourChart Height="190" Data="{Binding Chart}" ClickCommand="{Binding DataContext.OpenTourReportCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
                     </StackPanel>
                 </Border>
 
@@ -362,7 +370,7 @@
                                                 <ColumnDefinition Width="20" />
                                                 <ColumnDefinition Width="*" />
                                             </Grid.ColumnDefinitions>
-                                            <c:TourChart Height="70" VerticalAlignment="Top" Labels="False" Data="{Binding Chart}" Style="{StaticResource ChartBlock}" />
+                                            <c:TourChart Height="70" VerticalAlignment="Top" Labels="False" Data="{Binding Chart}" Style="{StaticResource ChartBlock}" ClickCommand="{Binding DataContext.OpenTourZoneCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
                                             <StackPanel Style="{StaticResource SideBlock}">
                                             <TextBlock Margin="0,0,0,6" Style="{StaticResource Caps}" Text="{local:T 'AUFFÄLLIGE STELLEN', 'NOTABLE MOMENTS'}" />
                                             <ItemsControl ItemsSource="{Binding Moments}" Focusable="False">

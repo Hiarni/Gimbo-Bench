@@ -34,7 +34,7 @@ Processor · Graphics · Memory · Drive · Points for every test · Comparison 
 | Area | What it does |
 |---|---|
 | **Processor** | Four real workloads, each on one core and on all cores: path tracing with a live image, compression and decompression, vector physics (AVX), encryption (AES, SHA). Every result is verified. An adjustable warm-up before processor, graphics and full benchmarks, so a cold start does not score better |
-| **Graphics** | Compute power (FP32) and video memory bandwidth via DirectX 11, selectable when there are several graphics cards. Plus the 3D world tour built with Unreal Engine 5: one camera flight through five zones on real terrain data (mountain forest with a waterfall and furry animals, cliff coast in a thunderstorm, snowy highland, canyon with a sandstorm and a blast, industrial city at night in the rain) with Nanite, Lumen and ray tracing, upscaling and weather, ending with an overall result and every zone in detail (FPS, 1% and 0.1% low, stutters, notable moments per scene) |
+| **Graphics** | Compute power (FP32) and video memory bandwidth via DirectX 11, selectable when there are several graphics cards. Plus the 3D world tour built with Unreal Engine 5: one camera flight through five zones on real terrain data (mountain forest with a waterfall and furry animals, cliff coast in a thunderstorm, snowy highland, canyon with a sandstorm and a blast, industrial city at night in the rain) with Nanite, Lumen and ray tracing, upscaling and weather, ending with an overall result and every zone in detail (FPS, 1% and 0.1% low, stutters, notable moments per scene). The detailed report shows time, zone, scene and frame time under the mouse, can be zoomed, lists every scene and every stutter, shows the frame time distribution and saves everything as an HTML page or a CSV for Excel |
 | **Memory** | Read, write and copy on all cores, latency and a latency curve across all cache levels |
 | **Drive** | Large files and small 4 KB blocks, each with many or single requests, read and write, bypassing the Windows cache |
 | **Stability** | Processor (several load types), graphics, video memory and drive alone or together, burn-in, fixed or endless duration, calculation errors are detected, stops when the temperature limit is exceeded (100 °C by default, adjustable). Live charts for load, clock, temperature and power of processor and graphics card, with hotspot and video memory temperature. Graphics cards from NVIDIA, AMD and Intel deliver their values through their driver's interface, always from the card being tested; other graphics show load and video memory |
@@ -88,6 +88,10 @@ Processor · Graphics · Memory · Drive · Points for every test · Comparison 
 <tr>
 <td width="50%"><img src="docs/screenshots/en/system-smart.png" alt="Drive health"><br><sub><b>Drive health (SMART)</b></sub></td>
 <td width="50%"><img src="docs/screenshots/en/settings.png" alt="Settings"><br><sub><b>Settings</b></sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/screenshots/en/gpu-report.png" alt="World tour report"><br><sub><b>World tour · detailed report with zoom and export (example)</b></sub></td>
+<td width="50%"><img src="docs/screenshots/en/gpu-report-zone.png" alt="Report of one zone"><br><sub><b>Report of one zone · scenes and distribution (example)</b></sub></td>
 </tr>
 </table>
 

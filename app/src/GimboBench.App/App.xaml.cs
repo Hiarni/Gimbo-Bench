@@ -248,6 +248,16 @@ public partial class App : Application
         return null;
     }
 
+    private static IEnumerable<T> Descendants<T>(DependencyObject root) where T : DependencyObject
+    {
+        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var c = VisualTreeHelper.GetChild(root, i);
+            if (c is T t) yield return t;
+            foreach (var d in Descendants<T>(c)) yield return d;
+        }
+    }
+
     private static T? FindAncestor<T>(DependencyObject d) where T : DependencyObject
     {
         for (var p = VisualTreeHelper.GetParent(d); p != null; p = VisualTreeHelper.GetParent(p))
@@ -439,7 +449,7 @@ public partial class App : Application
             await _vm!.StartAsync();
             _vm.ApplyDemoLive();
             string suffix = L.German ? "" : "-en";
-            foreach (var shot in new[] { "home", "cpu", "gpu", "gpu-tour", "gpu-worlds", "mem", "disk", "stress", "results", "results-system", "results-compare", "results-similar", "online", "system", "system-adv", "system-ram", "system-oc", "system-gpu", "system-smart", "settings" })
+            foreach (var shot in new[] { "home", "cpu", "gpu", "gpu-tour", "gpu-worlds", "gpu-report", "gpu-report-zone", "mem", "disk", "stress", "results", "results-system", "results-compare", "results-similar", "online", "system", "system-adv", "system-ram", "system-oc", "system-gpu", "system-smart", "settings" })
             {
                 var page = shot.Split('-')[0];
                 w.ShowPageNow(page);
@@ -450,6 +460,14 @@ public partial class App : Application
                     _vm.CompareRun = shot.EndsWith("-compare")
                         ? _vm.CompareChoices.FirstOrDefault(c => c.IsImported) ?? _vm.CompareRun
                         : _vm.CompareChoices.FirstOrDefault();
+                }
+                // Bericht der Weltenreise: ganze Reise mit markierter Stelle, eine Zone mit Ruckler
+                _vm.TourReport = null;
+                if (shot.StartsWith("gpu-report") && _vm.Tour?.Report is { } rep)
+                {
+                    var first = rep.Stutters().FirstOrDefault();
+                    _vm.OpenTourReportCommand.Execute(first?.Frame ?? rep.All.Length / 3);
+                    if (shot.EndsWith("-zone") && _vm.TourReport is { } tv) tv.Zone = first?.Zone ?? 0;
                 }
                 _vm.ShowAdvanced = shot is "system-oc" or "system-adv" or "system-gpu" or "system-ram";
                 _vm.SystemArea = shot == "system-ram" ? "ram" : "";
@@ -462,6 +480,12 @@ public partial class App : Application
                         sv.ScrollToVerticalOffset(oc.TransformToAncestor((Visual)sv.Content).Transform(new Point(0, 0)).Y - 12);
                 }
                 await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
+                // Positionslinie mit Detailkarte zeigen (die Maus fehlt beim Bildschirmfoto)
+                if (shot is "gpu-tour" or "gpu-report" or "gpu-report-zone")
+                {
+                    var host = shot == "gpu-tour" ? FindNamed(w, "TourResult") : Descendants<Views.TourReportPanel>(w).FirstOrDefault();
+                    if (host != null && Descendants<Controls.TourChart>(host).FirstOrDefault() is { } chart) chart.PreviewAt(chart.ActualWidth * (shot == "gpu-report-zone" ? 0.62 : 0.41));
+                }
                 await Task.Delay(400);
                 await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
                 var root = (FrameworkElement)w.Content;

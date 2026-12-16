@@ -4,6 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="clr-namespace:GimboBench.App"
     xmlns:c="clr-namespace:GimboBench.App.Controls"
+    xmlns:v="clr-namespace:GimboBench.App.Views"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
     Title="Gimbo Bench"
     Width="1500"
@@ -207,6 +208,9 @@
 
             <!-- Seiten -->
             <ContentControl x:Name="Host" Grid.Row="1" Focusable="False" />
+
+            <!-- Genauer Bericht der Weltenreise über der Seite -->
+            <v:TourReportPanel Grid.Row="1" DataContext="{Binding TourReport}" Visibility="{Binding DataContext.TourReport, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource Vis}}" />
 
             <!-- Hinweis unten (fertig, abgebrochen, Fehler) -->
             <Border Grid.Row="1" Margin="0,0,0,24" Padding="18,10" HorizontalAlignment="Center" VerticalAlignment="Bottom"
