@@ -12,6 +12,10 @@
 
 </div>
 
+## 1.9.1
+
+- Signierte Updates: Jedes Release ist mit dem Gimbo-Schlüssel signiert, und Gimbo Bench installiert nur noch Updates mit gültiger Signatur. Ein übernommenes GitHub-Konto allein kann so kein falsches Update verteilen. Die Prüfsummen beider Dateien stehen in den Release-Notizen
+
 ## 1.9.0
 
 - Großes Prüf-Update: über 180 Fehlerbehebungen aus einer gründlichen Prüfung des ganzen Programms, von der Messung über Stabilitätstest, Sensoren und Systeminfo bis zu Online-Liste, Update und Setup

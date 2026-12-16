@@ -12,6 +12,10 @@
 
 </div>
 
+## 1.9.1
+
+- Signed updates: every release is signed with the Gimbo key, and Gimbo Bench only installs updates with a valid signature. A taken-over GitHub account alone can no longer push a fake update. The checksums of both files are listed in the release notes
+
 ## 1.9.0
 
 - Big review update: more than 180 fixes from a thorough review of the whole program, from measuring through the stability test, sensors and system info to the online list, update and setup

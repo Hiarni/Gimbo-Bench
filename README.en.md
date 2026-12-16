@@ -28,6 +28,8 @@ Processor · Graphics · Memory · Drive · Points for every test · Comparison 
 
 > For clean numbers, close other programs and leave the PC alone while it measures.
 > If Windows shows a SmartScreen warning: *More info* → *Run anyway*.
+>
+> The SHA-256 checksums of both files are listed in the release notes. Since 1.9.1 they are also signed with the Gimbo key; Gimbo Bench installs only updates with a valid signature.
 
 ## Features
 

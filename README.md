@@ -28,6 +28,8 @@ Prozessor · Grafik · Arbeitsspeicher · Laufwerk · Punkte für jeden Test · 
 
 > Für saubere Werte andere Programme schließen und den PC nicht nebenbei benutzen.
 > Zeigt Windows eine SmartScreen-Warnung: *Weitere Informationen* → *Trotzdem ausführen*.
+>
+> Die Prüfsummen (SHA-256) beider Dateien stehen in den Release-Notizen. Seit 1.9.1 sind sie zusätzlich mit dem Gimbo-Schlüssel signiert; Gimbo Bench installiert nur Updates mit gültiger Signatur.
 
 ## Funktionen
 
