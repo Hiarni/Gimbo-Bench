@@ -168,6 +168,35 @@
                         </StackPanel>
                     </c:SettingCard>
                 </c:SettingGroup>
+
+                <!-- Neues Update: seine Hauptpunkte aus den Release-Notizen -->
+                <Border x:Name="UpdateStart" Style="{StaticResource Inset}" Margin="0,12,0,0" BorderBrush="#66F59E0B" Visibility="{Binding HasUpdateNotes, Converter={StaticResource Vis}}">
+                    <StackPanel>
+                        <TextBlock Text="{Binding UpdateNotesTitle}" FontWeight="SemiBold" FontSize="13.5" Foreground="#F59E0B" Margin="0,0,0,4" />
+                        <ItemsControl ItemsSource="{Binding UpdatePoints}" ItemTemplate="{StaticResource CheckPoint}" Focusable="False" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Changelog, in die App eingebaut: diese Version, frühere zugeklappt, ältere auf Wunsch -->
+                <TextBlock Style="{StaticResource GroupTitle}" Text="Changelog" />
+                <Expander x:Name="ChangelogNow" AutomationProperties.Name="{Binding ChangelogCurrentTitle}">
+                    <Expander.Header>
+                        <TextBlock Text="{Binding ChangelogCurrentTitle}" FontWeight="SemiBold" FontSize="13.5" Foreground="{StaticResource Text1}" />
+                    </Expander.Header>
+                    <ContentControl Content="{Binding ChangelogCurrent}" ContentTemplate="{StaticResource ChangelogBody}" Focusable="False" />
+                </Expander>
+                <Expander x:Name="ChangelogEarlier" Margin="0,8,0,0" AutomationProperties.Name="{Binding ChangelogEarlierTitle}">
+                    <Expander.Header>
+                        <TextBlock Text="{Binding ChangelogEarlierTitle}" FontWeight="SemiBold" FontSize="13.5" Foreground="{StaticResource Text1}" />
+                    </Expander.Header>
+                    <StackPanel>
+                        <ItemsControl ItemsSource="{Binding ChangelogEarlier}" ItemTemplate="{StaticResource ChangelogVersion}" Focusable="False" />
+                        <ItemsControl ItemsSource="{Binding ChangelogOlder}" ItemTemplate="{StaticResource ChangelogVersion}" Focusable="False"
+                                      Visibility="{Binding ShowChangelogOlder, Converter={StaticResource Vis}}" />
+                        <Button HorizontalAlignment="Left" Command="{Binding ToggleChangelogOlderCommand}" Content="{Binding ChangelogOlderText}" Style="{StaticResource Ghost}"
+                                Visibility="{Binding HasChangelogOlder, Converter={StaticResource Vis}}" />
+                    </StackPanel>
+                </Expander>
             </StackPanel>
 
             <!-- ============================== Über -->

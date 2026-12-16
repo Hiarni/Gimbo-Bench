@@ -7,6 +7,7 @@
     xmlns:c="clr-namespace:GimboBench.App.Controls"
     xmlns:vm="clr-namespace:GimboBench.App.ViewModels"
     xmlns:bench="clr-namespace:GimboBench.Core.Bench;assembly=GimboBench.Core"
+    xmlns:core="clr-namespace:GimboBench.Core.Util;assembly=GimboBench.Core"
     ShutdownMode="OnExplicitShutdown">
     <Application.Resources>
         <ResourceDictionary>
@@ -736,6 +737,43 @@
             </Style>
 
             <!-- ============================================================ Einstellungen: Gruppenkasten mit Zeilen (gemeinsamer Gimbo-Stil) -->
+            <!-- Neuerung mit Haken (Changelog und neues Update) -->
+            <DataTemplate x:Key="CheckPoint">
+                <DockPanel Margin="0,3">
+                    <TextBlock DockPanel.Dock="Left" Text="✓" Margin="0,0,10,0" FontWeight="SemiBold" Foreground="#F59E0B" />
+                    <TextBlock Text="{Binding}" TextWrapping="Wrap" FontSize="13" LineHeight="20" Foreground="{StaticResource Text1}" />
+                </DockPanel>
+            </DataTemplate>
+            <!-- Changelog einer Version: Hauptpunkte mit Haken, darunter die Fehlerbehebungen mit Bereich -->
+            <DataTemplate x:Key="ChangelogBody" DataType="{x:Type core:ChangelogEntry}">
+                <StackPanel Margin="4,2,0,4">
+                    <ItemsControl ItemsSource="{Binding Points}" ItemTemplate="{StaticResource CheckPoint}" Focusable="False" />
+                    <TextBlock Text="{Binding FixesTitle}" Margin="0,12,0,4" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource Text3}"
+                               Visibility="{Binding HasFixes, Converter={StaticResource Vis}}" />
+                    <ItemsControl ItemsSource="{Binding Fixes}" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <DockPanel Margin="0,2">
+                                    <TextBlock DockPanel.Dock="Left" Width="130" Text="{Binding Area}" FontSize="12" Foreground="{StaticResource Text3}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding Text}" TextWrapping="Wrap" FontSize="12" LineHeight="18" Foreground="{StaticResource Text2}" />
+                                </DockPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </DataTemplate>
+            <!-- Eine frühere Version, zugeklappt: Nummer und der erste Hauptpunkt -->
+            <DataTemplate x:Key="ChangelogVersion" DataType="{x:Type core:ChangelogEntry}">
+                <Expander Margin="0,0,0,6" AutomationProperties.Name="{Binding Version}">
+                    <Expander.Header>
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Left" Text="{Binding Version}" FontWeight="SemiBold" FontSize="13" Foreground="{StaticResource Text1}" Margin="0,0,12,0" />
+                            <TextBlock Text="{Binding Teaser}" Style="{StaticResource Muted}" />
+                        </DockPanel>
+                    </Expander.Header>
+                    <ContentControl Content="{Binding}" ContentTemplate="{StaticResource ChangelogBody}" Focusable="False" />
+                </Expander>
+            </DataTemplate>
             <Style x:Key="GroupTitle" TargetType="TextBlock">
                 <Setter Property="FontFamily" Value="{StaticResource UiFont}" />
                 <Setter Property="FontSize" Value="13" />

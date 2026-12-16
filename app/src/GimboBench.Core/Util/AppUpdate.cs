@@ -9,8 +9,8 @@ namespace GimboBench.Core.Util;
 
 /// <summary>Ein gefundenes Update. Stage: Vorabstufe (alpha &lt; beta &lt; rc &lt; fertige Version), wichtig bei gleicher Nummer.
 /// LocalFile: Update aus einer lokalen Datei statt eines Downloads (für die Tests von <see cref="AppUpdate.PrepareAsync"/>).
-/// Unsigned: das Paket trägt keine gültige Gimbo-Signatur und wird nicht installiert.</summary>
-public sealed record AppRelease(Version Version, Uri? ZipUrl = null, string? LocalFile = null, string? Sha256 = null, int Stage = AppUpdate.Final, bool Unsigned = false)
+/// Unsigned: das Paket trägt keine gültige Gimbo-Signatur und wird nicht installiert. Points: Hauptpunkte aus den Release-Notizen.</summary>
+public sealed record AppRelease(Version Version, Uri? ZipUrl = null, string? LocalFile = null, string? Sha256 = null, int Stage = AppUpdate.Final, bool Unsigned = false, string[]? Points = null)
 {
     public string VersionText => Version.ToString(3) + AppUpdate.StageSuffix(Stage);
 }
@@ -190,7 +190,8 @@ public static partial class AppUpdate
             // Die Prüfsumme zählt nur mit gültiger Signatur darüber und nur für ein Paket genau dieser Version.
             var notes = root.TryGetProperty("body", out var b) ? b.GetString() : null;
             bool signed = sha is not null && name.Contains("-" + tagName, StringComparison.OrdinalIgnoreCase) && IsSigned(notes, name, sha, publicKey);
-            return new AppRelease(version, ZipUrl: uri, Sha256: signed ? sha : null, Stage: ParseStage(tagName), Unsigned: !signed);
+            return new AppRelease(version, ZipUrl: uri, Sha256: signed ? sha : null, Stage: ParseStage(tagName), Unsigned: !signed,
+                Points: Changelog.ReleasePoints(notes, L.German));
         }
         return null;
     }

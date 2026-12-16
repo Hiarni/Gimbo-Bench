@@ -749,7 +749,33 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     // ------------------------------------------------------------------ Update (Ablauf in App.xaml.cs)
 
     [ObservableProperty] private string _updateStatus = "";
-    [ObservableProperty] private bool _updateAvailable;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasUpdateNotes))] private bool _updateAvailable;
+    [ObservableProperty] private string _updateNotesTitle = "";
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasUpdateNotes))] private string[] _updatePoints = [];
+    public bool HasUpdateNotes => UpdateAvailable && UpdatePoints.Length > 0;
+
+    // Changelog dieser Version, in die App eingebaut: die aktuelle Version, bis zu fünf frühere, der Rest auf Wunsch (wie Gimbo Wall).
+    private List<ChangelogEntry>? _changelog;
+    private List<ChangelogEntry> ChangelogAll => _changelog ??= LoadChangelog();
+    public ChangelogEntry? ChangelogCurrent => ChangelogAll.FirstOrDefault();
+    public string ChangelogCurrentTitle => L.T($"Neuerungen in {ChangelogCurrent?.Version}", $"What's new in {ChangelogCurrent?.Version}");
+    public IEnumerable<ChangelogEntry> ChangelogEarlier => ChangelogAll.Skip(1).Take(5);
+    public IEnumerable<ChangelogEntry> ChangelogOlder => ChangelogAll.Skip(6);
+    public string ChangelogEarlierTitle => L.T($"Frühere Versionen · {ChangelogAll.Count - 1}", $"Earlier versions · {ChangelogAll.Count - 1}");
+    public bool HasChangelogOlder => ChangelogAll.Count > 6;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(ChangelogOlderText))] private bool _showChangelogOlder;
+    public string ChangelogOlderText => ShowChangelogOlder ? L.T("Weniger anzeigen", "Show less")
+        : ChangelogAll.Count - 6 == 1 ? L.T("1 ältere Version anzeigen", "Show 1 older version")
+        : L.T($"{ChangelogAll.Count - 6} ältere Versionen anzeigen", $"Show {ChangelogAll.Count - 6} older versions");
+
+    [RelayCommand]
+    private void ToggleChangelogOlder() => ShowChangelogOlder = !ShowChangelogOlder;
+
+    private static List<ChangelogEntry> LoadChangelog()
+    {
+        using var stream = typeof(MainViewModel).Assembly.GetManifestResourceStream(L.German ? "Changelog.de.md" : "Changelog.en.md");
+        return stream is null ? [] : Changelog.Parse(new StreamReader(stream).ReadToEnd());
+    }
 
     public Func<bool, Task>? CheckUpdateHandler { get; set; }
     public Func<Task>? InstallUpdateHandler { get; set; }

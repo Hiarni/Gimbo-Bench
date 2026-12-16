@@ -331,6 +331,8 @@ public partial class App : Application
             }
             _vm.UpdateAvailable = true;
             _vm.UpdateStatus = L.T($"Neue Version {_release.VersionText} verfügbar.", $"New version {_release.VersionText} available.");
+            _vm.UpdateNotesTitle = L.T($"Neuerungen in {_release.VersionText}", $"What's new in {_release.VersionText}");
+            _vm.UpdatePoints = _release.Points ?? [];
             if (_settings.Updates == UpdateMode.Automatic && !manual && !_vm.IsBusy && AppUpdate.CanWrite(ExePath))
             {
                 await InstallUpdateAsync();
@@ -439,7 +441,7 @@ public partial class App : Application
             await _vm!.StartAsync();
             _vm.ApplyDemoLive();
             string suffix = L.German ? "" : "-en";
-            foreach (var shot in new[] { "home", "cpu", "gpu", "gpu-tour", "gpu-worlds", "mem", "disk", "stress", "results", "results-system", "results-compare", "results-similar", "online", "system", "system-adv", "system-ram", "system-oc", "system-gpu", "system-smart", "settings" })
+            foreach (var shot in new[] { "home", "cpu", "gpu", "gpu-tour", "gpu-worlds", "mem", "disk", "stress", "results", "results-system", "results-compare", "results-similar", "online", "system", "system-adv", "system-ram", "system-oc", "system-gpu", "system-smart", "settings", "settings-update" })
             {
                 var page = shot.Split('-')[0];
                 w.ShowPageNow(page);
@@ -453,8 +455,23 @@ public partial class App : Application
                 }
                 _vm.ShowAdvanced = shot is "system-oc" or "system-adv" or "system-gpu" or "system-ram";
                 _vm.SystemArea = shot == "system-ram" ? "ram" : "";
+                string? target = null;
+                if (shot == "settings-update")
+                {
+                    // Update-Reiter mit einem gefundenen Update und aufgeklapptem Changelog dieser Version
+                    await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
+                    if (FindNamed(w, "TabUpdate") is System.Windows.Controls.Primitives.ToggleButton tab) tab.IsChecked = true;
+                    _vm.UpdateStatus = L.T("Neue Version 2.0.0 verfügbar.", "New version 2.0.0 available.");
+                    _vm.UpdateNotesTitle = L.T("Neuerungen in 2.0.0", "What's new in 2.0.0");
+                    _vm.UpdatePoints = [L.T("Weltenreise: genauer Bericht mit Positionslinie, Zoom, Szenen und Export als HTML und CSV", "World tour: detailed report with position line, zoom, scenes and export as HTML and CSV")];
+                    _vm.UpdateAvailable = true;
+                    await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
+                    if (FindNamed(w, "ChangelogNow") is System.Windows.Controls.Expander now) now.IsExpanded = true;
+                    if (FindNamed(w, "ChangelogEarlier") is System.Windows.Controls.Expander earlier) earlier.IsExpanded = true;
+                    target = "UpdateStart";
+                }
                 // zu einer bestimmten Karte blättern: „Für Übertakter“, Ergebnis der Weltenreise, Welten im Detail
-                string? target = shot switch { "system-oc" => "OcCard", "system-gpu" => "group:gpu", "system-smart" => "group:smart", "gpu-tour" => "TourResult", "gpu-worlds" => "TourParts", _ => null };
+                target ??= shot switch { "system-oc" => "OcCard", "system-gpu" => "group:gpu", "system-smart" => "group:smart", "gpu-tour" => "TourResult", "gpu-worlds" => "TourParts", _ => null };
                 if (target != null)
                 {
                     await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
