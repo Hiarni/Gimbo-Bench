@@ -151,6 +151,9 @@ public sealed class WorldRunOptions
     public bool RayTracing { get; init; } = true;
     public bool Hud { get; init; } = true;
     public bool German { get; init; } = true;
+
+    /// <summary>Aktuelle Sensorwerte für die Anzeige in der Welt (alle 0,5 s in eine Datei geschrieben, Welt liest sie mit); null = keine.</summary>
+    public Func<Sensors.SensorSnapshot>? Live { get; init; }
 }
 
 /// <summary>Ergebnis eines Laufs: Bildzeiten in Millisekunden aus der Messphase.</summary>
@@ -211,7 +214,9 @@ public static class WorldRunner
     {
         if (!world.Installed) throw new FileNotFoundException(L.T("Die Welt ist nicht installiert.", "The world is not installed."), world.ExePath);
         var outFile = Path.Combine(Path.GetTempPath(), "Gimbo Bench", $"world-{world.Id}-{Guid.NewGuid():N}.json");
+        var liveFile = Path.ChangeExtension(outFile, ".live.json");
         Directory.CreateDirectory(Path.GetDirectoryName(outFile)!);
+        using var liveStop = new CancellationTokenSource();
         try
         {
             var inv = CultureInfo.InvariantCulture;
@@ -232,6 +237,11 @@ public static class WorldRunner
                 "-NoVerifyGC",
                 "-unattended",
             };
+            if (o.Live is { } live)
+            {
+                args.Add($"-GimboLive=\"{liveFile}\"");
+                _ = WriteLiveAsync(live, liveFile, liveStop.Token);
+            }
             var psi = new ProcessStartInfo(world.ExePath, string.Join(' ', args))
             {
                 UseShellExecute = false,
@@ -273,8 +283,39 @@ public static class WorldRunner
         }
         finally
         {
+            liveStop.Cancel();
             try { File.Delete(outFile); } catch { }
+            try { File.Delete(liveFile); } catch { }
         }
+    }
+
+    /// <summary>Sensorwerte für die Anzeige in der Welt: flaches JSON, fehlende Werte als -1; über eine Zwischendatei, damit die Welt nie halbe Dateien liest.</summary>
+    private static async Task WriteLiveAsync(Func<Sensors.SensorSnapshot> live, string file, CancellationToken ct)
+    {
+        var tmp = file + ".tmp";
+        while (!ct.IsCancellationRequested)
+        {
+            try
+            {
+                File.WriteAllText(tmp, LiveJson(live()));
+                File.Move(tmp, file, true);
+            }
+            catch (IOException) { }      // Welt liest gerade: nächster Takt
+            catch (UnauthorizedAccessException) { }
+            try { await Task.Delay(500, ct).ConfigureAwait(false); } catch (OperationCanceledException) { break; }
+        }
+        try { File.Delete(tmp); } catch { }
+    }
+
+    internal static string LiveJson(Sensors.SensorSnapshot s)
+    {
+        static double V(double x) => double.IsFinite(x) ? Math.Round(x, 1) : -1;
+        return JsonSerializer.Serialize(new Dictionary<string, double>
+        {
+            ["cpuLoad"] = V(s.CpuLoad), ["cpuMhz"] = V(s.CpuMhz), ["cpuTemp"] = V(s.CpuTemp), ["cpuPower"] = V(s.CpuPower),
+            ["gpuLoad"] = V(s.GpuLoad), ["gpuMhz"] = V(s.GpuMhz), ["gpuTemp"] = V(s.GpuTemp), ["gpuPower"] = V(s.GpuPower), ["gpuFan"] = V(s.GpuFan),
+            ["vramUsed"] = V(s.VramUsedGb), ["vramTotal"] = V(s.VramTotalGb), ["ramUsed"] = V(s.RamUsedGb), ["ramTotal"] = V(s.RamTotalGb),
+        });
     }
 
     /// <summary>Ergebnisdatei der Welt lesen; null, wenn es keine gibt. Fehlende Listen und unsinnige Bildzeiten werden aussortiert.</summary>

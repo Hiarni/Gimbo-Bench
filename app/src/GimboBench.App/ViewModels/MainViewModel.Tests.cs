@@ -492,6 +492,7 @@ public sealed partial class MainViewModel
         Fullscreen = Settings.GpuFullscreen,
         Hud = Settings.GpuShowHud,
         German = L.German,
+        Live = () => Latest,
     };
 
     private async Task<List<TestResult>> WorldCore(WorldCard card, bool reference, CancellationToken ct)

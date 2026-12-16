@@ -148,6 +148,17 @@ public class ScoringTests
 public class WorldTests
 {
     [Fact]
+    public void LiveSensorsAreFlatJsonWithMissingAsMinusOne()
+    {
+        var s = new GimboBench.Core.Sensors.SensorSnapshot(DateTime.Now, 42.04, 4200, 25.3, 64, 97, 66, 2700, 10500, 220, double.NaN, 9.5, 12);
+        var d = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, double>>(WorldRunner.LiveJson(s))!;
+        Assert.Equal(42.0, d["cpuLoad"]);
+        Assert.Equal(-1, d["gpuFan"]);
+        Assert.Equal(-1, d["cpuTemp"]); // ohne Sensor-Helfer
+        Assert.Equal(9.5, d["vramUsed"]);
+    }
+
+    [Fact]
     public void PointsOnlyAtReference()
     {
         var w = new WorldInfo { Id = "x", ReferenceFps = 60 };

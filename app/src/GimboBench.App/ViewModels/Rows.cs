@@ -358,6 +358,10 @@ public sealed partial class WorldCard : ObservableObject
             Scenes = [S(0, "Hochstraße", "Elevated road"), S(15, "Funkenregen", "Spark shower"), S(30, "Dampf und Neon", "Steam and neon"), S(45, "Explosion", "Explosion")],
             DescDe = "Regennacht in der Stadt: nasse Straßen spiegeln Laternen und Neon, Funken regnen von einer Fassade, Dampf steigt aus den Schächten, dann eine Explosion an der Kreuzung.",
             DescEn = "A rainy night in the city: wet streets mirror street lamps and neon, sparks rain from a facade, steam rises from the manholes, then an explosion at the crossing." },
+        new() { Id = "halle", De = "Lagerhalle", En = "Warehouse", Seconds = 60,
+            Scenes = [S(0, "Ankunft", "Arrival"), S(12, "Kran", "Crane"), S(24, "Kurzschluss", "Short circuit"), S(36, "Explosion", "Explosion"), S(48, "Einsturz", "Collapse")],
+            DescDe = "Morgenlicht fällt durch die Oberlichter einer verlassenen Lagerhalle, ein Kranträger stürzt auf Kistenberge und Betonsäulen, Kabel sprühen Funken, eine Glaswand zerspringt, ein Gastank explodiert und die Halle stürzt in einer Staubwalze ein.",
+            DescEn = "Morning light falls through the skylights of an abandoned warehouse, a crane girder crashes onto stacks of crates and concrete pillars, cables shower sparks, a glass wall shatters, a gas tank explodes and the hall collapses in a rolling cloud of dust." },
     ];
 
     private static Core.Bench.Worlds.WorldScene S(double t, string de, string en) => new() { T = t, De = de, En = en };
