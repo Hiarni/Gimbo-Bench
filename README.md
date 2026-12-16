@@ -34,7 +34,7 @@ Prozessor · Grafik · Arbeitsspeicher · Laufwerk · Punkte für jeden Test · 
 | Bereich | Was es tut |
 |---|---|
 | **Prozessor** | Vier echte Arbeitslasten, je mit einem Kern und mit allen Kernen: Pfadverfolgung mit Live-Bild, Packen und Entpacken, Vektor-Physik (AVX), Verschlüsselung (AES, SHA). Jedes Ergebnis wird geprüft. Vor Prozessor-, Grafik- und Komplett-Test eine einstellbare Aufwärmphase, damit ein kalter Start nicht besser abschneidet |
-| **Grafik** | Rechenleistung (FP32) und Bandbreite des Grafikspeichers über DirectX 11, bei mehreren Grafikkarten wählbar. Dazu die 3D-Weltenreise mit Unreal Engine 5: eine Kamerafahrt durch sechs Zonen, fünf davon auf echten Geländedaten (Bergwald mit Wasserfall und Tieren mit Fell, Steilküste im Gewitter, Hochland im Schnee, Canyon mit Sandsturm und Sprengung, Industriestadt bei Nacht im Regen), zum Schluss eine Lagerhalle voller Physik mit Chaos-Zerstörung, Explosion und Einsturz, mit Nanite, Lumen und Raytracing, Hochskalierung und Wetter, am Ende ein Gesamtergebnis und jede Zone im Detail (FPS, 1 % und 0,1 % Tief, Ruckler, auffällige Stellen je Szene) |
+| **Grafik** | Rechenleistung (FP32) und Bandbreite des Grafikspeichers über DirectX 11, bei mehreren Grafikkarten wählbar. Dazu der 3D-Test Wildwerk mit Unreal Engine 5: eine Kamerafahrt durch einen Bergwald auf echten Geländedaten (Bergbach mit Kaskaden, dichter Waldboden, Tiere mit Fell) und zum Schluss eine Lagerhalle voller Physik mit Chaos-Zerstörung, Explosion und Einsturz, mit Nanite, Lumen und Raytracing, Hochskalierung und Wetter, am Ende ein Gesamtergebnis und jede Zone im Detail (FPS, 1 % und 0,1 % Tief, Ruckler, auffällige Stellen je Szene) |
 | **Arbeitsspeicher** | Lesen, Schreiben und Kopieren mit allen Kernen, Latenz und Latenz-Kurve über alle Cache-Stufen |
 | **Laufwerk** | Große Dateien und kleine 4-KB-Blöcke, je mit vielen oder einzelnen Aufträgen, Lesen und Schreiben, direkt am Windows-Zwischenspeicher vorbei |
 | **Stabilität** | Prozessor (mehrere Lastarten), Grafik, Grafikspeicher und Laufwerk einzeln oder zusammen, Burn-in, feste oder endlose Dauer, Rechenfehler werden erkannt, Abbruch bei Überschreiten der Temperaturgrenze (ab Werk 100 °C, einstellbar). Live-Kurven für Last, Takt, Temperatur und Leistung von Prozessor und Grafikkarte, mit Hotspot und Temperatur des Grafikspeichers. Grafikkarten von NVIDIA, AMD und Intel liefern ihre Werte über die Schnittstelle ihres Treibers, immer von der Karte, die getestet wird; andere Grafik zeigt Last und Grafikspeicher |
@@ -71,7 +71,7 @@ Prozessor · Grafik · Arbeitsspeicher · Laufwerk · Punkte für jeden Test · 
 </tr>
 <tr>
 <td width="50%"><img src="docs/screenshots/mem.png" alt="Arbeitsspeicher"><br><sub><b>Arbeitsspeicher · Latenz über die Cache-Stufen</b></sub></td>
-<td width="50%"><img src="docs/screenshots/gpu.png" alt="Grafik"><br><sub><b>Grafik · 3D-Weltenreise in Entwicklung</b></sub></td>
+<td width="50%"><img src="docs/screenshots/gpu.png" alt="Grafik"><br><sub><b>Grafik · 3D-Test Wildwerk in Entwicklung</b></sub></td>
 </tr>
 <tr>
 <td width="50%"><img src="docs/screenshots/system-oc.png" alt="Für Übertakter"><br><sub><b>Für Übertakter · Timings, Takte, Spannungen</b></sub></td>
@@ -83,7 +83,7 @@ Prozessor · Grafik · Arbeitsspeicher · Laufwerk · Punkte für jeden Test · 
 </tr>
 <tr>
 <td width="50%"><img src="docs/screenshots/tray-card.png" alt="Infobereich"><br><sub><b>Infobereich · Live-Karte</b></sub></td>
-<td width="50%"><img src="docs/screenshots/gpu-tour.png" alt="Weltenreise"><br><sub><b>Weltenreise · Ergebnis je Welt (Beispiel)</b></sub></td>
+<td width="50%"><img src="docs/screenshots/gpu-tour.png" alt="Wildwerk"><br><sub><b>Wildwerk · Ergebnis je Zone (Beispiel)</b></sub></td>
 </tr>
 <tr>
 <td width="50%"><img src="docs/screenshots/system-smart.png" alt="Laufwerkszustand"><br><sub><b>Laufwerkszustand (SMART)</b></sub></td>

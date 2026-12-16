@@ -17,9 +17,9 @@ The PawnIO modules are embedded unmodified as resources and are only loaded into
 https://github.com/namazso/PawnIO.Modules. The full license text is included as `LGPL-2.1.txt`
 (in the repository: `app/src/GimboBench.Core/LowLevel/Modules/COPYING`). The PawnIO driver itself is not part of Gimbo Bench.
 
-## 3D world tour (Weltenreise)
+## 3D test Wildwerk
 
-The 3D world tour is a separate program built with Unreal® Engine. Unreal® is a trademark or registered trademark of
+The 3D test Wildwerk is a separate program built with Unreal® Engine. Unreal® is a trademark or registered trademark of
 Epic Games, Inc. in the United States of America and elsewhere. Unreal® Engine, Copyright 1998–2026, Epic Games, Inc.
 All rights reserved.
 

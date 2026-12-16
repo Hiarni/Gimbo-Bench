@@ -299,20 +299,14 @@ public sealed partial class WorldCard : ObservableObject
     {
         ["weltenreise"] = (MakeArt("#6D4AE0", "#1B3A8C", "#0A0B1A"), Wpf.Ui.Controls.SymbolRegular.Globe24),
         ["bergwald"] = (MakeArt("#1F7A4D", "#0E3B3A", "#0B1418"), Wpf.Ui.Controls.SymbolRegular.LeafTwo24),
-        ["kueste"] = (MakeArt("#1E6FA8", "#123A5C", "#0A121C"), Wpf.Ui.Controls.SymbolRegular.WeatherThunderstorm24),
-        ["hochland"] = (MakeArt("#8FB3D9", "#34506E", "#0D1520"), Wpf.Ui.Controls.SymbolRegular.WeatherSnow24),
-        ["canyon"] = (MakeArt("#D9822B", "#6B2E14", "#160C08"), Wpf.Ui.Controls.SymbolRegular.WeatherSunny24),
-        ["nachtstadt"] = (MakeArt("#B5179E", "#1B3A8C", "#0A0B1A"), Wpf.Ui.Controls.SymbolRegular.City24),
+        ["halle"] = (MakeArt("#D97706", "#4A2A12", "#120B08"), Wpf.Ui.Controls.SymbolRegular.BuildingFactory24),
     };
 
     private static readonly Dictionary<string, Brush> Accents = new(StringComparer.OrdinalIgnoreCase)
     {
         ["weltenreise"] = Solid("#A78BFA"),
         ["bergwald"] = Solid("#34D399"),
-        ["kueste"] = Solid("#38BDF8"),
-        ["hochland"] = Solid("#CBD5E1"),
-        ["canyon"] = Solid("#FB923C"),
-        ["nachtstadt"] = Solid("#F472B6"),
+        ["halle"] = Solid("#FBBF24"),
     };
 
     private static Brush Solid(string c)
@@ -342,22 +336,10 @@ public sealed partial class WorldCard : ObservableObject
             Scenes = [S(0, "Morgennebel", "Morning mist"), S(15, "Flusslauf", "River"), S(32, "Wasserfall", "Waterfall"), S(47, "Lichtung", "Clearing")],
             DescDe = "Morgennebel über einem Bergfluss, Lichtstrahlen zwischen den Stämmen, ein Wasserfall und eine Lichtung voller Gras und Farn im Wind.",
             DescEn = "Morning mist over a mountain river, light shafts between the trunks, a waterfall and a clearing full of grass and ferns in the wind." },
-        new() { Id = "kueste", De = "Steilküste", En = "Cliff Coast", Seconds = 60,
-            Scenes = [S(0, "Klippen", "Cliffs"), S(14, "Brandung", "Surf"), S(30, "Gewitterfront", "Storm front"), S(46, "Regen an den Felsen", "Rain on the rocks")],
-            DescDe = "Mittag an den Klippen: Brandung und Gischt, dann zieht ein Gewitter auf, Regen macht die Felsen nass und Blitze erhellen das Meer.",
-            DescEn = "Midday at the cliffs: surf and spray, then a thunderstorm rolls in, rain soaks the rocks and lightning lights up the sea." },
-        new() { Id = "hochland", De = "Schneehochland", En = "Snowy Highlands", Seconds = 60,
-            Scenes = [S(0, "Pass", "Mountain pass"), S(16, "Schneesturm", "Snowstorm"), S(32, "Gletscher", "Glacier"), S(46, "Lawine", "Avalanche")],
-            DescDe = "Ein Pass im Schneesturm, Wolken ziehen durch die Gipfel, über dem Gletscher bricht eine Lawine los.",
-            DescEn = "A mountain pass in a snowstorm, clouds drift through the peaks, an avalanche breaks loose above the glacier." },
-        new() { Id = "canyon", De = "Wüstencanyon", En = "Desert Canyon", Seconds = 60,
-            Scenes = [S(0, "Felsrippen", "Sandstone ridges"), S(15, "Sandsturm", "Sandstorm"), S(31, "Sprengung", "Blast"), S(45, "Sonnenuntergang", "Sunset")],
-            DescDe = "Goldenes Abendlicht auf den Sandsteinrippen, ein Sandsturm fegt über die Terrasse, an der Steilstufe fliegt eine Felswand in die Luft.",
-            DescEn = "Golden evening light on the sandstone ridges, a sandstorm sweeps across the terrace, a rock face is blasted on the escarpment." },
-        new() { Id = "nachtstadt", De = "Industriestadt bei Nacht", En = "Industrial City at Night", Seconds = 60,
-            Scenes = [S(0, "Hochstraße", "Elevated road"), S(15, "Funkenregen", "Spark shower"), S(30, "Dampf und Neon", "Steam and neon"), S(45, "Explosion", "Explosion")],
-            DescDe = "Regennacht in der Stadt: nasse Straßen spiegeln Laternen und Neon, Funken regnen von einer Fassade, Dampf steigt aus den Schächten, dann eine Explosion an der Kreuzung.",
-            DescEn = "A rainy night in the city: wet streets mirror street lamps and neon, sparks rain from a facade, steam rises from the manholes, then an explosion at the crossing." },
+
+
+
+
         new() { Id = "halle", De = "Lagerhalle", En = "Warehouse", Seconds = 60,
             Scenes = [S(0, "Ankunft", "Arrival"), S(12, "Kran", "Crane"), S(24, "Kurzschluss", "Short circuit"), S(36, "Explosion", "Explosion"), S(48, "Einsturz", "Collapse")],
             DescDe = "Morgenlicht fällt durch die Oberlichter einer verlassenen Lagerhalle, ein Kranträger stürzt auf Kistenberge und Betonsäulen, Kabel sprühen Funken, eine Glaswand zerspringt, ein Gastank explodiert und die Halle stürzt in einer Staubwalze ein.",

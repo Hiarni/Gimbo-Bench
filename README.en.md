@@ -34,7 +34,7 @@ Processor · Graphics · Memory · Drive · Points for every test · Comparison 
 | Area | What it does |
 |---|---|
 | **Processor** | Four real workloads, each on one core and on all cores: path tracing with a live image, compression and decompression, vector physics (AVX), encryption (AES, SHA). Every result is verified. An adjustable warm-up before processor, graphics and full benchmarks, so a cold start does not score better |
-| **Graphics** | Compute power (FP32) and video memory bandwidth via DirectX 11, selectable when there are several graphics cards. Plus the 3D world tour built with Unreal Engine 5: one camera flight through six zones, five of them on real terrain data (mountain forest with a waterfall and furry animals, cliff coast in a thunderstorm, snowy highland, canyon with a sandstorm and a blast, industrial city at night in the rain), finishing in a warehouse full of physics with Chaos destruction, an explosion and a collapse, with Nanite, Lumen and ray tracing, upscaling and weather, ending with an overall result and every zone in detail (FPS, 1% and 0.1% low, stutters, notable moments per scene) |
+| **Graphics** | Compute power (FP32) and video memory bandwidth via DirectX 11, selectable when there are several graphics cards. Plus the 3D test Wildwerk built with Unreal Engine 5: one camera flight through a mountain forest on real terrain data (mountain stream with cascades, dense forest floor, furry animals), finishing in a warehouse full of physics with Chaos destruction, an explosion and a collapse, with Nanite, Lumen and ray tracing, upscaling and weather, ending with an overall result and every zone in detail (FPS, 1% and 0.1% low, stutters, notable moments per scene) |
 | **Memory** | Read, write and copy on all cores, latency and a latency curve across all cache levels |
 | **Drive** | Large files and small 4 KB blocks, each with many or single requests, read and write, bypassing the Windows cache |
 | **Stability** | Processor (several load types), graphics, video memory and drive alone or together, burn-in, fixed or endless duration, calculation errors are detected, stops when the temperature limit is exceeded (100 °C by default, adjustable). Live charts for load, clock, temperature and power of processor and graphics card, with hotspot and video memory temperature. Graphics cards from NVIDIA, AMD and Intel deliver their values through their driver's interface, always from the card being tested; other graphics show load and video memory |
@@ -71,7 +71,7 @@ Processor · Graphics · Memory · Drive · Points for every test · Comparison 
 </tr>
 <tr>
 <td width="50%"><img src="docs/screenshots/en/mem.png" alt="Memory"><br><sub><b>Memory · latency across the cache levels</b></sub></td>
-<td width="50%"><img src="docs/screenshots/en/gpu.png" alt="Graphics"><br><sub><b>Graphics · 3D world tour in development</b></sub></td>
+<td width="50%"><img src="docs/screenshots/en/gpu.png" alt="Graphics"><br><sub><b>Graphics · 3D test Wildwerk in development</b></sub></td>
 </tr>
 <tr>
 <td width="50%"><img src="docs/screenshots/en/system-oc.png" alt="For overclockers"><br><sub><b>For overclockers · timings, clocks, voltages</b></sub></td>
@@ -83,7 +83,7 @@ Processor · Graphics · Memory · Drive · Points for every test · Comparison 
 </tr>
 <tr>
 <td width="50%"><img src="docs/screenshots/en/tray-card.png" alt="Notification area"><br><sub><b>Notification area · live card</b></sub></td>
-<td width="50%"><img src="docs/screenshots/en/gpu-tour.png" alt="World tour"><br><sub><b>World tour · result per world (example)</b></sub></td>
+<td width="50%"><img src="docs/screenshots/en/gpu-tour.png" alt="Wildwerk"><br><sub><b>Wildwerk · result per zone (example)</b></sub></td>
 </tr>
 <tr>
 <td width="50%"><img src="docs/screenshots/en/system-smart.png" alt="Drive health"><br><sub><b>Drive health (SMART)</b></sub></td>

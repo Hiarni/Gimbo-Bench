@@ -509,7 +509,7 @@ public sealed partial class MainViewModel
             // die Reise hat keine eigene Karte, die den Fehler zeigen könnte
             if (card.IsTour && list[0].Error is { } error)
             {
-                Notice = L.T("Weltenreise nicht gemessen: ", "World tour not measured: ") + error;
+                Notice = L.T("Wildwerk nicht gemessen: ", "Wildwerk not measured: ") + error;
                 NoticeIsError = !r.Aborted;
             }
             return list;
