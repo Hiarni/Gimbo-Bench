@@ -12,6 +12,10 @@
 
 </div>
 
+## 1.9.2
+
+- Changelog im Programm: Unter Einstellungen › Update stehen die Neuerungen dieser Version und aller früheren, zum Aufklappen und auch ohne Internet. Ist ein Update da, zeigt eine Karte gleich seine Neuerungen
+
 ## 1.9.1
 
 - Signierte Updates: Jedes Release ist mit dem Gimbo-Schlüssel signiert, und Gimbo Bench installiert nur noch Updates mit gültiger Signatur. Ein übernommenes GitHub-Konto allein kann so kein falsches Update verteilen. Die Prüfsummen beider Dateien stehen in den Release-Notizen

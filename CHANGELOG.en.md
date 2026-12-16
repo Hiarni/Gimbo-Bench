@@ -12,6 +12,10 @@
 
 </div>
 
+## 1.9.2
+
+- Changelog in the app: under Settings › Update you find what's new in this version and every earlier one, to unfold and also offline. When an update is available, a card shows its news right away
+
 ## 1.9.1
 
 - Signed updates: every release is signed with the Gimbo key, and Gimbo Bench only installs updates with a valid signature. A taken-over GitHub account alone can no longer push a fake update. The checksums of both files are listed in the release notes
