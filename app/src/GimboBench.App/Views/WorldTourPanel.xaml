@@ -139,7 +139,7 @@
                         </StackPanel>
                     </Border>
                 </StackPanel>
-                <TextBlock Margin="0,14,0,0" DockPanel.Dock="Top" FontFamily="{StaticResource HeadFont}" FontWeight="SemiBold" FontSize="36" Foreground="{StaticResource Text1}" TextWrapping="Wrap" Text="{local:T 'Ein Lauf. Fünf Welten.', 'One run. Five worlds.'}" />
+                <TextBlock Margin="0,14,0,0" DockPanel.Dock="Top" FontFamily="{StaticResource HeadFont}" FontWeight="SemiBold" FontSize="36" Foreground="{StaticResource Text1}" TextWrapping="Wrap" Text="{Binding TourHeadline}" />
                 <TextBlock Margin="0,10,0,0" DockPanel.Dock="Top" Style="{StaticResource Muted}" FontSize="13.5" LineHeight="20" TextWrapping="Wrap" TextTrimming="None" Text="{local:T 'Ein Kameraflug durch einen ganzen Tag: Morgennebel im Bergwald, Gewitter an der Steilküste, Schneesturm im Hochland, Sandsturm im Canyon und Regen in der Industriestadt bei Nacht. Danach siehst du eine Gesamtpunktzahl und für jede Welt, wie flüssig sie lief und an welchen Stellen es gehakt hat.', 'One camera flight through a whole day: morning mist in the mountain forest, a thunderstorm at the cliff coast, a snowstorm in the highlands, a sandstorm in the canyon and rain in the industrial city at night. Afterwards you get one overall score and, for each world, how smoothly it ran and where it hitched.'}" />
                 <WrapPanel Margin="0,14,0,0" DockPanel.Dock="Top">
                     <Border Style="{StaticResource Chip}" Background="#22000000"><TextBlock Style="{StaticResource Caps}" Foreground="{StaticResource Text1}" Text="Unreal Engine 5" /></Border>

@@ -232,6 +232,17 @@ public partial class MainViewModel
         ? L.T("„Grafik testen“ misst die Weltenreise und danach die reine Rechenleistung deiner Karte.", "“Test graphics” runs the world tour and then measures the raw compute power of your card.")
         : L.T("Bis die Welten fertig sind, misst „Grafik testen“ die reine Rechenleistung deiner Karte, siehe unten.", "Until the worlds are ready, “Test graphics” measures the raw compute power of your card, see below.");
 
+    /// <summary>Überschrift im Banner nach der Zahl der Zonen, etwa „Ein Lauf. Sechs Welten.“</summary>
+    public string TourHeadline
+    {
+        get
+        {
+            int n = TourChapters.Count;
+            string[] de = ["Null", "Eine", "Zwei", "Drei", "Vier", "Fünf", "Sechs", "Sieben", "Acht", "Neun", "Zehn"], en = ["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
+            return n < de.Length ? L.T($"Ein Lauf. {de[n]} Welt{(n == 1 ? "" : "en")}.", $"One run. {en[n]} world{(n == 1 ? "" : "s")}.") : L.T($"Ein Lauf. {n} Welten.", $"One run. {n} worlds.");
+        }
+    }
+
     /// <summary>Gesamtdauer der Weltenreise, etwa „≈ 5 min“.</summary>
     public string TourDuration => $"≈ {Math.Round(TourChapters.Sum(c => c.Info.Seconds) / 60.0)} min";
 
@@ -250,6 +261,7 @@ public partial class MainViewModel
         OnPropertyChanged(nameof(HasTourWorld));
         OnPropertyChanged(nameof(TourOutlook));
         OnPropertyChanged(nameof(TourDuration));
+        OnPropertyChanged(nameof(TourHeadline));
     }
 
     public void LoadTour()
