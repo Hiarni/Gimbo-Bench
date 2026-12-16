@@ -351,13 +351,13 @@ public sealed partial class WorldCard : ObservableObject
             DescDe = "Ein Pass im Schneesturm, Wolken ziehen durch die Gipfel, über dem Gletscher bricht eine Lawine los.",
             DescEn = "A mountain pass in a snowstorm, clouds drift through the peaks, an avalanche breaks loose above the glacier." },
         new() { Id = "canyon", De = "Wüstencanyon", En = "Desert Canyon", Seconds = 60,
-            Scenes = [S(0, "Felsentor", "Rock arch"), S(15, "Sandsturm", "Sandstorm"), S(31, "Steinbruch", "Quarry"), S(45, "Sonnenuntergang", "Sunset")],
-            DescDe = "Goldenes Abendlicht im Canyon, ein Sandsturm zieht durch das Felsentor, im Steinbruch fliegt eine Wand in die Luft.",
-            DescEn = "Golden evening light in the canyon, a sandstorm sweeps through the rock arch, a wall is blasted in the quarry." },
+            Scenes = [S(0, "Felsrippen", "Sandstone ridges"), S(15, "Sandsturm", "Sandstorm"), S(31, "Sprengung", "Blast"), S(45, "Sonnenuntergang", "Sunset")],
+            DescDe = "Goldenes Abendlicht auf den Sandsteinrippen, ein Sandsturm fegt über die Terrasse, an der Steilstufe fliegt eine Felswand in die Luft.",
+            DescEn = "Golden evening light on the sandstone ridges, a sandstorm sweeps across the terrace, a rock face is blasted on the escarpment." },
         new() { Id = "nachtstadt", De = "Industriestadt bei Nacht", En = "Industrial City at Night", Seconds = 60,
-            Scenes = [S(0, "Hochstraße", "Elevated road"), S(15, "Funkenregen", "Spark shower"), S(30, "Raffinerie", "Refinery"), S(45, "Explosion", "Explosion")],
-            DescDe = "Regennacht zwischen Hightech-Anlagen: nasse Straßen spiegeln die Lichter, Funken und Dampf, dann eine Explosion.",
-            DescEn = "A rainy night among high-tech plants: wet streets mirror the lights, sparks and steam, then an explosion." },
+            Scenes = [S(0, "Hochstraße", "Elevated road"), S(15, "Funkenregen", "Spark shower"), S(30, "Dampf und Neon", "Steam and neon"), S(45, "Explosion", "Explosion")],
+            DescDe = "Regennacht in der Stadt: nasse Straßen spiegeln Laternen und Neon, Funken regnen von einer Fassade, Dampf steigt aus den Schächten, dann eine Explosion an der Kreuzung.",
+            DescEn = "A rainy night in the city: wet streets mirror street lamps and neon, sparks rain from a facade, steam rises from the manholes, then an explosion at the crossing." },
     ];
 
     private static Core.Bench.Worlds.WorldScene S(double t, string de, string en) => new() { T = t, De = de, En = en };
