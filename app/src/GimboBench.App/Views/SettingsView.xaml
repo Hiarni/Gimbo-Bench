@@ -193,8 +193,9 @@
                         <ItemsControl ItemsSource="{Binding ChangelogEarlier}" ItemTemplate="{StaticResource ChangelogVersion}" Focusable="False" />
                         <ItemsControl ItemsSource="{Binding ChangelogOlder}" ItemTemplate="{StaticResource ChangelogVersion}" Focusable="False"
                                       Visibility="{Binding ShowChangelogOlder, Converter={StaticResource Vis}}" />
-                        <Button HorizontalAlignment="Left" Command="{Binding ToggleChangelogOlderCommand}" Content="{Binding ChangelogOlderText}" Style="{StaticResource Ghost}"
-                                Visibility="{Binding HasChangelogOlder, Converter={StaticResource Vis}}" />
+                        <TextBlock Margin="4,4,0,2" FontWeight="SemiBold" FontSize="12.5" Visibility="{Binding HasChangelogOlder, Converter={StaticResource Vis}}">
+                            <Hyperlink Command="{Binding ToggleChangelogOlderCommand}" Foreground="#A78BFA" TextDecorations="{x:Null}"><Run Text="{Binding ChangelogOlderText, Mode=OneWay}" /></Hyperlink>
+                        </TextBlock>
                     </StackPanel>
                 </Expander>
             </StackPanel>
