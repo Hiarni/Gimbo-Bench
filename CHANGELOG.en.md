@@ -12,6 +12,10 @@
 
 </div>
 
+## 1.9.3
+
+- New app icon without the small G: just the speedometer on orange, in the app, the setup and the About page
+
 ## 1.9.2
 
 - Changelog in the app: under Settings › Update you find what's new in this version and every earlier one, to unfold and also offline. When an update is available, a card shows its news right away

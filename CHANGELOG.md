@@ -12,6 +12,10 @@
 
 </div>
 
+## 1.9.3
+
+- Neues App-Icon ohne das kleine G: nur noch der Tacho auf Orange, im Programm, im Setup und auf der Über-Seite
+
 ## 1.9.2
 
 - Changelog im Programm: Unter Einstellungen › Update stehen die Neuerungen dieser Version und aller früheren, zum Aufklappen und auch ohne Internet. Ist ein Update da, zeigt eine Karte gleich seine Neuerungen
