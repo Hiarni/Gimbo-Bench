@@ -333,9 +333,9 @@ public sealed partial class WorldCard : ObservableObject
     public static IEnumerable<Core.Bench.Worlds.WorldInfo> PlannedWorlds() =>
     [
         new() { Id = "bergwald", De = "Bergwald", En = "Mountain Forest", Seconds = 60,
-            Scenes = [S(0, "Morgennebel", "Morning mist"), S(15, "Flusslauf", "River"), S(32, "Wasserfall", "Waterfall"), S(47, "Lichtung", "Clearing")],
-            DescDe = "Morgennebel über einem Bergfluss, Lichtstrahlen zwischen den Stämmen, ein Wasserfall und eine Lichtung voller Gras und Farn im Wind.",
-            DescEn = "Morning mist over a mountain river, light shafts between the trunks, a waterfall and a clearing full of grass and ferns in the wind." },
+            Scenes = [S(0, "Bergbach", "Mountain stream"), S(20, "Tiefer Wald", "Deep forest"), S(40, "Lichtung", "Clearing")],
+            DescDe = "Ein Bergbach mit Kiesbett und Moosfelsen, ein dichter Fichten- und Birkenwald mit Wolf und Fuchs und eine Lichtung mit grasenden Rehen, über die der Sturm Laub treibt.",
+            DescEn = "A mountain stream with a gravel bed and mossy boulders, a dense spruce and birch forest with a wolf and a fox, and a clearing with grazing deer as a storm drives leaves across it." },
 
 
 
