@@ -463,12 +463,11 @@ public partial class App : Application
                     if (FindNamed(w, "TabUpdate") is System.Windows.Controls.Primitives.ToggleButton tab) tab.IsChecked = true;
                     _vm.UpdateStatus = L.T("Neue Version 2.0.0 verfügbar.", "New version 2.0.0 available.");
                     _vm.UpdateNotesTitle = L.T("Neuerungen in 2.0.0", "What's new in 2.0.0");
-                    _vm.UpdatePoints = [L.T("Weltenreise: genauer Bericht mit Positionslinie, Zoom, Szenen und Export als HTML und CSV", "World tour: detailed report with position line, zoom, scenes and export as HTML and CSV")];
+                    _vm.UpdatePoints = [L.T("Beispiel: So erscheinen die Neuerungen eines gefundenen Updates, direkt aus seinen Release-Notizen", "Example: this is how the news of an update shows up, straight from its release notes")];
                     _vm.UpdateAvailable = true;
                     await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
                     if (FindNamed(w, "ChangelogNow") is System.Windows.Controls.Expander now) now.IsExpanded = true;
                     if (FindNamed(w, "ChangelogEarlier") is System.Windows.Controls.Expander earlier) earlier.IsExpanded = true;
-                    target = "UpdateStart";
                 }
                 // zu einer bestimmten Karte blättern: „Für Übertakter“, Ergebnis der Weltenreise, Welten im Detail
                 target ??= shot switch { "system-oc" => "OcCard", "system-gpu" => "group:gpu", "system-smart" => "group:smart", "gpu-tour" => "TourResult", "gpu-worlds" => "TourParts", _ => null };

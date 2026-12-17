@@ -20,7 +20,7 @@ Prozessor · Grafik · Arbeitsspeicher · Laufwerk · Punkte für jeden Test · 
 
 ## Schnellstart
 
-1. Aus [Releases](../../releases/latest) **`Gimbo-Bench-Setup-….exe`** laden und ausführen: installiert für dein Benutzerkonto, ohne Administratorrechte, mit Startmenü-Eintrag und Deinstallation. Lieber ohne Installation? `Gimbo-Bench-….zip` entpacken und `Gimbo Bench.exe` starten. Mit
+1. Aus [Releases](../../releases/latest) **`Gimbo-Bench-Setup-….exe`** laden und ausführen: installiert für dein Benutzerkonto, ohne Administratorrechte, mit Startmenü-Eintrag und Deinstallation. Lieber ohne Installation? `Gimbo-Bench-….zip` entpacken und `Gimbo Bench.exe` starten.
 2. **Komplett-Test starten**. Prozessor, Grafik, Arbeitsspeicher und Laufwerk laufen nacheinander, das dauert ein paar Minuten.
 3. Unter **Ergebnisse** steht jeder Test mit Messwert und Punkten, verglichen mit dem Referenz-PC, einem früheren Lauf, einem Ergebnis aus einer Datei oder aus der Online-Liste.
 4. Wo stehst du? Die Seite **Online** zeigt die Ergebnisse aller Nutzer, die Übersicht ähnliche Systeme. Eigene Ergebnisse teilst du unter *Ergebnisse › Online teilen*.
@@ -47,6 +47,7 @@ Prozessor · Grafik · Arbeitsspeicher · Laufwerk · Punkte für jeden Test · 
 | **Für Übertakter** | Alle Speicher-Timings (primär, sekundär, tertiär, Command Rate, Gear Down), FCLK, UCLK und MCLK, SoC-, VDDP- und VDDG-Spannung, Leistungsgrenzen PPT, TDC und EDC sowie SPD der Module mit Chip-Hersteller, Herstellungsdatum, XMP und EXPO. Nur lesend, über den freien Treiber [PawnIO](https://pawnio.eu), bisher für AMD Ryzen; bei Intel die Leistungsgrenzen PL1 und PL2 und die Temperatur, ab der gedrosselt wird. Die Werte stehen auch im Vergleich |
 | **Erklärt** | Jeder Test, jede Einheit und jede Punktzahl hat einen Hinweis unter dem Mauszeiger, Diagramme zeigen die Werte unter der Maus |
 | **Infobereich** | Klick zeigt Auslastung, Takt und Temperaturen live, Rechtsklick öffnet ein Menü mit Tests und Seiten, Doppelklick das Fenster |
+| **Updates** | Neue Versionen automatisch einspielen, nur Bescheid geben oder nur von Hand suchen, auf Wunsch auch Vorabversionen. Jedes Update ist mit dem Gimbo-Schlüssel signiert und wird nur mit gültiger Signatur und passender Prüfsumme installiert. Unter *Einstellungen › Update* stehen die Neuerungen eines gefundenen Updates und der Changelog aller Versionen, auch ohne Internet |
 
 ## So entstehen die Punkte
 
@@ -89,7 +90,7 @@ Prozessor · Grafik · Arbeitsspeicher · Laufwerk · Punkte für jeden Test · 
 </tr>
 <tr>
 <td width="50%"><img src="docs/screenshots/system-smart.png" alt="Laufwerkszustand"><br><sub><b>Laufwerkszustand (SMART)</b></sub></td>
-<td width="50%"><img src="docs/screenshots/settings.png" alt="Einstellungen"><br><sub><b>Einstellungen</b></sub></td>
+<td width="50%"><img src="docs/screenshots/settings-update.png" alt="Update und Changelog"><br><sub><b>Einstellungen · Update und Changelog</b></sub></td>
 </tr>
 </table>
 

@@ -170,7 +170,7 @@
                 </c:SettingGroup>
 
                 <!-- Neues Update: seine Hauptpunkte aus den Release-Notizen -->
-                <Border x:Name="UpdateStart" Style="{StaticResource Inset}" Margin="0,12,0,0" BorderBrush="#66F59E0B" Visibility="{Binding HasUpdateNotes, Converter={StaticResource Vis}}">
+                <Border Style="{StaticResource Inset}" Margin="0,12,0,0" BorderBrush="#66F59E0B" Visibility="{Binding HasUpdateNotes, Converter={StaticResource Vis}}">
                     <StackPanel>
                         <TextBlock Text="{Binding UpdateNotesTitle}" FontWeight="SemiBold" FontSize="13.5" Foreground="#F59E0B" Margin="0,0,0,4" />
                         <ItemsControl ItemsSource="{Binding UpdatePoints}" ItemTemplate="{StaticResource CheckPoint}" Focusable="False" />

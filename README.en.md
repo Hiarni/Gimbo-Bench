@@ -47,6 +47,7 @@ Processor · Graphics · Memory · Drive · Points for every test · Comparison 
 | **For overclockers** | All memory timings (primary, secondary, tertiary, command rate, gear down), FCLK, UCLK and MCLK, SoC, VDDP and VDDG voltage, PPT, TDC and EDC power limits and SPD of the modules with chip maker, manufacture date, XMP and EXPO. Read-only, via the free [PawnIO](https://pawnio.eu) driver, AMD Ryzen for now; on Intel the power limits PL1 and PL2 and the temperature at which it throttles. The values also appear in the comparison |
 | **Explained** | Every test, unit and score has a tooltip, charts show the values under the mouse |
 | **Notification area** | Click shows load, clocks and temperatures live, right-click opens a menu with tests and pages, double-click the window |
+| **Updates** | Install new versions automatically, just get notified or check by hand only, pre-releases on request. Every update is signed with the Gimbo key and is installed only with a valid signature and matching checksum. *Settings › Update* shows what's new in an update it found and the changelog of every version, also offline |
 
 ## How the points work
 
@@ -89,7 +90,7 @@ Processor · Graphics · Memory · Drive · Points for every test · Comparison 
 </tr>
 <tr>
 <td width="50%"><img src="docs/screenshots/en/system-smart.png" alt="Drive health"><br><sub><b>Drive health (SMART)</b></sub></td>
-<td width="50%"><img src="docs/screenshots/en/settings.png" alt="Settings"><br><sub><b>Settings</b></sub></td>
+<td width="50%"><img src="docs/screenshots/en/settings-update.png" alt="Update and changelog"><br><sub><b>Settings · update and changelog</b></sub></td>
 </tr>
 </table>
 
