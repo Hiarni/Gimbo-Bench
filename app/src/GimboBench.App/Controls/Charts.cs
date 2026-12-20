@@ -84,11 +84,11 @@ public sealed class ScoreRing : FrameworkElement
         double f = Math.Clamp(Fraction, 0, 1);
         if (f <= 0.001) return;
         Brush brush = Brush ?? new LinearGradientBrush(
-            [new GradientStop(Color.FromRgb(0x7C, 0x4D, 0xDB), 0), new GradientStop(Color.FromRgb(0x4F, 0x8B, 0xEF), 0.55), new GradientStop(Color.FromRgb(0x19, 0xB3, 0xC4), 1)],
+            [new GradientStop(Color.FromRgb(0x8E, 0x99, 0xB0), 0), new GradientStop(Color.FromRgb(0xD5, 0xDA, 0xE4), 1)],
             new Point(0, 1), new Point(1, 0));
         var arc = Arc(c, r, Start, Sweep * f);
         var glowBrush = brush.CloneCurrentValue();
-        glowBrush.Opacity = 0.22;
+        glowBrush.Opacity = 0.1;
         dc.DrawGeometry(null, Paint.Pen(glowBrush, t * 2.2), arc);
         dc.DrawGeometry(null, Paint.Pen(brush, t), arc);
         double ea = (Start + Sweep * f) * Math.PI / 180;

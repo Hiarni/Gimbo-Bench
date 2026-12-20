@@ -44,16 +44,19 @@
             <SolidColorBrush x:Key="WarnBrush" Color="#F5B83D" />
             <SolidColorBrush x:Key="ErrBrush" Color="#F0525F" />
 
+            <!-- Akzent bewusst neutral (Grautöne statt bunter Verlauf) -->
             <LinearGradientBrush x:Key="AccentGrad" StartPoint="0,0" EndPoint="1,0">
-                <GradientStop Offset="0" Color="#7C4DDB" />
-                <GradientStop Offset="0.55" Color="#4F8BEF" />
-                <GradientStop Offset="1" Color="#19B3C4" />
+                <GradientStop Offset="0" Color="#8E99B0" />
+                <GradientStop Offset="1" Color="#D5DAE4" />
             </LinearGradientBrush>
             <LinearGradientBrush x:Key="AccentGradDiag" StartPoint="0,0" EndPoint="1,1">
-                <GradientStop Offset="0" Color="#7C4DDB" />
-                <GradientStop Offset="0.6" Color="#4F8BEF" />
-                <GradientStop Offset="1" Color="#19B3C4" />
+                <GradientStop Offset="0" Color="#8E99B0" />
+                <GradientStop Offset="1" Color="#D5DAE4" />
             </LinearGradientBrush>
+            <SolidColorBrush x:Key="GoFill" Color="#E4E8F0" />
+            <SolidColorBrush x:Key="GoText" Color="#111520" />
+            <SolidColorBrush x:Key="SelectFill" Color="#2A3142" />
+            <SolidColorBrush x:Key="SelectStroke" Color="#6B7690" />
 
             <FontFamily x:Key="NumFont">Bahnschrift</FontFamily>
             <FontFamily x:Key="UiFont">Segoe UI Variable Text, Segoe UI</FontFamily>
@@ -124,7 +127,7 @@
             </Style>
 
             <Style x:Key="GoButton" TargetType="Button">
-                <Setter Property="Foreground" Value="White" />
+                <Setter Property="Foreground" Value="{StaticResource GoText}" />
                 <Setter Property="FontFamily" Value="{StaticResource UiFont}" />
                 <Setter Property="FontWeight" Value="SemiBold" />
                 <Setter Property="FontSize" Value="14" />
@@ -135,20 +138,14 @@
                     <Setter.Value>
                         <ControlTemplate TargetType="Button">
                             <Grid>
-                                <Border x:Name="Glow" Background="{StaticResource AccentGrad}" CornerRadius="22" Opacity="0.45">
-                                    <Border.Effect>
-                                        <BlurEffect Radius="18" />
-                                    </Border.Effect>
-                                </Border>
-                                <Border x:Name="Bd" Background="{StaticResource AccentGrad}" CornerRadius="22">
+                                <Border x:Name="Bd" Background="{StaticResource GoFill}" CornerRadius="22">
                                     <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                 </Border>
                                 <Border x:Name="Shine" CornerRadius="22" Background="White" Opacity="0" />
                             </Grid>
                             <ControlTemplate.Triggers>
                                 <Trigger Property="IsMouseOver" Value="True">
-                                    <Setter TargetName="Shine" Property="Opacity" Value="0.08" />
-                                    <Setter TargetName="Glow" Property="Opacity" Value="0.7" />
+                                    <Setter TargetName="Shine" Property="Opacity" Value="0.35" />
                                 </Trigger>
                                 <Trigger Property="IsPressed" Value="True">
                                     <Setter TargetName="Shine" Property="Opacity" Value="0" />
@@ -156,7 +153,6 @@
                                 </Trigger>
                                 <Trigger Property="IsEnabled" Value="False">
                                     <Setter TargetName="Bd" Property="Opacity" Value="0.35" />
-                                    <Setter TargetName="Glow" Property="Opacity" Value="0" />
                                 </Trigger>
                             </ControlTemplate.Triggers>
                         </ControlTemplate>
@@ -254,11 +250,7 @@
                         <ControlTemplate TargetType="RadioButton">
                             <Grid Background="Transparent">
                                 <Border x:Name="Bd" Margin="8,2" CornerRadius="12" Background="Transparent" />
-                                <Border x:Name="Bar" Width="3" Height="26" Margin="0,0,0,0" HorizontalAlignment="Left" CornerRadius="0,2,2,0" Background="{StaticResource AccentGradDiag}" Visibility="Collapsed">
-                                    <Border.Effect>
-                                        <DropShadowEffect BlurRadius="12" ShadowDepth="0" Color="#7C4DDB" Opacity="0.9" />
-                                    </Border.Effect>
-                                </Border>
+                                <Border x:Name="Bar" Width="3" Height="26" Margin="0,0,0,0" HorizontalAlignment="Left" CornerRadius="0,2,2,0" Background="{StaticResource GoFill}" Visibility="Collapsed" />
                                 <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
                                     <ui:SymbolIcon x:Name="Ico" HorizontalAlignment="Center" FontSize="21" Foreground="{TemplateBinding Foreground}" Symbol="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" />
                                     <TextBlock Margin="0,4,0,0" HorizontalAlignment="Center" FontFamily="{StaticResource UiFont}" FontSize="10.5" Foreground="{TemplateBinding Foreground}" Text="{TemplateBinding Content}" />
@@ -295,8 +287,8 @@
                                     <Setter TargetName="Bd" Property="Background" Value="#10FFFFFF" />
                                 </Trigger>
                                 <Trigger Property="IsChecked" Value="True">
-                                    <Setter TargetName="Bd" Property="Background" Value="{StaticResource AccentGrad}" />
-                                    <Setter Property="Foreground" Value="White" />
+                                    <Setter TargetName="Bd" Property="Background" Value="{StaticResource SelectFill}" />
+                                    <Setter Property="Foreground" Value="{StaticResource Text1}" />
                                 </Trigger>
                             </ControlTemplate.Triggers>
                         </ControlTemplate>
@@ -313,7 +305,7 @@
                         <ControlTemplate TargetType="RadioButton">
                             <Grid Background="Transparent">
                                 <TextBlock x:Name="Tx" Margin="0,0,0,12" FontFamily="{StaticResource UiFont}" FontSize="14" Foreground="{TemplateBinding Foreground}" Text="{TemplateBinding Content}" />
-                                <Border x:Name="Line" Height="3" VerticalAlignment="Bottom" CornerRadius="1.5" Background="{StaticResource AccentGrad}" Visibility="Hidden" />
+                                <Border x:Name="Line" Height="3" VerticalAlignment="Bottom" CornerRadius="1.5" Background="{StaticResource GoFill}" Visibility="Hidden" />
                             </Grid>
                             <ControlTemplate.Triggers>
                                 <Trigger Property="IsMouseOver" Value="True">

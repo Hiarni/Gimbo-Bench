@@ -10,6 +10,10 @@
 
 </div>
 
+## 1.9.5
+
+- Calmer look: buttons, selections and switches in shades of grey instead of the colourful gradient
+
 ## 1.9.4
 
 - 20 fixes, mostly in update, online list and full benchmark

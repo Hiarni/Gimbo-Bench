@@ -202,6 +202,8 @@ public partial class App : Application
                 _tray?.Balloon(L.T("Komplett-Test fertig", "Full benchmark done"), run.Total > 0 ? L.T($"{Fmt.Score(run.Total)} Punkte", $"{Fmt.Score(run.Total)} points") : L.T("Ohne Gesamtwert, Details in der App", "No total score, details in the app"));
         };
 
+        // Schalter (WPF-UI) folgen sonst der Windows-Akzentfarbe
+        Wpf.Ui.Appearance.ApplicationAccentColorManager.Apply(System.Windows.Media.Color.FromRgb(0x8E, 0x99, 0xB0), Wpf.Ui.Appearance.ApplicationTheme.Dark);
         _window = new MainWindow(_vm);
         MainWindow = _window;
         _window.Closed += (_, _) => ExitApp();

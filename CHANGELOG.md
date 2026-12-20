@@ -10,6 +10,10 @@
 
 </div>
 
+## 1.9.5
+
+- Ruhigere Optik: Knöpfe, Auswahl und Schalter in Grautönen statt im bunten Verlauf
+
 ## 1.9.4
 
 - 20 Fehlerbehebungen, vor allem bei Update, Online-Liste und Komplett-Test

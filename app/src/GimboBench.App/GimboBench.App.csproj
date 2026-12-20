@@ -12,8 +12,8 @@
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <AssemblyName>GimboBench</AssemblyName>
     <RootNamespace>GimboBench.App</RootNamespace>
-    <Version>1.9.4</Version>
-    <InformationalVersion>1.9.4</InformationalVersion>
+    <Version>1.9.5</Version>
+    <InformationalVersion>1.9.5</InformationalVersion>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <Product>Gimbo Bench</Product>
     <AssemblyTitle>Gimbo Bench</AssemblyTitle>

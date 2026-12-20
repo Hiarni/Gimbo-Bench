@@ -13,7 +13,7 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="RadioButton">
                         <Grid>
-                            <Border x:Name="Glow" CornerRadius="14" Background="{StaticResource AccentGradDiag}" Opacity="0" />
+                            <Border x:Name="Glow" CornerRadius="14" Background="{StaticResource SelectStroke}" Opacity="0" />
                             <Border x:Name="Bd" Margin="1.5" Padding="14,12" CornerRadius="12.5" Background="{StaticResource Bg1}">
                                 <ContentPresenter />
                             </Border>
