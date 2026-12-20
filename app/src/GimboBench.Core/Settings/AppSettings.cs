@@ -38,7 +38,6 @@ public sealed class AppSettings
 
     public static string FilePath => Path.Combine(Folder, "settings.json");
 
-    // Allgemein
     public UiLanguage Language { get; set; } = UiLanguage.Auto;
     public bool StartWithWindows { get; set; }
     public bool StartMinimized { get; set; } = true;
@@ -52,20 +51,17 @@ public sealed class AppSettings
     public int LastSettingsTab { get; set; }
     public WindowPlace? Window { get; set; }
 
-    // Update
     public UpdateMode Updates { get; set; } = UpdateMode.Notify;
     public bool IncludePrerelease { get; set; }
     public DateTime LastUpdateCheck { get; set; }
 
-    // CPU
     public int CpuSeconds { get; set; } = 10;
     public int CpuThreads { get; set; } // 0 = alle logischen Prozessoren
     public bool CpuSingle { get; set; } = true;
     public bool CpuMulti { get; set; } = true;
 
-    // GPU
-    public int GpuAdapter { get; set; } = -1; // alt (bis 1.5.1): Platz in der Windows-Liste, wird beim Start in GpuKey übernommen
-    /// <summary>Gewählte Karte über ihre Gerätenummern (die Reihenfolge ändert Windows, z. B. mit der Einstellung „Hohe Leistung“); leer = schnellste.</summary>
+    public int GpuAdapter { get; set; } = -1; // veraltet: Platz in der Windows-Liste, wird beim Start in GpuKey übernommen
+    /// <summary>Gewählte Karte über ihre Gerätenummern, weil Windows die Reihenfolge ändert (z. B. „Hohe Leistung“); leer = schnellste.</summary>
     public string GpuKey { get; set; } = "";
     public int GpuWidth { get; set; } = 2560;
     public int GpuHeight { get; set; } = 1440;
@@ -76,14 +72,10 @@ public sealed class AppSettings
     public int GpuUpscaler { get; set; } // 0 = eingebaut (temporal), 1 = DLSS
     public bool GpuRayTracing { get; set; } = true;
 
-    // Arbeitsspeicher
     public int MemSizeMb { get; set; } = 1024;
 
-    /// <summary>
-    /// Mindestens die Standardwerte, die die Punkte verändern: kürzere Messzeit ohne Aufwärmen bleibt im kurzen Leistungshoch der Prozessoren,
-    /// eine kleine Testdatei passt in den schnellen Zwischenspeicher einer SSD. Längere Werte sind erlaubt.
-    /// </summary>
-    /// Je Art nur, was sie misst: ohne Aufwärmen bleibt ein reiner Laufwerkstest teilbar.
+    /// <summary>Mindestens die Standardwerte, je Art nur, was sie misst: kürzere Messzeit ohne Aufwärmen bleibt im kurzen Leistungshoch
+    /// der Prozessoren, eine kleine Testdatei passt in den schnellen Zwischenspeicher einer SSD.</summary>
     public bool StandardMeasuring(string kind) => kind switch
     {
         "cpu" => CpuSeconds >= 10 && WarmupSeconds >= 15,
@@ -93,13 +85,11 @@ public sealed class AppSettings
         _ => CpuSeconds >= 10 && WarmupSeconds >= 15 && MemSizeMb >= 1024 && DiskSizeMb >= 1024 && DiskSeconds >= 5,
     };
 
-    // Datenträger
     public string DiskDrive { get; set; } = "";
     public int DiskSizeMb { get; set; } = 1024;
     public int DiskSeconds { get; set; } = 5;
     public bool DiskWrite { get; set; } = true;
 
-    // Stabilität
     /// <summary>Dauer des Stabilitätstests in Minuten; 0 = bis man ihn beendet.</summary>
     public int StressMinutes { get; set; } = 15;
 
@@ -109,14 +99,12 @@ public sealed class AppSettings
     public int StressMemPercent { get; set; } = 70;
     public int StressGpuTempLimit { get; set; } = 90;
 
-    /// <summary>Stabilitätstest endet, wenn der Prozessor heißer wird (nur mit Sensor-Helfer messbar).
-    /// 100: Ryzen 7000/9000 regeln ab Werk auf 95 °C, viele Intel auf 100 °C; darunter bräche der Test im Normalbetrieb ab.</summary>
+    /// <summary>Stabilitätstest endet, wenn der Prozessor heißer wird (nur mit Sensor-Helfer); 100, weil Ryzen 7000/9000 ab Werk auf 95 °C regeln, viele Intel auf 100 °C.</summary>
     public int StressCpuTempLimit { get; set; } = 100;
 
-    /// <summary>Einmalig: die alte Vorgabe 95 °C auf 100 °C gehoben (false in Dateien vor 1.9.0).</summary>
+    /// <summary>Einmalig die alte Vorgabe 95 °C auf 100 °C gehoben; false in älteren Dateien.</summary>
     public bool CpuLimitRaised { get; set; }
 
-    // Ergebnisse
     public int HistoryKeep { get; set; } = 200;
 
     /// <summary>Online-Liste (Ergebnisse aller Nutzer) von GitHub laden: Seite „Online“ und ähnliche Systeme.</summary>
@@ -134,7 +122,7 @@ public sealed class AppSettings
     /// <summary>Lokal gelöscht, online noch zu entfernen: wird gesendet, sobald der Dienst erreichbar ist.</summary>
     public List<string> OnlineRemove { get; set; } = [];
 
-    /// <summary>Eigene, vor Version 1.2 über GitHub geteilte Ergebnisse: lassen sich nur dort entfernen.</summary>
+    /// <summary>Eigene, früher über GitHub geteilte Ergebnisse: lassen sich nur dort entfernen.</summary>
     public List<string> OnlineViaGithub { get; set; } = [];
 
     /// <summary>Von hier aus aus der Online-Liste genommen: die Prüfung nimmt sie nie wieder an, also nicht als geteilt zählen und nicht neu teilen.</summary>

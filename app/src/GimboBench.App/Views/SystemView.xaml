@@ -17,7 +17,6 @@
                     <TextBlock Style="{StaticResource PageTitle}" Text="{local:T 'Dein System', 'Your system'}" />
                 </StackPanel>
             </DockPanel>
-            <!-- Bereiche: filtern die Karten; „Alle“ zeigt sie nach Bereich mit Zwischenüberschriften -->
             <WrapPanel Margin="0,0,0,6">
                 <RadioButton Margin="0,0,4,4" Padding="12,5" FontSize="12.5" Content="{local:T 'Alle', 'All'}" Style="{StaticResource Segment}" GroupName="sysArea" IsChecked="{Binding SystemArea, Converter={StaticResource Eq}, ConverterParameter=''}" />
                 <RadioButton Margin="0,0,4,4" Padding="12,5" FontSize="12.5" Content="{local:T 'Prozessor', 'Processor'}" Style="{StaticResource Segment}" GroupName="sysArea" IsChecked="{Binding SystemArea, Converter={StaticResource Eq}, ConverterParameter=cpu}" />
@@ -32,7 +31,6 @@
             </WrapPanel>
             <!-- Erweitert: als ganzes Band zum Anklicken, damit man es nicht übersieht -->
             <ToggleButton Style="{StaticResource AdvancedBand}" IsChecked="{Binding ShowAdvanced}" Tag="{Binding AdvancedHint}" />
-            <!-- Live: jeder logische Prozessor einzeln -->
             <StackPanel Visibility="{Binding AreaCpu, Converter={StaticResource Vis}}">
             <Border Margin="0,0,16,16" Style="{StaticResource Card}" Visibility="{Binding HasCores, Converter={StaticResource Vis}}">
                 <StackPanel>
@@ -73,7 +71,6 @@
                 </StackPanel>
             </Border>
             </StackPanel>
-            <!-- Sensoren mit einmaliger Freigabe: Prozessor-Temperatur und -Leistung, Laufwerkszustand (immer sichtbar, solange nicht eingerichtet) -->
             <StackPanel Visibility="{Binding AreaCpuDisk, Converter={StaticResource Vis}}">
             <Border Margin="0,0,16,16" Style="{StaticResource Card}" Visibility="{Binding HelperMissing, Converter={StaticResource Vis}}">
                 <DockPanel>
@@ -102,7 +99,6 @@
                 </DockPanel>
             </Border>
             </StackPanel>
-            <!-- Für Übertakter: Timings, Fabric-Takt, Spannungen und SPD über PawnIO (nur mit „Erweitert“) -->
             <StackPanel Visibility="{Binding AreaCpuRam, Converter={StaticResource Vis}}">
             <Border x:Name="OcCard" Margin="0,0,16,16" Style="{StaticResource Card}" Visibility="{Binding ShowAdvanced, Converter={StaticResource Vis}}">
                 <DockPanel>
@@ -145,7 +141,6 @@
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
                         <Grid>
-                        <!-- Zwischenüberschrift eines Bereichs: Titel und feine Linie über die ganze Breite -->
                         <DockPanel Margin="2,14,16,12" Visibility="{Binding IsHeading, Converter={StaticResource Vis}}">
                             <TextBlock Margin="0,0,14,0" VerticalAlignment="Center" Style="{StaticResource H2}" FontSize="15" Text="{Binding Title}" />
                             <Border Height="1" VerticalAlignment="Center" Background="{StaticResource Stroke}" />
@@ -163,7 +158,6 @@
                                         <TextBlock Margin="0,4,0,14" Style="{StaticResource H2}" FontSize="18" TextWrapping="Wrap" TextTrimming="None" Text="{Binding Headline}" />
                                     </StackPanel>
                                 </DockPanel>
-                                <!-- breite Gruppen (Timings): Abschnitte nebeneinander, kompakte Zeilen -->
                                 <ItemsControl ItemsSource="{Binding Sections}" Visibility="{Binding Wide, Converter={StaticResource Vis}}">
                                     <ItemsControl.ItemsPanel>
                                         <ItemsPanelTemplate>

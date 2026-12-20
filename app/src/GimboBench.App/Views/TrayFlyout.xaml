@@ -16,7 +16,6 @@
     SizeToContent="Height"
     Topmost="True"
     WindowStyle="None">
-    <!-- Karte am Infobereich: Sensoren live, darunter Öffnen und Komplett-Test. Schließt, sobald man woanders hinklickt. -->
     <Window.Resources>
         <Style x:Key="Row" TargetType="Grid">
             <Setter Property="Margin" Value="0,5,0,0" />
@@ -40,7 +39,6 @@
             <DropShadowEffect BlurRadius="22" ShadowDepth="4" Opacity="0.6" Color="Black" />
         </Border.Effect>
         <StackPanel>
-            <!-- Kopf -->
             <DockPanel>
                 <Image Width="26" Height="26" Margin="0,0,10,0" DockPanel.Dock="Left" Source="/Assets/icon-small-128.png" RenderOptions.BitmapScalingMode="HighQuality" />
                 <Border DockPanel.Dock="Right" Padding="9,3" VerticalAlignment="Center" Background="{StaticResource Bg3}" CornerRadius="10">
@@ -52,7 +50,6 @@
                 <TextBlock VerticalAlignment="Center" Style="{StaticResource H2}" Text="Gimbo Bench" />
             </DockPanel>
 
-            <!-- Verlauf der letzten Minuten: Prozessor und Grafik -->
             <Border Margin="0,14,0,0" Padding="10,8" Background="{StaticResource Bg0}" BorderBrush="{StaticResource Stroke}" BorderThickness="1" CornerRadius="8">
                 <StackPanel>
                     <c:LineChart Height="54" Values="{Binding HistoryCpu}" Values2="{Binding HistoryGpu}" Stroke="{StaticResource CpuBrush}" Stroke2="{StaticResource GpuBrush}" Max="100" Max2="100" Capacity="240" StepSeconds="1" Unit="%" Label="CPU" Label2="GPU" />
@@ -65,7 +62,6 @@
                 </StackPanel>
             </Border>
 
-            <!-- Prozessor -->
             <TextBlock Style="{StaticResource Head}" Text="{local:T 'PROZESSOR', 'PROCESSOR'}" />
             <Grid Style="{StaticResource Row}">
                 <Grid.ColumnDefinitions><ColumnDefinition Width="118" /><ColumnDefinition Width="*" /><ColumnDefinition Width="92" /></Grid.ColumnDefinitions>
@@ -79,7 +75,6 @@
                 <TextBlock Grid.Column="2" Style="{StaticResource Val}" Text="{Binding SensorCpuClock}" />
             </Grid>
 
-            <!-- Grafik -->
             <TextBlock Style="{StaticResource Head}" Text="{local:T 'GRAFIKKARTE', 'GRAPHICS CARD'}" />
             <Grid Style="{StaticResource Row}">
                 <Grid.ColumnDefinitions><ColumnDefinition Width="118" /><ColumnDefinition Width="*" /><ColumnDefinition Width="92" /></Grid.ColumnDefinitions>
@@ -114,7 +109,6 @@
                 <TextBlock Grid.Column="2" Style="{StaticResource Val}" Text="{Binding SensorGpuFan}" />
             </Grid>
 
-            <!-- Arbeitsspeicher -->
             <TextBlock Style="{StaticResource Head}" Text="{local:T 'ARBEITSSPEICHER', 'MEMORY'}" />
             <Grid Style="{StaticResource Row}">
                 <Grid.ColumnDefinitions><ColumnDefinition Width="118" /><ColumnDefinition Width="*" /><ColumnDefinition Width="92" /></Grid.ColumnDefinitions>
@@ -123,7 +117,6 @@
                 <TextBlock Grid.Column="2" Style="{StaticResource Val}" Text="{Binding SensorRam}" />
             </Grid>
 
-            <!-- Knöpfe -->
             <Grid Margin="0,18,0,0">
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="10" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                 <Button HorizontalAlignment="Stretch" Click="Open_Click" Style="{StaticResource Ghost}">

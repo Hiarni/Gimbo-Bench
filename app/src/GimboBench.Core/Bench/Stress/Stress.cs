@@ -125,8 +125,7 @@ public static class CpuStress
                             state.CpuError(Util.L.T($"Ganzzahl-Rechenfehler auf Thread {id + 1} (Runde {round})", $"Integer calculation error on thread {id + 1} (round {round})"));
                         state.CpuRound();
                         round++;
-                        // Ganzzahl-Arbeit mit eigener Prüfung dazwischen (anderer Teil des Kerns, Cache): gemischt oft, bei „Hitze“ nur selten,
-                        // sonst verbrächte der Modus für die höchste Leistung den größten Teil der Zeit mit Ganzzahl-Arbeit
+                        // Ganzzahl-Arbeit (anderer Teil des Kerns, Cache): gemischt oft, bei „Hitze“ nur selten, damit dort die Vektorlast überwiegt
                         if (round % (mode == CpuStressMode.Mixed ? 2 : 256) == 0)
                         {
                             try { lz!.Step(); }
@@ -295,13 +294,11 @@ public static unsafe class MemStress
             {
                 ulong key = (ulong)pattern * 0x9E3779B97F4A7C15UL + 0x1234567UL;
                 int kind = pattern % 4;
-                // schreiben
                 Parallel.For(0, chunks.Count, new ParallelOptions { MaxDegreeOfParallelism = threads, CancellationToken = ct }, i =>
                 {
                     long len = Math.Min(chunkLen, total - i * chunkLen);
                     Fill((ulong*)chunks[i], len / 8, (ulong)i * (ulong)(chunkLen / 8), key, kind);
                 });
-                // prüfen
                 long errors = 0;
                 // ohne Abbruch: höchstens ein Durchgang, und gefundene Fehler dürfen beim Beenden nicht verloren gehen
                 Parallel.For(0, chunks.Count, new ParallelOptions { MaxDegreeOfParallelism = threads }, i =>

@@ -1,8 +1,6 @@
-// Gimbo Bench · Rechentests auf der Grafikkarte
-
 cbuffer Params : register(b0)
 {
-    uint Count;      // Anzahl Elemente
+    uint Count;
     uint Rounds;     // Schleifen je Thread
     uint Seed;
     uint Pattern;
@@ -15,7 +13,6 @@ RWStructuredBuffer<uint> OutU : register(u2);
 RWStructuredBuffer<uint> Errors : register(u3);
 StructuredBuffer<uint> Ref : register(t1);
 
-// ---------------------------------------------------------------- Rechenleistung (FP32, Multiplizieren-Addieren)
 // 8 unabhängige Ketten je Thread (genug, um die Rechenwerke auszulasten), je Schritt 8 × 4 FMA = 64 FLOP
 
 [numthreads(256, 1, 1)]
@@ -40,8 +37,6 @@ void CSFlops(uint3 id : SV_DispatchThreadID)
     if (s.x == 12345.678) OutF[id.x & 1023] = s;
 }
 
-// ---------------------------------------------------------------- Grafikspeicher: Kopieren (lesen + schreiben)
-
 [numthreads(256, 1, 1)]
 void CSCopy(uint3 id : SV_DispatchThreadID)
 {
@@ -51,8 +46,7 @@ void CSCopy(uint3 id : SV_DispatchThreadID)
         if (i < Count) Dst[i] = Src[i];
 }
 
-// ---------------------------------------------------------------- Fehler-Scan: prüfbare Ganzzahl-Ketten
-
+// Rotl und Chain müssen GpuCompute.Chain gleich bleiben: der Prozessor rechnet Stichproben nach
 uint Rotl(uint x, uint r) { return (x << r) | (x >> (32u - r)); }
 
 uint Chain(uint i, uint seed, uint rounds)
@@ -83,8 +77,6 @@ void CSCompare(uint3 id : SV_DispatchThreadID)
 {
     if (id.x < Count && OutU[id.x] != Ref[id.x]) InterlockedAdd(Errors[0], 1);
 }
-
-// ---------------------------------------------------------------- Grafikspeicher-Test: Muster schreiben und prüfen
 
 uint PatternAt(uint i)
 {

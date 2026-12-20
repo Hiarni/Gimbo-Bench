@@ -5,7 +5,6 @@ using GimboBench.Core.Util;
 
 namespace GimboBench.Core.Tests;
 
-/// <summary>Updates werden nur mit gültiger Gimbo-Signatur über die Prüfsumme angenommen.</summary>
 public class SignatureTests
 {
     private const string Sha = "ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12ab12";
@@ -60,7 +59,7 @@ public class SignatureTests
         using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         var pub = Convert.ToBase64String(key.ExportSubjectPublicKeyInfo());
         string Signed(string tag) { var zip = $"Gimbo-Bench-{tag}.zip"; return Release(tag, zip, Sha, Block($"{zip} {Sign(key, zip, Sha)}")); }
-        // ab Version 1 trägt eine Beta keine GitHub-Markierung „prerelease“: entscheidend ist der Zusatz im Tag
+        // eine Beta trägt keine GitHub-Markierung „prerelease“: entscheidend ist der Zusatz im Tag
         var list = "[" + Signed("v2.0.0-beta") + "," + Signed("v1.9.4") + "]";
         Assert.Equal("1.9.4", AppUpdate.Pick(list, includePrerelease: false, pub)!.VersionText);
         Assert.Equal("2.0.0-beta", AppUpdate.Pick(list, includePrerelease: true, pub)!.VersionText);

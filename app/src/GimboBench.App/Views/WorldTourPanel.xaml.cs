@@ -4,7 +4,6 @@ using System.Windows.Media;
 
 namespace GimboBench.App.Views;
 
-/// <summary>Banner der Weltenreise (eine Sequenz aus mehreren 3D-Welten), Ausblick und Ergebnis mit jeder Welt im Detail.</summary>
 public partial class WorldTourPanel : UserControl
 {
     private const double Left = 34;   // Einzug des Textes
@@ -26,10 +25,7 @@ public partial class WorldTourPanel : UserControl
         Banner.SizeChanged += (_, e) => Fit(e.NewSize);
     }
 
-    /// <summary>
-    /// Text links, Welten rechts, ohne Überlappung bei jeder Breite: Die Textspalte wächst mit dem Banner (300–460 px),
-    /// die Welten nehmen den Rest. Ist dafür zu wenig Platz, bleiben nur Text und Zeitleiste.
-    /// </summary>
+    /// <summary>Text links, Welten rechts ohne Überlappung: die Textspalte wächst mit (300–460 px), bei zu wenig Platz bleiben nur Text und Zeitleiste.</summary>
     private void Fit(Size size)
     {
         double w = size.Width;

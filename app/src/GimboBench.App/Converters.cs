@@ -68,7 +68,6 @@ public sealed class PercentConverter : IValueConverter
         throw new NotSupportedException();
 }
 
-/// <summary>Text in Großbuchstaben (für Spaltenköpfe mit gebundenem Namen).</summary>
 public sealed class UpperConverter : IValueConverter
 {
     public object Convert(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture) =>

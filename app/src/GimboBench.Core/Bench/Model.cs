@@ -129,7 +129,7 @@ public sealed class SetupRow
         _ => de,
     };
 
-    /// <summary>Spitzentakt ab 10 GHz stammt aus einem Messfehler vor 1.3.0 (einzelner Kern); er wird als „–“ gezeigt.</summary>
+    /// <summary>Spitzentakt ab 10 GHz stammt aus einem früheren Messfehler (einzelner Kern) und wird als „–“ gezeigt.</summary>
     public static string CleanClock(string value)
     {
         var m = System.Text.RegularExpressions.Regex.Match(value, @"^(.+) / (\d+[.,]\d+) GHz$");

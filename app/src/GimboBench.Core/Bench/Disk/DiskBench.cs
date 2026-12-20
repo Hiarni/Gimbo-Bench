@@ -37,8 +37,7 @@ public sealed class DiskBench
         var root = Path.GetPathRoot(drive) ?? drive;
         var sys = Path.GetPathRoot(Environment.SystemDirectory) ?? "C:\\";
         if (!Same(root, sys)) return Path.Combine(root, "Gimbo Bench Test");
-        // Auf dem Windows-Laufwerk darf man ohne Administratorrechte nicht ins Stammverzeichnis schreiben.
-        // TEMP kann auf ein anderes Laufwerk oder eine RAM-Disk zeigen: dann einen Ordner nehmen, der wirklich auf C: liegt.
+        // Stammverzeichnis des Windows-Laufwerks braucht Adminrechte; TEMP kann woanders liegen (RAM-Disk), darum ein Ordner, der wirklich dort liegt
         foreach (var baseDir in new[] { Path.GetTempPath(), Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData) })
             if (baseDir.Length > 0 && Same(Path.GetPathRoot(baseDir) ?? "", root))
                 return Path.Combine(baseDir, "Gimbo Bench");

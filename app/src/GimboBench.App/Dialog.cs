@@ -7,17 +7,13 @@ using GimboBench.Core.Util;
 
 namespace GimboBench.App;
 
-/// <summary>
-/// Rückfragen und Hinweise im Stil der App statt der System-MessageBox (deren Knöpfe folgen der Windows-Sprache und sie bleibt hell).
-/// Modal und synchron wie MessageBox.Show.
-/// </summary>
+/// <summary>Modale Rückfrage im Stil der App statt MessageBox (deren Knöpfe folgen der Windows-Sprache und sie bleibt hell).</summary>
 public static class Dialog
 {
     public static bool Ask(string text) => Show(text, L.T("Ja", "Yes"), L.T("Abbrechen", "Cancel"), false);
 
     public static void Info(string text) => Show(text, "OK", null, false);
 
-    /// <summary>Rückfrage mit eigener Beschriftung des Hauptknopfs (z. B. „Auf GitHub öffnen“).</summary>
     public static bool Confirm(string text, string yes) => Show(text, yes, L.T("Abbrechen", "Cancel"), false);
 
     public static void Error(string text) => Show(text, "OK", null, true);

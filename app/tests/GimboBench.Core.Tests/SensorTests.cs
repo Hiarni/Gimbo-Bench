@@ -6,7 +6,6 @@ using GimboBench.Core.Util;
 
 namespace GimboBench.Core.Tests;
 
-/// <summary>Tests zu Sensor-Helfer, Laufwerkszustand, Arbeitsspeicher-Ergänzung und Referenz-PC (1.3.0).</summary>
 public class SensorTests
 {
     [Fact]

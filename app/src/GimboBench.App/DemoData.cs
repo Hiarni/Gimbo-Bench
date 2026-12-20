@@ -185,8 +185,6 @@ internal static class DemoData
         return run;
     }
 
-    // ------------------------------------------------------------------ Online-Liste (Vorführung und Bildschirmfotos)
-
     /// <summary>Beispiel-Systeme der Online-Liste: Faktoren gegen den Referenz-PC für einen Kern, alle Kerne, Speicher, Laufwerk, Grafik.</summary>
     private static readonly (string User, string Cpu, string Gpu, string Ram, string Board, double C1, double Cn, double Mem, double Disk, double G, int Threads)[] OnlinePcs =
     [

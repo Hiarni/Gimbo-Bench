@@ -12,10 +12,7 @@ using MenuItem = System.Windows.Controls.MenuItem;
 
 namespace GimboBench.App.Services;
 
-/// <summary>
-/// Symbol im Infobereich. Klick: Karte mit den Sensoren live (<see cref="TrayFlyout"/>). Doppelklick: Fenster.
-/// Rechtsklick: Menü im Stil des Programms (WPF statt des grauen Windows-Menüs). Beim Überfahren der Zustand.
-/// </summary>
+/// <summary>Symbol im Infobereich: Klick zeigt die Sensor-Karte, Doppelklick das Fenster, Rechtsklick ein WPF-Menü statt des grauen Windows-Menüs.</summary>
 public sealed class Tray : IDisposable
 {
     private readonly Forms.NotifyIcon _icon;
@@ -78,8 +75,6 @@ public sealed class Tray : IDisposable
         _icon.ShowBalloonTip(5000, title, text, Forms.ToolTipIcon.None);
     }
 
-    // ---------------- Karte ----------------
-
     private void ToggleCard()
     {
         var cursor = Forms.Cursor.Position;
@@ -107,8 +102,6 @@ public sealed class Tray : IDisposable
     {
         if (_card is { IsVisible: true }) _card.Hide();
     }
-
-    // ---------------- Menü ----------------
 
     private void ShowMenu()
     {
@@ -207,8 +200,6 @@ public sealed class Tray : IDisposable
             StaysOpenOnClick = true,
         };
     }
-
-    // ---------------- Vordergrund ----------------
 
     [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr hWnd);
 

@@ -28,8 +28,6 @@ public sealed class AmdZen : IDisposable
 
     private static uint Bits(uint v, int hi, int lo) => (v >> lo) & (uint)((1L << (hi - lo + 1)) - 1);
 
-    // ------------------------------------------------------------------ PM-Tabelle
-
     public sealed record PmTable(uint Version, float[] Values)
     {
         public float At(int offset) => offset >= 0 && offset / 4 < Values.Length ? Values[offset / 4] : float.NaN;
@@ -99,8 +97,6 @@ public sealed class AmdZen : IDisposable
             return null;
         }
     }
-
-    // ------------------------------------------------------------------ Speichercontroller
 
     /// <summary>Erster aktiver Kanal (UMC). DDR4/AM4: Basis 0x50000, Abstand 1 MiB; aktiv, wenn Bit 19 in 0x50DF0 frei ist.</summary>
     private uint? FirstChannel(int count = 8)

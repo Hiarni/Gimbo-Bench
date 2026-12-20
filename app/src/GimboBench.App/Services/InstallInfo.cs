@@ -4,10 +4,7 @@ using Microsoft.Win32;
 
 namespace GimboBench.App.Services;
 
-/// <summary>
-/// Installierte Fassung (Setup, pro Benutzer oder für alle): Eintrag unter „Apps“ aktuell halten und beim Deinstallieren aufräumen.
-/// Die portable Fassung (ZIP) hat keinen solchen Eintrag.
-/// </summary>
+/// <summary>Setup-Fassung: Eintrag unter „Apps“ aktuell halten und beim Deinstallieren aufräumen (die ZIP-Fassung hat keinen).</summary>
 public static class InstallInfo
 {
     /// <summary>AppId des Setups (installer\GimboBench.iss); Inno Setup hängt „_is1“ an.</summary>
@@ -34,10 +31,7 @@ public static class InstallInfo
         return null;
     }
 
-    /// <summary>
-    /// Nach einem Update aus dem Programm heraus (tauscht nur die EXE) die Version unter „Apps“ nachziehen,
-    /// damit Windows den richtigen Stand sieht.
-    /// </summary>
+    /// <summary>Nach einem Update aus dem Programm (tauscht nur die EXE) die Version unter „Apps“ nachziehen.</summary>
     public static void RefreshVersion(string exePath, string version)
     {
         try
@@ -53,10 +47,7 @@ public static class InstallInfo
         }
     }
 
-    /// <summary>
-    /// Vom Deinstallieren aufgerufen (--deinstallieren): laufendes Gimbo Bench aus diesem Ordner beenden und den Autostart-Eintrag entfernen.
-    /// Ergebnisse und Einstellungen bleiben für eine spätere Installation.
-    /// </summary>
+    /// <summary>Beim Deinstallieren (--deinstallieren): laufendes Gimbo Bench aus diesem Ordner beenden, Autostart entfernen; Ergebnisse und Einstellungen bleiben.</summary>
     public static void Cleanup(string exePath)
     {
         // nur der eigene Eintrag: eine portable Kopie mit Autostart soll ihn behalten

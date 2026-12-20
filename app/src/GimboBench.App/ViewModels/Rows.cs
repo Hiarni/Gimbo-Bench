@@ -13,7 +13,6 @@ public enum RowState
     Failed,
 }
 
-/// <summary>Eine Zeile in einer Testliste: Name, Messwert, Punkte, Balken.</summary>
 public sealed partial class TestRow : ObservableObject
 {
     public TestRow(string id, string name, string unit, Brush color)
@@ -106,7 +105,6 @@ public sealed partial class TestRow : ObservableObject
     }
 }
 
-/// <summary>Eine Kategorie auf der Übersicht (CPU, Grafik, Speicher, Laufwerk).</summary>
 public sealed partial class CategoryCard : ObservableObject
 {
     public CategoryCard(BenchCategory cat, string name, Brush color)
@@ -143,7 +141,6 @@ public sealed partial class CategoryCard : ObservableObject
     }
 }
 
-/// <summary>Ein Eintrag im Ergebnisverlauf.</summary>
 public sealed class RunItem
 {
     public RunItem(BenchRun run)
@@ -241,7 +238,6 @@ public sealed class RunItem
     public override string ToString() => $"{KindName} · {When} · {Total}";
 }
 
-/// <summary>Eine 3D-Welt im Grafiktest.</summary>
 public sealed partial class WorldCard : ObservableObject
 {
     public WorldCard(Core.Bench.Worlds.WorldInfo info)

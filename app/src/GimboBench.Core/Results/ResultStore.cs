@@ -28,7 +28,7 @@ public sealed class ResultStore
 
     public event Action? Changed;
 
-    /// <summary>Konnte die Datei nicht gelesen werden (gesperrt, keine Rechte)? Dann wird in dieser Sitzung nichts gespeichert, damit die alten Ergebnisse nicht überschrieben werden.</summary>
+    /// <summary>Datei unlesbar (gesperrt, keine Rechte): diese Sitzung speichert nichts, damit alte Ergebnisse nicht überschrieben werden.</summary>
     public bool ReadOnly { get; private set; }
 
     /// <summary>Fehler beim letzten Speichern, sonst null.</summary>

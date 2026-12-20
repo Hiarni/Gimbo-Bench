@@ -18,7 +18,7 @@
     <Using Include="System.IO" />
   </ItemGroup>
 
-  <!-- Shader als Text in der DLL; kompiliert wird beim ersten Start (und dann zwischengespeichert) -->
+  <!-- Shader als Text in der DLL, übersetzt erst zur Laufzeit -->
   <ItemGroup>
     <EmbeddedResource Include="Shaders\*.hlsl" LogicalName="Shaders.%(Filename).hlsl" />
   </ItemGroup>

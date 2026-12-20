@@ -149,8 +149,6 @@ public sealed class PathTracer
         return (byte)(v * 255 + 0.5f);
     }
 
-    // ---------------------------------------------------------------- Szene
-
     private enum Mat : byte
     {
         Diffuse,

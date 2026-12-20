@@ -2,8 +2,7 @@ using GimboBench.Core.SystemInfo;
 
 namespace GimboBench.Core.LowLevel;
 
-/// <summary>Ein Messpunkt der Prozessor-Sensoren. NaN = nicht verfügbar.</summary>
-/// <summary><paramref name="Ccds"/>: nur bestückte CCDs, mit ihrer echten Nummer (ab 0), damit Lücken (Threadripper) richtig heißen.</summary>
+/// <summary>NaN = nicht verfügbar. <paramref name="Ccds"/>: nur bestückte CCDs mit ihrer echten Nummer (ab 0), damit Lücken (Threadripper) richtig heißen.</summary>
 public sealed record CpuReading(double Temp, double Power, double Vcore, double Vsoc, (int Index, double Temp)[] Ccds)
 {
     public static CpuReading Empty => new(double.NaN, double.NaN, double.NaN, double.NaN, []);

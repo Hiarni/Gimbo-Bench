@@ -3,7 +3,6 @@ namespace GimboBench.Core.Bench.Cpu;
 /// <summary>Ein CPU-Test, je einmal mit einem Kern und mit allen Kernen.</summary>
 public sealed record CpuTest(string Id, string De, string En, string Unit, string DescDe, string DescEn);
 
-/// <summary>Die CPU-Tests: Rendern (Pfadverfolgung), Kompression, Vektor-Physik und Verschlüsselung.</summary>
 public sealed class CpuBench
 {
     public static readonly CpuTest[] Tests =

@@ -6,10 +6,7 @@ using Wpf.Ui.Controls;
 
 namespace GimboBench.App.Controls;
 
-/// <summary>
-/// Eine Einstellung als Zeile in einer <see cref="SettingGroup"/>: graues Symbol, Titel, Beschreibung, rechts der Schalter
-/// oder die Auswahl (Inhalt). Gemeinsamer Stil der Gimbo-Programme, Aussehen in App.xaml.
-/// </summary>
+/// <summary>Eine Einstellung als Zeile in einer <see cref="SettingGroup"/>; Aussehen in App.xaml.</summary>
 public sealed class SettingCard : ContentControl
 {
     public static readonly DependencyProperty HeaderProperty =

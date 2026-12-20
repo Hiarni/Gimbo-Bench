@@ -112,8 +112,6 @@ public static class OnlineResults
         return http;
     }
 
-    // ------------------------------------------------------------------ Laden
-
     /// <summary>Online-Liste: aus dem Zwischenspeicher, wenn jünger als <see cref="IndexMaxAge"/>, sonst neu von GitHub (bei Fehler der alte Stand).</summary>
     public static async Task<OnlineIndex> LoadIndexAsync(HttpClient http, bool force, CancellationToken ct = default)
     {
@@ -247,8 +245,6 @@ public static class OnlineResults
         return run;
     }
 
-    // ------------------------------------------------------------------ Teilen
-
     /// <summary>Kann dieser Lauf online geteilt werden? Sonst der Grund (für die Oberfläche).</summary>
     public static string? WhyNotShareable(BenchRun run, int logicalProcessors)
     {
@@ -277,8 +273,7 @@ public static class OnlineResults
                 return L.T("Nicht alle Tests sind gemessen (z. B. Laufwerk ohne Schreibtests, Prozessor nur mit einem Kern). Für die Online-Liste braucht es den vollständigen Test.",
                            "Not all tests were measured (e.g. storage without write tests, processor single core only). The online list needs the complete test.");
         }
-        // wie die Prüfung online: maßgeblich ist die Zeile „Kerne / Threads“ des Laufs (bei auf weniger Kerne begrenztem Start meldet
-        // Windows der App zu wenige, und nach einem Prozessor-Wechsel zählt der damalige, nicht der heutige); nur ohne sie die Zahl dieses PCs
+        // wie die Prüfung online gilt die Zeile „Kerne / Threads“ des Laufs (begrenzter Start meldet zu wenige, nach CPU-Wechsel zählt der damalige); nur ohne sie die Zahl dieses PCs
         foreach (var r in run.Setup.Where(g => g.Key == "cpu").SelectMany(g => g.Rows))
             if (r.De == "Kerne / Threads" && Regex.Match(r.Value, @"^\s*\d{1,4}\s*/\s*(\d{1,4})\s*$") is { Success: true } rm)
                 logicalProcessors = int.Parse(rm.Groups[1].Value);
@@ -398,8 +393,6 @@ public static class OnlineResults
             }, (int)res.StatusCode);
         }
     }
-
-    // ------------------------------------------------------------------ ähnliche Systeme
 
     /// <summary>Modellname ohne Beiwerk: „AMD Ryzen 7 7800X3D 8-Core Processor“ → „ryzen 7 7800x3d“.</summary>
     public static string Model(string name)

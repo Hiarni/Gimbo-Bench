@@ -4,10 +4,9 @@ using GimboBench.Core.Settings;
 
 namespace GimboBench.Core.Tests;
 
-/// <summary>Online-Ergebnisse: Teilen (was gesendet wird), Einlesen der Liste und ähnliche Systeme.</summary>
 public class OnlineTests
 {
-    /// <summary>Ein vollständiger Komplett-Test mit allen Tests der aktuellen Testversion (je 1,2-mal so schnell wie der Referenz-PC).</summary>
+    /// <summary>Vollständiger Komplett-Test der aktuellen Testversion, jeder Test factor-mal so schnell wie der Referenz-PC.</summary>
     internal static BenchRun FullRun(int threads = 16, double factor = 1.2)
     {
         var run = new BenchRun
@@ -232,7 +231,7 @@ public class OnlineTests
         Assert.Equal(["00000000-0000-4000-8000-000000000002", "00000000-0000-4000-8000-000000000003", "00000000-0000-4000-8000-000000000001"], hits.Select(h => h.Entry.Id));
         Assert.DoesNotContain(hits, h => h.Entry.Id == run.Id.ToString());
 
-        // ein älteres, höheres Ergebnis desselben PCs (Testversion 2) darf den aktuellen Treffer nicht verdrängen
+        // ein älteres, höheres Ergebnis desselben PCs (ältere Testversion) darf den aktuellen Treffer nicht verdrängen
         var old = E("00000000-0000-4000-8000-000000000005", "AMD Ryzen 7 7800X3D 8-Core Processor", "NVIDIA GeForce RTX 4080 SUPER", "32 GB DDR5-6000 · 2 Module", run.Total * 2);
         old.TestVersion = Scoring.TestVersion - 1;
         Assert.Contains(OnlineResults.Similar(run, [.. entries, old]), h => h.Entry.Id == "00000000-0000-4000-8000-000000000002");

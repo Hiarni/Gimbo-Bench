@@ -8,10 +8,7 @@ using GimboBench.Core.Util;
 
 namespace GimboBench.App.Views;
 
-/// <summary>
-/// Karte am Infobereich (Linksklick auf das Symbol): Auslastung, Takt, Temperaturen und Speicher live aus dem SensorHub,
-/// dazu Öffnen und Komplett-Test. Schließt, sobald sie den Fokus verliert; wird wiederverwendet.
-/// </summary>
+/// <summary>Sensor-Karte am Infobereich (Linksklick auf das Symbol); schließt bei Fokusverlust und wird wiederverwendet.</summary>
 public partial class TrayFlyout : Window
 {
     private readonly MainViewModel _vm;
@@ -54,8 +51,7 @@ public partial class TrayFlyout : Window
         var screen = System.Windows.Forms.Screen.FromPoint(cursor);
         var work = screen.WorkingArea;
         var bounds = screen.Bounds;
-        // erst unsichtbar auf den Bildschirm des Klicks setzen und zeigen, damit Größe und dessen DPI bekannt sind.
-        // Alles in Pixeln über Windows: Left/Top rechnete WPF mit dem Faktor eines anderen Bildschirms um (gemischte Skalierung)
+        // erst unsichtbar zeigen, damit Größe und DPI des Bildschirms bekannt sind; alles in Pixeln über Windows, WPF rechnete Left/Top bei gemischter Skalierung falsch um
         Opacity = 0;
         var hwnd = new WindowInteropHelper(this).EnsureHandle();
         Move(hwnd, work.Left, work.Top);

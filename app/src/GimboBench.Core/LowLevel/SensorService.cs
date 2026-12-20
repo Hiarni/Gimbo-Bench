@@ -17,7 +17,7 @@ public sealed class SensorMessage
     public double? S { get; set; }
     public double[]? C { get; set; }
 
-    /// <summary>Nummern der CCDs zu <see cref="C"/> (neu in 1.9.0; fehlt bei älteren Helfern, dann der Reihe nach).</summary>
+    /// <summary>Nummern der CCDs zu <see cref="C"/>; fehlt bei älteren Helfern, dann der Reihe nach.</summary>
     public int[]? I { get; set; }
 
     public static SensorMessage From(CpuReading r) => new()
@@ -62,7 +62,7 @@ public static class SensorService
         var lastActive = DateTime.UtcNow;
         using var stop = new CancellationTokenSource();
 
-        // Messschleife: einmal je Sekunde, solange jemand zusieht (sonst ruht der Prozessor-Zugriff)
+        // nur solange jemand zusieht, sonst ruht der Prozessor-Zugriff
         var watchers = 0;
         var measure = Task.Run(async () =>
         {
@@ -316,7 +316,7 @@ public sealed class SensorClient : IDisposable
                 // ohne Oberflächen-Thread weiter: StartHelper wartet auf schtasks und ließe sonst das Fenster stehen
                 await pipe.ConnectAsync(attempt == 0 ? 300 : 8000, ct).ConfigureAwait(false);
                 // Der echte Helfer läuft als SYSTEM in Sitzung 0, wohin kein normales Konto kommt: ein gleichnamiger Kanal eines
-                // anderen Kontos (falsche Werte) fällt so auf. Alte Aufgaben (vor 1.9.0) liefen noch in der Sitzung des Kontos.
+                // anderen Kontos (falsche Werte) fällt so auf. Alte Aufgaben liefen noch in der Sitzung des Kontos.
                 if (!SensorSetup.OwnTaskIsOld && (!SensorService.GetNamedPipeServerSessionId(pipe.SafePipeHandle, out uint session) || session != 0))
                 {
                     pipe.Dispose();

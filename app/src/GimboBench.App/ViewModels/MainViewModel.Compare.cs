@@ -11,10 +11,8 @@ using GimboBench.Core.Util;
 
 namespace GimboBench.App.ViewModels;
 
-/// <summary>Ein Messwert im aufgeklappten Test: Name, Wert von A und von B.</summary>
 public sealed record CompareMetric(string Name, string A, string B);
 
-/// <summary>Eine Zeile im Vergleich: Punkte von A und B mit Balken und Unterschied; Tests lassen sich aufklappen.</summary>
 public sealed partial class CompareRow : ObservableObject
 {
     public string Id { get; init; } = "";
@@ -86,7 +84,6 @@ public sealed class CompareSetupRow
     public string B { get; init; } = "";
     public bool IsHeader { get; init; }
     public bool Advanced { get; init; }
-    /// <summary>Erklärung beim Darüberfahren (wie auf der Systemseite).</summary>
     public GimboBench.Core.SystemInfo.InfoHint? Hint { get; init; }
     public bool HasHint => Hint != null;
     public bool Differs => !IsHeader && A.Length > 0 && B.Length > 0 && A != "–" && B != "–" && !string.Equals(A, B, StringComparison.Ordinal);
@@ -94,8 +91,7 @@ public sealed class CompareSetupRow
 
 public sealed partial class MainViewModel
 {
-    // ------------------------------------------------------------------ Detail-Reiter: 0 Tests mit Vergleich, 1 System-Setup
-
+    // DetailTab: 0 Tests mit Vergleich, 1 System-Setup, 2 Ähnliche Systeme
     [ObservableProperty] private int _detailTab;
     [ObservableProperty] private RunItem? _compareRun;
     [ObservableProperty] private string _compareWarning = "";
@@ -141,10 +137,7 @@ public sealed partial class MainViewModel
         else RefreshCompare();
     }
 
-    /// <summary>
-    /// Sinnvollster Gegenpart: ein eingelesenes Ergebnis gleicher Art, sonst der vorige eigene Lauf gleicher Art
-    /// (gleiche Testversion), sonst der Referenz-PC (steht immer an erster Stelle).
-    /// </summary>
+    /// <summary>Gegenpart: ein eingelesenes Ergebnis gleicher Art, sonst der vorige eigene Lauf gleicher Testversion, sonst der Referenz-PC.</summary>
     private RunItem? DefaultCompare()
     {
         var sel = SelectedRun;
@@ -219,7 +212,6 @@ public sealed partial class MainViewModel
             CompareWarning = L.T("Unterschiedliche Testversionen: Die Punkte sind nur bedingt vergleichbar (die Referenzwerte wurden inzwischen neu gemessen).",
                                  "Different test versions: points are only roughly comparable (the reference values have been re-measured since).");
 
-        // Gesamt und Bereiche
         // Gesamtwert nur bei gleicher Art: ein reiner Prozessor-Lauf hat als „Gesamt“ nur seine Prozessor-Punkte
         if ((a.Kind == b.Kind || a.Kind == "all" && b.Kind == "ref") && (a.Total > 0 || b.Total > 0))
             CompareTotal = new CompareRow { Name = L.T("Gesamtwert", "Total score"), Color = Res("AccentGrad"), IsHeader = true, A = a.Total, B = b.Total };
@@ -243,7 +235,6 @@ public sealed partial class MainViewModel
                 var any = ta ?? tb!;
                 var main = any.Metrics.FirstOrDefault();
                 string Main(TestResult? t) => t?.Metrics.FirstOrDefault() is { } m && m.Value > 0 ? m.Text : "–";
-                // alle Messwerte beider Seiten, nach Schlüssel zusammengeführt
                 var mkeys = (ta?.Metrics ?? []).Concat(tb?.Metrics ?? []).Select(m => m.Key).Distinct();
                 var metrics = mkeys.Select(k =>
                 {
@@ -325,8 +316,6 @@ public sealed partial class MainViewModel
         SelectedRun = b;
         CompareRun = CompareChoices.FirstOrDefault(c => c.Run.Id == a.Run.Id);
     }
-
-    // ------------------------------------------------------------------ Einlesen, Teilen
 
     [RelayCommand]
     private void ImportRuns()

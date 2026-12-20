@@ -21,6 +21,8 @@
     <Copyright>Copyright © 2026 Hiarni</Copyright>
     <ApplicationIcon>Assets\GimboBench.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- WFO0003 gilt WinForms; für WPF bleibt die DPI-Einstellung im Manifest richtig -->
+    <NoWarn>$(NoWarn);WFO0003</NoWarn>
     <StartupObject>GimboBench.App.Program</StartupObject>
     <!-- Tests sollen nicht vom Server-GC mit vielen Heaps gestört werden -->
     <ServerGarbageCollection>false</ServerGarbageCollection>

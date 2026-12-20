@@ -3,7 +3,6 @@ using Vortice.Direct3D11;
 
 namespace GimboBench.Gpu;
 
-/// <summary>Kleine Hilfen für Konstantenpuffer der Rechentests.</summary>
 internal static class Gfx
 {
     public static ID3D11Buffer Constants<T>(ID3D11Device d) where T : unmanaged =>

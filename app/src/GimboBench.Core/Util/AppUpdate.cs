@@ -33,8 +33,7 @@ public static partial class AppUpdate
 
     public const int Alpha = 0, Beta = 1, Rc = 2, Final = 3;
 
-    // jeder Zusatz zählt als Vorabstufe (unbekannte wie -test oder -dev als alpha): sonst hielte sich v2.0.0-test für die fertige 2.0.0;
-    // nur die Buchstaben am Anfang zählen, damit -rc1 und -beta2 rc und beta bleiben
+    // jeder Zusatz ist eine Vorabstufe (unbekannte wie -test als alpha), sonst hielte sich v2.0.0-test für fertig; nur Buchstaben am Anfang zählen (-rc1 → rc)
     [GeneratedRegex(@"\d+\.\d+(?:\.\d+)?-(?<s>[A-Za-z]*)", RegexOptions.IgnoreCase)]
     private static partial Regex StageRx();
 
@@ -75,7 +74,7 @@ public static partial class AppUpdate
         return http;
     }
 
-    /// <summary>Alle Releases (auch Vorabversionen wie Alpha/Beta): solange das Programm selbst eine Vorabversion ist, sollen Updates ankommen.</summary>
+    /// <summary>Alle Releases samt Vorabversionen; ausgewählt wird in <see cref="Pick"/>.</summary>
     public static readonly Uri ReleasesUrl = new($"https://api.github.com/repos/{Repo}/releases?per_page=15");
 
     /// <summary>So lange darf die Update-Suche dauern; der Client selbst wartet für Downloads bis zu 15 Minuten.</summary>
@@ -88,7 +87,7 @@ public static partial class AppUpdate
         string json;
         try
         {
-            // immer die Liste: ab Version 1 tragen auch Betas keine GitHub-Markierung „prerelease“ und könnten sonst über /latest kommen
+            // immer die Liste: auch Betas tragen keine GitHub-Markierung „prerelease“ und könnten sonst über /latest kommen
             using var resp = await http.GetAsync(ReleasesUrl, limit.Token).ConfigureAwait(false);
             if (resp.StatusCode == HttpStatusCode.NotFound)
                 throw new InvalidOperationException(L.T("Auf GitHub ist keine Version abrufbar (Seite nicht öffentlich oder noch kein Release).",
@@ -152,12 +151,12 @@ public static partial class AppUpdate
         };
     }
 
-    /// <summary>Öffentlicher Gimbo-Release-Schlüssel (ECDSA P-256, für alle Gimbo-Apps; Werkzeug: GitHub-Tools\release-signing).</summary>
+    /// <summary>Öffentlicher Gimbo-Release-Schlüssel (ECDSA P-256, für alle Gimbo-Apps).</summary>
     private const string ReleasePublicKey =
         "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEY17IkfehibhVpfmGC4h0kt1b6QXaCzVynZzdr0Ibz7iSvvnkT+8VSGMuR5zUBccxXTsyIMCxtP+lw90BXVDVWg==";
 
     /// <summary>Die Release-Notizen enden mit einem verborgenen Block, je Paket eine Zeile „&lt;Name&gt; &lt;Signatur base64&gt;“,
-    /// signiert über „&lt;Name&gt;\n&lt;sha256 klein&gt;“. Wie Gimbo Wall UpdateService.IsSigned.</summary>
+    /// signiert über „&lt;Name&gt;\n&lt;sha256 klein&gt;“.</summary>
     public static bool IsSigned(string? notes, string assetName, string sha256, string? publicKey = null)
     {
         if (string.IsNullOrEmpty(notes)) return false;
@@ -337,9 +336,8 @@ public static partial class AppUpdate
         }
     }
 
-    /// <summary>Eine liegen gebliebene .old wegräumen. Lässt sie sich nicht löschen (z. B. läuft die alte Version noch oder ein
-    /// Virenscanner hält sie), wird sie auf einen eindeutigen Namen umbenannt, denn eine laufende EXE lässt sich umbenennen.
-    /// Sonst scheiterte jedes weitere Update an ihr. <see cref="CleanupOld"/> räumt solche Reste später weg.</summary>
+    /// <summary>Eine liegen gebliebene .old wegräumen, sonst scheiterte jedes weitere Update; ist sie gesperrt, auf einen eindeutigen Namen
+    /// umbenennen (geht auch bei laufender EXE), <see cref="CleanupOld"/> räumt das später weg.</summary>
     private static void MoveAsideOld(string old)
     {
         try

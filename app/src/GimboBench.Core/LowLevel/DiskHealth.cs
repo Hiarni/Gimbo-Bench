@@ -107,8 +107,6 @@ public static class DiskHealth
         return issues.Count == 0 ? L.T("gut", "good") : string.Join(", ", issues);
     }
 
-    // ------------------------------------------------------------------ Geräte-Abfragen
-
     private const uint IoctlStorageQueryProperty = 0x2D1400;
     private const uint SmartRcvDriveData = 0x7C088;
 

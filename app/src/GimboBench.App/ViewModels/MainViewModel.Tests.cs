@@ -17,7 +17,6 @@ using GimboBench.Gpu;
 
 namespace GimboBench.App.ViewModels;
 
-/// <summary>Ein Laufwerkstest mit Lese- und Schreibzeile.</summary>
 public sealed class DiskPair(string label, string hint, TestRow read, TestRow write)
 {
     public string Label { get; } = label;
@@ -149,8 +148,6 @@ public sealed partial class MainViewModel
         }
     }
 
-    // ------------------------------------------------------------------ Live-Werte
-
     [ObservableProperty] private IReadOnlyList<double>? _liveRate;
     [ObservableProperty] private string _liveRateText = "";
     [ObservableProperty] private string _liveRateUnit = "";
@@ -186,8 +183,6 @@ public sealed partial class MainViewModel
         LiveRateText = "";
         LiveRateUnit = unit;
     }
-
-    // ------------------------------------------------------------------ CPU
 
     [ObservableProperty] private WriteableBitmap? _renderImage;
     [ObservableProperty] private string _renderInfo = "";
@@ -268,8 +263,6 @@ public sealed partial class MainViewModel
         SaveRun("cpu", results);
     });
 
-    // ------------------------------------------------------------------ Arbeitsspeicher
-
     private Task<List<TestResult>> MemCore(CancellationToken ct, double from, double to)
     {
         _curve.Clear();
@@ -292,8 +285,6 @@ public sealed partial class MainViewModel
         var results = await MemCore(ct, 0, 1);
         SaveRun("mem", results);
     });
-
-    // ------------------------------------------------------------------ Laufwerke
 
     public ObservableCollection<Choice> DriveChoices { get; } = [];
     private readonly List<string> _driveRoots = [];
@@ -360,8 +351,6 @@ public sealed partial class MainViewModel
         var results = await DiskCore(ct, 0, 1);
         SaveRun("disk", results);
     });
-
-    // ------------------------------------------------------------------ Grafik
 
     public ObservableCollection<WorldCard> Worlds { get; } = [];
     public ObservableCollection<Choice> GpuChoices { get; } = [];
@@ -619,12 +608,7 @@ public sealed partial class MainViewModel
         SaveRun("gpu", results);
     });
 
-    // ------------------------------------------------------------------ Aufwärmen
-
-    /// <summary>
-    /// Bringt Prozessor und/oder Grafikkarte vor der Messung auf Betriebstemperatur, damit ein kalter Start nicht
-    /// höher punktet als ein zweiter Lauf direkt danach. Dauer in den Einstellungen, 0 = aus.
-    /// </summary>
+    /// <summary>Prozessor und/oder Grafikkarte vor der Messung aufwärmen, damit ein kalter Start nicht höher punktet als ein zweiter Lauf; 0 = aus.</summary>
     private async Task WarmUp(CancellationToken ct, bool cpu, bool gpu)
     {
         int seconds = Settings.WarmupSeconds;
@@ -657,8 +641,6 @@ public sealed partial class MainViewModel
         // Takt und Temperaturen der Messung ohne die Aufwärmlast
         _clocks = new RunClocks();
     }
-
-    // ------------------------------------------------------------------ Komplett-Test
 
     [RelayCommand]
     private Task RunAll() => Guard("all", L.T("Komplett-Test", "Full benchmark"), async ct =>

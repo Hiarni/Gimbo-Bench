@@ -6,15 +6,13 @@
 
 # Changelog
 
-**Everything new in Gimbo Bench, latest version first.**
-
-[Download](../../releases) · [README](README.en.md)
+[Download](../../releases/latest) · [README](README.en.md)
 
 </div>
 
 ## 1.9.4
 
-- Review update: 20 fixes from another review of the whole program, mostly in update, online list and full benchmark
+- 20 fixes, mostly in update, online list and full benchmark
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-en-20.svg" alt="20 bug fixes – Show list"></picture></summary>
@@ -48,23 +46,24 @@
 
 ## 1.9.3
 
-- New app icon without the small G: just the speedometer on orange, in the app, the setup and the About page
+- Icon without the small G
 
 ## 1.9.2
 
-- Changelog in the app: under Settings › Update you find what's new in this version and every earlier one, to unfold and also offline. When an update is available, a card shows its news right away
+- Changelog in the app (Settings › Update)
+- Updates show what's new
 
 ## 1.9.1
 
-- Signed updates: every release is signed with the Gimbo key, and Gimbo Bench only installs updates with a valid signature. A taken-over GitHub account alone can no longer push a fake update. The checksums of both files are listed in the release notes
+- Updates are signed: only an update with a valid Gimbo signature is installed
 
 ## 1.9.0
 
-- Big review update: more than 180 fixes from a thorough review of the whole program, from measuring through the stability test, sensors and system info to the online list, update and setup
-- Even safer sensor helper: it runs under the Windows system account instead of your user account, so no other program can slip program parts into it. After the update, click “Refresh” once under Settings › Sensors
-- Test version 3: the graphics compute tests measure more accurately (real data in video memory, warm-up before calibrating), the reference PC has been measured again. Older results stay visible; for comparing and the online list please measure again
-- Shared results are also removed from the online list when you delete them, and results measured with shortened settings can no longer be shared
-- Stability test: temperature limit 100 °C by default (adjustable up to 110 °C), it only stops once the limit is exceeded; if a temperature is missing, a yellow note shows that the limit is not protecting right now
+- Over 180 fixes from a review of the whole program
+- Sensor helper runs in the system account; after the update click “Refresh” once under Settings › Sensors
+- Test version 3: more accurate graphics compute tests, reference PC measured again
+- Deleted shared results also disappear online
+- Temperature limit in the stability test 100 °C by default
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-en-180.svg" alt="180 bug fixes – Show list"></picture></summary>
@@ -258,7 +257,7 @@
 
 ## 1.5.1
 
-- Safer sensor helper: it now loads its program parts only from a folder that only administrators can write to. After the update, click “Refresh” once under Settings › Sensors
+- Sensor helper loads its parts only from a protected folder
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-en-10.svg" alt="10 bug fixes – Show list"></picture></summary>
@@ -282,10 +281,10 @@
 
 ## 1.5.0
 
-- AMD and Intel graphics cards show live temperature, clock, memory clock, load, fan and power, AMD also the hotspot, both the video memory temperature. The values come through the driver's interface and always from the card being tested, also on laptops with two graphics chips
-- Processor power in watts without the sensor helper and without admin rights, straight from the Windows 11 energy meter
-- Laptop battery in the system info: health compared to new, capacity, charge cycles, charge level and current draw
-- Intel processors: power limits PL1 with time window and PL2, plus the temperature at which they throttle (via the sensor helper)
+- Live sensors for AMD and Intel graphics cards too
+- Processor power in watts without administrator rights (Windows 11)
+- Laptop battery in system info
+- Intel: power limits PL1/PL2 and throttle limit
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-en-8.svg" alt="8 bug fixes – Show list"></picture></summary>
@@ -307,7 +306,7 @@
 
 ## 1.4.1
 
-- Points explained more clearly, without jargon: as fast as the reference PC = 10,000, twice as fast = 20,000; areas and total are an average that a single outlier does not skew. The same number format everywhere
+- Points explained more simply
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-en-12.svg" alt="12 bug fixes – Show list"></picture></summary>
@@ -333,10 +332,10 @@
 
 ## 1.4.0
 
-- Warm-up before processor, graphics and full benchmarks: processor and graphics card warm up first, so a cold start does not score better than the second run (adjustable: off, 15, 30 or 60 seconds, default 30)
-- System page reorganised: clickable areas (processor, memory, graphics, displays …) with a hit count, a heading per area, single cards across the full width in two columns, and copy per card
-- Stress test with processor temperature and power as a chart, plus the graphics card hotspot (NVIDIA); every result also records the highest hotspot
-- The online list and similar systems show each PC only once, with its best result: single and full benchmarks of the same system no longer appear twice
+- Warm-up before the tests
+- System page reorganised, with search
+- Stability test with processor temperature, power and graphics hotspot
+- Online list shows each PC only once
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-en-10.svg" alt="10 bug fixes – Show list"></picture></summary>
@@ -360,13 +359,13 @@
 
 ## 1.3.0
 
-- Processor temperature, watts and core voltage: after a one-time permission they show in the top bar next to the graphics card and in the result of every run (highest temperature, power and voltage). The stress test stops at an adjustable processor temperature
-- Drive health (SMART) for NVMe and SATA SSDs: condition, temperature, life left, power-on hours, data written and error counters, each drive side by side
-- More graphics card detail: base and boost clock, overclock (offset), memory clock and bandwidth, shaders with SM, RT and Tensor cores, texture units, temperature limits and fans
-- Memory shows the timings actually configured and the fabric clock right in its group, not just the JEDEC base values; they also go into the result
-- The reference PC now has its full system setup: clocks, temperature and power under load, all timings, voltages and modules, just like your own results
-- Texts reworked: tests and 3D worlds are described more concretely and naturally
-- Shared results carry a “BEING CHECKED” badge until they are added; the app checks by itself and then shows “SHARED”
+- Processor temperature, watts and voltage after a one-time permission
+- Drive health (SMART) for NVMe and SATA SSDs
+- Graphics card with clocks, shaders and limits
+- Memory with the configured timings
+- Reference PC with full system setup
+- Texts revised
+- Badge “BEING CHECKED” until accepted online
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-en-8.svg" alt="8 bug fixes – Show list"></picture></summary>
@@ -388,17 +387,17 @@
 
 ## 1.2.1
 
-- Clear names when comparing: the fixed yardstick is now called the reference PC; every result shows where it comes from (this PC, from file, shared), the comparison choice is grouped that way, and every difference says what it is compared with (“28 % faster than Reference PC”)
-- New “Shared” filter in the results; “Mine” and “Other PCs” are now “This PC” and “From file”
+- Clear names when comparing: reference PC, origin of each result
+- “Shared” filter in results
 
 ## 1.2.0
 
-- Share online with one click: no sign-in, no form and no name; the app shows beforehand what is sent, an automatic check recalculates it and adds the result to the online list, usually within 10 minutes
-- Take your own results off the online list again: for shared results the same button reads “Remove from online list”; this only works from the PC that shared it
+- Share online with one click, no sign-in
+- Remove shared results from the online list
 
 ## 1.1.3
 
-- World tour for every window size: banner and result on the graphics page adapt to the width; in narrower windows text and worlds no longer overlap, and when very narrow the worlds appear as a coloured list in the banner
+- World tour fits any window size
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-en-4.svg" alt="4 bug fixes – Show list"></picture></summary>
@@ -416,26 +415,26 @@
 
 ## 1.1.2
 
-- 3D world tour instead of single worlds: the graphics page shows a large banner for the upcoming 3D test, in which the camera flies through all worlds in one run (Wilderness, Foundry 2050, Neon City, Path tracing); still in development, with an outlook below that more or different things may follow later
-- Overall result and per world: this is how the result will look (as an example for now): total points, FPS, 1% and 0.1% low, stutters and the frame time over the whole run, below it every world in detail with its own graph and the notable moments (when, in which scene, how severe)
-- Explanations on hover: where a value is not clear to everyone (RAM timings, FCLK and UCLK, voltages, power limits, XMP/EXPO, Resizable BAR, Windows switches, HDR and VRR), a small ⓘ shows a short explanation and what is best; on the system page and in the comparison's system setup
+- 3D world tour announced as one run through all worlds
+- Sample result overall and per world
+- Explanations on hover
 
 ## 1.1.1
 
-- “Advanced” is hard to miss now: on the system page and in the comparison under *System setup* it is its own full-width band that also says how many extra details it shows (timings, voltages, microcode, power limits); a click anywhere on the band toggles it
+- “Advanced” easier to see
 
 ## 1.1.0
 
-- Online comparison: results of all users on the new *Online* page, ranked per area with search by processor, graphics card or memory; one click puts someone else's result next to yours, test by test
-- Similar systems: after each test the overview shows systems online with the same processor, the same graphics card or a similar score, and the results page has its own tab for them
-- Share online: one button opens a pre-filled GitHub form, and the app first shows exactly what is sent (hardware, measurements, points; no note, no PC name, no serial numbers); an automatic check recalculates the points before the result appears in the list; can be switched off in the settings
-- 3D worlds in sight: the graphics page shows the upcoming worlds Wilderness, Foundry 2050, Neon City and Path tracing with their image settings; they are in development and arrive with one of the next updates
-- New app icon: its own color and a large motif, easy to tell apart in the taskbar and notification area
+- Online page with the results of all users
+- Similar systems after every test
+- Share results online
+- Preview of the 3D worlds
+- New app icon
 
 ## 1.0.2
 
-- Thorough bug hunt: measurement, stability test, results, system info and overclocker values reviewed in depth, every finding fixed (list below)
-- More robust when something fails: if one area of the full benchmark fails, the others keep running; broken or locked results and settings files are no longer lost
+- Large bug review
+- If one area fails, the others keep running
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-en-37.svg" alt="37 bug fixes – Show list"></picture></summary>
@@ -486,19 +485,17 @@
 
 ## 1.0.1
 
-- Setup as the main download: installs for your user account without administrator rights, with a Start menu entry and uninstaller; the portable ZIP stays available
-- For overclockers: all memory timings (primary, secondary, tertiary, command rate, gear down), FCLK, UCLK and MCLK, SoC, VDDP and VDDG voltage and the PPT, TDC and EDC power limits, for AMD Ryzen 3000 to 9000 via the free PawnIO driver, read-only
-- SPD of the memory modules: chip maker, density, ranks, manufacture date, JEDEC values and XMP and EXPO profiles
-- Deeper system info, also without a driver: CPUID signature, cache layout with associativity, all instruction sets, core layout, preferred cores (marked live with ★), reference clock, ECC, rank and maker per module, hint for mixed kits
-- Timings, clocks and voltages are saved with every run and shown side by side in the comparison under *Advanced*
-- Tidier system page: cards without gaps, long names wrap instead of being cut off
+- Setup as the main download
+- Overclocking values: timings, clocks, voltages, power limits (AMD Ryzen)
+- SPD of the memory modules
+- Deeper system info
+- Timings and clocks in the comparison
+- System page tidied up
 
 ## 1.0.0
 
-- First version: measure processor, graphics, memory and drive, one by one or as a full test
-- Points for every test, category and total, measured against the reference PC at 10,000 points per test; every unit and every score is explained
-- Processor: path tracing with a live image, compression, vector physics and encryption, each on one core and on all cores, every result is verified
-- Stability test for processor, graphics, video memory and drive, alone or together, with burn-in, endless duration and live charts for load, clock, temperature and power
-- Results with search and filter, test-by-test comparison with the reference PC, earlier runs or other PCs, system setup side by side including clocks during the test; export, import and share as an image
-- Detailed system info: processor, memory with speed and channels, graphics card, displays with HDR, colour depth and VRR range, mainboard, drives and Windows settings; live view per thread, search and *Advanced* with every detail for overclockers
-- Notification area with live card and menu, German and English, update check via GitHub
+- First version
+- Measure processor, graphics, memory and drive, with points
+- Stability test with live charts
+- Compare, export and share results
+- System info and notification area

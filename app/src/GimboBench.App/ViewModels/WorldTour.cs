@@ -6,10 +6,8 @@ using GimboBench.Core.Util;
 
 namespace GimboBench.App.ViewModels;
 
-/// <summary>Abschnitt im Frametime-Verlauf: eine Welt der Weltenreise.</summary>
 public sealed record TourSegment(int Start, int End, Brush Color, string Label);
 
-/// <summary>Bildzeiten für <see cref="Controls.TourChart"/>: alle Frames, Abschnitte je Welt, markierte Ruckler.</summary>
 public sealed class TourChartData
 {
     public required double[] Ms { get; init; }
@@ -25,14 +23,12 @@ public sealed class TourMoment
     public string Value { get; init; } = "";
     public string Note { get; init; } = "";
 
-    /// <summary>Erklärung beim Darüberfahren.</summary>
     public string Tip { get; init; } = "";
 
     /// <summary>Ruckler (rot) statt einfacher Tiefpunkt (gelb).</summary>
     public bool Stutter { get; init; }
 }
 
-/// <summary>Eine Welt der Weltenreise mit allen Kennzahlen und den auffälligen Stellen.</summary>
 public sealed class TourPart
 {
     public string Number { get; init; } = "";
@@ -54,7 +50,6 @@ public sealed class TourPart
     public List<TourMoment> Moments { get; init; } = [];
 }
 
-/// <summary>Ergebnis eines ganzen Durchlaufs: Gesamtwert, Kennzahlen über alle Welten, Verlauf und jede Welt einzeln.</summary>
 public sealed class TourResult
 {
     public double Total { get; init; }
@@ -74,7 +69,6 @@ public sealed class TourResult
 /// <summary>Eingabe je Welt: Bildzeiten in ms und die Szenen mit ihrer Startzeit in Sekunden.</summary>
 public sealed record TourInput(WorldCard World, double ReferenceFps, double[] Ms, (double Start, string Name)[] Scenes);
 
-/// <summary>Rechnet aus den Bildzeiten aller Welten das Ergebnis der Weltenreise.</summary>
 public static class TourMath
 {
     /// <summary>Ruckler: ein Frame, der mehr als 2,5-mal so lang dauert wie der Median seiner Welt und über 20 ms liegt.</summary>
@@ -157,7 +151,6 @@ public static class TourMath
                 int cut = m.Note.IndexOf('|');
                 moments[moments.IndexOf(m)] = new TourMoment { Time = m.Time, Scene = m.Scene, Value = m.Value, Note = m.Note[(cut + 1)..], Tip = m.Tip };
             }
-            // größte Ruckler
             foreach (var i in st.OrderByDescending(i => ms[i]).Take(2).OrderBy(i => i))
                 moments.Add(new TourMoment
                 {
@@ -217,7 +210,6 @@ public static class TourMath
 
 public partial class MainViewModel
 {
-    /// <summary>Die Welten der Weltenreise in ihrer Reihenfolge (für das Banner).</summary>
     public ObservableCollection<WorldCard> TourChapters { get; } = new(WorldCard.PlannedWorlds().Select((w, i) => new WorldCard(w) { Number = (i + 1).ToString("00") }));
 
     /// <summary>Gesamtdauer der Weltenreise, etwa „≈ 4 min“.</summary>

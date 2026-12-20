@@ -11,7 +11,6 @@ using GimboBench.Core.Util;
 
 namespace GimboBench.App.ViewModels;
 
-/// <summary>Eine Zeile der Online-Liste: Platz, System, Punkte im gewählten Bereich.</summary>
 public sealed class OnlineItem
 {
     public required OnlineEntry Entry { get; init; }
@@ -29,7 +28,6 @@ public sealed class OnlineItem
     public string Meta => string.Join(" · ", new[] { Entry.User, OnlineText.Date(Entry.WhenTime), Entry.Kind == "all" ? "" : OnlineText.KindName(Entry.Kind) }.Where(s => s.Length > 0));
 }
 
-/// <summary>Ein ähnliches System zu einem Lauf, mit Punkten im selben Bereich und dem Unterschied.</summary>
 public sealed class SimilarItem
 {
     public required OnlineEntry Entry { get; init; }
@@ -58,7 +56,6 @@ public sealed class SimilarItem
     public int Tone => Score <= 0 || Mine <= 0 || Math.Abs(Score / Mine - 1) < 0.005 ? 0 : Score > Mine ? 1 : -1;
 }
 
-/// <summary>Kleine Textbausteine für die Online-Anzeige.</summary>
 public static class OnlineText
 {
     public static string Short(string s) =>
@@ -255,8 +252,7 @@ public sealed partial class MainViewModel
                 }
                 OnlineItems.Add(new OnlineItem { Entry = e, Rank = i + 1, Score = ranked[i].Score, Fraction = ranked[i].Score / max, IsMine = mine.Contains(e.Id), Color = brush });
             }
-            // wo stünde das beste eigene Ergebnis dieses Bereichs, auch wenn es nicht geteilt ist?
-            // nur Läufe, die auch teilbar wären: die Online-Liste hat nur vollständige
+            // Platz des besten eigenen Ergebnisses, auch ungeteilt; nur teilbare Läufe, die Online-Liste hat nur vollständige
             var best = Store.Own.Where(r => OnlineResults.WhyNotShareable(r, Environment.ProcessorCount) == null)
                 .Select(r => area == "all" ? (r.Kind == "all" ? r.Total : 0) : r.CategoryScore(AreaCategory(area)))
                 .DefaultIfEmpty(0).Max();
@@ -284,8 +280,6 @@ public sealed partial class MainViewModel
         "disk" => BenchCategory.Disk,
         _ => BenchCategory.Cpu,
     };
-
-    // ------------------------------------------------------------------ ähnliche Systeme
 
     /// <summary>Zum gewählten Ergebnis (Reiter „Ähnliche Systeme“ der Ergebnisseite).</summary>
     public ObservableCollection<SimilarItem> SimilarItems { get; } = [];
@@ -343,8 +337,6 @@ public sealed partial class MainViewModel
                 : L.T("Online ist noch kein ähnliches System.", "No similar system online yet.");
     }
 
-    // ------------------------------------------------------------------ vergleichen
-
     /// <summary>Online-Ergebnis laden und auf der Ergebnisseite neben ein eigenes Ergebnis stellen.</summary>
     [RelayCommand]
     private async Task CompareOnline(OnlineEntry? e)
@@ -363,8 +355,7 @@ public sealed partial class MainViewModel
             SelectedRun = own;
             return;
         }
-        // Gegenpart: das gewählte eigene Ergebnis, sonst das neueste eigene derselben Art (oder ein Komplett-Test)
-        // auf der Ergebnisseite das gewählte (die Liste „Ähnliche Systeme“ gilt für es), auf der Übersicht der Lauf, für den die Karte gilt
+        // Gegenpart: auf der Ergebnisseite das gewählte Ergebnis, auf der Übersicht der Lauf der Karte, sonst das neueste eigene derselben Art (oder ein Komplett-Test)
         var homeRun = Store.Own.FirstOrDefault(r => OnlineResults.WhyNotShareable(r, Environment.ProcessorCount) == null);
         var mine = Page == "results" && SelectedRun is { } s && s.Kind != "ref" ? s
             : Page == "home" && homeRun != null && History.FirstOrDefault(h => h.Run.Id == homeRun.Id) is { } home ? home
@@ -432,10 +423,6 @@ public sealed partial class MainViewModel
         try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); } catch { }
     }
 
-    // ------------------------------------------------------------------ teilen
-
-    /// <summary>So lange gilt ein gesendetes Ergebnis als „wird geprüft“; taucht es bis dahin nicht auf, wurde es abgelehnt.</summary>
-
     private bool _pendingWatch;
 
     /// <summary>Solange etwas auf die Prüfung wartet, alle 2 Minuten die Online-Liste neu holen, damit „GETEILT“ von selbst erscheint.</summary>
@@ -468,9 +455,8 @@ public sealed partial class MainViewModel
     private bool IsGone(string id) => GoneIds.Contains(id, StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
-    /// Nur gegen eine frische Liste: Der Worker bestätigt jedes Entfernen, der Schlüssel wird erst in der Prüfung verglichen.
-    /// Führt eine Liste, die mehr als 20 Minuten nach dem Entfernen entstand, das Ergebnis noch, ist es gescheitert und zählt wieder als geteilt.
-    /// Einträge zu lokal gelöschten Ergebnissen fallen weg.
+    /// Nur gegen eine frische Liste (der Worker bestätigt jedes Entfernen erst in der Prüfung): führt eine Liste, die über 20 Minuten nach dem Entfernen
+    /// entstand, das Ergebnis noch, ist es gescheitert und zählt wieder als geteilt. Einträge zu lokal gelöschten Ergebnissen fallen weg.
     /// </summary>
     private void ConfirmGone(HashSet<string> listed)
     {
@@ -542,8 +528,7 @@ public sealed partial class MainViewModel
         try
         {
             _onlineHttp ??= OnlineResults.CreateClient();
-            // normal laden (Zwischenspeicher bis 10 Minuten); nur der Notfall-Stand fällt aus: seine Adresse kann alt sein,
-            // ein „nicht gefunden“ von dort striche den Auftrag. Dann beim nächsten Versuch.
+            // normal laden (Zwischenspeicher bis 10 Minuten), nur nicht den Notfall-Stand: dessen Adresse kann alt sein, ein „nicht gefunden“ striche den Auftrag
             var index = _online is { FromCache: false } o ? o : await OnlineResults.LoadIndexAsync(_onlineHttp, false);
             if (!index.FromCache && index.Api is { Length: > 0 } api && Settings.OnlineKey.Length >= 32)
             foreach (var id in Settings.OnlineRemove.ToList())
@@ -639,7 +624,6 @@ public sealed partial class MainViewModel
         NoticeIsError = false;
     }
 
-    /// <summary>Eigenes Ergebnis wieder aus der Online-Liste nehmen.</summary>
     private async Task UnshareOnline(BenchRun run)
     {
         var entry = _online?.Results.FirstOrDefault(e => e.Id.Equals(run.Id.ToString("D"), StringComparison.OrdinalIgnoreCase));

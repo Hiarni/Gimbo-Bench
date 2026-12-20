@@ -14,8 +14,7 @@ using GimboBench.Core.Util;
 namespace GimboBench.App;
 
 /// <summary>
-/// Start: <c>--tray</c> nur im Infobereich (Autostart), <c>--screenshots &lt;ordner&gt; --lang de|en</c> Bildschirmfotos aller Seiten mit
-/// Beispieldaten (für README und Release), <c>--demo</c> Beispieldaten ohne Messung und ohne zu speichern.
+/// Start: <c>--tray</c> nur im Infobereich, <c>--screenshots &lt;ordner&gt; --lang de|en</c> Bildschirmfotos mit Beispieldaten, <c>--demo</c> Beispieldaten ohne Messung und Speichern.
 /// </summary>
 public partial class App : Application
 {
@@ -29,8 +28,7 @@ public partial class App : Application
     private bool _installFailed;
 
     /// <summary>
-    /// Zahlen und Daten in der Sprache der Oberfläche, nicht in der von Windows: sonst stünde auf einem deutschen Windows
-    /// mit englischer Oberfläche „4,85 GHz“. Dateien (JSON) sind davon nicht betroffen, sie schreiben immer invariant.
+    /// Zahlen und Daten in der Sprache der Oberfläche statt der von Windows; JSON-Dateien schreiben immer invariant.
     /// </summary>
     private static void UseLanguageCulture()
     {
@@ -266,7 +264,6 @@ public partial class App : Application
         return i >= 0 && i + 1 < args.Length ? args[i + 1] : null;
     }
 
-    /// <summary>Einstellungen wirken lassen: Infobereich, Autostart.</summary>
     private void ApplySettings()
     {
         if (_tray != null) _tray.Visible = _settings.ShowTrayIcon;
@@ -287,7 +284,7 @@ public partial class App : Application
         _window.Focus();
     }
 
-    /// <summary>Ganz beenden (Knopf „Beenden“, Menü im Infobereich); fragt, wenn noch ein Test läuft.</summary>
+    /// <summary>Ganz beenden; fragt, wenn noch ein Test läuft.</summary>
     public void Quit()
     {
         if (_vm is { IsBusy: true })
@@ -312,8 +309,6 @@ public partial class App : Application
         _single?.Dispose();
         Shutdown();
     }
-
-    // ------------------------------------------------------------------ Update
 
     private async Task CheckUpdateAsync(bool manual)
     {
@@ -425,9 +420,6 @@ public partial class App : Application
         }
     }
 
-    // ------------------------------------------------------------------ Bildschirmfotos
-
-    /// <summary>Jede Seite mit Beispieldaten als PNG (1600 × 1000) in <paramref name="dir"/>, dann beenden.</summary>
     private static void SaveVisual(FrameworkElement e, string file)
     {
         // über einen VisualBrush, damit ein Außenrand (Margin) das Bild nicht verschiebt und abschneidet
@@ -473,7 +465,6 @@ public partial class App : Application
                 string? target = null;
                 if (shot == "settings-update")
                 {
-                    // Update-Reiter mit einem gefundenen Update und aufgeklapptem Changelog dieser Version
                     await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
                     if (FindNamed(w, "TabUpdate") is System.Windows.Controls.Primitives.ToggleButton tab) tab.IsChecked = true;
                     _vm.UpdateStatus = L.T("Neue Version 2.0.0 verfügbar.", "New version 2.0.0 available.");
@@ -484,7 +475,6 @@ public partial class App : Application
                     if (FindNamed(w, "ChangelogNow") is System.Windows.Controls.Expander now) now.IsExpanded = true;
                     if (FindNamed(w, "ChangelogEarlier") is System.Windows.Controls.Expander earlier) earlier.IsExpanded = true;
                 }
-                // zu einer bestimmten Karte blättern: „Für Übertakter“, Ergebnis der Weltenreise, Welten im Detail
                 target ??= shot switch { "system-oc" => "OcCard", "system-gpu" => "group:gpu", "system-smart" => "group:smart", "gpu-tour" => "TourResult", "gpu-worlds" => "TourParts", _ => null };
                 if (target != null)
                 {
@@ -522,7 +512,6 @@ public partial class App : Application
                 strip.UpdateLayout();
                 SaveVisual(strip, Path.Combine(dir, "hints" + suffix + ".png"));
             }
-            // Infobereich: Sensor-Karte und Menü
             var flyout = new Views.TrayFlyout(_vm, () => { }, () => { }) { Left = -4000, Top = 0, ShowActivated = false };
             flyout.Show();
             await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
@@ -536,7 +525,6 @@ public partial class App : Application
                 menu.UpdateLayout();
                 SaveVisual(menu, Path.Combine(dir, "tray-menu" + suffix + ".png"));
             }
-            // Teilen-Bilder: einzeln und als Vergleich
             var card = new Views.ShareCard();
             card.Fill(_vm.History[0].Run, null);
             MainViewModel.SavePng(card.Render(), Path.Combine(dir, "share" + suffix + ".png"));

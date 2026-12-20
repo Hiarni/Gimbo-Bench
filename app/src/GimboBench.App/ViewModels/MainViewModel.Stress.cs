@@ -7,10 +7,7 @@ using GimboBench.Gpu;
 
 namespace GimboBench.App.ViewModels;
 
-/// <summary>
-/// Stabilitätstest: jedes Bauteil einzeln oder zusammen unter Dauerlast, mit Fehlerprüfung.
-/// Prozessor (drei Lastarten), Arbeitsspeicher, Grafik-Rechenkern, Grafikspeicher, Laufwerk.
-/// </summary>
+/// <summary>Stabilitätstest: Prozessor (drei Lastarten), Arbeitsspeicher, Grafik-Rechenkern, Grafikspeicher und Laufwerk unter Dauerlast mit Fehlerprüfung.</summary>
 public sealed partial class MainViewModel
 {
     [ObservableProperty] private bool _stressCpu = true;
@@ -254,8 +251,7 @@ public sealed partial class MainViewModel
             StressDetail = st.FirstError ?? "";
             if (Settings.StressStopOnError) _stressCts?.Cancel();
         }
-        // erst über der Grenze und in ganzen Grad: viele Prozessoren regeln unter Last genau auf ihre Höchsttemperatur,
-        // Ryzen meldet dabei in 0,125-°C-Schritten (95,125 bei 95 °C), das ist kein Fehler
+        // erst über der Grenze in ganzen Grad: Prozessoren regeln unter Last auf ihre Höchsttemperatur, Ryzen meldet 0,125-°C-Schritte (95,125 bei 95 °C)
         if (!double.IsNaN(s.CpuTemp) && Math.Floor(s.CpuTemp) > Settings.StressCpuTempLimit)
         {
             _stressAbortReason = L.T($"Prozessor erreichte {Math.Floor(s.CpuTemp):0} °C (Grenze {Settings.StressCpuTempLimit} °C).", $"Processor reached {Math.Floor(s.CpuTemp):0} °C (limit {Settings.StressCpuTempLimit} °C).")

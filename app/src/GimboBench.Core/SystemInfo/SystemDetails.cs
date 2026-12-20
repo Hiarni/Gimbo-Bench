@@ -104,8 +104,6 @@ public static class SystemDetails
         return g;
     }
 
-    // ------------------------------------------------------------------ Prozessor
-
     private static void Cpu(Machine m, InfoGroup g)
     {
         // mehrere Sockel (Server, VMware-VM mit 8 × 1 Kern): Kerne zusammenzählen, Angaben nur einmal
@@ -219,8 +217,6 @@ public static class SystemDetails
         };
     }
 
-    // ------------------------------------------------------------------ Arbeitsspeicher
-
     private static void Ram(Machine m, InfoGroup g)
     {
         g.Add("Gesamt", "Total", m.RamBytes > 0 ? Fmt.Bytes(m.RamBytes) : null);
@@ -307,15 +303,13 @@ public static class SystemDetails
         return d.Success ? d.Groups[1].Value.ToUpperInvariant() : "";
     }
 
-    // ------------------------------------------------------------------ Grafik
-
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, List<InfoRow>> GpuCache = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Angaben zu einer getesteten Karte, die nicht die der Übersicht ist, vorab im Hintergrund lesen:
     /// <see cref="Fresh"/> läuft beim Speichern im Fenster-Thread, WMI und NVML ließen das Fenster dort stocken.</summary>
     public static void PrefetchGpu(string? tested)
     {
-        // nur vorab: hängt WMI gerade, liest Fresh beim Speichern wie früher selbst (und fängt den Fehler dort ab), der Test läuft trotzdem
+        // nur vorab: hängt WMI gerade, liest Fresh beim Speichern selbst (und fängt den Fehler dort ab), der Test läuft trotzdem
         if (string.IsNullOrEmpty(tested)) return;
         try { GpuRows(tested); } catch { }
     }
@@ -372,8 +366,6 @@ public static class SystemDetails
         }
     }
 
-    // ------------------------------------------------------------------ Mainboard und Firmware
-
     private static void Board(InfoGroup g)
     {
         foreach (var o in Machine.Query("SELECT Manufacturer, Model FROM Win32_ComputerSystem"))
@@ -408,8 +400,6 @@ public static class SystemDetails
             // nur mit Administratorrechten lesbar
         }
     }
-
-    // ------------------------------------------------------------------ Laufwerke
 
     private static void Disks(InfoGroup g)
     {
@@ -477,8 +467,6 @@ public static class SystemDetails
         }
     }
 
-    // ------------------------------------------------------------------ Windows
-
     private static void Windows(InfoGroup g)
     {
         const string k = @"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion";
@@ -498,8 +486,6 @@ public static class SystemDetails
             g.Add("Auslagerungsdatei", "Page file", Fmt.Bytes(Long(o["AllocatedBaseSize"]) * 1048576.0), true);
         g.Add(".NET", ".NET", RuntimeInformation.FrameworkDescription, true);
     }
-
-    // ------------------------------------------------------------------ Einstellungen, die Messwerte verändern
 
     private static void Performance(InfoGroup g) => Performance(g, null);
 
@@ -550,8 +536,6 @@ public static class SystemDetails
             LocalFree(guidPtr);
         }
     }
-
-    // ------------------------------------------------------------------ Akku (Laptops)
 
     /// <summary>Akku laut Windows (ACPI): Kapazität neu und jetzt, daraus der Zustand, Ladezyklen, Ladestand und Entladung.</summary>
     private static void Battery(InfoGroup g)
@@ -607,9 +591,6 @@ public static class SystemDetails
             g.Add(kind.Length > 0 ? kind : n.Name, kind.Length > 0 ? kind : n.Name, $"{n.Description} · {speed}".TrimEnd(' ', '·'));
         }
     }
-
-    // ------------------------------------------------------------------ Hilfen
-
 
     private static string Str(object? o) => o?.ToString()?.Trim() ?? "";
 

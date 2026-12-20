@@ -192,7 +192,7 @@ public class SettingsTests
     [Fact]
     public void OldCpuLimitIsRaisedOnce()
     {
-        var s = new AppSettings { StressCpuTempLimit = 95 }; // wie eine Datei vor 1.9.0
+        var s = new AppSettings { StressCpuTempLimit = 95 }; // wie eine ältere Datei
         s.Clamp();
         Assert.Equal(100, s.StressCpuTempLimit);
         s.StressCpuTempLimit = 95; // danach bewusst gewählt

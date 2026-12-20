@@ -16,7 +16,6 @@
                 <ui:ControlsDictionary />
             </ResourceDictionary.MergedDictionaries>
 
-            <!-- ============================================================ Farben (Nachtlabor) -->
             <Color x:Key="C.Bg0">#07080C</Color>
             <Color x:Key="C.Bg1">#0C0E14</Color>
             <Color x:Key="C.Bg2">#12151E</Color>
@@ -60,12 +59,11 @@
             <FontFamily x:Key="UiFont">Segoe UI Variable Text, Segoe UI</FontFamily>
             <FontFamily x:Key="HeadFont">Segoe UI Variable Display, Segoe UI</FontFamily>
 
-            <!-- Seitenbreiten (gemeinsame Regel der Gimbo-Programme): mittige Spalte bis zur Höchstbreite -->
+            <!-- Seitenbreiten: Inhalt mittig bis zu dieser Höchstbreite -->
             <system:Double xmlns:system="clr-namespace:System;assembly=mscorlib" x:Key="PageNarrow">1000</system:Double>
             <system:Double xmlns:system="clr-namespace:System;assembly=mscorlib" x:Key="PageMedium">1480</system:Double>
             <system:Double xmlns:system="clr-namespace:System;assembly=mscorlib" x:Key="PageWide">1760</system:Double>
 
-            <!-- ============================================================ Text -->
             <Style x:Key="Display" TargetType="TextBlock">
                 <Setter Property="FontFamily" Value="{StaticResource NumFont}" />
                 <Setter Property="FontWeight" Value="SemiBold" />
@@ -110,7 +108,6 @@
                 <Setter Property="Foreground" Value="{StaticResource Text3}" />
             </Style>
 
-            <!-- ============================================================ Flächen -->
             <Style x:Key="Card" TargetType="Border">
                 <Setter Property="Background" Value="{StaticResource Bg2}" />
                 <Setter Property="BorderBrush" Value="{StaticResource Stroke}" />
@@ -126,7 +123,6 @@
                 <Setter Property="Padding" Value="14,12" />
             </Style>
 
-            <!-- ============================================================ Knöpfe -->
             <Style x:Key="GoButton" TargetType="Button">
                 <Setter Property="Foreground" Value="White" />
                 <Setter Property="FontFamily" Value="{StaticResource UiFont}" />
@@ -206,7 +202,6 @@
                 <Setter Property="BorderBrush" Value="#6B2A33" />
             </Style>
 
-            <!-- Fenster-Knöpfe oben rechts -->
             <Style x:Key="Caption" TargetType="Button">
                 <Setter Property="Width" Value="46" />
                 <Setter Property="Height" Value="34" />
@@ -248,7 +243,6 @@
                 </Setter>
             </Style>
 
-            <!-- Navigation links: Symbol, Text, leuchtender Strich -->
             <Style x:Key="Nav" TargetType="RadioButton">
                 <Setter Property="Height" Value="62" />
                 <Setter Property="Margin" Value="0,0,0,2" />
@@ -287,7 +281,6 @@
                 </Setter>
             </Style>
 
-            <!-- Segmentschalter (z. B. Auflösung, Qualität) -->
             <Style x:Key="Segment" TargetType="RadioButton">
                 <Setter Property="Foreground" Value="{StaticResource Text2}" />
                 <Setter Property="Cursor" Value="Hand" />
@@ -311,7 +304,6 @@
                 </Setter>
             </Style>
 
-            <!-- Reiter der Einstellungen (wie in der Gimbo-Familie: Akzentstrich unter dem aktiven Reiter, Trennlinie) -->
             <Style x:Key="PageTab" TargetType="RadioButton">
                 <Setter Property="Foreground" Value="{StaticResource Text2}" />
                 <Setter Property="Margin" Value="0,0,26,0" />
@@ -339,7 +331,7 @@
             </Style>
 
 
-            <!-- Band „Erweitert“: ganzes Band anklickbar, mit Zahl und Beschreibung im Tag (Systemseite, System-Setup im Vergleich) -->
+            <!-- ganzes Band anklickbar; Zahl und Beschreibung kommen über Tag -->
             <Style x:Key="AdvancedBand" TargetType="ToggleButton">
                 <Setter Property="Margin" Value="0,0,16,16" />
                 <Setter Property="HorizontalAlignment" Value="Stretch" />
@@ -404,7 +396,6 @@
                 </Setter>
             </Style>
 
-            <!-- ============================================================ Umrechner -->
             <local:BoolVisConverter x:Key="Vis" />
             <local:BoolVisConverter x:Key="NotVis" Invert="True" />
             <local:NotConverter x:Key="Not" />
@@ -413,7 +404,6 @@
             <local:PercentConverter x:Key="Pct" />
             <local:UpperConverter x:Key="Upper" />
 
-            <!-- Hintergrund der Inhaltsfläche: feines Punktraster wie auf einem Messgerät -->
             <DrawingBrush x:Key="DotGrid" TileMode="Tile" Viewport="0,0,24,24" ViewportUnits="Absolute" Stretch="None">
                 <DrawingBrush.Drawing>
                     <GeometryDrawing Brush="#0FFFFFFF">
@@ -424,12 +414,10 @@
                 </DrawingBrush.Drawing>
             </DrawingBrush>
 
-            <!-- Kopf einer Seite: Überschrift links, Aktion rechts -->
             <Style x:Key="PageTitle" TargetType="TextBlock" BasedOn="{StaticResource H1}">
                 <Setter Property="FontSize" Value="30" />
             </Style>
 
-            <!-- kleine Kennzeichnung (Technik, Zustand) -->
             <Style x:Key="Chip" TargetType="Border">
                 <Setter Property="Background" Value="#14FFFFFF" />
                 <Setter Property="BorderBrush" Value="#22FFFFFF" />
@@ -444,7 +432,7 @@
                 <Setter Property="Foreground" Value="{StaticResource Text1}" />
             </Style>
 
-            <!-- Zeile eines Tests: Name und Einzelheiten, Messwert, Balken (Mitte = Referenz-PC), Punkte, Veränderung -->
+            <!-- Balkenmitte = Referenz-PC -->
             <DataTemplate x:Key="TestRowTemplate" DataType="{x:Type vm:TestRow}">
                 <Grid Margin="0,0,0,2" MinHeight="54" Background="Transparent" ToolTipService.InitialShowDelay="350" ToolTipService.ShowDuration="60000">
                     <Grid.ToolTip>
@@ -489,7 +477,6 @@
                 </DataTemplate.Triggers>
             </DataTemplate>
 
-            <!-- Punkte der Kategorie im Kopf einer Testseite -->
             <DataTemplate x:Key="CategoryHead" DataType="{x:Type vm:CategoryCard}">
                 <Border Padding="12,8,16,8" Background="{StaticResource Bg2}" BorderBrush="{StaticResource Stroke}" BorderThickness="1" CornerRadius="12" ToolTipService.ShowDuration="60000">
                     <Border.ToolTip>
@@ -512,7 +499,6 @@
                 </Border>
             </DataTemplate>
 
-            <!-- Legende unter Testlisten: was der Strich im Balken bedeutet -->
             <Style x:Key="RefLegend" TargetType="ContentControl">
                 <Setter Property="Focusable" Value="False" />
                 <Setter Property="Margin" Value="2,10,0,0" />
@@ -537,7 +523,6 @@
                 </Setter>
             </Style>
 
-            <!-- schlanke Bildlaufleiste: dünn, wird beim Überfahren breiter -->
             <Style x:Key="ThumbStyle" TargetType="Thumb">
                 <Setter Property="Template">
                     <Setter.Value>
@@ -600,8 +585,6 @@
                 </Style.Triggers>
             </Style>
 
-            <!-- ============================================================ Hinweise (Tooltip) -->
-            <!-- Erklärung beim Darüberfahren: was der Wert bedeutet und was am besten ist -->
             <DataTemplate x:Key="HintTip">
                 <StackPanel MaxWidth="370">
                     <TextBlock FontWeight="SemiBold" Text="{Binding Name}" />
@@ -641,7 +624,6 @@
                 </Setter>
             </Style>
 
-            <!-- ============================================================ Menüs (Rechtsklick und Infobereich) -->
             <Style x:Key="MenuBox" TargetType="Border">
                 <Setter Property="Margin" Value="10" />
                 <Setter Property="Padding" Value="5" />
@@ -732,15 +714,12 @@
                 </Setter>
             </Style>
 
-            <!-- ============================================================ Einstellungen: Gruppenkasten mit Zeilen (gemeinsamer Gimbo-Stil) -->
-            <!-- Neuerung mit Haken (Changelog und neues Update) -->
             <DataTemplate x:Key="CheckPoint">
                 <DockPanel Margin="0,3">
                     <TextBlock DockPanel.Dock="Left" Text="✓" Margin="0,0,10,0" FontWeight="SemiBold" Foreground="#F59E0B" />
                     <TextBlock Text="{Binding}" TextWrapping="Wrap" FontSize="13" LineHeight="20" Foreground="{StaticResource Text1}" />
                 </DockPanel>
             </DataTemplate>
-            <!-- Changelog einer Version: Hauptpunkte mit Haken, darunter die Fehlerbehebungen mit Bereich -->
             <DataTemplate x:Key="ChangelogBody" DataType="{x:Type core:ChangelogEntry}">
                 <StackPanel Margin="4,2,0,4">
                     <ItemsControl ItemsSource="{Binding Points}" ItemTemplate="{StaticResource CheckPoint}" Focusable="False" />
@@ -758,7 +737,6 @@
                     </ItemsControl>
                 </StackPanel>
             </DataTemplate>
-            <!-- Eine frühere Version, zugeklappt: Nummer und der erste Hauptpunkt -->
             <DataTemplate x:Key="ChangelogVersion" DataType="{x:Type core:ChangelogEntry}">
                 <Expander Margin="0,0,0,6" AutomationProperties.Name="{Binding Version}">
                     <Expander.Header>
@@ -841,13 +819,12 @@
                                     <Setter TargetName="Ico" Property="VerticalAlignment" Value="Top" />
                                     <Setter TargetName="Ico" Property="Margin" Value="0,2,16,0" />
                                 </Trigger>
-                                <!-- abhängige Einstellung: eingerückt unter die Schrift der Zeile darüber, ohne Symbol -->
                                 <Trigger Property="Sub" Value="True">
                                     <Setter TargetName="Bd" Property="MinHeight" Value="50" />
                                     <Setter TargetName="Bd" Property="Padding" Value="52,8,16,8" />
                                     <Setter TargetName="Ico" Property="Visibility" Value="Collapsed" />
                                 </Trigger>
-                                <!-- erste sichtbare Zeile eines Gruppenkastens: keine Trennlinie (setzt die SettingGroup) -->
+                                <!-- erste sichtbare Zeile ohne Trennlinie (setzt die SettingGroup) -->
                                 <Trigger Property="c:SettingGroup.IsFirstRow" Value="True">
                                     <Setter TargetName="Bd" Property="BorderThickness" Value="0" />
                                 </Trigger>

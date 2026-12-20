@@ -1,8 +1,5 @@
-; Gimbo Bench - Setup (Inno Setup 6)
-; Gebaut im GitHub-Workflow nach "dotnet publish":
-;   iscc /DAppVersion=1.9.4 /DSourceDir=..\publish installer\GimboBench.iss
-; Ergebnis: setup-out\Gimbo-Bench-Setup.exe (der Workflow benennt sie mit Version um).
-; Die AppId ist fest: sie steht auch in app\src\GimboBench.App\Services\InstallInfo.cs.
+; Gimbo Bench Setup (Inno Setup 6), gebaut im Workflow: iscc /DAppVersion=<Version> /DSourceDir=..\publish
+; Die AppId steht auch in app\src\GimboBench.App\Services\InstallInfo.cs.
 
 #ifndef AppVersion
   #define AppVersion "0.0.0"
@@ -26,8 +23,7 @@ AppUpdatesURL={#RepoUrl}/releases
 AppCopyright=Copyright (c) 2026 Hiarni
 VersionInfoVersion={#AppVersion}
 VersionInfoDescription={#AppName} Setup
-; Pro Benutzer ohne Administratorrechte (unter %LOCALAPPDATA%\Programs): so kann sich Gimbo Bench selbst aktualisieren.
-; "/ALLUSERS" installiert nach "Programme".
+; pro Benutzer, damit sich Gimbo Bench selbst aktualisieren kann; /ALLUSERS installiert nach „Programme“
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=commandline
 DefaultDirName={autopf}\{#AppName}
@@ -44,7 +40,7 @@ OutputDir=..\setup-out
 OutputBaseFilename=Gimbo-Bench-Setup
 Compression=lzma2/max
 SolidCompression=yes
-; Laeuft Gimbo Bench noch (z. B. im Infobereich), schliesst Setup es ueber den Restart Manager
+; schließt ein laufendes Gimbo Bench (auch im Infobereich)
 CloseApplications=force
 RestartApplications=no
 ShowLanguageDialog=auto
@@ -72,7 +68,7 @@ Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags
 [UninstallRun]
 ; laufendes Gimbo Bench beenden und den Autostart-Eintrag entfernen. Ergebnisse und Einstellungen bleiben.
 Filename: "{app}\{#AppExe}"; Parameters: "--deinstallieren"; Flags: runhidden waituntilterminated skipifdoesntexist; RunOnceId: "GimboAufraeumen"
-; Sensor-Helfer (geschuetzte Kopie unter Programme und Windows-Aufgabe) entfernen, nur wenn er eingerichtet ist: fragt einmal nach Adminrechten
+; Sensor-Helfer entfernen, nur wenn eingerichtet: fragt einmal nach Adminrechten
 Filename: "{app}\{#AppExe}"; Parameters: "--uninstall-sensors --user ""{username}"""; Verb: "runas"; Flags: shellexec waituntilterminated skipifdoesntexist; Check: SensorHelperInstalled; RunOnceId: "GimboSensoren"
 
 [Code]
@@ -108,10 +104,10 @@ end;
 Type: files; Name: "{app}\{#AppExe}.old"
 Type: files; Name: "{app}\{#AppExe}.new"
 Type: files; Name: "{app}\{#AppExe}.old.*"
-; abgebrochene Update-Downloads und Reste des Schreibtests (sonst bliebe der Programmordner stehen)
+; abgebrochene Update-Downloads und Schreibtest-Reste, sonst bliebe der Ordner stehen
 Type: files; Name: "{app}\.gimbo-update-*"
 Type: files; Name: "{app}\.gimbo-schreibtest-*"
-; entpackte Laufzeit-Dateien der EXE (eine Kopie je Version); der Ordner heißt wie die EXE ohne Endung
+; entpackte Laufzeit-Dateien der EXE, Ordner heißt wie die EXE ohne Endung
 Type: filesandordirs; Name: "{%TEMP}\.net\Gimbo Bench"
 ; .NET nimmt zuerst TMP (meist derselbe Ordner wie TEMP)
 Type: filesandordirs; Name: "{%TMP|{%TEMP}}\.net\Gimbo Bench"

@@ -15,11 +15,7 @@ public static class TestInfo
 
     public static string ReferenceLine => L.T("Referenz-PC: ", "Reference PC: ") + ReferencePc;
 
-    /// <summary>
-    /// Systemangaben des Referenz-PCs, vollständig wie auf der Systemseite (mit Timings, Fabric-Takt, Spannungen und SPD)
-    /// und mit Takt, Temperatur und Leistung unter Last. Erzeugt auf dem Referenz-PC mit dem Werkzeug refsetup und als
-    /// ReferenceSetup.de.json / .en.json eingebettet; ohne Bildschirme, Netzwerk und Zusatzlaufwerke.
-    /// </summary>
+    /// <summary>Systemangaben des Referenz-PCs wie auf der Systemseite samt Werten unter Last, ohne Bildschirme, Netzwerk und Zusatzlaufwerke.</summary>
     public static List<SetupGroup> ReferenceSetup()
     {
         var name = $"GimboBench.ReferenceSetup.{(L.German ? "de" : "en")}.json";

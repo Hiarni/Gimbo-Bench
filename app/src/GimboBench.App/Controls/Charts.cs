@@ -31,7 +31,6 @@ internal static class Paint
     public static Color ColorOf(Brush? b) => b is SolidColorBrush s ? s.Color : Color.FromRgb(0x4F, 0x8B, 0xEF);
 }
 
-/// <summary>Großer Ring für die Punktzahl: Spur, Verlauf von Lila über Blau nach Petrol, weiches Leuchten am Ende.</summary>
 public sealed class ScoreRing : FrameworkElement
 {
     public static readonly DependencyProperty FractionProperty = DependencyProperty.Register(nameof(Fraction), typeof(double), typeof(ScoreRing),
@@ -74,7 +73,6 @@ public sealed class ScoreRing : FrameworkElement
         var c = new Point(ActualWidth / 2, ActualHeight / 2);
         var track = Paint.Pen(new SolidColorBrush(Color.FromArgb(0x26, 0xFF, 0xFF, 0xFF)), t);
         dc.DrawGeometry(null, track, Arc(c, r, Start, Sweep));
-        // Teilstriche
         var tick = Paint.Pen(new SolidColorBrush(Color.FromArgb(0x30, 0xFF, 0xFF, 0xFF)), 1.2);
         for (int i = 0; i <= 10 && r - t / 2 - 14 > 2; i++) // kleine Ringe: kein Platz, sonst kreuzen sich die Striche in der Mitte
         {
@@ -89,12 +87,10 @@ public sealed class ScoreRing : FrameworkElement
             [new GradientStop(Color.FromRgb(0x7C, 0x4D, 0xDB), 0), new GradientStop(Color.FromRgb(0x4F, 0x8B, 0xEF), 0.55), new GradientStop(Color.FromRgb(0x19, 0xB3, 0xC4), 1)],
             new Point(0, 1), new Point(1, 0));
         var arc = Arc(c, r, Start, Sweep * f);
-        // Leuchten: breiter, durchsichtiger Strich darunter
         var glowBrush = brush.CloneCurrentValue();
         glowBrush.Opacity = 0.22;
         dc.DrawGeometry(null, Paint.Pen(glowBrush, t * 2.2), arc);
         dc.DrawGeometry(null, Paint.Pen(brush, t), arc);
-        // heller Punkt am Ende
         double ea = (Start + Sweep * f) * Math.PI / 180;
         var end = new Point(c.X + Math.Cos(ea) * r, c.Y + Math.Sin(ea) * r);
         dc.DrawEllipse(Brushes.White, null, end, t * 0.28, t * 0.28);
@@ -117,7 +113,7 @@ public sealed class ScoreRing : FrameworkElement
     }
 }
 
-/// <summary>Waagrechter Balken mit Anteil (z. B. Punktzahl im Vergleich zum Referenz-PC). Über 1 wird der Rest heller gezeichnet.</summary>
+/// <summary>Waagrechter Balken; über 1 wird der Rest heller gezeichnet.</summary>
 public sealed class Meter : FrameworkElement
 {
     public static readonly DependencyProperty ValueProperty = DependencyProperty.Register(nameof(Value), typeof(double), typeof(Meter),
@@ -170,7 +166,6 @@ public sealed class Meter : FrameworkElement
     }
 }
 
-/// <summary>Verlaufskurve mit Fläche darunter (Live-Werte, Bildzeiten, Sensoren). Optional zweite Kurve und Gitterlinien.</summary>
 public sealed class LineChart : FrameworkElement
 {
     public static readonly DependencyProperty ValuesProperty = DependencyProperty.Register(nameof(Values), typeof(IReadOnlyList<double>), typeof(LineChart),
@@ -294,8 +289,6 @@ public sealed class LineChart : FrameworkElement
         set => SetValue(StepSecondsProperty, value);
     }
 
-    // ---------------- Überfahren mit der Maus: Fadenkreuz mit Werten ----------------
-
     private double _hoverX = double.NaN;
 
     protected override void OnMouseMove(System.Windows.Input.MouseEventArgs e)
@@ -362,7 +355,6 @@ public sealed class LineChart : FrameworkElement
                 : Core.Util.L.T($"bei {Dur(sec)}", $"at {Dur(sec)}");
         }
 
-        // Kästchen mit den Werten neben dem Strich, innerhalb des Diagramms
         var white = new SolidColorBrush(Color.FromRgb(0xF2, 0xF4, 0xF8));
         var grey = new SolidColorBrush(Color.FromRgb(0xAE, 0xB5, 0xC6));
         var texts = lines.Select(l => Paint.Text(l.Text, 11.5, white, this)).ToList();
@@ -482,7 +474,6 @@ public sealed class LineChart : FrameworkElement
     }
 }
 
-/// <summary>Latenz je Datenmenge (logarithmische Achse) mit Beschriftung der Cache-Stufen.</summary>
 public sealed class CacheChart : FrameworkElement
 {
     private static string SizeText(double bytes, string format) =>
@@ -573,7 +564,6 @@ public sealed class CacheChart : FrameworkElement
         dc.DrawGeometry(new LinearGradientBrush(Paint.WithAlpha(teal, 0x50), Paint.WithAlpha(teal, 0), 90), null, area);
         dc.DrawGeometry(null, Paint.Pen(new SolidColorBrush(teal), 2.2), g);
         for (int i = 0; i < n; i++) dc.DrawEllipse(new SolidColorBrush(teal), null, P(i), 3, 3);
-        // Überfahren: nächster Messpunkt mit Datenmenge und Latenz
         if (!double.IsNaN(_hoverX))
         {
             int best = 0;

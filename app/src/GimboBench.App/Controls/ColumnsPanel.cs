@@ -3,11 +3,7 @@ using System.Windows.Controls;
 
 namespace GimboBench.App.Controls;
 
-/// <summary>
-/// Karten in gleich breiten Spalten, jede Karte so hoch wie ihr Inhalt.
-/// Die nächste Karte kommt in die Spalte, die gerade am kürzesten ist,
-/// damit keine großen Lücken unter kurzen Karten entstehen.
-/// </summary>
+/// <summary>Gleich breite Spalten; die nächste Karte kommt in die gerade kürzeste Spalte, damit keine großen Lücken entstehen.</summary>
 public sealed class ColumnsPanel : Panel
 {
     public static readonly DependencyProperty ColumnsProperty = DependencyProperty.Register(

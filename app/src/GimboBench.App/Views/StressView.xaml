@@ -60,7 +60,6 @@
                 </StackPanel>
             </DockPanel>
 
-            <!-- Vorgaben -->
             <UniformGrid Margin="0,0,-12,20" Rows="1" IsEnabled="{Binding StressRunning, Converter={StaticResource Not}}">
                 <UniformGrid.Resources>
                     <Style TargetType="TextBlock" x:Key="TileTitle" BasedOn="{StaticResource Body}">
@@ -103,7 +102,6 @@
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <StackPanel>
-                    <!-- Urteil und Zeit -->
                     <Border Style="{StaticResource Card}">
                         <StackPanel>
                             <TextBlock Style="{StaticResource Caps}" Text="{local:T 'LAUFZEIT', 'RUNNING TIME'}" />
@@ -117,7 +115,6 @@
                             </Border>
                         </StackPanel>
                     </Border>
-                    <!-- Auswahl -->
                     <Border Margin="0,20,0,0" Style="{StaticResource Card}">
                         <StackPanel IsEnabled="{Binding StressRunning, Converter={StaticResource Not}}">
                             <TextBlock Style="{StaticResource H2}" Text="{local:T 'Bauteile', 'Components'}" />
@@ -154,7 +151,6 @@
                 </StackPanel>
 
                 <StackPanel Grid.Column="2">
-                    <!-- Zähler je Bauteil (nur die gewählten) -->
                     <UniformGrid Margin="0,0,-14,0" Rows="1">
                         <Border Margin="0,0,14,0" Style="{StaticResource Card}" Visibility="{Binding StressCpu, Converter={StaticResource Vis}}">
                             <StackPanel>
@@ -198,7 +194,6 @@
                             </StackPanel>
                         </Border>
                     </UniformGrid>
-                    <!-- Sensorverläufe -->
                     <Border Margin="0,20,0,0" Style="{StaticResource Card}">
                         <StackPanel>
                             <TextBlock Style="{StaticResource H2}" Text="{local:T 'Sensoren (letzte 4 Minuten)', 'Sensors (last 4 minutes)'}" />

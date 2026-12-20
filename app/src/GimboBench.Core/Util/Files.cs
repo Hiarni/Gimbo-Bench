@@ -2,8 +2,7 @@ namespace GimboBench.Core.Util;
 
 public static class Files
 {
-    /// <summary>Ersetzt eine Datei so, dass nach Stromausfall oder Bluescreen entweder die alte oder die neue ganz da ist:
-    /// erst vollständig auf die Platte schreiben (Flush), dann umbenennen. Ohne Flush kann NTFS die Umbenennung vor den Daten sichern.</summary>
+    /// <summary>Absturzsicher ersetzen: erst mit Flush auf die Platte, dann umbenennen; ohne Flush kann NTFS die Umbenennung vor den Daten sichern.</summary>
     public static void ReplaceDurably(string file, string text)
     {
         var tmp = file + ".tmp";

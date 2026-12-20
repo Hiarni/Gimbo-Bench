@@ -26,7 +26,6 @@
             </StackPanel>
         </DockPanel>
 
-        <!-- ausgeschaltet -->
         <Border Grid.Row="1" VerticalAlignment="Top" Style="{StaticResource Card}" Visibility="{Binding OnlineEnabled, Converter={StaticResource NotVis}}">
             <DockPanel>
                 <Button DockPanel.Dock="Right" VerticalAlignment="Center" Height="40" Padding="20,0" Command="{Binding EnableOnlineCommand}" Content="{local:T 'Einschalten', 'Turn on'}" Style="{StaticResource GoButton}" />
@@ -57,7 +56,6 @@
                     <TextBlock Margin="0,4,0,0" Style="{StaticResource Body}" FontSize="12.5" Foreground="{StaticResource Text2}" Text="{Binding OnlineMyRank}" Visibility="{Binding OnlineMyRank, Converter={StaticResource Vis}}" />
                 </StackPanel>
 
-                <!-- Spaltenköpfe -->
                 <Grid DockPanel.Dock="Top" Margin="26,12,34,6" Visibility="{Binding OnlineHasItems, Converter={StaticResource Vis}}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="56" />

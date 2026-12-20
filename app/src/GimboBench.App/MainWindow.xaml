@@ -26,7 +26,6 @@
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
-        <!-- ================================================= Hintergrund: Raster und Lichtschein -->
         <Rectangle Grid.Column="1" Fill="{StaticResource DotGrid}" />
         <Ellipse Grid.Column="1" Width="1100" Height="760" Margin="0,-420,-320,0" HorizontalAlignment="Right" VerticalAlignment="Top" IsHitTestVisible="False" Opacity="0.22">
             <Ellipse.Fill>
@@ -46,7 +45,6 @@
             </Ellipse.Fill>
         </Ellipse>
 
-        <!-- ================================================= Navigationsleiste -->
         <Border Grid.Column="0" Background="{StaticResource Bg1}" BorderBrush="{StaticResource Stroke}" BorderThickness="0,0,1,0">
             <DockPanel>
                 <Grid Height="76" DockPanel.Dock="Top">
@@ -91,14 +89,12 @@
             </DockPanel>
         </Border>
 
-        <!-- ================================================= Inhalt -->
         <Grid Grid.Column="1">
             <Grid.RowDefinitions>
                 <RowDefinition Height="52" />
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
 
-            <!-- obere Leiste: Laufanzeige links, Sensoren und Fensterknöpfe rechts -->
             <Grid Grid.Row="0">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
@@ -111,7 +107,6 @@
                     <TextBlock Margin="10,0,0,0" VerticalAlignment="Center" Style="{StaticResource Caps}" Text="{Binding Version}" />
                 </StackPanel>
 
-                <!-- läuft ein Test: Titel, Schritt, Fortschritt, Abbrechen (von jeder Seite aus) -->
                 <Grid Margin="24,0,16,0" VerticalAlignment="Center" Visibility="{Binding IsBusy, Converter={StaticResource Vis}}" WindowChrome.IsHitTestVisibleInChrome="True">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
@@ -154,7 +149,6 @@
                     </Button>
                 </Grid>
 
-                <!-- Live-Sensoren -->
                 <StackPanel Grid.Column="1" Margin="0,0,10,0" VerticalAlignment="Center" Orientation="Horizontal">
                     <StackPanel.Resources>
                         <Style x:Key="SensorLabel" TargetType="TextBlock" BasedOn="{StaticResource Caps}">
@@ -205,10 +199,8 @@
                 </StackPanel>
             </Grid>
 
-            <!-- Seiten -->
             <ContentControl x:Name="Host" Grid.Row="1" Focusable="False" />
 
-            <!-- Hinweis unten (fertig, abgebrochen, Fehler) -->
             <Border Grid.Row="1" Margin="0,0,0,24" Padding="18,10" HorizontalAlignment="Center" VerticalAlignment="Bottom"
                     Background="{StaticResource Bg3}" BorderBrush="{StaticResource Stroke2}" BorderThickness="1" CornerRadius="20"
                     Visibility="{Binding Notice, Converter={StaticResource Vis}}">

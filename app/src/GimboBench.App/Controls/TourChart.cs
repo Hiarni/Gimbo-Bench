@@ -5,10 +5,7 @@ using GimboBench.Core.Util;
 
 namespace GimboBench.App.Controls;
 
-/// <summary>
-/// Bildzeiten über den ganzen Lauf: je Bildpunkt-Spalte Schnitt (Linie) und Spitze (Schleier), farbig nach Welt,
-/// Hilfslinien bei 60 und 30 FPS und rote Punkte an den Rucklern.
-/// </summary>
+/// <summary>Bildzeiten je Bildpunkt-Spalte: Schnitt als Linie, Spitze als Schleier, farbig nach Welt, Ruckler als rote Punkte.</summary>
 public sealed class TourChart : FrameworkElement
 {
     public static readonly DependencyProperty DataProperty = DependencyProperty.Register(nameof(Data), typeof(TourChartData), typeof(TourChart),
@@ -58,7 +55,6 @@ public sealed class TourChart : FrameworkElement
             if (Labels) tags.Add((y, $"{label} · {Fmt.N1(ms)} ms"));
         }
 
-        // je Welt: Schleier für die Spitzen, Linie für den Schnitt
         foreach (var seg in d.Segments)
         {
             if (seg.End <= seg.Start) continue; // Welt ohne Bilder (abgebrochen): nichts zu zeichnen
@@ -113,7 +109,6 @@ public sealed class TourChart : FrameworkElement
             }
         }
 
-        // Beschriftung der Hilfslinien über den Kurven
         foreach (var (y, text) in tags)
         {
             var t = Paint.Text(text, 10, dim, this);
@@ -121,7 +116,6 @@ public sealed class TourChart : FrameworkElement
             dc.DrawText(t, new Point(w - t.Width - 8, y - t.Height / 2));
         }
 
-        // Ruckler
         var red = Paint.Frozen(new SolidColorBrush(Color.FromRgb(0xF8, 0x71, 0x71)));
         var halo = Paint.Frozen(new SolidColorBrush(Color.FromArgb(0x40, 0xF8, 0x71, 0x71)));
         foreach (var i in d.Spikes)

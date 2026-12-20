@@ -36,8 +36,7 @@ public sealed class WorldInfo
 
     public string Version { get; set; } = "1.0.0";
 
-    /// <summary>Adresse des Pakets (ZIP), wenn die Welt geladen werden kann; ohne sie gilt sie als geplant.
-    /// Herunterladen gibt es noch nicht: mit ihm auch eine Prüfsumme einführen und prüfen.</summary>
+    /// <summary>Adresse des Pakets (ZIP); ohne sie gilt die Welt als geplant. Herunterladen nur zusammen mit einer Prüfsumme einbauen.</summary>
     public string? DownloadUrl { get; set; }
 
     [JsonIgnore] public string Folder { get; set; } = "";
@@ -253,8 +252,7 @@ public static class WorldRunner
         t.Metrics.Add(Metric.Of("fps", "Durchschnitt", "Average", r.AvgFps, "FPS"));
         t.Metrics.Add(Metric.Of("low1", "1 % Tiefstwert", "1% low", r.Low1Fps, "FPS"));
         t.Metrics.Add(Metric.Of("p99", "99. Perzentil", "99th percentile", r.P99Ms, "ms", false));
-        // Punkte gibt es nur in der Referenzeinstellung (2560 × 1440, Ultra, nativ), sonst wären sie nicht vergleichbar.
-        // Eigene Einstellungen zeigen Bilder/s, aber keine Punkte.
+        // Punkte nur in der Referenzeinstellung (2560 × 1440, Ultra, nativ), sonst wären sie nicht vergleichbar
         t.Score = t.Error is null && IsReference(o) ? Scoring.PointsFor(world.ReferenceFps, r.AvgFps) : 0;
         t.Series = [.. r.FrameMs];
         return t;

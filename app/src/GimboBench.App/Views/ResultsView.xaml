@@ -127,7 +127,6 @@
             <Border Grid.Column="2" Style="{StaticResource Card}" Visibility="{Binding SelectedRun, Converter={StaticResource Vis}}">
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Top">
-                        <!-- Kopf: gewählter Lauf und womit verglichen wird -->
                         <StackPanel>
                             <StackPanel>
                                 <TextBlock Style="{StaticResource H2}" FontSize="20" Text="{Binding SelectedRun.KindName}" />
@@ -169,7 +168,6 @@
                             <TextBlock Foreground="{StaticResource WarnBrush}" TextWrapping="Wrap" Text="{Binding CompareWarning}" />
                         </Border>
 
-                        <!-- Zusammenfassung: Gesamtwert und Bereiche, jeweils gegen die Vergleichsseite -->
                         <Grid Margin="0,16,0,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
@@ -235,7 +233,6 @@
                     </StackPanel>
 
                     <Grid>
-                        <!-- Tests: jede Zeile A gegen B, zum Aufklappen mit allen Messwerten und Erklärungen -->
                         <DockPanel Visibility="{Binding DetailTab, Converter={StaticResource EqVis}, ConverterParameter=0}">
                             <Grid DockPanel.Dock="Top" Margin="12,12,50,6">
                                 <Grid.ColumnDefinitions>
@@ -257,7 +254,6 @@
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
                                             <Grid>
-                                                <!-- Bereich als Zwischenüberschrift -->
                                                 <DockPanel Margin="0,14,16,6" Visibility="{Binding IsHeader, Converter={StaticResource Vis}}">
                                                     <TextBlock x:Name="HD" DockPanel.Dock="Right" Style="{StaticResource Muted}" FontWeight="SemiBold" Text="{Binding Delta}" />
                                                     <Border Width="4" Height="14" Margin="0,0,10,0" CornerRadius="2" Background="{Binding Color}" />
@@ -266,7 +262,6 @@
                                                         <Run Text="{Binding AText, Mode=OneWay}" /><Run Text="{local:T ' Punkte gegen ', ' points vs '}" /><Run Text="{Binding BText, Mode=OneWay}" />
                                                     </TextBlock>
                                                 </DockPanel>
-                                                <!-- Test -->
                                                 <ToggleButton HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Cursor="Hand" AutomationProperties.Name="{Binding Name}" IsChecked="{Binding IsExpanded}" Visibility="{Binding IsTest, Converter={StaticResource Vis}}">
                                                     <ToggleButton.Template>
                                                         <ControlTemplate TargetType="ToggleButton">
@@ -305,7 +300,6 @@
                                                             </StackPanel>
                                                             <TextBlock Grid.Row="1" Grid.Column="1" Margin="0,4,0,0" HorizontalAlignment="Right" Style="{StaticResource Muted}" FontSize="11.5" Foreground="{StaticResource Text3}" Text="{Binding BValue}" />
                                                         </Grid>
-                                                        <!-- aufgeklappt: Erklärung und alle Messwerte -->
                                                         <Border Margin="0,10,0,2" Padding="14,12" Style="{StaticResource Inset}" Visibility="{Binding IsExpanded, Converter={StaticResource Vis}}">
                                                             <StackPanel>
                                                                 <TextBlock Style="{StaticResource Body}" TextWrapping="Wrap" TextTrimming="None" Text="{Binding About}" Visibility="{Binding About, Converter={StaticResource Vis}}" />
@@ -362,7 +356,6 @@
                             </ScrollViewer>
                         </DockPanel>
 
-                        <!-- System-Setup: Seite an Seite, Unterschiede hervorgehoben -->
                         <ScrollViewer Margin="0,12,0,0" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" Visibility="{Binding DetailTab, Converter={StaticResource EqVis}, ConverterParameter=1}">
                             <StackPanel Margin="0,0,16,0">
                                 <ToggleButton Margin="0,0,0,14" Style="{StaticResource AdvancedBand}" IsChecked="{Binding ShowAdvanced}" Tag="{Binding CompareAdvancedHint}" />
@@ -419,7 +412,6 @@
                             </StackPanel>
                         </ScrollViewer>
 
-                        <!-- Ähnliche Systeme: Online-Ergebnisse mit gleichem Prozessor, gleicher Grafikkarte oder ähnlicher Punktzahl -->
                         <ScrollViewer Margin="0,12,0,0" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" Visibility="{Binding DetailTab, Converter={StaticResource EqVis}, ConverterParameter=2}">
                             <StackPanel Margin="0,0,16,0">
                                 <TextBlock Margin="2,0,0,10" Style="{StaticResource Muted}" TextWrapping="Wrap" TextTrimming="None" Text="{local:T 'Ergebnisse anderer Nutzer mit gleichem Prozessor, gleicher Grafikkarte oder ähnlicher Punktzahl. „Vergleichen“ stellt eines direkt neben dieses Ergebnis.', 'Results of other users with the same processor, the same graphics card or a similar score. “Compare” puts one right next to this result.'}" />

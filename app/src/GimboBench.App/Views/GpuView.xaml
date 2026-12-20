@@ -30,10 +30,8 @@
                     <ColumnDefinition Width="380" />
                 </Grid.ColumnDefinitions>
 
-                <!-- ============================== Welten -->
                 <StackPanel>
                     <StackPanel>
-                    <!-- Weltenreise: eine Sequenz aus mehreren Welten, als Banner; darunter das Ergebnis (bis zur Fertigstellung nur als Beispiel) -->
                     <v:WorldTourPanel />
                     <ItemsControl ItemsSource="{Binding Worlds}">
                         <ItemsControl.ItemsPanel>
@@ -51,7 +49,6 @@
                                         </Grid.RowDefinitions>
                                         <Grid Height="230">
                                             <Rectangle Fill="{StaticResource Bg3}" />
-                                            <!-- ohne Vorschaubild: Farbstimmung der Welt mit großem Sinnbild -->
                                             <Grid Visibility="{Binding ShowArt, Converter={StaticResource Vis}}">
                                                 <Rectangle Fill="{Binding Art}" />
                                                 <Ellipse Width="420" Height="420" Margin="0,-160,-140,0" HorizontalAlignment="Right" VerticalAlignment="Top" Opacity="0.35">
@@ -143,7 +140,6 @@
                     </ItemsControl>
                     </StackPanel>
 
-                    <!-- ============================== Rechentests -->
                     <Border Style="{StaticResource Card}">
                         <StackPanel>
                             <DockPanel>
@@ -165,7 +161,6 @@
                     </Border>
                 </StackPanel>
 
-                <!-- ============================== Einstellungen -->
                 <Border Grid.Column="2" VerticalAlignment="Top" Style="{StaticResource Card}">
                     <StackPanel>
                         <StackPanel>

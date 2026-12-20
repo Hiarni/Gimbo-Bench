@@ -8,7 +8,6 @@
     <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
         <StackPanel MaxWidth="{StaticResource PageMedium}" Margin="40,12,40,48">
 
-            <!-- ============================== Gesamtwert -->
             <Grid Margin="0,8,0,28">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
@@ -52,7 +51,6 @@
                 </StackPanel>
             </Grid>
 
-            <!-- ============================== Bereiche -->
             <ItemsControl ItemsSource="{Binding Categories}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
@@ -88,7 +86,6 @@
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
 
-            <!-- ============================== Einzeltests und Verlauf -->
             <Grid Margin="0,28,14,0">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
@@ -151,7 +148,6 @@
                 </Border>
             </Grid>
 
-            <!-- ============================== Ähnliche Systeme online -->
             <Border Margin="0,20,14,0" Style="{StaticResource Card}" Visibility="{Binding HasHomeSimilar, Converter={StaticResource Vis}}">
                 <StackPanel>
                     <DockPanel>

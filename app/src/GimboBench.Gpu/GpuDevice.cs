@@ -22,7 +22,7 @@ public sealed record GpuAdapter(int Index, string Name, long VramBytes, uint Ven
     };
 }
 
-/// <summary>Grafikkarten finden und ein Direct3D-11-Gerät darauf anlegen (mit Direct2D-Unterstützung für die Anzeige im Bild).</summary>
+/// <summary>Direct3D-11-Gerät mit BGRA-Unterstützung, damit Direct2D die Anzeige ins Bild zeichnen kann.</summary>
 public static class GpuDevice
 {
     public static List<GpuAdapter> Adapters()
@@ -43,7 +43,7 @@ public static class GpuDevice
         return list;
     }
 
-    /// <summary>Die stärkste Grafikkarte: die mit dem meisten eigenen Grafikspeicher (keine Software-Grafik).</summary>
+    /// <summary>Als stärkste gilt die mit dem meisten eigenen Grafikspeicher.</summary>
     public static int Best(List<GpuAdapter> list) =>
         list.Where(a => !a.Software).OrderByDescending(a => a.VramBytes).Select(a => a.Index).DefaultIfEmpty(0).First();
 
@@ -74,10 +74,7 @@ public static class GpuDevice
     }
 }
 
-/// <summary>
-/// HLSL-Quellen liegen in der DLL; übersetzt wird beim ersten Gebrauch und das Ergebnis unter
-/// %LOCALAPPDATA%\Gimbo Bench\shader zwischengespeichert (ein zweiter Start lädt in Millisekunden).
-/// </summary>
+/// <summary>Übersetzt beim ersten Gebrauch, danach aus %LOCALAPPDATA%\Gimbo Bench\shader (lädt in Millisekunden).</summary>
 public static class Shaders
 {
     private static readonly string CacheDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Gimbo Bench", "shader");

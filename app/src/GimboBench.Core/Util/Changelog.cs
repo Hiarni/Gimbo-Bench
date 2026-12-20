@@ -2,10 +2,8 @@ using System.Text.RegularExpressions;
 
 namespace GimboBench.Core.Util;
 
-/// <summary>Eine Fehlerbehebung: Bereich (das Abzeichen im Changelog) und Text.</summary>
 public sealed record ChangelogFix(string Area, string Text);
 
-/// <summary>Eine Version im Changelog: Hauptpunkte und Fehlerbehebungen.</summary>
 public sealed record ChangelogEntry(string Version, string[] Points, ChangelogFix[] Fixes)
 {
     public string Teaser => Points.Length > 0 ? Points[0] : "";
@@ -13,7 +11,7 @@ public sealed record ChangelogEntry(string Version, string[] Points, ChangelogFi
     public string FixesTitle => L.T(Fixes.Length == 1 ? "1 Fehlerbehebung" : $"{Fixes.Length} Fehlerbehebungen", Fixes.Length == 1 ? "1 fix" : $"{Fixes.Length} fixes");
 }
 
-/// <summary>Liest CHANGELOG.md (in die App eingebaut, damit jede Version auch offline lesbar bleibt) und die Punkte aus Release-Notizen. Wie Gimbo Wall ChangelogNotes.</summary>
+/// <summary>Liest CHANGELOG.md (eingebaut, damit er offline lesbar bleibt) und die Punkte aus Release-Notizen.</summary>
 public static partial class Changelog
 {
     public static List<ChangelogEntry> Parse(string markdown)

@@ -38,7 +38,6 @@ public static class DisplayDetails
                 Headline = string.IsNullOrWhiteSpace(name) ? L.T($"Bildschirm {n}", $"Display {n}") : name.Trim(),
             };
 
-            // --- was Windows ausgibt
             var refresh = t is { RefreshNum: > 0, RefreshDen: > 0 } ? (double)t.RefreshNum / t.RefreshDen : mode.DisplayFrequency;
             g.Add("Auflösung jetzt", "Current resolution", $"{mode.PelsWidth} × {mode.PelsHeight} · {Hz(refresh)}" + (primary ? L.T(" · Hauptbildschirm", " · primary") : ""));
             if (t != null) g.Add("Anschluss", "Connection", Output(t.Output));
@@ -57,7 +56,6 @@ public static class DisplayDetails
             var scale = Scale(mode.PositionX, mode.PositionY);
             if (scale > 0) g.Add("Skalierung", "Scaling", $"{scale} %");
 
-            // --- was der Monitor über sich meldet
             if (edid != null)
             {
                 if (edid.NativeW > 0) g.Add("Native Auflösung", "Native resolution", $"{edid.NativeW} × {edid.NativeH}");
@@ -158,8 +156,6 @@ public static class DisplayDetails
         }
     }
 
-    // ---------------------------------------------------------------- Windows-Anzeigepfade (Bildrate genau, HDR, Farbtiefe)
-
     private sealed record Target(string Path, string Name, int Output, uint RefreshNum, uint RefreshDen)
     {
         public bool HasColor { get; set; }
@@ -217,8 +213,6 @@ public static class DisplayDetails
         }
         return list;
     }
-
-    // ---------------------------------------------------------------- EDID (Kenndaten des Monitors)
 
     internal sealed class Edid
     {
@@ -327,8 +321,6 @@ public static class DisplayDetails
             return e;
         }
     }
-
-    // ---------------------------------------------------------------- Windows-Schnittstellen
 
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
     private struct DisplayDevice

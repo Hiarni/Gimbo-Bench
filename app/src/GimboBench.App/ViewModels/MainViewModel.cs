@@ -15,10 +15,7 @@ using GimboBench.Core.Util;
 
 namespace GimboBench.App.ViewModels;
 
-/// <summary>
-/// Steuerung der ganzen App: Seiten, laufender Test (immer nur einer), Live-Werte, Sensoren, Verlauf, Einstellungen.
-/// Die Tests selbst laufen auf eigenen Threads; alles, was die Oberfläche betrifft, geht über den UI-Dispatcher.
-/// </summary>
+/// <summary>Steuerung der App, immer nur ein Test; Tests laufen auf eigenen Threads, alles für die Oberfläche geht über den UI-Dispatcher.</summary>
 public sealed partial class MainViewModel : ObservableObject, IDisposable
 {
     public static string AppVersion =>
@@ -35,7 +32,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         Demo = demo;
         _sharedIds = new(settings.OnlineShared, StringComparer.OrdinalIgnoreCase);
         if (settings.OnlineRemove.Count > 0) _ui.BeginInvoke(() => _ = FlushRemovals()); // beim letzten Mal offline gelöscht
-        // Start immer auf der Übersicht und die Einstellungen bei „Allgemein“ (wie in den anderen Gimbo-Programmen)
+        // Start immer auf der Übersicht und die Einstellungen bei „Allgemein“
         _page = "home";
         settings.LastSettingsTab = 0;
         Categories =
@@ -87,8 +84,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _ = EnsureOnline();
     }
 
-    // ------------------------------------------------------------------ Seiten
-
     [ObservableProperty] private string _page;
 
     partial void OnPageChanged(string value)
@@ -99,8 +94,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     [RelayCommand]
     private void Navigate(string page) => Page = page;
-
-    // ------------------------------------------------------------------ laufender Test
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanStart))]
@@ -165,10 +158,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
         try
         {
-            // Hardware-Angaben fertig lesen lassen (nach dem Start im Hintergrund, nach dem Hochfahren bis zu Minuten): sonst
-            // wartete SaveRun im Fenster-Thread darauf, und die WMI-Abfragen liefen neben der Messung; danach zwischengespeichert
-            // dazu die Angaben einer von Hand gewählten anderen Karte (sonst fragte SaveRun WMI und NVML im Fenster-Thread)
-            // Machine.Current nur im Hintergrund: direkt nach dem Start liest es noch (WMI), das Fenster hinge sonst daran
+            // Hardware-Angaben (auch einer von Hand gewählten Karte) vorab im Hintergrund lesen: sonst wartete SaveRun im Fenster-Thread
+            // auf WMI/NVML (nach dem Hochfahren bis zu Minuten), und die Abfragen liefen neben der Messung
             var machine = await Task.Run(() => Machine.Current);
             var gpu = RunGpuName(machine); // im Fenster-Thread: liest die Kartenliste der Oberfläche
             await Task.Run(() =>
@@ -214,9 +205,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         OnResult = r => _ui.BeginInvoke(() => ApplyResult(r)),
     };
 
-    // von Hand gewählte Karte (z. B. die Grafik im Prozessor eines Laptops): deren Name, nicht der der stärksten Karte
-    // automatisch: steht die getestete Karte nicht in der Übersicht vom Start (später angesteckt), deren Name
-    // nur wenn sich die Karten seit dem Start geändert haben, sonst bliebe der gewohnte Name (gleicher PC = gleicher Eintrag online)
+    // von Hand gewählte Karte: deren Name; automatisch die getestete nur, wenn sich die Karten seit dem Start geändert haben, sonst der gewohnte (gleicher PC = gleicher Eintrag online)
     private string RunGpuName(Machine m) =>
         ChosenAdapter?.Name ?? (_adaptersChanged && _adapters.FirstOrDefault(a => a.Index == AdapterIndex && !a.Software) is { } used
                                 && !string.Equals(used.Name, m.GpuSummary, StringComparison.OrdinalIgnoreCase) ? used.Name : m.GpuSummary);
@@ -253,8 +242,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
         return run;
     }
-
-    // ------------------------------------------------------------------ Übersicht
 
     public ObservableCollection<CategoryCard> Categories { get; }
 
@@ -325,8 +312,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             return L.T("Für den Gesamtwert fehlt noch: ", "Still missing for the total: ") + string.Join(", ", missing);
         }
     }
-
-    // ------------------------------------------------------------------ Sensoren
 
     [ObservableProperty] private string _sensorCpu = "–";
     [ObservableProperty] private string _sensorCpuClock = "";
@@ -451,8 +436,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             CoreTiles[i].Mhz = mhz != null && i < mhz.Length ? mhz[i] : double.NaN;
         }
     }
-
-    // ------------------------------------------------------------------ Verlauf
 
     public ObservableCollection<RunItem> History { get; } = [];
 
@@ -628,8 +611,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
     }
 
-    // ------------------------------------------------------------------ System
-
     public ObservableCollection<InfoGroup> SystemGroups { get; } = [];
 
     /// <summary>Systemseite wie angezeigt: gefiltert nach Suche und „Erweitert“.</summary>
@@ -731,8 +712,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 SystemGroupsShown.Add(new InfoGroup { Key = "area:" + part.Key, De = a.De, En = a.En, IsHeading = true });
             }
             var cards = part.Select(x => x.Group).ToList();
-            // schmale Karten stehen paarweise nebeneinander; bleibt in einer Folge (bis zur nächsten breiten) eine übrig,
-            // geht sie über die ganze Breite, sonst bliebe neben ihr eine Lücke
+            // schmale Karten paarweise; bleibt in einer Folge eine übrig, geht sie über die ganze Breite, sonst bliebe neben ihr eine Lücke
             int run = 0;
             for (int i = 0; i < cards.Count; i++)
             {
@@ -760,15 +740,13 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         NoticeIsError = false;
     }
 
-    // ------------------------------------------------------------------ Update (Ablauf in App.xaml.cs)
-
     [ObservableProperty] private string _updateStatus = "";
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HasUpdateNotes))] private bool _updateAvailable;
     [ObservableProperty] private string _updateNotesTitle = "";
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HasUpdateNotes))] private string[] _updatePoints = [];
     public bool HasUpdateNotes => UpdateAvailable && UpdatePoints.Length > 0;
 
-    // Changelog dieser Version, in die App eingebaut: die aktuelle Version, bis zu fünf frühere, der Rest auf Wunsch (wie Gimbo Wall).
+    // eingebauter Changelog: aktuelle Version, bis zu fünf frühere, der Rest auf Wunsch
     private List<ChangelogEntry>? _changelog;
     private List<ChangelogEntry> ChangelogAll => _changelog ??= LoadChangelog();
     public ChangelogEntry? ChangelogCurrent => ChangelogAll.FirstOrDefault();
@@ -805,8 +783,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         if (InstallUpdateHandler != null) await InstallUpdateHandler();
     }
-
-    // ------------------------------------------------------------------ Einstellungen
 
     /// <summary>Nach jeder Änderung einer Einstellung (sofort gesichert).</summary>
     public event Action? SettingsApplied;

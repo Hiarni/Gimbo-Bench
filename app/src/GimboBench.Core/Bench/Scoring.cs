@@ -12,13 +12,10 @@ public static class Scoring
     /// <summary>Stand der Tests und der Referenzwerte. Erhöhen, sobald sich Messung oder Punkte ändern.</summary>
     public const int TestVersion = 3;
 
-    /// <summary>Messwert, bei dem ein Test 10 000 Punkte gibt. Referenz-PC: Ryzen 7 5700X (8 Kerne, 16 Threads), 2 × 32 GB DDR4-3200,
-    /// GeForce RTX 4070 SUPER, MSI M450 1 TB (NVMe, PCIe 4.0, ohne DRAM-Cache). Gemessen am 07.12.2026 mit Testversion 2:
-    /// Median aus drei Durchläufen mit den Vorgaben des Programms (Werkzeug: Gimbo-Bench-Tools, Ordner refmeasure).
-    /// Testversion 3 (15.12.2026): Grafik-Rechentests neu gemessen (Zufallsdaten als Quelle, Aufwärmen, Warten nach Zeit), alles andere unverändert.</summary>
+    /// <summary>Messwert, bei dem ein Test 10 000 Punkte gibt: Median aus drei Durchläufen mit den Vorgaben des Programms auf dem Referenz-PC
+    /// (Ryzen 7 5700X, 2 × 32 GB DDR4-3200, GeForce RTX 4070 SUPER, MSI M450 1 TB NVMe PCIe 4.0 ohne DRAM-Cache).</summary>
     public static readonly IReadOnlyDictionary<string, double> Reference = new Dictionary<string, double>
     {
-        // CPU (Arbeit je Sekunde)
         ["cpu.render.1"] = 0.875,     // Pfadverfolgung: Millionen Abtastungen/s, ein Kern
         ["cpu.render.n"] = 6.90,      // alle Kerne
         ["cpu.lz.1"] = 123,           // Kompression + Entpacken: MB/s
@@ -27,13 +24,11 @@ public static class Scoring
         ["cpu.nbody.n"] = 408,
         ["cpu.crypto.1"] = 3728,      // AES-GCM + SHA-256: MB/s
         ["cpu.crypto.n"] = 41130,
-        // Arbeitsspeicher
         ["mem.read"] = 41.7,            // GB/s
         ["mem.write"] = 25.4,
         ["mem.copy"] = 39.7,
         ["mem.latency"] = 86.8,         // ns (kleiner ist besser)
-        // Datenträger (MB/s)
-        ["disk.seq.q8.read"] = 3151,
+        ["disk.seq.q8.read"] = 3151,  // MB/s
         ["disk.seq.q8.write"] = 1297,
         ["disk.seq.q1.read"] = 1696,
         ["disk.seq.q1.write"] = 1276,
@@ -41,7 +36,6 @@ public static class Scoring
         ["disk.rnd.q32.write"] = 1058,
         ["disk.rnd.q1.read"] = 47.0,
         ["disk.rnd.q1.write"] = 85.7,
-        // Grafik
         // 3D-Welten bringen ihren Referenzwert (Bilder/s) in ihrer Beschreibung mit, siehe WorldInfo.ReferenceFps
         ["gpu.flops"] = 37.5,           // TFLOPS FP32
         ["gpu.bandwidth"] = 496,     // GB/s
@@ -56,10 +50,9 @@ public static class Scoring
         _ => 0.20,
     };
 
-    /// <summary>Hat der Lauf alle bewerteten Tests dieses Bereichs? Nur dann ist sein Bereichswert mit anderen vergleichbar
-    /// (ohne Mehrkern- oder Schreibtests fiele er niedriger aus, obwohl nichts langsamer wurde).</summary>
     public static readonly BenchCategory[] AllCategories = [BenchCategory.Cpu, BenchCategory.Gpu, BenchCategory.Memory, BenchCategory.Disk];
 
+    /// <summary>Nur mit allen bewerteten Tests ist ein Bereichswert vergleichbar: ohne Mehrkern- oder Schreibtests fiele er niedriger aus.</summary>
     public static bool Complete(BenchRun run, BenchCategory c) =>
         Reference.Keys.Where(k => CategoryOf(k) == c).All(id => run.Tests.Any(t => t.Id == id && t.Ok));
 
@@ -96,14 +89,14 @@ public static class Scoring
         return n == 0 ? 0 : Math.Exp(sum / n);
     }
 
-    // 3D-Welten zeigen eigene Bilder pro Sekunde und Punkte, zählen aber nicht im Bereich: geteilt wird er ohne sie, sonst wichen beide Werte ab
+    // 3D-Welten zählen nicht im Bereich: geteilt wird er ohne sie, sonst wichen beide Werte ab
     public static double Category(IEnumerable<TestResult> tests) =>
         GeoMean(tests.Where(t => t.Ok && !t.Id.StartsWith("gpu.world.", StringComparison.Ordinal)).Select(t => t.Score));
 
     /// <summary>Gesamtwert: gewichtetes geometrisches Mittel der vorhandenen Kategorien.</summary>
     public static double Total(BenchRun run)
     {
-        // Komplett-Test: nur mit allen vier Bereichen vollständig, wie in der Übersicht (sonst zeigte dieselbe Messung zwei verschiedene Gesamtwerte)
+        // Komplett-Test nur mit allen vier Bereichen vollständig wie in der Übersicht, sonst zeigte dieselbe Messung zwei Gesamtwerte
         if (run.Kind == "all" && !AllCategories.All(c => Complete(run, c))) return 0;
         double sum = 0, w = 0;
         foreach (var c in run.Categories)

@@ -28,7 +28,6 @@
                     <ColumnDefinition Width="20" />
                     <ColumnDefinition Width="340" />
                 </Grid.ColumnDefinitions>
-                <!-- Live-Bild der Pfadverfolgung -->
                 <Border Style="{StaticResource Card}" Padding="0" ClipToBounds="True">
                     <Grid>
                         <Viewbox Stretch="Uniform">
@@ -57,7 +56,6 @@
                         </Border>
                     </Grid>
                 </Border>
-                <!-- Einstellungen des Tests -->
                 <Border Grid.Column="2" Style="{StaticResource Card}">
                     <StackPanel>
                         <TextBlock Style="{StaticResource H2}" Text="{local:T 'Ablauf', 'Run'}" />

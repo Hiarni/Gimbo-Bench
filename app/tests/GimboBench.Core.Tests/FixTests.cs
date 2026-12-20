@@ -9,12 +9,11 @@ using GimboBench.Core.Util;
 
 namespace GimboBench.Core.Tests;
 
-/// <summary>Tests zu den Fehlern, die die große Prüfung für 1.0.2 gefunden hat.</summary>
 public class FixTests
 {
     [Theory]
     [InlineData(0)]
-    [InlineData(271_183)] // ab hier lief seed * 7919 in int über (Stresstest nach einigen Minuten)
+    [InlineData(271_183)] // ab hier läuft seed * 7919 in int über
     [InlineData(int.MaxValue)]
     [InlineData(-5)]
     public void LzWorkerAcceptsAnySeed(int seed)

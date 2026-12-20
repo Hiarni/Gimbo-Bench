@@ -409,7 +409,6 @@ internal sealed class Pdh : IDisposable
     private static extern int PdhCloseQuery(nint query);
 }
 
-/// <summary>NVIDIA Management Library (liegt jedem NVIDIA-Treiber bei): Temperatur, Takt, Leistungsaufnahme, Lüfter.</summary>
 /// <summary>Live-Werte einer Grafikkarte, gleich für jeden Hersteller. NaN = nicht verfügbar.</summary>
 public readonly record struct GpuValues(double Load, double Temp, double Mhz, double MemMhz, double Power, double Fan, double VramUsed, double VramTotal, double Hotspot = double.NaN, double MemTemp = double.NaN);
 
@@ -420,6 +419,7 @@ public interface IGpuSensors : IDisposable
     GpuValues Read();
 }
 
+/// <summary>NVIDIA Management Library (liegt jedem NVIDIA-Treiber bei): Temperatur, Takt, Leistungsaufnahme, Lüfter.</summary>
 public sealed class Nvml : IGpuSensors
 {
     private readonly nint _lib;
@@ -446,7 +446,6 @@ public sealed class Nvml : IGpuSensors
         uint n = 0;
         if (count(&n) != 0 || n == 0) throw Fail();
         var buf = stackalloc byte[96];
-        // die Karte mit dem gesuchten Namen; ohne Namen die erste
         // shortcut: zwei gleiche Karten sind über den Namen nicht zu unterscheiden, dann gilt die erste; Zuordnung über die PCI-Adresse, falls das je jemand meldet
         bool Match(string s) => want != null && s.Trim().Equals(want.Trim(), StringComparison.OrdinalIgnoreCase);
         for (uint i = 0; i < n; i++)
@@ -521,11 +520,7 @@ public sealed class Nvml : IGpuSensors
         return new GpuValues(load, temp, mhz, memMhz, power, fan, used, total, _first ? NvApi.ReadHotspot() : double.NaN);
     }
 
-    /// <summary>
-    /// Feste Angaben der Grafikkarte für die Systeminfo: Speicher und Bandbreite, Basis-, Boost- und Höchsttakt, Übertaktung,
-    /// Aufbau des Chips (Shader, SM, RT- und Tensor-Kerne, Textureinheiten), Leistungs- und Temperaturgrenzen, PCIe, Treiber.
-    /// Das vierte Feld sagt, ob die Zeile nur in der erweiterten Ansicht steht.
-    /// </summary>
+    /// <summary>Feste Angaben der Grafikkarte für die Systeminfo; das vierte Feld sagt, ob die Zeile nur in der erweiterten Ansicht steht.</summary>
     public unsafe List<(string De, string En, string Value, bool Advanced)> Details()
     {
         var list = new List<(string, string, string, bool)>();
@@ -536,7 +531,7 @@ public sealed class Nvml : IGpuSensors
         string Mhz(double v) => $"{Util.Fmt.N0(v)} MHz";
         uint a = 0, b = 0, c = 0, d = 0;
 
-        // Speicher: Größe, Busbreite, Takt und Bandbreite (GDDR überträgt zweimal je gemeldetem Takt)
+        // GDDR überträgt zweimal je gemeldetem Takt
         ulong* mem = stackalloc ulong[3];
         uint bus = 0, memMax = 0;
         if (Get("nvmlDeviceGetMemoryBusWidth", out var bw)) ((delegate* unmanaged<nint, uint*, int>)bw)(_dev, &bus);
@@ -550,8 +545,7 @@ public sealed class Nvml : IGpuSensors
             if (bus > 0) Add("Speicherbandbreite", "Memory bandwidth", $"{Util.Fmt.N0(gbps * bus / 8)} GB/s");
         }
 
-        // Takte: Basis und Boost laut Karte (NVAPI), Höchsttakt laut Treiber, Übertaktungs-Versatz
-        // NvApi liest nur die erste Karte (wie beim Hotspot): bei mehreren Karten lieber keine Takte als die einer anderen
+        // NvApi liest nur die erste Karte: bei mehreren Karten lieber keine Takte als die einer anderen
         var clocks = _first ? NvApi.ReadClocks() : null;
         if (clocks is { BaseMhz: > 0 }) Add("Basistakt", "Base clock", Mhz(clocks.BaseMhz));
         if (clocks is { BoostMhz: > 0 }) Add("Boost-Takt", "Boost clock", Mhz(clocks.BoostMhz) + Util.L.T(" (laut Karte, real meist höher)", " (as rated, usually higher in practice)"));
@@ -562,7 +556,7 @@ public sealed class Nvml : IGpuSensors
                 ? Util.L.T("keine, Werkseinstellung", "none, stock settings")
                 : Util.L.T($"Grafik {off.GpuMhz:+0;-0;0} MHz · Speicher {off.MemMhz:+0;-0;0} MHz", $"graphics {off.GpuMhz:+0;-0;0} MHz · memory {off.MemMhz:+0;-0;0} MHz"));
 
-        // Aufbau des Chips: Shader je SM hängen von der Architektur ab, RT-Kerne, Tensor-Kerne und TMUs je SM ebenso
+        // Shader, RT-Kerne, Tensor-Kerne und TMUs je SM hängen von der Architektur ab
         uint arch = 0;
         if (Get("nvmlDeviceGetArchitecture", out var ar)) ((delegate* unmanaged<nint, uint*, int>)ar)(_dev, &arch);
         var archName = arch switch { 2 => "Kepler", 3 => "Maxwell", 4 => "Pascal", 5 => "Volta", 6 => "Turing", 7 => "Ampere", 8 => "Ada Lovelace", 9 => "Hopper", 10 => "Blackwell", _ => "" };
@@ -583,7 +577,6 @@ public sealed class Nvml : IGpuSensors
         if (Get("nvmlDeviceGetCudaComputeCapability", out var cc) && ((delegate* unmanaged<nint, int*, int*, int>)cc)(_dev, &maj, &min) == 0)
             Add("CUDA-Fähigkeit", "CUDA compute capability", $"{maj}.{min}", true);
 
-        // Grenzen
         if (Get("nvmlDeviceGetEnforcedPowerLimit", out var pl) && ((delegate* unmanaged<nint, uint*, int>)pl)(_dev, &a) == 0)
             Add("Leistungsgrenze", "Power limit", $"{a / 1000} W");
         uint lo = 0, hi = 0;
@@ -604,7 +597,6 @@ public sealed class Nvml : IGpuSensors
                 }.Where(x => x.Length > 0)), true);
         }
 
-        // Anbindung und Treiber
         if (Get("nvmlDeviceGetCurrPcieLinkGeneration", out var g1) && Get("nvmlDeviceGetMaxPcieLinkGeneration", out var g2)
             && Get("nvmlDeviceGetCurrPcieLinkWidth", out var w1) && Get("nvmlDeviceGetMaxPcieLinkWidth", out var w2)
             && ((delegate* unmanaged<nint, uint*, int>)g1)(_dev, &a) == 0 && ((delegate* unmanaged<nint, uint*, int>)g2)(_dev, &b) == 0

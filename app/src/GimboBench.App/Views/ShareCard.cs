@@ -9,10 +9,7 @@ using GimboBench.Core.Util;
 
 namespace GimboBench.App.Views;
 
-/// <summary>
-/// Teilen-Bild (1200 × 675, gerendert doppelt so groß): Gesamtwert, Bereiche, Hardware. Mit zweitem Ergebnis als Vergleich A gegen B.
-/// Wird nur im Speicher aufgebaut und nie angezeigt.
-/// </summary>
+/// <summary>Teilen-Bild 1200 × 675 (doppelt so groß gerendert), mit zweitem Ergebnis als Vergleich A gegen B; nur im Speicher aufgebaut.</summary>
 public sealed class ShareCard
 {
     private const double W = 1200, H = 675;
@@ -53,7 +50,6 @@ public sealed class ShareCard
         page.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         _root.Children.Add(page);
 
-        // Kopf
         var item = new RunItem(a);
         var head = new DockPanel();
         var right = new StackPanel { HorizontalAlignment = HorizontalAlignment.Right };
@@ -69,7 +65,6 @@ public sealed class ShareCard
         head.Children.Add(left);
         page.Children.Add(head);
 
-        // Hauptteil
         var body = new Grid { Margin = new Thickness(0, 28, 0, 24) };
         body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(430) });
         body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(56) });
@@ -148,7 +143,6 @@ public sealed class ShareCard
         }
         body.Children.Add(cats);
 
-        // Fuß: Hardware
         var foot = new StackPanel();
         Grid.SetRow(foot, 2);
         foot.Children.Add(new Rectangle { Height = 1, Fill = Res("Stroke"), Margin = new Thickness(0, 0, 0, 16) });

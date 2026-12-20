@@ -40,7 +40,6 @@ public static class InfoHints
 
     static InfoHints()
     {
-        // ------------------------------------------------ Speicher-Timings (in Takten)
         H("tCL", "CAS-Latenz: Takte vom Lesebefehl bis zu den ersten Daten. Der wichtigste Einzelwert, zählt aber immer zusammen mit dem Takt (CL30 bei DDR5-6000 sind 10 ns).",
             "CAS latency: cycles from the read command to the first data. The most important single value, but always together with the clock (CL30 at DDR5-6000 is 10 ns).",
             "Niedriger ist schneller.", "Lower is faster.");
@@ -88,7 +87,6 @@ public static class InfoHints
             "The memory sleeps during short pauses. Saves a little power, costs a little response time.",
             "Aus für die beste Leistung.", "Off for the best performance.");
 
-        // ------------------------------------------------ Takte, Spannungen und Grenzen (AMD)
         H("Speichertakt", "Geschwindigkeit, mit der der Arbeitsspeicher gerade läuft. DDR überträgt doppelt pro Takt: 3 000 MHz sind DDR5-6000.",
             "Speed the memory is running at right now. DDR transfers twice per clock: 3,000 MHz is DDR5-6000.",
             "So hoch wie der Nenntakt der Module. Ist er niedriger, XMP bzw. EXPO im BIOS einschalten.", "As high as the rated speed of the modules. If it is lower, enable XMP or EXPO in the BIOS.");
@@ -123,7 +121,6 @@ public static class InfoHints
         H("SMU-Firmware", "Firmware des Steuerchips im Prozessor, kommt mit dem BIOS.", "Firmware of the control chip in the processor, comes with the BIOS.",
             "Ein aktuelles BIOS bringt sie auf den neuesten Stand.", "A current BIOS brings it up to date.");
 
-        // ------------------------------------------------ Arbeitsspeicher und Module
         H("Betriebsart", "Wie viele Speicherkanäle genutzt werden. Mit zwei Kanälen verdoppelt sich die Bandbreite.",
             "How many memory channels are used. Two channels double the bandwidth.",
             "Zweikanal: zwei Module in den Steckplätzen, die das Handbuch empfiehlt (meist A2 und B2).", "Dual channel: two modules in the slots the manual recommends (usually A2 and B2).");
@@ -153,7 +150,6 @@ public static class InfoHints
         H("Spannung der Module (min / max)", "Spannung der Speichermodule.", "Voltage of the memory modules.",
             "Standard: DDR4 1,2 V, DDR5 1,1 V. Mit XMP/EXPO üblich: DDR4 bis 1,35 V, DDR5 1,25–1,40 V.", "Default: DDR4 1.2 V, DDR5 1.1 V. Common with XMP/EXPO: DDR4 up to 1.35 V, DDR5 1.25–1.40 V.");
 
-        // ------------------------------------------------ Prozessor
         H("Bevorzugte Kerne", "Die Kerne, die ab Werk am höchsten takten. Windows legt leichte Arbeit bevorzugt auf sie.",
             "The cores that clock highest from the factory. Windows puts light work on them first.",
             "Im BIOS „CPPC Preferred Cores“ eingeschaltet lassen.", "Keep “CPPC Preferred Cores” enabled in the BIOS.");
@@ -172,7 +168,6 @@ public static class InfoHints
         H("Temperaturgrenze", "Ab dieser Temperatur nimmt der Prozessor Takt zurück.", "Above this temperature the processor reduces its clock.",
             "Ryzen 7000/9000 nutzen bis 95 °C absichtlich aus; das ist kein Fehler.", "Ryzen 7000/9000 deliberately use up to 95 °C; that is not a fault.");
 
-        // ------------------------------------------------ Grafik
         H("Resizable BAR", "Der Prozessor kann den ganzen Grafikspeicher auf einmal ansprechen statt in kleinen Stücken.",
             "The processor can address the whole video memory at once instead of in small pieces.",
             "An (im BIOS „Above 4G Decoding“ und „Re-Size BAR“). Bringt in vielen Spielen ein paar Prozent.", "On (in the BIOS “Above 4G Decoding” and “Re-Size BAR”). Gains a few percent in many games.");
@@ -201,7 +196,6 @@ public static class InfoHints
         H("Auslagerungsdatei", "Platz auf dem Laufwerk als Reserve, wenn der Arbeitsspeicher voll wird.", "Space on the drive as a reserve when memory runs full.",
             "Von Windows verwalten lassen, am besten auf der schnellsten SSD.", "Let Windows manage it, ideally on the fastest SSD.");
 
-        // ------------------------------------------------ Bildschirm
         H("Variable Aktualisierungsrate (Windows)", "Der Bildschirm passt seine Bildwiederholrate an die Bildrate des Spiels an (G-SYNC, FreeSync). Keine Bildrisse und weniger Ruckeln.",
             "The display matches its refresh rate to the game's frame rate (G-SYNC, FreeSync). No tearing and less stutter.", "An.", "On.");
         H("Bildratenbereich (laut Monitor)", "Bereich, in dem die variable Bildrate wirkt. Darunter zeigt die Grafikkarte Bilder doppelt an (LFC).",

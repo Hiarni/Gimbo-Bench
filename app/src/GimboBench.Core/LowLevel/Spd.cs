@@ -100,8 +100,6 @@ public static class Spd
         return list;
     }
 
-    // ------------------------------------------------------------------ Lesen
-
     /// <summary>DDR4 (EE1004): zwei Seiten zu 256 Byte; Seitenwahl für alle Module über 0x36 (Seite 0) bzw. 0x37 (Seite 1).</summary>
     private static byte[]? ReadDdr4(PawnIo bus, int addr)
     {
@@ -151,8 +149,6 @@ public static class Spd
             Put(bus, addr, 0x0B, mr11 & 0x07);
         }
     }
-
-    // ------------------------------------------------------------------ Auswerten
 
     private static string Ascii(byte[] d, int from, int len) =>
         Encoding.ASCII.GetString(d, from, len).Trim('\0', ' ', '\xFF');

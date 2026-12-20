@@ -10,7 +10,6 @@
             <TextBlock Style="{StaticResource Caps}" Text="GIMBO BENCH" />
             <TextBlock Margin="0,0,0,18" Style="{StaticResource PageTitle}" Text="{local:T 'Einstellungen', 'Settings'}" />
 
-            <!-- Reiter -->
             <Grid Margin="0,0,0,8">
                 <Border Height="1" VerticalAlignment="Bottom" Background="{StaticResource Stroke}" />
                 <StackPanel Orientation="Horizontal">
@@ -21,7 +20,6 @@
                 </StackPanel>
             </Grid>
 
-            <!-- ============================== Allgemein -->
             <StackPanel Visibility="{Binding IsChecked, ElementName=TabGeneral, Converter={StaticResource Vis}}">
                 <TextBlock Style="{StaticResource GroupTitle}" Text="{local:T 'Start', 'Startup'}" />
                 <c:SettingGroup>
@@ -64,7 +62,6 @@
                 </c:SettingGroup>
             </StackPanel>
 
-            <!-- ============================== Tests -->
             <StackPanel Visibility="{Binding IsChecked, ElementName=TabTests, Converter={StaticResource Vis}}">
                 <TextBlock Style="{StaticResource GroupTitle}" Text="{local:T 'Messen', 'Measuring'}" />
                 <c:SettingGroup>
@@ -147,7 +144,6 @@
                 </c:SettingGroup>
             </StackPanel>
 
-            <!-- ============================== Update -->
             <StackPanel Visibility="{Binding IsChecked, ElementName=TabUpdate, Converter={StaticResource Vis}}">
                 <TextBlock Style="{StaticResource GroupTitle}" Text="{local:T 'Neue Versionen', 'New versions'}" />
                 <c:SettingGroup>
@@ -169,7 +165,6 @@
                     </c:SettingCard>
                 </c:SettingGroup>
 
-                <!-- Neues Update: seine Hauptpunkte aus den Release-Notizen -->
                 <Border Style="{StaticResource Inset}" Margin="0,12,0,0" BorderBrush="#66F59E0B" Visibility="{Binding HasUpdateNotes, Converter={StaticResource Vis}}">
                     <StackPanel>
                         <TextBlock Text="{Binding UpdateNotesTitle}" FontWeight="SemiBold" FontSize="13.5" Foreground="#F59E0B" Margin="0,0,0,4" />
@@ -177,7 +172,6 @@
                     </StackPanel>
                 </Border>
 
-                <!-- Changelog, in die App eingebaut: diese Version, frühere zugeklappt, ältere auf Wunsch -->
                 <TextBlock Style="{StaticResource GroupTitle}" Text="Changelog" />
                 <Expander x:Name="ChangelogNow" AutomationProperties.Name="{Binding ChangelogCurrentTitle}">
                     <Expander.Header>
@@ -200,7 +194,6 @@
                 </Expander>
             </StackPanel>
 
-            <!-- ============================== Über -->
             <StackPanel Visibility="{Binding IsChecked, ElementName=TabAbout, Converter={StaticResource Vis}}">
                 <Border Margin="0,22,0,0" Style="{StaticResource Card}">
                     <DockPanel>

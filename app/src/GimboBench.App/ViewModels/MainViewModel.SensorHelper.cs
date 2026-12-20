@@ -7,10 +7,7 @@ using GimboBench.Core.Util;
 
 namespace GimboBench.App.ViewModels;
 
-/// <summary>
-/// Sensor-Helfer mit einmaliger Freigabe: Prozessor-Temperatur, -Leistung und -Spannung live, Laufwerkszustand und die Werte
-/// für Übertakter ohne erneute Adminabfrage. Eingerichtet wird er über einen Prozess mit Adminrechten (siehe SensorSetup).
-/// </summary>
+/// <summary>Sensor-Helfer mit einmaliger Freigabe: Prozessorwerte live, Laufwerkszustand und Übertakter-Werte ohne erneute Adminabfrage (Einrichtung: SensorSetup).</summary>
 public partial class MainViewModel
 {
     private SensorClient? _helper;

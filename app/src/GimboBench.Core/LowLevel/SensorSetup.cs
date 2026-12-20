@@ -19,7 +19,7 @@ public static class SensorSetup
 
     private static string Safe(string s) => new(s.Select(c => char.IsLetterOrDigit(c) || c is '-' or '_' or '.' ? c : '_').ToArray());
 
-    /// <summary>Läuft die eigene Aufgabe noch im Benutzerkonto (eingerichtet vor 1.9.0)? Gesetzt von <see cref="IsInstalled"/>.
+    /// <summary>Läuft die eigene Aufgabe noch im Benutzerkonto (alte Einrichtung)? Gesetzt von <see cref="IsInstalled"/>.
     /// Solche Aufgaben übernehmen die Umgebungsvariablen des Kontos und gehören aufgefrischt.</summary>
     public static bool OwnTaskIsOld { get; private set; }
 

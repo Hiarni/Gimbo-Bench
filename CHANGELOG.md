@@ -6,15 +6,13 @@
 
 # Änderungen
 
-**Alle Neuerungen im Gimbo Bench, die neueste Version zuerst.**
-
-[Download](../../releases) · [README](README.md)
+[Download](../../releases/latest) · [README](README.md)
 
 </div>
 
 ## 1.9.4
 
-- Prüf-Update: 20 Fehlerbehebungen aus einer weiteren Prüfung des ganzen Programms, vor allem bei Update, Online-Liste und Komplett-Test
+- 20 Fehlerbehebungen, vor allem bei Update, Online-Liste und Komplett-Test
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-de-20.svg" alt="20 Fehlerbehebungen – Liste anzeigen"></picture></summary>
@@ -48,23 +46,24 @@
 
 ## 1.9.3
 
-- Neues App-Icon ohne das kleine G: nur noch der Tacho auf Orange, im Programm, im Setup und auf der Über-Seite
+- Symbol ohne das kleine G
 
 ## 1.9.2
 
-- Changelog im Programm: Unter Einstellungen › Update stehen die Neuerungen dieser Version und aller früheren, zum Aufklappen und auch ohne Internet. Ist ein Update da, zeigt eine Karte gleich seine Neuerungen
+- Changelog im Programm (Einstellungen › Update)
+- Beim Update steht, was neu ist
 
 ## 1.9.1
 
-- Signierte Updates: Jedes Release ist mit dem Gimbo-Schlüssel signiert, und Gimbo Bench installiert nur noch Updates mit gültiger Signatur. Ein übernommenes GitHub-Konto allein kann so kein falsches Update verteilen. Die Prüfsummen beider Dateien stehen in den Release-Notizen
+- Updates sind signiert: installiert wird nur ein Update mit gültiger Gimbo-Signatur
 
 ## 1.9.0
 
-- Großes Prüf-Update: über 180 Fehlerbehebungen aus einer gründlichen Prüfung des ganzen Programms, von der Messung über Stabilitätstest, Sensoren und Systeminfo bis zu Online-Liste, Update und Setup
-- Noch sicherer Sensor-Helfer: Er läuft im Systemkonto von Windows statt in deinem Benutzerkonto, damit kein anderes Programm ihm Programmteile unterschieben kann. Nach dem Update einmal unter Einstellungen › Sensoren „Auffrischen“ klicken
-- Testversion 3: Die Grafik-Rechentests messen genauer (echte Daten im Grafikspeicher, Aufwärmen vor dem Einmessen), der Referenz-PC ist neu gemessen. Ältere Ergebnisse bleiben sichtbar, für Vergleich und Online-Liste bitte neu messen
-- Geteilte Ergebnisse verschwinden beim Löschen auch aus der Online-Liste, und mit verkürzten Messeinstellungen lässt sich nicht mehr teilen
-- Stabilitätstest: Temperaturgrenze ab Werk 100 °C (einstellbar bis 110 °C), abgebrochen wird erst beim Überschreiten; fehlt eine Temperatur, zeigt ein gelber Hinweis, dass die Grenze gerade nicht schützt
+- Über 180 Fehlerbehebungen aus einer Prüfung des ganzen Programms
+- Sensor-Helfer läuft im Systemkonto; nach dem Update einmal unter Einstellungen › Sensoren „Auffrischen“
+- Testversion 3: genauere Grafik-Rechentests, Referenz-PC neu gemessen
+- Gelöschte geteilte Ergebnisse verschwinden auch online
+- Temperaturgrenze im Stabilitätstest ab Werk 100 °C
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-de-180.svg" alt="180 Fehlerbehebungen – Liste anzeigen"></picture></summary>
@@ -258,7 +257,7 @@
 
 ## 1.5.1
 
-- Sicherer Sensor-Helfer: Er lädt seine Programmteile nur noch aus einem Ordner, in den allein Administratoren schreiben dürfen. Nach dem Update einmal unter Einstellungen › Sensoren „Auffrischen“ klicken
+- Sensor-Helfer lädt seine Teile nur aus einem geschützten Ordner
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-de-10.svg" alt="10 Fehlerbehebungen – Liste anzeigen"></picture></summary>
@@ -282,10 +281,10 @@
 
 ## 1.5.0
 
-- AMD- und Intel-Grafikkarten zeigen live Temperatur, Takt, Speichertakt, Auslastung, Lüfter und Leistung, AMD auch den Hotspot, beide die Temperatur des Grafikspeichers. Die Werte kommen über die Schnittstelle des Treibers und immer von der Karte, die getestet wird, auch auf Laptops mit zwei Grafikchips
-- Prozessor-Leistung in Watt ohne Sensor-Helfer und ohne Adminrechte, direkt aus der Energiemessung von Windows 11
-- Akku bei Laptops in der Systeminfo: Zustand gegenüber neu, Kapazität, Ladezyklen, Ladestand und aktueller Verbrauch
-- Intel-Prozessoren: Leistungsgrenzen PL1 mit Zeitfenster und PL2 sowie die Temperatur, ab der gedrosselt wird (über den Sensor-Helfer)
+- Live-Sensoren auch für AMD- und Intel-Grafikkarten
+- Prozessor-Leistung in Watt ohne Adminrechte (Windows 11)
+- Akku bei Laptops in der Systeminfo
+- Intel: Leistungsgrenzen PL1/PL2 und Drosselgrenze
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-de-8.svg" alt="8 Fehlerbehebungen – Liste anzeigen"></picture></summary>
@@ -307,7 +306,7 @@
 
 ## 1.4.1
 
-- Punkte verständlicher erklärt, ohne Fachbegriffe: gleich schnell wie der Referenz-PC = 10 000, doppelt so schnell = 20 000; Bereiche und Gesamtwert sind ein Mittelwert, den ein einzelner Ausreißer nicht verzerrt. Überall dieselbe Schreibweise der Zahlen
+- Punkte einfacher erklärt
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-de-12.svg" alt="12 Fehlerbehebungen – Liste anzeigen"></picture></summary>
@@ -333,10 +332,10 @@
 
 ## 1.4.0
 
-- Aufwärmphase vor Prozessor-, Grafik- und Komplett-Test: Prozessor und Grafikkarte laufen erst warm, damit ein kalter Start nicht besser abschneidet als der zweite Lauf (einstellbar: aus, 15, 30 oder 60 Sekunden, Standard 30)
-- Systemseite neu gegliedert: Bereiche zum Anklicken (Prozessor, Arbeitsspeicher, Grafik, Bildschirme …) mit Trefferzahl, Zwischenüberschriften je Bereich, Einzelkarten über die volle Breite mit zwei Spalten und Kopieren je Karte
-- Stresstest mit Prozessor-Temperatur und -Leistung als Kurve, dazu der Hotspot der Grafikkarte (NVIDIA); den höchsten Hotspot hält auch jedes Ergebnis fest
-- Online-Liste und ähnliche Systeme zeigen jeden PC nur noch einmal, mit seinem besten Ergebnis: Einzel- und Komplett-Test desselben Systems stehen nicht mehr doppelt
+- Aufwärmphase vor den Tests
+- Systemseite neu gegliedert, mit Suche
+- Stabilitätstest mit Prozessor-Temperatur, -Leistung und Grafik-Hotspot
+- Online-Liste zeigt jeden PC nur einmal
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-de-10.svg" alt="10 Fehlerbehebungen – Liste anzeigen"></picture></summary>
@@ -360,13 +359,13 @@
 
 ## 1.3.0
 
-- Prozessor-Temperatur, Watt und Kernspannung: Nach einer einmaligen Freigabe stehen sie oben in der Leiste neben der Grafikkarte und im Ergebnis jedes Laufs (höchste Temperatur, Leistung und Spannung). Der Stresstest bricht bei einer einstellbaren Prozessor-Temperatur ab
-- Laufwerkszustand (SMART) für NVMe- und SATA-SSDs: Zustand, Temperatur, verbleibende Lebensdauer, Betriebsstunden, geschriebene Datenmenge und Fehlerzähler, je Laufwerk nebeneinander
-- Grafikkarte ausführlicher: Basis- und Boost-Takt, Übertaktung (Versatz), Speichertakt und Bandbreite, Shader mit SM, RT- und Tensor-Kernen, Textureinheiten, Temperaturgrenzen und Lüfter
-- Arbeitsspeicher zeigt die tatsächlich eingestellten Timings und den Fabric-Takt direkt in seiner Gruppe, nicht nur die JEDEC-Grundwerte; die Werte gehen auch ins Ergebnis
-- Der Referenz-PC hat jetzt sein vollständiges System-Setup: Takt, Temperatur und Leistung unter Last, alle Timings, Spannungen und Module, so wie bei eigenen Ergebnissen
-- Texte überarbeitet: Tests und 3D-Welten sind konkreter und natürlicher beschrieben
-- Geteilte Ergebnisse tragen bis zur Aufnahme das Abzeichen „WIRD GEPRÜFT“; die App schaut selbst nach und zeigt danach „GETEILT“
+- Prozessor-Temperatur, Watt und Spannung nach einmaliger Freigabe
+- Laufwerkszustand (SMART) für NVMe- und SATA-SSDs
+- Grafikkarte mit Takten, Shadern und Grenzen
+- Arbeitsspeicher mit den eingestellten Timings
+- Referenz-PC mit vollständigem System-Setup
+- Texte überarbeitet
+- Abzeichen „WIRD GEPRÜFT“ bis zur Aufnahme online
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-de-8.svg" alt="8 Fehlerbehebungen – Liste anzeigen"></picture></summary>
@@ -388,17 +387,17 @@
 
 ## 1.2.1
 
-- Eindeutige Namen beim Vergleichen: Der feste Maßstab heißt jetzt Referenz-PC; jedes Ergebnis zeigt seine Herkunft (dieser PC, aus Datei, geteilt), die Vergleichsauswahl ist danach gruppiert, und unter jedem Unterschied steht, womit verglichen wird („28 % schneller als Referenz-PC“)
-- Neuer Filter „Geteilt“ in den Ergebnissen; „Eigene“ und „Andere PCs“ heißen jetzt „Dieser PC“ und „Aus Datei“
+- Klare Namen beim Vergleichen: Referenz-PC, Herkunft jedes Ergebnisses
+- Filter „Geteilt“ in den Ergebnissen
 
 ## 1.2.0
 
-- Online teilen mit einem Klick: ohne Anmeldung, ohne Formular und ohne Namen; die App zeigt vorher, was gesendet wird, eine automatische Prüfung rechnet nach und nimmt das Ergebnis meist innerhalb von 10 Minuten in die Online-Liste auf
-- Eigene Ergebnisse wieder aus der Online-Liste nehmen: derselbe Knopf heißt bei geteilten Ergebnissen „Aus Online-Liste nehmen“; das geht nur von dem PC aus, der es geteilt hat
+- Online teilen mit einem Klick, ohne Anmeldung
+- Geteilte Ergebnisse wieder aus der Online-Liste nehmen
 
 ## 1.1.3
 
-- Weltenreise für jede Fenstergröße: Banner und Ergebnis auf der Grafikseite passen sich der Breite an; in schmaleren Fenstern überlappen Text und Welten nicht mehr, sehr schmal stehen die Welten als farbige Liste im Banner
+- Weltenreise passt sich jeder Fenstergröße an
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-de-4.svg" alt="4 Fehlerbehebungen – Liste anzeigen"></picture></summary>
@@ -416,26 +415,26 @@
 
 ## 1.1.2
 
-- 3D-Weltenreise statt einzelner Welten: Die Grafikseite zeigt ein großes Banner für den kommenden 3D-Test, bei dem die Kamera in einem Lauf durch alle Welten fliegt (Wildnis, Gießerei 2050, Neon-Stadt, Pfad-Raytracing); weiterhin in Entwicklung, darunter ein Ausblick, dass später auch mehr oder anderes kommen kann
-- Ergebnis gesamt und je Welt: So wird das Ergebnis aussehen (vorerst als Beispiel): Gesamtpunkte, FPS, 1 % und 0,1 % Tief, Ruckler und die Bildzeit über den ganzen Lauf, darunter jede Welt im Detail mit eigenem Verlauf und den auffälligen Stellen (wann, in welcher Szene, wie stark)
-- Erklärungen beim Darüberfahren: Wo ein Wert nicht für jeden klar ist (RAM-Timings, FCLK und UCLK, Spannungen, Leistungsgrenzen, XMP/EXPO, Resizable BAR, Windows-Schalter, HDR und VRR), zeigt ein kleines ⓘ eine kurze Erklärung und was am besten ist; auf der Systemseite und im System-Setup des Vergleichs
+- 3D-Weltenreise als ein Lauf durch alle Welten angekündigt
+- Beispiel-Ergebnis gesamt und je Welt
+- Erklärungen beim Darüberfahren
 
 ## 1.1.1
 
-- „Erweitert“ ist nicht mehr zu übersehen: Auf der Systemseite und im Vergleich unter *System-Setup* ist es jetzt ein eigenes Band über die ganze Breite, das auch sagt, wie viele zusätzliche Angaben es einblendet (Timings, Spannungen, Microcode, Leistungsgrenzen); ein Klick irgendwo auf das Band schaltet um
+- „Erweitert“ deutlicher sichtbar
 
 ## 1.1.0
 
-- Online-Vergleich: Ergebnisse aller Nutzer auf der neuen Seite *Online*, als Rangliste je Bereich mit Suche nach Prozessor, Grafikkarte oder Speicher; ein Klick stellt ein fremdes Ergebnis Test für Test neben dein eigenes
-- Ähnliche Systeme: nach jedem Test zeigt die Übersicht online Systeme mit gleichem Prozessor, gleicher Grafikkarte oder ähnlicher Punktzahl, die Ergebnisseite hat dafür einen eigenen Reiter
-- Online teilen: ein Knopf öffnet ein fertig ausgefülltes GitHub-Formular, vorher zeigt die App genau, was gesendet wird (Hardware, Messwerte, Punkte; keine Notiz, kein PC-Name, keine Seriennummern); eine automatische Prüfung rechnet die Punkte nach, bevor das Ergebnis in der Liste steht; abschaltbar in den Einstellungen
-- 3D-Welten in Sicht: die Grafikseite zeigt die kommenden Welten Wildnis, Gießerei 2050, Neon-Stadt und Pfad-Raytracing samt Bildeinstellungen; sie sind in Entwicklung und kommen mit einem der nächsten Updates
-- Neues App-Icon: eigene Farbe und großes Motiv, in Taskleiste und Infobereich klar zu unterscheiden
+- Seite Online mit den Ergebnissen aller Nutzer
+- Ähnliche Systeme nach jedem Test
+- Ergebnisse online teilen
+- Vorschau auf die 3D-Welten
+- Neues App-Icon
 
 ## 1.0.2
 
-- Große Fehlerprüfung: Messung, Stabilitätstest, Ergebnisse, Systeminfo und Werte für Übertakter gründlich durchgesehen, alle Funde behoben (Liste unten)
-- Robuster bei Ausfällen: fällt ein Bereich des Komplett-Tests aus, laufen die übrigen weiter; kaputte oder gesperrte Ergebnis- und Einstellungsdateien gehen nicht mehr verloren
+- Große Fehlerprüfung
+- Fällt ein Bereich aus, laufen die übrigen weiter
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-de-37.svg" alt="37 Fehlerbehebungen – Liste anzeigen"></picture></summary>
@@ -486,19 +485,17 @@
 
 ## 1.0.1
 
-- Setup als Hauptdownload: installiert für dein Benutzerkonto ohne Administratorrechte, mit Startmenü-Eintrag und Deinstallation; die portable ZIP gibt es weiter daneben
-- Für Übertakter: alle Speicher-Timings (primär, sekundär, tertiär, Command Rate, Gear Down), FCLK, UCLK und MCLK, SoC-, VDDP- und VDDG-Spannung sowie die Leistungsgrenzen PPT, TDC und EDC, für AMD Ryzen 3000 bis 9000 über den freien Treiber PawnIO, nur lesend
-- SPD der Speichermodule: Chip-Hersteller, Dichte, Ränge, Herstellungsdatum, JEDEC-Werte sowie XMP- und EXPO-Profile
-- Systeminfo tiefer, auch ohne Treiber: CPUID-Kennung, Cache-Aufbau mit Assoziativität, alle Befehlssätze, Kern-Aufbau, bevorzugte Kerne (live mit ★ markiert), Referenztakt, ECC, Rang und Hersteller je Modul, Hinweis bei gemischten Modulen
-- Timings, Takte und Spannungen werden mit jedem Lauf gespeichert und stehen im Vergleich unter *Erweitert* Seite an Seite
-- Systemseite aufgeräumt: Karten ohne Lücken, lange Namen werden umgebrochen statt abgeschnitten
+- Setup als Hauptdownload
+- Werte für Übertakter: Timings, Takte, Spannungen, Leistungsgrenzen (AMD Ryzen)
+- SPD der Speichermodule
+- Tiefere Systeminfo
+- Timings und Takte im Vergleich
+- Systemseite aufgeräumt
 
 ## 1.0.0
 
-- Erste Version: Prozessor, Grafik, Arbeitsspeicher und Laufwerk messen, einzeln oder als Komplett-Test
-- Punkte für jeden Test, Bereich und Gesamtwert, gemessen am Bezugs-PC mit 10 000 Punkten je Test; jede Einheit und jede Punktzahl ist erklärt
-- Prozessor: Pfadverfolgung mit Live-Bild, Packen, Vektor-Physik und Verschlüsselung, je mit einem Kern und mit allen Kernen, jedes Ergebnis wird geprüft
-- Stabilitätstest für Prozessor, Grafik, Grafikspeicher und Laufwerk, einzeln oder zusammen, mit Burn-in, endloser Dauer und Live-Kurven für Last, Takt, Temperatur und Leistung
-- Ergebnisse mit Suche und Filter, Vergleich Test für Test mit dem Bezugs-PC, früheren Läufen oder anderen PCs, System-Setup Seite an Seite samt Takt während der Messung; Export, Import und Teilen als Bild
-- Ausführliche Systeminfo: Prozessor, Arbeitsspeicher mit Takt und Kanälen, Grafikkarte, Bildschirme mit HDR, Farbtiefe und VRR-Bereich, Mainboard, Laufwerke und Windows-Einstellungen; Live-Ansicht je Thread, Suche und *Erweitert* mit allen Details für Übertakter
-- Infobereich mit Live-Karte und Menü, Deutsch und Englisch, Update-Suche über GitHub
+- Erste Version
+- Prozessor, Grafik, Arbeitsspeicher und Laufwerk messen, mit Punkten
+- Stabilitätstest mit Live-Kurven
+- Ergebnisse vergleichen, exportieren und teilen
+- Systeminfo und Infobereich

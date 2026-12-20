@@ -6,11 +6,6 @@ using Vortice.DXGI;
 
 namespace GimboBench.Gpu;
 
-/// <summary>
-/// Rechentests auf der Grafikkarte ohne Fenster: Rechenleistung (TFLOPS, FP32), Grafikspeicher-Durchsatz (GB/s),
-/// Fehler-Scan (prüfbare Rechenketten, doppelt gerechnet und verglichen, Stichproben vom Prozessor nachgerechnet)
-/// und Grafikspeicher-Test (Muster schreiben und prüfen).
-/// </summary>
 public sealed class GpuCompute : IDisposable
 {
     [StructLayout(LayoutKind.Sequential)]
@@ -65,10 +60,10 @@ public sealed class GpuCompute : IDisposable
         _d.CreateBuffer(new BufferDescription(elements * stride, (uav ? BindFlags.UnorderedAccess : 0) | (srv ? BindFlags.ShaderResource : 0),
             ResourceUsage.Default, CpuAccessFlags.None, ResourceOptionFlags.BufferStructured, stride));
 
-    /// <summary>Wartet, bis die Grafikkarte alles bisher Aufgetragene erledigt hat (über eine kleine Rücklese-Kopie).</summary>
+    /// <summary>Wartet per kleiner Rücklese-Kopie, bis die Grafikkarte alles Aufgetragene erledigt hat.</summary>
     private void Finish(ID3D11Buffer any)
     {
-        // einmal anlegen: ein neuer Puffer je Durchgang kostete in der Messschleife jedes Mal Zeit im Treiber
+        // einmal anlegen: ein neuer Puffer je Durchgang kostet in der Messschleife Zeit im Treiber
         _finish ??= _d.CreateBuffer(new BufferDescription(16, BindFlags.None, ResourceUsage.Staging, CpuAccessFlags.Read));
         _c.CopySubresourceRegion(_finish, 0, 0, 0, 0, any, 0, new Vortice.Mathematics.Box(0, 0, 0, 16, 1, 1));
         _c.Map(_finish, 0, MapMode.Read, Vortice.Direct3D11.MapFlags.None);
@@ -151,7 +146,7 @@ public sealed class GpuCompute : IDisposable
         uint groups = count / 4 / 256;
         for (int i = 0; i < 4; i++) _c.Dispatch(groups, 1, 1);
         Finish(dst);
-        // Aufträge je Warten nach Zeit (mindestens ~20 ms): bei schnellen Karten war das Warten bei festen 8 Aufträgen ein spürbarer Teil der Messung
+        // so viele Aufträge je Warten, dass es mindestens ~20 ms dauert: sonst zählt das Warten bei schnellen Karten spürbar mit
         int batch = 1;
         while (batch < 256)
         {
@@ -182,15 +177,12 @@ public sealed class GpuCompute : IDisposable
         return n * bytes / sw.Elapsed.TotalSeconds / 1e9;
     }
 
-    /// <summary>
-    /// Fehler-Scan, bis abgebrochen wird: Jede Runde rechnet die Grafikkarte 4 Mio. Ketten zweimal und vergleicht,
-    /// dazu rechnet der Prozessor Stichproben nach. Alle 8 Runden zusätzlich ein Grafikspeicher-Durchgang mit wechselnden Mustern.
-    /// </summary>
-    /// <param name="core">Rechenkern prüfen; ohne nur Grafikspeicher-Durchgänge (jede Runde).</param>
+    /// <summary>Bis zum Abbruch: je Runde 4 Mio. Ketten zweimal rechnen und vergleichen, Stichproben vom Prozessor nachrechnen; alle 8 Runden ein Grafikspeicher-Durchgang.</summary>
+    /// <param name="core">false: nur Grafikspeicher-Durchgänge.</param>
     public void ScanLoop(StressState state, double vramFraction, CancellationToken ct, bool core = true)
     {
-        // 2048 Runden je Kette: mit 64 war ein Durchgang so kurz, dass die Grafikkarte beim Zurücklesen halb leer lief (~50 % Last).
-        // Auch schwache Grafikchips bleiben damit weit unter der 2-Sekunden-Grenze, ab der Windows den Treiber neu startet.
+        // 2048 Runden je Kette: kürzere Durchgänge lassen die Karte beim Zurücklesen halb leer laufen;
+        // schwache Chips bleiben trotzdem weit unter der 2-s-Grenze, ab der Windows den Treiber neu startet
         const uint count = 4 * 1024 * 1024, rounds = 2048;
         using var a = Structured(count, 4, true, true);
         using var b = Structured(count, 4, true, false);
@@ -200,8 +192,8 @@ public sealed class GpuCompute : IDisposable
         using var bUav = _d.CreateUnorderedAccessView(b);
         using var eUav = _d.CreateUnorderedAccessView(errors);
 
-        // Grafikspeicher-Blöcke (je 64 MB), bis zum gewünschten Anteil des freien Grafikspeichers. Frei = Budget, das Windows der App
-        // zugesteht, minus was sie schon belegt; mit dem gesamten Speicher lagerte Windows den Rest in den Arbeitsspeicher aus
+        // Blöcke je 64 MB bis zum gewünschten Anteil des freien Speichers. Frei = Windows-Budget der App minus Belegtes:
+        // mit dem ganzen Grafikspeicher lagert Windows den Rest in den Arbeitsspeicher aus
         var blocks = new List<(ID3D11Buffer Buf, ID3D11UnorderedAccessView Uav)>();
         const uint blockCount = 16_000_000;
         long free = VramBytes;
@@ -213,7 +205,7 @@ public sealed class GpuCompute : IDisposable
         }
         catch
         {
-            // älteres Windows ohne Budget-Abfrage: wie bisher der ganze Grafikspeicher
+            // älteres Windows ohne Budget-Abfrage: ganzer Grafikspeicher
         }
         long want = (long)(free * Math.Clamp(vramFraction, 0, 0.85));
         try
@@ -269,8 +261,8 @@ public sealed class GpuCompute : IDisposable
                 seed = seed * 1664525 + 1013904223;
                 if (core)
                 {
-                // 8 Runden am Stück in die Warteschlange, erst dann zurücklesen: nach jeder Runde zu warten ließ die Grafikkarte halb leer laufen.
-                // Je Runde: 1. Ketten in A rechnen, 2. in B rechnen, 3. vergleichen (der Fehlerzähler sammelt über alle 8)
+                // 8 Runden am Stück, erst dann zurücklesen: Warten nach jeder Runde lässt die Karte halb leer laufen.
+                // Je Runde Ketten in A, dann in B, dann vergleichen; der Fehlerzähler sammelt über alle 8
                 _c.ClearUnorderedAccessView(eUav, new Vortice.Mathematics.Int4(0, 0, 0, 0));
                 for (int k = 0; k < 8; k++)
                 {
@@ -298,15 +290,12 @@ public sealed class GpuCompute : IDisposable
                 (pending, pendingSample, pendingSeed, pendingRound) = (true, sample, seed, round);
                 }
 
-                // Grafikspeicher-Durchgang
-                // mit Rechenkern: ein Durchgang je 8 Runden wie bisher, weil jede Schleife jetzt 8 Runden rechnet
                 if (blocks.Count > 0)
                 {
                     uint pattern = (uint)round;
                     _c.ClearUnorderedAccessView(eUav, new Vortice.Mathematics.Int4(0, 0, 0, 0));
                     _c.CSSetUnorderedAccessView(3, eUav);
-                    // je Block ein eigener Seed: bei gleichem Inhalt fiele ein Block, der versehentlich auf die Adressen eines anderen
-                    // schreibt (Adressfehler), beim Prüfen nicht auf
+                    // je Block eigener Seed: sonst fiele ein Adressfehler (Block schreibt in einen anderen) beim Prüfen nicht auf
                     for (int bi = 0; bi < blocks.Count; bi++)
                     {
                         Set(blockCount, 0, BlockSeed(seed, bi), pattern);
@@ -359,10 +348,9 @@ public sealed class GpuCompute : IDisposable
 
     private static uint Rotl(uint x, int r) => (x << r) | (x >> (32 - r));
 
-    /// <summary>Dieselbe Kette wie im Shader (CSChain), zum Nachrechnen.</summary>
-    /// <summary>Seed des Grafikspeicher-Musters für Block <paramref name="block"/>: jeder Block bekommt anderen Inhalt.</summary>
     internal static uint BlockSeed(uint seed, int block) => seed ^ (uint)block * 0x9E3779B9u;
 
+    /// <summary>Muss gleich CSChain im Shader bleiben: der Prozessor rechnet damit nach.</summary>
     internal static uint Chain(uint i, uint seed, uint rounds)
     {
         uint a = unchecked(i * 0x9E3779B9u) ^ seed;
