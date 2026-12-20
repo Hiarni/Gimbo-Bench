@@ -257,14 +257,12 @@ internal static class DemoData
         // je Welt: Referenz-FPS, Grund-FPS, Szenen, Einbrüche (Mitte s, Breite s, Anteil), Ruckler (s, ms)
         var plan = new Dictionary<string, (double Ref, double Fps, (double, string, string)[] Scenes, (double, double, double)[] Dips, (double, double)[] Hitches)>
         {
-            ["wildnis"] = (55, 82, [(0, "Waldrand", "Forest edge"), (14, "Flusslauf", "River"), (32, "Wasserfall", "Waterfall"), (46, "Gewitter", "Thunderstorm")],
-                [(24, 5, 0.12), (42, 3.5, 0.40), (53, 4, 0.22)], [(13.4, 44), (52.8, 41)]),
-            ["giesserei"] = (66, 100, [(0, "Werkstor", "Gate"), (15, "Schmelzofen", "Furnace"), (30, "Funkenregen", "Spark shower"), (45, "Roboterstraße", "Robot line")],
-                [(21, 4, 0.18), (36, 4, 0.30)], [(31.2, 33)]),
-            ["neon"] = (66, 93, [(0, "Hochbahn", "Skytrain"), (16, "Marktgasse", "Market alley"), (33, "Kreuzung im Regen", "Rainy crossing"), (48, "Dachterrasse", "Rooftop")],
-                [(37, 5, 0.34), (50, 3, 0.15)], [(16.3, 38), (36.6, 47), (49.1, 29)]),
-            ["pfad"] = (24, 43, [(0, "Atelier", "Studio"), (20, "Glasvitrine", "Glass cabinet"), (40, "Spiegelsaal", "Hall of mirrors")],
-                [(27, 5, 0.18), (47, 6, 0.30)], [(40.2, 68)]),
+            ["bergwald"] = (55, 82, [(0, "Bergbach", "Mountain stream"), (20, "Tiefer Wald", "Deep forest"), (40, "Lichtung", "Clearing")],
+                [(24, 5, 0.12), (36, 3.5, 0.30), (53, 4, 0.22)], [(13.4, 44), (52.8, 41)]),
+            ["halle"] = (60, 88, [(0, "Gießbahn", "Casting line"), (18, "Absturz", "Ladle drop"), (26, "Kurzschluss", "Short circuit"), (32, "Explosion", "Explosion"), (45, "Glasdach", "Glass roof")],
+                [(33, 5, 0.34), (47, 3, 0.15)], [(32.3, 47), (45.6, 38)]),
+            ["fell"] = (40, 61, [(0, "Dünen", "Dunes"), (14, "Gegenlicht", "Backlight"), (27, "Windwellen", "Wind waves")],
+                [(18, 4, 0.20), (31, 4, 0.32)], [(27.2, 52)]),
         };
         var inputs = new List<ViewModels.TourInput>();
         int seed = 7;
@@ -275,7 +273,7 @@ internal static class DemoData
             var ms = new List<double>();
             double t = 0;
             var hitches = p.Hitches.ToList();
-            while (t < 60)
+            while (t < c.Info.Seconds)
             {
                 double f = p.Fps * (1 + 0.05 * Math.Sin(t * 0.7) + 0.03 * Math.Sin(t * 2.3));
                 foreach (var (mid, w, depth) in p.Dips)

@@ -10,6 +10,10 @@
 
 </div>
 
+## 1.9.6
+
+- Grafik zeigt die geplanten drei Welten der Weltenreise: Bergwald, Gießhalle und Fellmeer
+
 ## 1.9.5
 
 - Ruhigere Optik: Knöpfe, Auswahl und Schalter in Grautönen statt im bunten Verlauf

@@ -269,7 +269,7 @@ public sealed partial class WorldCard : ObservableObject
     public bool Planned => !Info.Installed && string.IsNullOrEmpty(Info.DownloadUrl);
 
     /// <summary>Farbstimmung der Karte, solange es kein Vorschaubild gibt.</summary>
-    public Brush Art => Arts.TryGetValue(Info.Id, out var a) ? a.Brush : Arts["wildnis"].Brush;
+    public Brush Art => Arts.TryGetValue(Info.Id, out var a) ? a.Brush : Arts["bergwald"].Brush;
 
     /// <summary>Großes Sinnbild auf der Karte ohne Vorschaubild.</summary>
     public Wpf.Ui.Controls.SymbolRegular Symbol => Arts.TryGetValue(Info.Id, out var a) ? a.Symbol : Wpf.Ui.Controls.SymbolRegular.Cube24;
@@ -277,7 +277,7 @@ public sealed partial class WorldCard : ObservableObject
     public bool ShowArt => Preview == null;
 
     /// <summary>Leuchtfarbe der Welt (Zeitleiste, Verlauf, Ergebnis).</summary>
-    public Brush Accent => Accents.TryGetValue(Info.Id, out var a) ? a : Accents["wildnis"];
+    public Brush Accent => Accents.TryGetValue(Info.Id, out var a) ? a : Accents["bergwald"];
 
     /// <summary>Kapitelnummer in der Weltenreise („01“ …).</summary>
     public string Number { get; set; } = "";
@@ -287,18 +287,16 @@ public sealed partial class WorldCard : ObservableObject
 
     private static readonly Dictionary<string, (Brush Brush, Wpf.Ui.Controls.SymbolRegular Symbol)> Arts = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["wildnis"] = (MakeArt("#1F7A4D", "#0E3B3A", "#0B1418"), Wpf.Ui.Controls.SymbolRegular.LeafTwo24),
-        ["giesserei"] = (MakeArt("#C2541B", "#5A1E12", "#120B0B"), Wpf.Ui.Controls.SymbolRegular.Fire24),
-        ["neon"] = (MakeArt("#B5179E", "#1B3A8C", "#0A0B1A"), Wpf.Ui.Controls.SymbolRegular.City24),
-        ["pfad"] = (MakeArt("#6D4AE0", "#2A1F6B", "#0C0A1A"), Wpf.Ui.Controls.SymbolRegular.Lightbulb24),
+        ["bergwald"] = (MakeArt("#1F7A4D", "#0E3B3A", "#0B1418"), Wpf.Ui.Controls.SymbolRegular.LeafTwo24),
+        ["halle"] = (MakeArt("#D97706", "#4A2A12", "#120B08"), Wpf.Ui.Controls.SymbolRegular.BuildingFactory24),
+        ["fell"] = (MakeArt("#C084FC", "#4C1D95", "#120A1A"), Wpf.Ui.Controls.SymbolRegular.AnimalCat24),
     };
 
     private static readonly Dictionary<string, Brush> Accents = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["wildnis"] = Solid("#34D399"),
-        ["giesserei"] = Solid("#FB923C"),
-        ["neon"] = Solid("#F472B6"),
-        ["pfad"] = Solid("#A78BFA"),
+        ["bergwald"] = Solid("#34D399"),
+        ["halle"] = Solid("#FBBF24"),
+        ["fell"] = Solid("#F0ABFC"),
     };
 
     private static Brush Solid(string c)
@@ -321,22 +319,18 @@ public sealed partial class WorldCard : ObservableObject
     /// <summary>Die geplanten Welten (Name, Beschreibung, Technik). Fertige Welten bringen dieselben Angaben in ihrer world.json mit.</summary>
     public static IEnumerable<Core.Bench.Worlds.WorldInfo> PlannedWorlds() =>
     [
-        new() { Id = "wildnis", De = "Wildnis", En = "Wilderness",
-            DescDe = "Früher Morgen an einem Bergfluss. Die Kamera folgt dem Wasser durch dichten Mischwald, Wind fährt durch Farn und Äste, dann zieht Regen auf und Nebel bleibt zwischen den Stämmen hängen. Jedes Blatt wirft Schatten und der Fluss spiegelt den Wald: die schwerste der vier Welten.",
-            DescEn = "Early morning at a mountain river. The camera follows the water through dense mixed forest, wind moves through ferns and branches, then rain sets in and fog hangs between the trunks. Every leaf casts a shadow and the river reflects the forest: the heaviest of the four worlds.",
-            Tech = ["Nanite", "Lumen", L.T("Raytracing", "Ray tracing"), L.T("Volumetrischer Nebel", "Volumetric fog")] },
-        new() { Id = "giesserei", De = "Gießerei 2050", En = "Foundry 2050",
-            DescDe = "Nachtschicht in einer Gießerei ohne Menschen. Roboterarme gießen glühenden Stahl, Funken springen über den Boden, Rauch zieht unter das Hallendach. Das flüssige Metall ist das hellste Licht im Raum, und jede Stahlfläche wirft sein Glühen zurück.",
-            DescEn = "Night shift in a foundry with no people in it. Robot arms pour glowing steel, sparks skip across the floor, smoke drifts up under the roof. The molten metal is the brightest light in the hall, and every steel surface throws its glow back.",
-            Tech = [L.T("Partikel", "Particles"), "Lumen", L.T("Raytracing", "Ray tracing")] },
-        new() { Id = "neon", De = "Neon-Stadt", En = "Neon City",
-            DescDe = "Regennacht zwischen engen Hochhäusern. Leuchtreklamen in allen Farben, Pfützen auf dem Asphalt, darüber eine Hochbahn und Verkehr auf mehreren Ebenen. Hunderte Lichter auf einmal und Spiegelungen auf jeder nassen Fläche halten die Raytracing-Kerne beschäftigt.",
-            DescEn = "A rainy night between cramped high-rises. Neon signs in every colour, puddles on the asphalt, an elevated railway above and traffic on several levels. Hundreds of lights at once and reflections on every wet surface keep the ray tracing cores busy.",
-            Tech = [L.T("RT-Spiegelungen", "RT reflections"), "Lumen", "DLSS"] },
-        new() { Id = "pfad", De = "Pfad-Raytracing", En = "Path tracing",
-            DescDe = "Ein stilles Atelier mit Glas, Messing und Samt, ganz ohne klassisches Rastern: Jedes Pixel entsteht aus Lichtstrahlen, die mehrmals durch den Raum springen. Klein und kurz, zeigt aber ohne Umweg, wie viel Raytracing deine Karte schafft.",
-            DescEn = "A quiet studio full of glass, brass and velvet, without any classic rasterising: every pixel comes from light rays bouncing through the room several times. Small and short, but it shows directly how much ray tracing your card can handle.",
-            Tech = [L.T("Pfad-Raytracing", "Path tracing"), L.T("Hardware-RT", "Hardware RT"), "DLSS"] },
+        new() { Id = "bergwald", De = "Bergwald", En = "Mountain Forest", Seconds = 60,
+            DescDe = "Ein Bergbach mit Kiesbett und Moosfelsen, ein dichter Fichten- und Birkenwald mit Wolf und Fuchs und eine Lichtung mit grasenden Rehen, über die der Sturm Laub treibt.",
+            DescEn = "A mountain stream with a gravel bed and mossy boulders, a dense spruce and birch forest with a wolf and a fox, and a clearing with grazing deer as a storm drives leaves across it.",
+            Tech = ["Nanite", "Lumen", L.T("Raytracing", "Ray tracing")] },
+        new() { Id = "halle", De = "Gießhalle", En = "Steelworks", Seconds = 60,
+            DescDe = "Nachts in der Gießhalle eines Stahlwerks: Glühender Stahl fließt in die Kokillen, die Pfanne stürzt aus dem Kran, Gasflaschen explodieren unter der Laufbühne, Fenster bersten und das Glasdach regnet herab.",
+            DescEn = "Night in the casting hall of a steelworks: glowing steel pours into the moulds, the ladle drops from the crane, gas cylinders explode under the catwalk, windows burst and the glass roof rains down.",
+            Tech = [L.T("Partikel", "Particles"), L.T("Zerstörung", "Destruction"), "Lumen"] },
+        new() { Id = "fell", De = "Fellmeer", En = "Fur Sea", Seconds = 40,
+            DescDe = "Die Belastungsprobe zum Schluss: ein dichter Pelz aus 12 Millionen einzeln gerenderten Fellsträhnen, über den der Wind in Wellen streicht, im Gegenlicht der Abendsonne und unter wandernden Scheinwerfern.",
+            DescEn = "The final stress test: a dense pelt of 12 million individually rendered fur strands with wind rolling across it in waves, backlit by the evening sun and swept by moving spotlights.",
+            Tech = [L.T("Fellsträhnen", "Hair strands"), "Lumen"] },
     ];
 
     public string Name => Info.Name;

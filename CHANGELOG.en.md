@@ -10,6 +10,10 @@
 
 </div>
 
+## 1.9.6
+
+- Graphics shows the three planned worlds of the world tour: Mountain Forest, Steelworks and Fur Sea
+
 ## 1.9.5
 
 - Calmer look: buttons, selections and switches in shades of grey instead of the colourful gradient
