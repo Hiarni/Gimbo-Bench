@@ -21,7 +21,6 @@ public sealed partial class CompareRow : ObservableObject
     public string Name { get; init; } = "";
     public Brush Color { get; init; } = Brushes.Gray;
     public bool IsHeader { get; init; }
-    public bool Advanced { get; init; }
     public double A { get; init; }
     public double B { get; init; }
 
@@ -107,9 +106,6 @@ public sealed partial class MainViewModel
     public ObservableCollection<CompareRow> CompareCats { get; } = [];
     public ObservableCollection<CompareSetupRow> CompareSetup { get; } = [];
 
-    /// <summary>Verglichen wird mit dem Referenz-PC (keine Systemangaben Seite an Seite).</summary>
-    public bool CompareIsReference => CompareRun?.Run.Kind == "ref";
-
     public bool CanSwapCompare => CompareRun is { } c && c.Run.Kind != "ref" && History.Contains(c);
 
     /// <summary>Name der Gegenseite für Spaltenköpfe und „schneller als …“: Referenz-PC, Datum eines früheren Laufs oder Prozessor des anderen PCs.</summary>
@@ -118,7 +114,6 @@ public sealed partial class MainViewModel
 
     partial void OnCompareRunChanged(RunItem? value)
     {
-        OnPropertyChanged(nameof(CompareIsReference));
         OnPropertyChanged(nameof(CanSwapCompare));
         OnPropertyChanged(nameof(CompareName));
         RefreshCompare();
