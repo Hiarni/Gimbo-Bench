@@ -300,6 +300,7 @@ public sealed partial class WorldCard : ObservableObject
         ["weltenreise"] = (MakeArt("#6D4AE0", "#1B3A8C", "#0A0B1A"), Wpf.Ui.Controls.SymbolRegular.Globe24),
         ["bergwald"] = (MakeArt("#1F7A4D", "#0E3B3A", "#0B1418"), Wpf.Ui.Controls.SymbolRegular.LeafTwo24),
         ["halle"] = (MakeArt("#D97706", "#4A2A12", "#120B08"), Wpf.Ui.Controls.SymbolRegular.BuildingFactory24),
+        ["fell"] = (MakeArt("#C084FC", "#4C1D95", "#120A1A"), Wpf.Ui.Controls.SymbolRegular.AnimalCat24),
     };
 
     private static readonly Dictionary<string, Brush> Accents = new(StringComparer.OrdinalIgnoreCase)
@@ -307,6 +308,7 @@ public sealed partial class WorldCard : ObservableObject
         ["weltenreise"] = Solid("#A78BFA"),
         ["bergwald"] = Solid("#34D399"),
         ["halle"] = Solid("#FBBF24"),
+        ["fell"] = Solid("#F0ABFC"),
     };
 
     private static Brush Solid(string c)
@@ -336,14 +338,14 @@ public sealed partial class WorldCard : ObservableObject
             Scenes = [S(0, "Bergbach", "Mountain stream"), S(20, "Tiefer Wald", "Deep forest"), S(40, "Lichtung", "Clearing")],
             DescDe = "Ein Bergbach mit Kiesbett und Moosfelsen, ein dichter Fichten- und Birkenwald mit Wolf und Fuchs und eine Lichtung mit grasenden Rehen, über die der Sturm Laub treibt.",
             DescEn = "A mountain stream with a gravel bed and mossy boulders, a dense spruce and birch forest with a wolf and a fox, and a clearing with grazing deer as a storm drives leaves across it." },
-
-
-
-
-        new() { Id = "halle", De = "Lagerhalle", En = "Warehouse", Seconds = 60,
-            Scenes = [S(0, "Ankunft", "Arrival"), S(12, "Kran", "Crane"), S(24, "Kurzschluss", "Short circuit"), S(36, "Explosion", "Explosion"), S(48, "Einsturz", "Collapse")],
-            DescDe = "Morgenlicht fällt durch die Oberlichter einer verlassenen Lagerhalle, ein Kranträger stürzt auf Kistenberge und Betonsäulen, Kabel sprühen Funken, eine Glaswand zerspringt, ein Gastank explodiert und die Halle stürzt in einer Staubwalze ein.",
-            DescEn = "Morning light falls through the skylights of an abandoned warehouse, a crane girder crashes onto stacks of crates and concrete pillars, cables shower sparks, a glass wall shatters, a gas tank explodes and the hall collapses in a rolling cloud of dust." },
+        new() { Id = "halle", De = "Gießhalle", En = "Steelworks", Seconds = 60,
+            Scenes = [S(0, "Gießbahn", "Casting line"), S(18, "Absturz", "Ladle drop"), S(26, "Kurzschluss", "Short circuit"), S(32, "Explosion", "Explosion"), S(45, "Glasdach", "Glass roof")],
+            DescDe = "Nachts in der Gießhalle eines Stahlwerks: Glühender Stahl fließt in die Kokillen, die Pfanne stürzt aus dem Kran, Gasflaschen explodieren unter der Laufbühne, Fenster bersten und das Glasdach regnet herab.",
+            DescEn = "Night in the casting hall of a steelworks: glowing steel pours into the moulds, the ladle drops from the crane, gas cylinders explode under the catwalk, windows burst and the glass roof rains down." },
+        new() { Id = "fell", De = "Fellprobe", En = "Fur Stress", Seconds = 40,
+            Scenes = [S(0, "Fellball", "Fur ball"), S(14, "Nahaufnahme", "Close-up"), S(26, "Gegenlicht", "Backlight")],
+            DescDe = "Die Belastungsprobe zum Schluss: ein riesiger Fellball mit 1,7 Millionen einzeln gerenderten Strähnen, Fellsimulation und wandernden Schattenlichtern.",
+            DescEn = "The final stress test: a giant fur ball with 1.7 million individually rendered strands, groom simulation and moving shadow-casting lights." },
     ];
 
     private static Core.Bench.Worlds.WorldScene S(double t, string de, string en) => new() { T = t, De = de, En = en };
