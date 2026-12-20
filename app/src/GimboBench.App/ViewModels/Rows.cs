@@ -342,10 +342,10 @@ public sealed partial class WorldCard : ObservableObject
             Scenes = [S(0, "Gießbahn", "Casting line"), S(18, "Absturz", "Ladle drop"), S(26, "Kurzschluss", "Short circuit"), S(32, "Explosion", "Explosion"), S(45, "Glasdach", "Glass roof")],
             DescDe = "Nachts in der Gießhalle eines Stahlwerks: Glühender Stahl fließt in die Kokillen, die Pfanne stürzt aus dem Kran, Gasflaschen explodieren unter der Laufbühne, Fenster bersten und das Glasdach regnet herab.",
             DescEn = "Night in the casting hall of a steelworks: glowing steel pours into the moulds, the ladle drops from the crane, gas cylinders explode under the catwalk, windows burst and the glass roof rains down." },
-        new() { Id = "fell", De = "Fellprobe", En = "Fur Stress", Seconds = 40,
-            Scenes = [S(0, "Fellball", "Fur ball"), S(14, "Nahaufnahme", "Close-up"), S(26, "Gegenlicht", "Backlight")],
-            DescDe = "Die Belastungsprobe zum Schluss: ein riesiger Fellball mit 1,7 Millionen einzeln gerenderten Strähnen, Fellsimulation und wandernden Schattenlichtern.",
-            DescEn = "The final stress test: a giant fur ball with 1.7 million individually rendered strands, groom simulation and moving shadow-casting lights." },
+        new() { Id = "fell", De = "Fellmeer", En = "Fur Sea", Seconds = 40,
+            Scenes = [S(0, "Dünen", "Dunes"), S(14, "Gegenlicht", "Backlight"), S(27, "Windwellen", "Wind waves")],
+            DescDe = "Die Belastungsprobe zum Schluss: ein Meer aus 4,2 Millionen einzeln gerenderten Fellsträhnen, über das der Wind in Wellen streicht, im Gegenlicht der Abendsonne und unter wandernden Scheinwerfern.",
+            DescEn = "The final stress test: a sea of 4.2 million individually rendered fur strands with wind rolling across it in waves, backlit by the evening sun and swept by moving spotlights." },
     ];
 
     private static Core.Bench.Worlds.WorldScene S(double t, string de, string en) => new() { T = t, De = de, En = en };
