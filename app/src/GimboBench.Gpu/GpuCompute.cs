@@ -305,17 +305,19 @@ public sealed class GpuCompute : IDisposable
                     uint pattern = (uint)round;
                     _c.ClearUnorderedAccessView(eUav, new Vortice.Mathematics.Int4(0, 0, 0, 0));
                     _c.CSSetUnorderedAccessView(3, eUav);
-                    foreach (var (_, uav) in blocks)
+                    // je Block ein eigener Seed: bei gleichem Inhalt fiele ein Block, der versehentlich auf die Adressen eines anderen
+                    // schreibt (Adressfehler), beim Prüfen nicht auf
+                    for (int bi = 0; bi < blocks.Count; bi++)
                     {
-                        Set(blockCount, 0, seed, pattern);
-                        _c.CSSetUnorderedAccessView(2, uav);
+                        Set(blockCount, 0, BlockSeed(seed, bi), pattern);
+                        _c.CSSetUnorderedAccessView(2, blocks[bi].Uav);
                         _c.CSSetShader(_fill);
                         _c.Dispatch((blockCount + 255) / 256, 1, 1);
                     }
-                    foreach (var (_, uav) in blocks)
+                    for (int bi = 0; bi < blocks.Count; bi++)
                     {
-                        Set(blockCount, 0, seed, pattern);
-                        _c.CSSetUnorderedAccessView(2, uav);
+                        Set(blockCount, 0, BlockSeed(seed, bi), pattern);
+                        _c.CSSetUnorderedAccessView(2, blocks[bi].Uav);
                         _c.CSSetShader(_verify);
                         _c.Dispatch((blockCount + 255) / 256, 1, 1);
                     }
@@ -358,6 +360,9 @@ public sealed class GpuCompute : IDisposable
     private static uint Rotl(uint x, int r) => (x << r) | (x >> (32 - r));
 
     /// <summary>Dieselbe Kette wie im Shader (CSChain), zum Nachrechnen.</summary>
+    /// <summary>Seed des Grafikspeicher-Musters für Block <paramref name="block"/>: jeder Block bekommt anderen Inhalt.</summary>
+    internal static uint BlockSeed(uint seed, int block) => seed ^ (uint)block * 0x9E3779B9u;
+
     internal static uint Chain(uint i, uint seed, uint rounds)
     {
         uint a = unchecked(i * 0x9E3779B9u) ^ seed;

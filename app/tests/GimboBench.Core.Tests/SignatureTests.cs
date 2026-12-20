@@ -55,6 +55,25 @@ public class SignatureTests
     }
 
     [Fact]
+    public void BetasOnlyWithPrereleaseSwitch()
+    {
+        using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var pub = Convert.ToBase64String(key.ExportSubjectPublicKeyInfo());
+        string Signed(string tag) { var zip = $"Gimbo-Bench-{tag}.zip"; return Release(tag, zip, Sha, Block($"{zip} {Sign(key, zip, Sha)}")); }
+        // ab Version 1 trägt eine Beta keine GitHub-Markierung „prerelease“: entscheidend ist der Zusatz im Tag
+        var list = "[" + Signed("v2.0.0-beta") + "," + Signed("v1.9.4") + "]";
+        Assert.Equal("1.9.4", AppUpdate.Pick(list, includePrerelease: false, pub)!.VersionText);
+        Assert.Equal("2.0.0-beta", AppUpdate.Pick(list, includePrerelease: true, pub)!.VersionText);
+        // ein unbekannter Zusatz ist keine fertige Version
+        Assert.Equal(AppUpdate.Alpha, AppUpdate.ParseStage("v2.0.0-test1"));
+        Assert.Equal(AppUpdate.Final, AppUpdate.ParseStage("v2.0.0"));
+        Assert.Equal(AppUpdate.Rc, AppUpdate.ParseStage("v2.0.0-rc1"));
+        Assert.Equal(AppUpdate.Beta, AppUpdate.ParseStage("v2.0.0-beta.2"));
+        Assert.Equal(AppUpdate.Alpha, AppUpdate.ParseStage("v2.0.0-1"));
+        Assert.Null(AppUpdate.Pick("[" + Signed("v2.0.0-dev") + "]", includePrerelease: false, pub));
+    }
+
+    [Fact]
     public async Task UnsignedUpdateIsNotDownloaded()
     {
         var r = new AppRelease(new Version(2, 0, 0), ZipUrl: new Uri("https://github.com/x.zip"), Unsigned: true);

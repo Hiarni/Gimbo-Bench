@@ -59,7 +59,7 @@ public static class SystemDetails
             // VBS über WMI nicht neu fragen: ändert sich nur mit einem Neustart, und das hier läuft beim Speichern im Fenster-Thread
             if (g.Key == "perf") list.Add(Safe("perf", g.De, g.En, g.Headline, ng => Performance(ng, g)));
             else if (g.Key == "gpu" && !string.IsNullOrEmpty(gpu) && !string.Equals(gpu, g.Headline, StringComparison.OrdinalIgnoreCase))
-                list.Add(Safe("gpu", g.De, g.En, gpu, ng => Gpu(gpu, ng)));
+                list.Add(Safe("gpu", g.De, g.En, gpu, ng => ng.Rows.AddRange(GpuRows(gpu))));
             else if (g.Key.StartsWith("display", StringComparison.Ordinal) && displays != null)
             {
                 if (!displaysDone) list.AddRange(displays);
@@ -308,6 +308,25 @@ public static class SystemDetails
     }
 
     // ------------------------------------------------------------------ Grafik
+
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, List<InfoRow>> GpuCache = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Angaben zu einer getesteten Karte, die nicht die der Übersicht ist, vorab im Hintergrund lesen:
+    /// <see cref="Fresh"/> läuft beim Speichern im Fenster-Thread, WMI und NVML ließen das Fenster dort stocken.</summary>
+    public static void PrefetchGpu(string? tested)
+    {
+        // nur vorab: hängt WMI gerade, liest Fresh beim Speichern wie früher selbst (und fängt den Fehler dort ab), der Test läuft trotzdem
+        if (string.IsNullOrEmpty(tested)) return;
+        try { GpuRows(tested); } catch { }
+    }
+
+    /// <summary>Treiber und Speicher ändern sich nicht während einer Sitzung: je Karte einmal lesen.</summary>
+    private static List<InfoRow> GpuRows(string tested) => GpuCache.GetOrAdd(tested, t =>
+    {
+        var g = new InfoGroup { Key = "gpu" };
+        Gpu(t, g);
+        return g.Rows;
+    });
 
     private static void Gpu(string tested, InfoGroup g)
     {

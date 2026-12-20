@@ -45,12 +45,12 @@ public class OnlineTests
     {
         var run = FullRun();
         run.Tests.Add(new TestResult { Id = "disk.extra", Category = BenchCategory.Disk, Error = @"Zugriff verweigert: C:\Users\max\AppData" });
-        run.Setup.Add(new SetupGroup { Key = "perf", Rows = [new SetupRow { De = "Energiesparplan", Value = "Stefans Gaming" }, new SetupRow { De = "Ladestand", Value = "57 %" },
+        run.Setup.Add(new SetupGroup { Key = "perf", Rows = [new SetupRow { De = "Energiesparplan", Value = "Mein Gaming-Plan" }, new SetupRow { De = "Ladestand", Value = "57 %" },
                                                              new SetupRow { De = "Spielmodus", Value = "an" }] });
         run.Setup.Add(new SetupGroup { Key = "smart", Rows = [new SetupRow { De = "Zustand", Value = "gut" }] });
         var shared = OnlineResults.ForSharing(run);
         var perf = shared.Setup.Single(g => g.Key == "perf").Rows;
-        Assert.DoesNotContain(perf, r => r.Value == "Stefans Gaming" || r.De == "Ladestand");
+        Assert.DoesNotContain(perf, r => r.Value == "Mein Gaming-Plan" || r.De == "Ladestand");
         Assert.Contains(perf, r => r.De == "Spielmodus");
         Assert.DoesNotContain(shared.Setup, g => g.Key == "smart");
         Assert.Equal("", shared.Note);
@@ -143,7 +143,18 @@ public class OnlineTests
         var noWrite = FullRun();
         noWrite.Tests.RemoveAll(t => t.Id.EndsWith(".write") && t.Id.StartsWith("disk."));
         Assert.NotNull(OnlineResults.WhyNotShareable(noWrite, 16));
-        Assert.NotNull(OnlineResults.WhyNotShareable(FullRun(threads: 8), 16));
+        // maßgeblich sind die Threads laut Lauf: nach einem Umbau auf einen größeren Prozessor bleibt ein alter Lauf teilbar
+        var before = FullRun(threads: 12);
+        before.Setup[0].Rows[0].Value = "6 / 12";
+        Assert.Null(OnlineResults.WhyNotShareable(before, 32));
+        // ohne die Zeile gilt die Zahl dieses PCs
+        var noRow = FullRun(threads: 8);
+        noRow.Setup.RemoveAll(g => g.Key == "cpu");
+        Assert.NotNull(OnlineResults.WhyNotShareable(noRow, 16));
+        // das Datum muss so plausibel sein wie bei der Prüfung online
+        var clock = FullRun();
+        clock.When = new DateTime(2024, 1, 1);
+        Assert.NotNull(OnlineResults.WhyNotShareable(clock, 16));
         // auf 8 Threads begrenzt gestartet: Windows meldet der App 8, der Lauf selbst 16 (so prüft auch der Server)
         var limited = FullRun(threads: 8);
         limited.Setup[0].Rows[0].Value = "8 / 16";
@@ -225,6 +236,10 @@ public class OnlineTests
         var old = E("00000000-0000-4000-8000-000000000005", "AMD Ryzen 7 7800X3D 8-Core Processor", "NVIDIA GeForce RTX 4080 SUPER", "32 GB DDR5-6000 · 2 Module", run.Total * 2);
         old.TestVersion = Scoring.TestVersion - 1;
         Assert.Contains(OnlineResults.Similar(run, [.. entries, old]), h => h.Entry.Id == "00000000-0000-4000-8000-000000000002");
+
+        // eigene andere geteilte Läufe sind kein „anderer Nutzer“
+        Assert.DoesNotContain(OnlineResults.Similar(run, entries, exclude: ["00000000-0000-4000-8000-000000000002"]),
+                              h => h.Entry.Id == "00000000-0000-4000-8000-000000000002");
     }
 
     [Fact]
@@ -252,6 +267,10 @@ public class OnlineTests
         var en = E("d", "gpu", 14000, 14000); en.Ram = "64 GB DDR5-6000 · 2 modules";
         var de = E("e", "all", 17000, 14100); de.Ram = "64 GB DDR5-6000 · 2 Module";
         Assert.Single(OnlineResults.BestPerSystem([en, de], e => e.ScoreFor("gpu")));
+        // ein fremder PC mit gleicher Hardware und mehr Punkten verdrängt das eigene Ergebnis nicht
+        var mine = new HashSet<string> { "a" };
+        var other = E("f", "all", 18000, 15000);
+        Assert.Equal(["a", "c", "f"], OnlineResults.BestPerSystem([.. list, other], e => e.ScoreFor("gpu"), mine).Select(e => e.Id).OrderBy(x => x));
     }
 
     [Fact]

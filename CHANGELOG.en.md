@@ -12,6 +12,40 @@
 
 </div>
 
+## 1.9.4
+
+- Review update: 20 fixes from another review of the whole program, mostly in update, online list and full benchmark
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-en-20.svg" alt="20 bug fixes – Show list"></picture></summary>
+
+<br>
+
+| Area | What is better now |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Benchmark-3B82F6?style=flat-square" alt="Benchmark"></picture> | If the full benchmark could not save its result (file locked, disk full), the red message stays instead of “Done” |
+| <picture><img src="https://img.shields.io/badge/Benchmark-3B82F6?style=flat-square" alt="Benchmark"></picture> | After an earlier error the full benchmark names failed areas again, and notices no longer inherit the red dot of an old error |
+| <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | With “Offer pre-releases” off, betas are neither offered nor installed automatically |
+| <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | Versions with an unknown suffix (such as -test) no longer count as a final version, and the release build only accepts alpha, beta, rc, pre and preview |
+| <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | If an automatic update fails, Gimbo Bench shows a notice instead of silently staying on the old version |
+| <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | The new program file is written to disk before the swap: a power cut right after it no longer leaves an empty EXE |
+| <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | An update from a local file also needs a matching checksum, unused update paths without a signature check are removed |
+| <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | Notices right after start (settings or results file unreadable or locked) show the red dot and no longer overwrite each other |
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | After a processor upgrade older runs can be shared again: what counts are the threads of the processor back then |
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | If another user has the same hardware and more points, your shared result still stays in the online list, marked “YOURS” |
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | Your own shared runs no longer show up under “Similar systems” as results of other users |
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | Turning online off and on again refills “Similar systems” on the overview right away |
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | An unreadable results file is reported at start (the old one is kept as “results.json.kaputt-…”) and no longer drops results from its record of what you shared |
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | Runs with an implausible date (wrong PC clock) say right away why they cannot be shared instead of showing “being checked” for hours |
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | “Compare” in the online list puts an imported result with the same ID side by side instead of just opening it |
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | Areas that failed in the full benchmark are saved in both languages, no longer half translated |
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | Processor names of imported results are as short in the history as in the online list |
+| <picture><img src="https://img.shields.io/badge/Stability_test-EF4444?style=flat-square" alt="Stability test"></picture> | The video memory test gives each block its own pattern and so also finds address errors between blocks |
+| <picture><img src="https://img.shields.io/badge/Stability_test-EF4444?style=flat-square" alt="Stability test"></picture> | The drive can no longer be changed on the stability test page while another test is running |
+| <picture><img src="https://img.shields.io/badge/System_info-10B981?style=flat-square" alt="System info"></picture> | With a second graphics card picked by hand the window no longer stalls after the test: its details are read beforehand in the background |
+
+</details>
+
 ## 1.9.3
 
 - New app icon without the small G: just the speedometer on orange, in the app, the setup and the About page

@@ -145,19 +145,21 @@ public sealed partial class MainViewModel
             OnlineError = _online.FromCache;
             var shared = new HashSet<string>(_online.Results.Select(e => e.Id), StringComparer.OrdinalIgnoreCase);
             shared.IntersectWith(Store.Own.Select(r => r.Id.ToString("D")));
-            if (!_online.FromCache && !Store.ReadOnly) ConfirmGone(shared);
+            // gesperrte oder beiseitegelegte Ergebnisdatei: es fehlen eigene Läufe, darum nichts austragen (die Datei kann zurückkommen)
+            bool partial = Store.ReadOnly || Store.RecoveredFromBadFile;
+            if (!_online.FromCache && !partial) ConfirmGone(shared);
             shared.ExceptWith(GoneIds); // herausgenommen: die Liste führt es bis zur nächsten Prüfung noch
             // über GitHub geteilte merken: ist die Liste später aus, darf das Löschen kein Entfernen versprechen
             var github = _online.Results.Where(e => e.Issue > 0 && shared.Contains(e.Id)).Select(e => e.Id).ToList();
-            if (Store.ReadOnly)
+            if (partial)
             {
-                // gesperrte Ergebnisdatei = nur die Läufe dieser Sitzung geladen: nur dazunehmen, nichts austragen
+                // nur die Läufe dieser Sitzung geladen: nur dazunehmen, nichts austragen
                 shared.UnionWith(_sharedIds);
                 github = [.. github.Union(Settings.OnlineViaGithub, StringComparer.OrdinalIgnoreCase)];
             }
             // gemerkt wird nur dazu: eine ältere Liste (Zwischenspeicher, Ersatz-Server) darf den Schutz beim Löschen nicht wegnehmen
             var known = new HashSet<string>(Settings.OnlineShared, StringComparer.OrdinalIgnoreCase);
-            if (!Store.ReadOnly) known.IntersectWith(Store.Own.Select(r => r.Id.ToString("D")));
+            if (!partial) known.IntersectWith(Store.Own.Select(r => r.Id.ToString("D")));
             known.UnionWith(shared);
             if (!shared.SetEquals(_sharedIds) || !known.SetEquals(Settings.OnlineShared) || !github.ToHashSet(StringComparer.OrdinalIgnoreCase).SetEquals(Settings.OnlineViaGithub))
             {
@@ -194,6 +196,12 @@ public sealed partial class MainViewModel
         if (OnlineEnabled)
         {
             if (_online == null) _ = EnsureOnline();
+            else
+            {
+                // die Liste ist noch da, nur die Anzeige wurde beim Ausschalten geleert
+                RefreshOnlineList();
+                RefreshSimilar();
+            }
             return;
         }
         OnlineItems.Clear();
@@ -222,13 +230,13 @@ public sealed partial class MainViewModel
         if (_online != null && OnlineEnabled)
         {
             var area = OnlineArea;
-            var ranked = OnlineResults.BestPerSystem(_online.Results.Where(e => e.TestVersion == Scoring.TestVersion), e => e.ScoreFor(area))
+            var mine = new HashSet<string>(Store.Own.Select(r => r.Id.ToString("D")), StringComparer.OrdinalIgnoreCase);
+            var ranked = OnlineResults.BestPerSystem(_online.Results.Where(e => e.TestVersion == Scoring.TestVersion), e => e.ScoreFor(area), mine)
                 .Select(e => (Entry: e, Score: e.ScoreFor(area)))
                 .OrderByDescending(x => x.Score)
                 .ToList();
             var words = OnlineSearch.Split(' ', StringSplitOptions.RemoveEmptyEntries);
             double max = ranked.Count > 0 ? ranked[0].Score : 1;
-            var mine = new HashSet<string>(Store.Own.Select(r => r.Id.ToString("D")), StringComparer.OrdinalIgnoreCase);
             var brush = area switch
             {
                 "cpu" => Res("CpuBrush"),
@@ -327,7 +335,7 @@ public sealed partial class MainViewModel
                          "This result was not measured completely; the online list only has complete results.");
             return;
         }
-        foreach (var h in OnlineResults.Similar(run, _online.Results))
+        foreach (var h in OnlineResults.Similar(run, _online.Results, exclude: Store.Own.Select(r => r.Id.ToString("D"))))
             list.Add(new SimilarItem { Entry = h.Entry, Why = h.Why, Score = h.Entry.ScoreFor(run.Kind), Mine = run.Total });
         if (list.Count == 0)
             status = _online.Results.Count == 0
@@ -342,7 +350,8 @@ public sealed partial class MainViewModel
     private async Task CompareOnline(OnlineEntry? e)
     {
         if (e == null) return;
-        if (History.FirstOrDefault(h => h.Run.Id.ToString("D").Equals(e.Id, StringComparison.OrdinalIgnoreCase)) is { } own)
+        // nur ein eigener Lauf; eine eingelesene Datei mit derselben Kennung (Freund hat exportiert und geteilt) ist der Gegenpart
+        if (History.FirstOrDefault(h => !h.IsImported && h.Run.Id.ToString("D").Equals(e.Id, StringComparison.OrdinalIgnoreCase)) is { } own)
         {
             // eigener Eintrag: mit sich selbst vergleicht man nicht, also das Ergebnis öffnen
             if (!Visible().Contains(own))
@@ -426,7 +435,6 @@ public sealed partial class MainViewModel
     // ------------------------------------------------------------------ teilen
 
     /// <summary>So lange gilt ein gesendetes Ergebnis als „wird geprüft“; taucht es bis dahin nicht auf, wurde es abgelehnt.</summary>
-    private static readonly TimeSpan PendingFor = TimeSpan.FromHours(6);
 
     private bool _pendingWatch;
 
@@ -455,7 +463,7 @@ public sealed partial class MainViewModel
     }
 
     /// <summary>Kennungen aus <see cref="AppSettings.OnlineGone"/> (Einträge „Kennung|Zeit UTC“).</summary>
-    private IEnumerable<string> GoneIds => Settings.OnlineGone.Select(g => g.Split('|')[0]);
+    private IEnumerable<string> GoneIds => Settings.OnlineGone.Select(OnlineQueue.Id);
 
     private bool IsGone(string id) => GoneIds.Contains(id, StringComparer.OrdinalIgnoreCase);
 
@@ -471,30 +479,22 @@ public sealed partial class MainViewModel
         var updated = DateTime.TryParse(_online?.Updated, inv, utc, out var u) ? u : DateTime.MinValue;
         int before = Settings.OnlineGone.Count;
         Settings.OnlineGone.RemoveAll(g =>
-        {
-            var p = g.Split('|');
-            if (!Store.Own.Any(r => r.Id.ToString("D").Equals(p[0], StringComparison.OrdinalIgnoreCase))) return true;
-            return listed.Contains(p[0]) && p.Length > 1 && DateTime.TryParse(p[1], inv, utc, out var t) && updated > t.AddMinutes(20);
-        });
+            !Store.Own.Any(r => r.Id.ToString("D").Equals(OnlineQueue.Id(g), StringComparison.OrdinalIgnoreCase))
+            || OnlineQueue.GoneFailed(g, listed, updated));
         if (Settings.OnlineGone.Count != before) Settings.Save();
     }
 
     /// <summary>Gesendet, aber noch nicht in der Online-Liste (Einträge „Kennung|Zeit UTC“): Abzeichen „wird geprüft“.</summary>
-    private bool IsPending(string id) => !_sharedIds.Contains(id) && SentWithin(id, PendingFor);
+    private bool IsPending(string id) => !_sharedIds.Contains(id) && OnlineQueue.SentWithin(Settings.OnlinePending, id, OnlineQueue.PendingFor, DateTime.UtcNow);
 
     /// <summary>Einmal gesendet: wird beim Löschen immer mitentfernt (der Server übergeht, was er nicht kennt).</summary>
-    private bool WasSent(string id) => Settings.OnlinePending.Any(p => p.StartsWith(id + "|", StringComparison.OrdinalIgnoreCase));
-
-    private bool SentWithin(string id, TimeSpan span) => Settings.OnlinePending.Any(p =>
-        p.StartsWith(id + "|", StringComparison.OrdinalIgnoreCase)
-        && DateTime.TryParse(p[(id.Length + 1)..], System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal, out var t)
-        && DateTime.UtcNow - t < span);
+    private bool WasSent(string id) => Settings.OnlinePending.Any(p => OnlineQueue.Id(p).Equals(id, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Nach dem Laden der Liste: aufgenommene (jetzt in <see cref="AppSettings.OnlineShared"/>) und nach 14 Tagen nie aufgenommene fallen weg.</summary>
     private void TidyPending()
     {
         int before = Settings.OnlinePending.Count;
-        Settings.OnlinePending.RemoveAll(p => Settings.OnlineShared.Contains(p.Split('|')[0], StringComparer.OrdinalIgnoreCase) || !SentWithin(p.Split('|')[0], TimeSpan.FromDays(14)));
+        Settings.OnlinePending.RemoveAll(p => OnlineQueue.PendingDone(p, Settings.OnlineShared, DateTime.UtcNow));
         if (Settings.OnlinePending.Count != before)
         {
             Settings.Save();
@@ -508,7 +508,7 @@ public sealed partial class MainViewModel
         || Settings.OnlineShared.Contains(r.Id.ToString("D"), StringComparer.OrdinalIgnoreCase) || WasSent(r.Id.ToString("D")));
 
     /// <summary>Wartet noch etwas sichtbar auf die Prüfung? (nur dann alle 2 Minuten die Liste neu holen)</summary>
-    private bool AnyPending => Settings.OnlinePending.Any(p => IsPending(p.Split('|')[0]));
+    private bool AnyPending => Settings.OnlinePending.Any(p => IsPending(OnlineQueue.Id(p)));
 
     /// <summary>Lässt sich ein geteiltes Ergebnis von hier aus entfernen? (nicht über GitHub geteilt, Schlüssel vorhanden)</summary>
     private bool CanRemoveOnline(BenchRun run) =>
@@ -521,13 +521,13 @@ public sealed partial class MainViewModel
     {
         var id = run.Id.ToString("D");
         // herausgenommen zählt als gesendet: war das Herausnehmen gescheitert, muss das Löschen es noch entfernen
-        bool gone = Settings.OnlineGone.RemoveAll(g => g.Split('|')[0].Equals(id, StringComparison.OrdinalIgnoreCase)) > 0;
+        bool gone = Settings.OnlineGone.RemoveAll(g => OnlineQueue.Id(g).Equals(id, StringComparison.OrdinalIgnoreCase)) > 0;
         if (gone) Settings.Save();
         if (Demo || !(gone || IsProtected(run))) return;
         if (CanRemoveOnline(run) && !Settings.OnlineRemove.Contains(id, StringComparer.OrdinalIgnoreCase)) Settings.OnlineRemove.Add(id);
         _sharedIds.Remove(id);
         Settings.OnlineShared.RemoveAll(s => s.Equals(id, StringComparison.OrdinalIgnoreCase));
-        Settings.OnlinePending.RemoveAll(p => p.StartsWith(id + "|", StringComparison.OrdinalIgnoreCase));
+        Settings.OnlinePending.RemoveAll(p => OnlineQueue.Id(p).Equals(id, StringComparison.OrdinalIgnoreCase));
         Settings.Save();
     }
 
@@ -616,6 +616,7 @@ public sealed partial class MainViewModel
                 Settings.OnlineKey = "";
                 Notice = L.T("Teilen nicht möglich: Die Einstellungen lassen sich nicht speichern. Bitte Gimbo Bench neu starten.",
                              "Cannot share: the settings cannot be saved. Please restart Gimbo Bench.");
+                NoticeIsError = true;
                 return;
             }
         }
@@ -628,8 +629,8 @@ public sealed partial class MainViewModel
             _ = FlushRemovals();
             return;
         }
-        Settings.OnlinePending.RemoveAll(p => p.StartsWith(id + "|", StringComparison.OrdinalIgnoreCase));
-        Settings.OnlinePending.Add(id + "|" + DateTime.UtcNow.ToString("o", System.Globalization.CultureInfo.InvariantCulture));
+        Settings.OnlinePending.RemoveAll(p => OnlineQueue.Id(p).Equals(id, StringComparison.OrdinalIgnoreCase));
+        Settings.OnlinePending.Add(OnlineQueue.Entry(id, DateTime.UtcNow));
         Settings.Save();
         LoadHistory();
         WatchPending();
@@ -677,10 +678,10 @@ public sealed partial class MainViewModel
         var id = run.Id.ToString("D");
         _sharedIds.Remove(id);
         Settings.OnlineShared.RemoveAll(s => s.Equals(id, StringComparison.OrdinalIgnoreCase));
-        Settings.OnlinePending.RemoveAll(p => p.StartsWith(id + "|", StringComparison.OrdinalIgnoreCase));
-        Settings.OnlineGone.RemoveAll(g => g.Split('|')[0].Equals(id, StringComparison.OrdinalIgnoreCase));
+        Settings.OnlinePending.RemoveAll(p => OnlineQueue.Id(p).Equals(id, StringComparison.OrdinalIgnoreCase));
+        Settings.OnlineGone.RemoveAll(g => OnlineQueue.Id(g).Equals(id, StringComparison.OrdinalIgnoreCase));
         // Zeit des Servers, wie die der Online-Liste: eine vor- oder nachgehende PC-Uhr hielte ein gelungenes Herausnehmen sonst für gescheitert
-        Settings.OnlineGone.Add($"{id}|{at?.UtcDateTime ?? DateTime.UtcNow:o}");
+        Settings.OnlineGone.Add(OnlineQueue.Entry(id, at?.UtcDateTime ?? DateTime.UtcNow));
         Settings.Save();
         LoadHistory();
         Notice = L.T("Wird entfernt. Nach der nächsten Prüfung ist es aus der Online-Liste verschwunden.",

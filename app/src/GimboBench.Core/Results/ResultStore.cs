@@ -34,6 +34,9 @@ public sealed class ResultStore
     /// <summary>Fehler beim letzten Speichern, sonst null.</summary>
     public string? SaveError { get; private set; }
 
+    /// <summary>Die Datei war unlesbar und liegt jetzt als „results.json.kaputt-…“ daneben (für einen Hinweis beim Start).</summary>
+    public bool RecoveredFromBadFile { get; private set; }
+
     private List<BenchRun> Load()
     {
         if (!File.Exists(_file)) return [];
@@ -58,7 +61,11 @@ public sealed class ResultStore
             catch (JsonException)
             {
                 // kaputte Datei beiseitelegen statt Ergebnisse zu überschreiben
-                try { File.Move(_file, _file + ".kaputt-" + DateTime.Now.ToString("yyyyMMdd-HHmmss"), true); }
+                try
+                {
+                    File.Move(_file, _file + ".kaputt-" + DateTime.Now.ToString("yyyyMMdd-HHmmss"), true);
+                    RecoveredFromBadFile = true;
+                }
                 catch { ReadOnly = true; }
                 return [];
             }

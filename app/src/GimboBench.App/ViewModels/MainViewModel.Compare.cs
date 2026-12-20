@@ -310,12 +310,14 @@ public sealed partial class MainViewModel
         : t.Id.StartsWith("cpu.") && t.Id.EndsWith(".n") ? t.Name + L.T(" · alle Kerne", " · all cores")
         : t.Name;
 
-    internal static string CategoryName(BenchCategory c) => c switch
+    internal static string CategoryName(BenchCategory c) => CategoryName(c, L.German);
+
+    internal static string CategoryName(BenchCategory c, bool german) => c switch
     {
-        BenchCategory.Cpu => L.T("Prozessor", "Processor"),
-        BenchCategory.Gpu => L.T("Grafik", "Graphics"),
-        BenchCategory.Memory => L.T("Arbeitsspeicher", "Memory"),
-        _ => L.T("Laufwerk", "Storage"),
+        BenchCategory.Cpu => german ? "Prozessor" : "Processor",
+        BenchCategory.Gpu => german ? "Grafik" : "Graphics",
+        BenchCategory.Memory => german ? "Arbeitsspeicher" : "Memory",
+        _ => german ? "Laufwerk" : "Storage",
     };
 
     [RelayCommand]

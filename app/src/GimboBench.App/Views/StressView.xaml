@@ -132,7 +132,7 @@
                             <ui:ToggleSwitch Margin="0,12,0,0" Content="{local:T 'Grafikspeicher (VRAM)', 'Video memory (VRAM)'}" IsChecked="{Binding StressVram}" />
                             <ui:ToggleSwitch Margin="0,12,0,0" Content="{local:T 'Laufwerk', 'Drive'}" IsChecked="{Binding StressDisk}" />
                             <StackPanel Visibility="{Binding StressDisk, Converter={StaticResource Vis}}">
-                                <ComboBox Margin="0,8,0,0" AutomationProperties.Name="{local:T 'Laufwerk', 'Drive'}" DisplayMemberPath="Name" ItemsSource="{Binding DriveChoices}" SelectedIndex="{Binding DriveIndex}" />
+                                <ComboBox Margin="0,8,0,0" AutomationProperties.Name="{local:T 'Laufwerk', 'Drive'}" DisplayMemberPath="Name" ItemsSource="{Binding DriveChoices}" SelectedIndex="{Binding DriveIndex}" IsEnabled="{Binding CanStart}" />
                                 <TextBlock Margin="0,6,0,0" Style="{StaticResource Muted}" FontSize="12" Foreground="{StaticResource WarnBrush}" TextWrapping="Wrap" TextTrimming="None"
                                            Text="{local:T 'Schreibt dauernd bis zu 16 GB neu, bei schnellen SSDs mehrere TB pro Stunde. Das kostet Lebensdauer: für lange Läufe (8 h, endlos) lieber weglassen.', 'Rewrites up to 16 GB continuously, several TB per hour on fast SSDs. That costs lifetime: better leave it out of long runs (8 h, endless).'}" />
                             </StackPanel>

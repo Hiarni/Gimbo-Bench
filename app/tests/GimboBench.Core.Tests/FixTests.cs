@@ -203,22 +203,65 @@ public class FixTests
             using (var z = ZipFile.Open(zip, ZipArchiveMode.Create))
                 z.CreateEntryFromFile(typeof(object).Assembly.Location, AppUpdate.ExeName);
             var exe = Path.Combine(dir, AppUpdate.ExeName);
+            var sha = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(zip))).ToLowerInvariant();
 
             var damaged = new AppRelease(new Version(1, 0, 0), LocalFile: zip, Sha256: new string('0', 64));
             await Assert.ThrowsAsync<InvalidOperationException>(() => AppUpdate.PrepareAsync(null, damaged, exe));
             Assert.False(File.Exists(exe + ".new"));
 
-            var older = new AppRelease(new Version(99, 0, 0), LocalFile: zip);
+            var older = new AppRelease(new Version(99, 0, 0), LocalFile: zip, Sha256: sha);
             await Assert.ThrowsAsync<InvalidOperationException>(() => AppUpdate.PrepareAsync(null, older, exe));
             Assert.False(File.Exists(exe + ".new"));
 
-            var fine = new AppRelease(new Version(1, 0, 0), LocalFile: zip);
+            // auch eine lokale Datei nur mit Prüfsumme
+            await Assert.ThrowsAsync<InvalidOperationException>(() => AppUpdate.PrepareAsync(null, new AppRelease(new Version(1, 0, 0), LocalFile: zip), exe));
+
+            var fine = new AppRelease(new Version(1, 0, 0), LocalFile: zip, Sha256: sha);
             Assert.Equal(exe + ".new", await AppUpdate.PrepareAsync(null, fine, exe));
 
             // Download ohne Prüfsumme: abgelehnt, bevor etwas geladen wird (die Adresse wird nie angefragt)
             var noDigest = new AppRelease(new Version(1, 0, 0), ZipUrl: new Uri("https://invalid.example/x.zip"));
             var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => AppUpdate.PrepareAsync(null, noDigest, exe));
             Assert.Contains(L.T("Prüfsumme", "checksum"), ex.Message);
+        }
+        finally
+        {
+            Directory.Delete(dir, true);
+        }
+    }
+
+    [Fact]
+    public void SwapNeverLeavesTheProgramMissing()
+    {
+        var dir = Directory.CreateTempSubdirectory("gimbo-swap-test").FullName;
+        try
+        {
+            var exe = Path.Combine(dir, AppUpdate.ExeName);
+            void Reset() { File.WriteAllText(exe, "alt"); File.WriteAllText(exe + ".new", "neu"); }
+
+            // a) eine liegen gebliebene .old eines früheren Updates stört nicht
+            Reset();
+            File.WriteAllText(exe + ".old", "uralt");
+            AppUpdate.Swap(exe, exe + ".new");
+            Assert.Equal("neu", File.ReadAllText(exe));
+            Assert.Equal("alt", File.ReadAllText(exe + ".old"));
+
+            // b) Rücknahme: wieder die alte EXE, die neue liegt nicht mehr herum
+            AppUpdate.Unswap(exe);
+            Assert.Equal("alt", File.ReadAllText(exe));
+            Assert.False(File.Exists(exe + ".old"));
+            Assert.False(File.Exists(exe + ".new"));
+
+            // c) die neue lässt sich nicht an ihren Platz schieben: Ausnahme, die alte steht wieder da
+            Reset();
+            using (new FileStream(exe + ".new", FileMode.Open, FileAccess.Read, FileShare.Read))
+                Assert.ThrowsAny<IOException>(() => AppUpdate.Swap(exe, exe + ".new"));
+            Assert.Equal("alt", File.ReadAllText(exe));
+
+            // d) Aufräumen beim nächsten Start: Reste weg, die EXE bleibt
+            File.WriteAllText(Path.Combine(dir, ".gimbo-update-abc123.zip"), "x");
+            AppUpdate.CleanupOld(exe);
+            Assert.Equal([exe], Directory.GetFiles(dir));
         }
         finally
         {

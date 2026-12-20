@@ -268,16 +268,20 @@ public static class OnlineResults
             _ => [],
         };
         if (need.Length == 0) return L.T("Diese Art von Lauf lässt sich nicht teilen.", "This kind of run cannot be shared.");
+        // dieselbe Grenze wie die Prüfung online (accept.py): sonst hieße es stundenlang „wird geprüft“ und dann wortlos nichts
+        if (run.When.Year < 2026 || run.When > DateTime.Now.AddDays(2))
+            return L.T("Das Datum der Messung ist nicht plausibel (stimmte die Uhr des PCs?).", "The date of the measurement is not plausible (was the PC clock right?).");
         foreach (var c in need)
         {
             if (!Scoring.Complete(run, c))
                 return L.T("Nicht alle Tests sind gemessen (z. B. Laufwerk ohne Schreibtests, Prozessor nur mit einem Kern). Für die Online-Liste braucht es den vollständigen Test.",
                            "Not all tests were measured (e.g. storage without write tests, processor single core only). The online list needs the complete test.");
         }
-        // wie die Prüfung online: maßgeblich ist auch die Zeile „Kerne / Threads“ des Laufs (bei auf weniger Kerne begrenztem Start meldet Windows der App zu wenige)
+        // wie die Prüfung online: maßgeblich ist die Zeile „Kerne / Threads“ des Laufs (bei auf weniger Kerne begrenztem Start meldet
+        // Windows der App zu wenige, und nach einem Prozessor-Wechsel zählt der damalige, nicht der heutige); nur ohne sie die Zahl dieses PCs
         foreach (var r in run.Setup.Where(g => g.Key == "cpu").SelectMany(g => g.Rows))
             if (r.De == "Kerne / Threads" && Regex.Match(r.Value, @"^\s*\d{1,4}\s*/\s*(\d{1,4})\s*$") is { Success: true } rm)
-                logicalProcessors = Math.Max(logicalProcessors, int.Parse(rm.Groups[1].Value));
+                logicalProcessors = int.Parse(rm.Groups[1].Value);
         foreach (var t in run.Tests.Where(t => t.Id.StartsWith("cpu.", StringComparison.Ordinal) && t.Id.EndsWith(".n", StringComparison.Ordinal)))
         {
             if (t.Metrics.FirstOrDefault(m => m.Key == "threads") is { } m && m.Value < logicalProcessors)
@@ -418,19 +422,23 @@ public static class OnlineResults
     /// Die ähnlichsten Systeme zu einem Lauf: gleiche Art, gleiche Testversion; zuerst gleicher Prozessor und gleiche Grafikkarte,
     /// dann gleicher Speicher, zuletzt nach nächstliegenden Punkten.
     /// </summary>
-    public static List<SimilarHit> Similar(BenchRun run, IEnumerable<OnlineEntry> entries, int count = 6) =>
+    /// <param name="exclude">Kennungen, die nicht als fremde Systeme zählen (die eigenen Läufe).</param>
+    public static List<SimilarHit> Similar(BenchRun run, IEnumerable<OnlineEntry> entries, int count = 6, IEnumerable<string>? exclude = null)
+    {
+        var skip = new HashSet<string>(exclude ?? [], StringComparer.OrdinalIgnoreCase) { run.Id.ToString("D") };
         // erst filtern, dann je System das beste: sonst verdrängte ein älteres oder das eigene Ergebnis den Treffer
-        SimilarCore(run, BestPerSystem(entries.Where(e => e.TestVersion == run.TestVersion && !e.Id.Equals(run.Id.ToString("D"), StringComparison.OrdinalIgnoreCase)),
-                                       e => e.ScoreFor(run.Kind)), count);
+        return SimilarCore(run, BestPerSystem(entries.Where(e => e.TestVersion == run.TestVersion && !skip.Contains(e.Id)), e => e.ScoreFor(run.Kind)), count);
+    }
 
     /// <summary>
     /// Je System (gleicher Prozessor, Grafikkarte, Speicher und Mainboard) nur das beste Ergebnis nach <paramref name="score"/>,
     /// damit ein PC mit Einzel- und Komplett-Test nicht doppelt in einer Rangliste steht.
     /// </summary>
-    public static List<OnlineEntry> BestPerSystem(IEnumerable<OnlineEntry> entries, Func<OnlineEntry, double> score) =>
+    /// <param name="mine">Eigene Kennungen: sie bilden ein eigenes System, sonst verdrängte ein fremder PC mit gleicher Hardware das eigene Ergebnis.</param>
+    public static List<OnlineEntry> BestPerSystem(IEnumerable<OnlineEntry> entries, Func<OnlineEntry, double> score, ISet<string>? mine = null) =>
         entries.Where(e => score(e) > 0)
                // Speicher ohne „· 2 Module/modules“: sonst zählte derselbe PC je App-Sprache doppelt
-               .GroupBy(e => string.Join("|", e.Cpu, e.Gpu, e.Ram.Split(" · ")[0], e.Board).ToLowerInvariant())
+               .GroupBy(e => (mine?.Contains(e.Id) == true ? "mine|" : "") + string.Join("|", e.Cpu, e.Gpu, e.Ram.Split(" · ")[0], e.Board).ToLowerInvariant())
                .Select(g => g.OrderByDescending(score).ThenByDescending(e => e.Kind == "all").First())
                .ToList();
 
@@ -441,12 +449,10 @@ public static class OnlineResults
         var (ramType, ramMts) = RamSpeed(run.Ram);
         // Total eines Einzel-Laufs ist die Punktzahl seines Bereichs, passend zu OnlineEntry.ScoreFor
         var mine = run.Total;
-        var id = run.Id.ToString("D");
         bool needCpu = run.Kind is "all" or "cpu" or "mem", needGpu = run.Kind is "all" or "gpu", needRam = run.Kind is "all" or "mem" or "cpu";
         var hits = new List<SimilarHit>();
         foreach (var e in entries)
         {
-            if (e.Id.Equals(id, StringComparison.OrdinalIgnoreCase) || e.TestVersion != run.TestVersion) continue;
             double score = e.ScoreFor(run.Kind);
             if (score <= 0) continue;
             int match = 0;

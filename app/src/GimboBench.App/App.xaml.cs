@@ -26,6 +26,7 @@ public partial class App : Application
     private Tray? _tray;
     private AppRelease? _release;
     private bool _exiting;
+    private bool _installFailed;
 
     /// <summary>
     /// Zahlen und Daten in der Sprache der Oberfläche, nicht in der von Windows: sonst stünde auf einem deutschen Windows
@@ -176,16 +177,20 @@ public partial class App : Application
         }
 
         _vm = new MainViewModel(_settings, store, demo);
+        // nach einem Absturz kann mehreres zugleich kaputt sein: alle Meldungen zeigen, nicht nur die letzte
+        var startProblems = new List<string>();
         if (_settings.RecoveredFromBadFile)
-        {
-            _vm.Notice = L.T("Die Einstellungen waren unlesbar und wurden zurückgesetzt (die alte Datei liegt als „settings.json.kaputt-…“ daneben).",
-                             "The settings were unreadable and have been reset (the old file was kept as “settings.json.kaputt-…”).");
-            _vm.NoticeIsError = true;
-        }
+            startProblems.Add(L.T("Die Einstellungen waren unlesbar und wurden zurückgesetzt (die alte Datei liegt als „settings.json.kaputt-…“ daneben).",
+                                  "The settings were unreadable and have been reset (the old file was kept as “settings.json.kaputt-…”)."));
+        if (store.RecoveredFromBadFile)
+            startProblems.Add(L.T("Die Ergebnisdatei war unlesbar und wurde beiseitegelegt (als „results.json.kaputt-…“ im selben Ordner). Der Verlauf beginnt neu.",
+                                  "The results file was unreadable and was set aside (as “results.json.kaputt-…” in the same folder). The history starts over."));
         if (store.ReadOnly)
+            startProblems.Add(L.T("Die Ergebnisdatei ist gesperrt: Ergebnisse werden in dieser Sitzung nicht gespeichert. Bitte Gimbo Bench neu starten.",
+                                  "The results file is locked: results are not saved in this session. Please restart Gimbo Bench."));
+        if (startProblems.Count > 0)
         {
-            _vm.Notice = L.T("Die Ergebnisdatei ist gesperrt: Ergebnisse werden in dieser Sitzung nicht gespeichert. Bitte Gimbo Bench neu starten.",
-                             "The results file is locked: results are not saved in this session. Please restart Gimbo Bench.");
+            _vm.Notice = string.Join(" ", startProblems);
             _vm.NoticeIsError = true;
         }
         _vm.CheckUpdateHandler = manual => CheckUpdateAsync(manual);
@@ -336,6 +341,12 @@ public partial class App : Application
             if (_settings.Updates == UpdateMode.Automatic && !manual && !_vm.IsBusy && AppUpdate.CanWrite(ExePath))
             {
                 await InstallUpdateAsync();
+                // gescheitert: sagen, warum, statt still auf der alten Version zu bleiben (verschoben wegen eines Tests ist kein Fehler)
+                if (_installFailed && !_exiting)
+                {
+                    _vm.Notice = _vm.UpdateStatus + L.T(" Einstellungen → Update.", " Settings → Update.");
+                    _vm.NoticeIsError = true;
+                }
                 return;
             }
             if (!manual)
@@ -355,6 +366,7 @@ public partial class App : Application
     private async Task InstallUpdateAsync()
     {
         if (_vm == null || _installing || _exiting) return;
+        _installFailed = false;
         if (_vm.IsBusy)
         {
             _vm.UpdateStatus = L.T("Bitte erst den laufenden Test beenden.", "Please finish the running test first.");
@@ -382,8 +394,10 @@ public partial class App : Application
             var newExe = await AppUpdate.PrepareAsync(http, release, exe, progress);
             if (_vm.IsBusy || _exiting)
             {
+                // während des Ladens wurde ein Test gestartet: später noch einmal, sonst stünde hier „Lade … 100 %“
                 try { File.Delete(newExe); } catch { }
                 _vm.UpdateAvailable = true;
+                _vm.UpdateStatus = L.T($"Neue Version {release.VersionText} verfügbar.", $"New version {release.VersionText} available.");
                 return;
             }
             AppUpdate.Swap(exe, newExe);
@@ -401,6 +415,7 @@ public partial class App : Application
         }
         catch (Exception ex)
         {
+            _installFailed = true;
             _vm.UpdateAvailable = true;
             _vm.UpdateStatus = L.T("Update fehlgeschlagen: ", "Update failed: ") + AppUpdate.Describe(ex);
         }

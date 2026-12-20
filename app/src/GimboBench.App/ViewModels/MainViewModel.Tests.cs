@@ -680,12 +680,13 @@ public sealed partial class MainViewModel
             catch (Exception ex)
             {
                 failed.Add(CategoryName(cat));
+                // beide Sprachen fest: CategoryName liefert nur die gerade eingestellte, gespeichert wird aber beides
                 all.Add(new TestResult
                 {
                     Id = cat.ToString().ToLowerInvariant() + ".error",
                     Category = cat,
-                    De = CategoryName(cat) + " nicht gemessen",
-                    En = CategoryName(cat) + " not measured",
+                    De = CategoryName(cat, german: true) + " nicht gemessen",
+                    En = CategoryName(cat, german: false) + " not measured",
                     Error = ex.Message,
                 });
             }
@@ -708,12 +709,11 @@ public sealed partial class MainViewModel
             ? L.T($"Fertig: {Fmt.Score(run.Total)} Punkte.", $"Done: {Fmt.Score(run.Total)} points.")
             : L.T($"Fertig, ohne Gesamtwert: {string.Join(", ", partial)} unvollständig (Tests in den Einstellungen aus oder nicht gemessen).",
                   $"Done, no total score: {string.Join(", ", partial)} incomplete (tests turned off in the settings or not measured).");
-        if (failed.Count == 0)
-        {
+        // nicht gespeichert: die rote Meldung aus SaveRun stehen lassen, sonst sähe der Nutzer nur „Fertig“
+        if (!Demo && all.Count > 0 && Store.SaveError != null) { }
+        else if (failed.Count == 0)
             Notice = done;
-            NoticeIsError = false;
-        }
-        else if (!NoticeIsError)
+        else
         {
             Notice = done + L.T($" Nicht gemessen: {string.Join(", ", failed)} (Grund in den Ergebnissen).",
                                 $" Not measured: {string.Join(", ", failed)} (reason in the results).");

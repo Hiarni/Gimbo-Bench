@@ -117,6 +117,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     /// <summary>Hinweise schließen sich nach 10 Sekunden selbst, Fehler nach 20; ein neuer Hinweis startet die Zeit neu.</summary>
     partial void OnNoticeChanged(string value)
     {
+        // jede neue Meldung ist erst einmal ein Hinweis; Fehler setzen NoticeIsError danach (sonst erbte ein Hinweis den roten Punkt des vorigen Fehlers)
+        NoticeIsError = false;
         if (value.Length > 0) HideNoticeLater(++_noticeId);
     }
 
@@ -165,7 +167,16 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         {
             // Hardware-Angaben fertig lesen lassen (nach dem Start im Hintergrund, nach dem Hochfahren bis zu Minuten): sonst
             // wartete SaveRun im Fenster-Thread darauf, und die WMI-Abfragen liefen neben der Messung; danach zwischengespeichert
-            await Task.Run(() => Machine.Current.Groups());
+            // dazu die Angaben einer von Hand gewählten anderen Karte (sonst fragte SaveRun WMI und NVML im Fenster-Thread)
+            // Machine.Current nur im Hintergrund: direkt nach dem Start liest es noch (WMI), das Fenster hinge sonst daran
+            var machine = await Task.Run(() => Machine.Current);
+            var gpu = RunGpuName(machine); // im Fenster-Thread: liest die Kartenliste der Oberfläche
+            await Task.Run(() =>
+            {
+                var groups = machine.Groups();
+                if (!Demo && !string.Equals(gpu, groups.FirstOrDefault(g => g.Key == "gpu")?.Headline, StringComparison.OrdinalIgnoreCase))
+                    SystemDetails.PrefetchGpu(gpu);
+            });
             _cts.Token.ThrowIfCancellationRequested(); // während des Wartens abgebrochen: gar nicht erst anfangen
             await work(_cts.Token);
         }
@@ -203,6 +214,13 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         OnResult = r => _ui.BeginInvoke(() => ApplyResult(r)),
     };
 
+    // von Hand gewählte Karte (z. B. die Grafik im Prozessor eines Laptops): deren Name, nicht der der stärksten Karte
+    // automatisch: steht die getestete Karte nicht in der Übersicht vom Start (später angesteckt), deren Name
+    // nur wenn sich die Karten seit dem Start geändert haben, sonst bliebe der gewohnte Name (gleicher PC = gleicher Eintrag online)
+    private string RunGpuName(Machine m) =>
+        ChosenAdapter?.Name ?? (_adaptersChanged && _adapters.FirstOrDefault(a => a.Index == AdapterIndex && !a.Software) is { } used
+                                && !string.Equals(used.Name, m.GpuSummary, StringComparison.OrdinalIgnoreCase) ? used.Name : m.GpuSummary);
+
     /// <summary>Lauf in den Verlauf schreiben und die Übersicht auffrischen.</summary>
     private BenchRun SaveRun(string kind, List<TestResult> results)
     {
@@ -212,11 +230,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             Kind = kind,
             AppVersion = AppVersion,
             Cpu = m.CpuName,
-            // von Hand gewählte Karte (z. B. die Grafik im Prozessor eines Laptops): deren Name, nicht der der stärksten Karte
-            // automatisch: steht die getestete Karte nicht in der Übersicht vom Start (später angesteckt), deren Name
-            // nur wenn sich die Karten seit dem Start geändert haben, sonst bliebe der gewohnte Name (gleicher PC = gleicher Eintrag online)
-            Gpu = ChosenAdapter?.Name ?? (_adaptersChanged && _adapters.FirstOrDefault(a => a.Index == AdapterIndex && !a.Software) is { } used
-                                          && !string.Equals(used.Name, m.GpuSummary, StringComparison.OrdinalIgnoreCase) ? used.Name : m.GpuSummary),
+            Gpu = RunGpuName(m),
             Ram = m.RamSummary,
             Os = m.Os,
             TestVersion = Scoring.TestVersion,

@@ -26,6 +26,8 @@ public partial class MainWindow : Window
         RestorePlace(vm.Settings.Window);
         ShowPage(vm.Page);
         vm.PropertyChanged += OnVm;
+        // Meldungen vom Start (Einstellungen oder Ergebnisdatei unlesbar) kamen vor der Anmeldung oben: Farbe gleich richtig
+        NoticeDot.Fill = (Brush)FindResource(vm.NoticeIsError ? "ErrBrush" : "OkBrush");
         vm.WindowResetRequested += () =>
         {
             WindowState = WindowState.Normal;

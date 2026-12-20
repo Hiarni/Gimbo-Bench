@@ -12,6 +12,40 @@
 
 </div>
 
+## 1.9.4
+
+- Prüf-Update: 20 Fehlerbehebungen aus einer weiteren Prüfung des ganzen Programms, vor allem bei Update, Online-Liste und Komplett-Test
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-de-20.svg" alt="20 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Messung-3B82F6?style=flat-square" alt="Messung"></picture> | Konnte der Komplett-Test sein Ergebnis nicht speichern (Datei gesperrt, Platte voll), bleibt die rote Meldung stehen statt „Fertig“ |
+| <picture><img src="https://img.shields.io/badge/Messung-3B82F6?style=flat-square" alt="Messung"></picture> | Nach einem früheren Fehler nennt der Komplett-Test ausgefallene Bereiche wieder, und Hinweise erben nicht mehr den roten Punkt eines alten Fehlers |
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Ist „Vorabversionen anbieten“ aus, werden Betas weder angeboten noch automatisch installiert |
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Versionen mit unbekanntem Zusatz (etwa -test) gelten nicht mehr als fertige Version, der Release-Bau nimmt nur noch alpha, beta, rc, pre und preview an |
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Scheitert ein automatisches Update, zeigt Gimbo Bench einen Hinweis, statt still auf der alten Version zu bleiben |
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Die neue Programmdatei wird vor dem Austausch fest auf die Platte geschrieben: ein Stromausfall direkt danach hinterlässt keine leere EXE |
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Auch ein Update aus einer lokalen Datei braucht eine passende Prüfsumme, ungenutzte Update-Wege ohne Signaturprüfung sind entfernt |
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Meldungen direkt nach dem Start (Einstellungen oder Ergebnisdatei unlesbar oder gesperrt) zeigen den roten Punkt und überschreiben sich nicht mehr gegenseitig |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Nach einem Prozessor-Umbau lassen sich ältere Läufe wieder teilen: maßgeblich sind die Threads des damaligen Prozessors |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Hat ein anderer Nutzer dieselbe Hardware und mehr Punkte, bleibt dein geteiltes Ergebnis trotzdem in der Online-Liste und mit „DEINS“ markiert |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Eigene geteilte Läufe erscheinen unter „Ähnliche Systeme“ nicht mehr als Ergebnisse anderer Nutzer |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Online aus- und wieder einschalten füllt „Ähnliche Systeme“ auf der Übersicht sofort wieder |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Eine unlesbare Ergebnisdatei meldet sich beim Start (die alte liegt als „results.json.kaputt-…“ daneben) und streicht keine geteilten Ergebnisse mehr aus der Merkliste |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Läufe mit unplausiblem Datum (Uhr des PCs falsch) sagen gleich, warum sie sich nicht teilen lassen, statt stundenlang „wird geprüft“ zu zeigen |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | „Vergleichen“ in der Online-Liste stellt ein eingelesenes Ergebnis mit derselben Kennung daneben, statt es nur zu öffnen |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Im Komplett-Test ausgefallene Bereiche werden in beiden Sprachen gespeichert, nicht mehr halb übersetzt |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Prozessornamen eingelesener Ergebnisse sind im Verlauf so kurz wie in der Online-Liste |
+| <picture><img src="https://img.shields.io/badge/Stabilit%C3%A4tstest-EF4444?style=flat-square" alt="Stabilitätstest"></picture> | Der Grafikspeicher-Test gibt jedem Block ein eigenes Muster und erkennt so auch Adressfehler zwischen Blöcken |
+| <picture><img src="https://img.shields.io/badge/Stabilit%C3%A4tstest-EF4444?style=flat-square" alt="Stabilitätstest"></picture> | Das Laufwerk lässt sich auf der Stabilitätstest-Seite nicht mehr umstellen, während ein anderer Test läuft |
+| <picture><img src="https://img.shields.io/badge/Systeminfo-10B981?style=flat-square" alt="Systeminfo"></picture> | Mit einer von Hand gewählten Zweitkarte stockt das Fenster nach dem Test nicht mehr: ihre Angaben werden vorab im Hintergrund gelesen |
+
+</details>
+
 ## 1.9.3
 
 - Neues App-Icon ohne das kleine G: nur noch der Tacho auf Orange, im Programm, im Setup und auf der Über-Seite

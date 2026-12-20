@@ -3,21 +3,9 @@ using System.Net.Http.Headers;
 
 namespace GimboBench.Core.Util;
 
-public sealed record DownloadStatus(long Done, long Total, double BytesPerSecond)
+public sealed record DownloadStatus(long Done, long Total)
 {
     public double Fraction => Total > 0 ? Math.Min(1, Done / (double)Total) : -1;
-
-    public string Text
-    {
-        get
-        {
-            var speed = BytesPerSecond > 0 ? (BytesPerSecond / 1024 / 1024).ToString("N1", Fmt.De) + " MB/s" : "";
-            var size = Total > 0
-                ? L.T($"{Done / 1024 / 1024:N0} von {Total / 1024 / 1024:N0} MB", $"{Done / 1024 / 1024:N0} of {Total / 1024 / 1024:N0} MB")
-                : $"{Done / 1024 / 1024:N0} MB";
-            return speed.Length > 0 ? speed + " · " + size : size;
-        }
-    }
 }
 
 public static class Download
@@ -169,9 +157,6 @@ public static class Download
         private long _total = total;
         private long _done;
         private long _lastReport = -1000;
-        private long _lastBytes;
-        private double _speed;
-        private long _lastSpeedAt;
 
         public void SetTotal(long t) => Interlocked.Exchange(ref _total, t);
 
@@ -181,21 +166,13 @@ public static class Download
             var now = _sw.ElapsedMilliseconds;
             var last = Interlocked.Read(ref _lastReport);
             if (now - last < 100 || Interlocked.CompareExchange(ref _lastReport, now, last) != last) return;
-            if (now - _lastSpeedAt >= 500)
-            {
-                var cur = (done - _lastBytes) * 1000.0 / Math.Max(1, now - _lastSpeedAt);
-                _speed = _speed <= 0 ? cur : _speed * 0.5 + cur * 0.5;
-                _lastBytes = done;
-                _lastSpeedAt = now;
-            }
-            onProgress?.Invoke(new DownloadStatus(done, Interlocked.Read(ref _total), _speed));
+            onProgress?.Invoke(new DownloadStatus(done, Interlocked.Read(ref _total)));
         }
 
         public void Finish()
         {
             var done = Interlocked.Read(ref _done);
-            var secs = Math.Max(0.001, _sw.Elapsed.TotalSeconds);
-            onProgress?.Invoke(new DownloadStatus(done, Math.Max(done, Interlocked.Read(ref _total)), done / secs));
+            onProgress?.Invoke(new DownloadStatus(done, Math.Max(done, Interlocked.Read(ref _total))));
         }
     }
 }

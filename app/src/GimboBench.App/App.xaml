@@ -465,7 +465,6 @@
                         <ColumnDefinition Width="Auto" MinWidth="58" />
                     </Grid.ColumnDefinitions>
                     <Border Grid.ColumnSpan="6" Background="#08FFFFFF" CornerRadius="10" />
-                    <Border x:Name="Run" Grid.ColumnSpan="6" CornerRadius="10" BorderThickness="1" BorderBrush="{Binding Color}" Opacity="0" />
                     <Border Grid.Column="0" Margin="0,12" CornerRadius="1.5" Background="{Binding Color}" />
                     <StackPanel Grid.Column="1" Margin="14,0,8,0" VerticalAlignment="Center">
                         <TextBlock Style="{StaticResource Body}" FontWeight="SemiBold"><Run Text="{Binding Name, Mode=OneWay}" /><InlineUIContainer BaselineAlignment="Center"><ui:SymbolIcon Margin="6,0,0,0" FontSize="13" Foreground="{StaticResource Text3}" Symbol="Info16" /></InlineUIContainer></TextBlock>
@@ -484,9 +483,6 @@
                     <TextBlock x:Name="Delta" Grid.Column="5" Margin="0,0,14,0" HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource Caps}" Foreground="{StaticResource Text3}" Text="{Binding Delta}" />
                 </Grid>
                 <DataTemplate.Triggers>
-                    <DataTrigger Binding="{Binding IsRunning}" Value="True">
-                        <Setter TargetName="Run" Property="Opacity" Value="0.55" />
-                    </DataTrigger>
                     <DataTrigger Binding="{Binding DeltaUp}" Value="True">
                         <Setter TargetName="Delta" Property="Foreground" Value="{StaticResource OkBrush}" />
                     </DataTrigger>

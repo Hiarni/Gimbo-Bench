@@ -9,7 +9,6 @@ namespace GimboBench.App.ViewModels;
 public enum RowState
 {
     Waiting,
-    Running,
     Done,
     Failed,
 }
@@ -48,7 +47,6 @@ public sealed partial class TestRow : ObservableObject
     public string ScoreText => Fmt.Score(Score);
     public double Fraction => Math.Clamp(Score / (Scoring.Base * 2), 0, 1);
     public bool HasValue => Value > 0;
-    public bool IsRunning => State == RowState.Running;
     public bool HasError => Error.Length > 0;
 
     /// <summary>Veränderung zum letzten Lauf in Prozent (z. B. „+4 %“).</summary>
@@ -84,8 +82,6 @@ public sealed partial class TestRow : ObservableObject
         OnPropertyChanged(nameof(Delta));
         OnPropertyChanged(nameof(DeltaUp));
     }
-
-    partial void OnStateChanged(RowState value) => OnPropertyChanged(nameof(IsRunning));
 
     partial void OnErrorChanged(string value) => OnPropertyChanged(nameof(HasError));
 
@@ -203,7 +199,7 @@ public sealed class RunItem
     public bool IsPending { get; init; }
 
     /// <summary>Zweite Zeile in der Liste: Datum, bei eingelesenen Ergebnissen der Prozessor des anderen PCs.</summary>
-    public string Sub => Run.Imported ? $"{When} · {Short(Run.Cpu)}" : When;
+    public string Sub => Run.Imported ? $"{When} · {OnlineText.Short(Run.Cpu)}" : When;
 
     /// <summary>Für die Vergleichsauswahl, in jeder Gruppe gleich aufgebaut: Art · Datum bzw. Hardware (Punkte stehen rechts in <see cref="ChoicePoints"/>).</summary>
     public string Label => Origin switch
@@ -215,8 +211,6 @@ public sealed class RunItem
 
     /// <summary>Punkte rechts in der Vergleichsauswahl.</summary>
     public string ChoicePoints => Origin == "ref" ? L.T("10 000 je Test", "10,000 per test") : Total;
-
-    private static string Short(string s) => s.Replace("(R)", "").Replace("(TM)", "").Replace(" Processor", "").Replace("NVIDIA GeForce ", "").Replace("AMD Radeon ", "Radeon ").Trim();
 
     public string KindName => Run.Kind switch
     {
