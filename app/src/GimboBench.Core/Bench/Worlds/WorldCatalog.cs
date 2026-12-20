@@ -149,6 +149,13 @@ public sealed class WorldRunOptions
     public int Upscaler { get; init; }
 
     public bool RayTracing { get; init; } = true;
+
+    /// <summary>Einzeltest: nur diese Kapitel (Ids aus world.json); leer = alle.</summary>
+    public IReadOnlyList<string> Zones { get; init; } = [];
+
+    /// <summary>Einzeltest: abgeschaltete Techniken (volnebel, wolken, megalights, spiegelungen, fell, unschaerfe); leer = alle an.</summary>
+    public IReadOnlyList<string> Off { get; init; } = [];
+
     public bool Hud { get; init; } = true;
     public bool German { get; init; } = true;
 
@@ -204,7 +211,7 @@ public sealed class WorldPart
 /// <summary>
 /// Startet eine Welt und liest ihr Ergebnis. Schnittstelle zur Welt (Befehlszeile):
 /// <c>-GimboOut="datei.json" -GimboSeconds=60 -GimboQuality=2 -GimboScaling=100 -GimboUpscaler=0 -GimboRT=1 -GimboHud=1 -GimboLang=de
-/// -ResX=2560 -ResY=1440 -windowed|-fullscreen</c>. Die Welt schreibt am Ende <c>{ "frameMs": [...], "seconds": .. }</c>,
+/// -ResX=2560 -ResY=1440 -windowed|-fullscreen</c>, im Einzeltest dazu <c>-GimboZones=halle -GimboOff=volnebel,fell</c>. Die Welt schreibt am Ende <c>{ "frameMs": [...], "seconds": .. }</c>,
 /// eine Weltenreise statt der Bildzeiten <c>"worlds": [ { "id", "seconds", "frameMs": [...] } ]</c> (Szenen stehen fest in ihrer world.json).
 /// Esc in der Welt bricht ab (dann fehlt die Datei oder sie trägt "aborted": true).
 /// </summary>
@@ -237,6 +244,8 @@ public static class WorldRunner
                 "-NoVerifyGC",
                 "-unattended",
             };
+            if (o.Zones.Count > 0) args.Add("-GimboZones=" + string.Join(',', o.Zones));
+            if (o.Off.Count > 0) args.Add("-GimboOff=" + string.Join(',', o.Off));
             if (o.Live is { } live)
             {
                 args.Add($"-GimboLive=\"{liveFile}\"");
@@ -350,7 +359,8 @@ public static class WorldRunner
         try { Running?.Kill(true); } catch { }
     }
 
-    public static bool IsReference(WorldRunOptions o) => o.Width == 2560 && o.Height == 1440 && o.Quality == 2 && o.Scaling == 100 && o.RayTracing && o.Upscaler == 0;
+    public static bool IsReference(WorldRunOptions o) => o.Width == 2560 && o.Height == 1440 && o.Quality == 2 && o.Scaling == 100 && o.RayTracing && o.Upscaler == 0
+        && o.Zones.Count == 0 && o.Off.Count == 0;
 
     /// <summary>
     /// Ergebnis eines Laufs als Testergebnisse: zuerst die Welt, bei einer Weltenreise danach jedes Kapitel mit eigenen Punkten und Bildzeiten.
