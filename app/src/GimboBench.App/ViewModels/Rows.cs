@@ -344,8 +344,8 @@ public sealed partial class WorldCard : ObservableObject
             DescEn = "Night in the casting hall of a steelworks: glowing steel pours into the moulds, the ladle drops from the crane, gas cylinders explode under the catwalk, windows burst and the glass roof rains down." },
         new() { Id = "fell", De = "Fellmeer", En = "Fur Sea", Seconds = 40,
             Scenes = [S(0, "Dünen", "Dunes"), S(14, "Gegenlicht", "Backlight"), S(27, "Windwellen", "Wind waves")],
-            DescDe = "Die Belastungsprobe zum Schluss: ein Meer aus 4,2 Millionen einzeln gerenderten Fellsträhnen, über das der Wind in Wellen streicht, im Gegenlicht der Abendsonne und unter wandernden Scheinwerfern.",
-            DescEn = "The final stress test: a sea of 4.2 million individually rendered fur strands with wind rolling across it in waves, backlit by the evening sun and swept by moving spotlights." },
+            DescDe = "Die Belastungsprobe zum Schluss: ein dichter Pelz aus 8 Millionen einzeln gerenderten Fellsträhnen, über den der Wind in Wellen streicht, im Gegenlicht der Abendsonne und unter wandernden Scheinwerfern.",
+            DescEn = "The final stress test: a dense pelt of 8 million individually rendered fur strands with wind rolling across it in waves, backlit by the evening sun and swept by moving spotlights." },
     ];
 
     private static Core.Bench.Worlds.WorldScene S(double t, string de, string en) => new() { T = t, De = de, En = en };
