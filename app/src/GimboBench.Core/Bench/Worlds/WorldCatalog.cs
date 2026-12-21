@@ -174,6 +174,14 @@ public sealed class WorldRunResult
     public bool Aborted { get; set; }
     public string? Error { get; set; }
 
+    /// <summary>Tatsächliche Bildgröße und Hochskalierung, wie die Welt sie meldet (0 bzw. leer: alte Welt ohne diese Angaben).</summary>
+    public int ResX { get; set; }
+    public int ResY { get; set; }
+    public string? Upscaler { get; set; }
+
+    /// <summary>Wirklich in der Referenzgröße und nativ gerechnet: ein Fenster größer als der Bildschirm verkleinert die Welt, dann gäbe es Punkte für weniger Pixel.</summary>
+    public bool RenderedAtReference => ResX == 2560 && ResY == 1440 && Upscaler is null or "" or "TSR";
+
     /// <summary>Weltenreise: Bildzeiten je Kapitel (Zone).</summary>
     public List<WorldPart> Worlds { get; set; } = [];
 
@@ -243,13 +251,15 @@ public static class WorldRunner
                 "-GimboLang=" + (o.German ? "de" : "en"),
                 $"-ResX={o.Width}",
                 $"-ResY={o.Height}",
+                "-ForceRes", // sonst begrenzt die Engine das Fenster auf die Bildschirmgröße
                 o.Fullscreen ? "-fullscreen" : "-windowed",
                 "-nosplash",
                 "-NoVerifyGC",
                 "-unattended",
             };
-            if (o.Zones.Count > 0) args.Add("-GimboZones=" + string.Join(',', o.Zones));
-            if (o.Off.Count > 0) args.Add("-GimboOff=" + string.Join(',', o.Off));
+            // nur einfache Kennungen auf die Befehlszeile (keine Leerzeichen, Anführungszeichen oder weiteren Argumente)
+            if (o.Zones.Where(SafeId).ToList() is { Count: > 0 } zones) args.Add("-GimboZones=" + string.Join(',', zones));
+            if (o.Off.Where(SafeId).ToList() is { Count: > 0 } off) args.Add("-GimboOff=" + string.Join(',', off));
             if (o.Live is { } live)
             {
                 args.Add($"-GimboLive=\"{liveFile}\"");
@@ -363,7 +373,10 @@ public static class WorldRunner
         try { Running?.Kill(true); } catch { }
     }
 
-    public static bool IsReference(WorldRunOptions o) => o.Width == 2560 && o.Height == 1440 && o.Quality == 2 && o.Scaling == 100 && o.RayTracing && o.Upscaler == 0 && !o.FrameGen
+    internal static bool SafeId(string s) => s.Length is > 0 and <= 32 && s.All(c => c is (>= 'a' and <= 'z') or (>= '0' and <= '9') or '-');
+
+    /// <summary>Referenzeinstellung. FrameGen zählt nicht: Bildgenerierung braucht einen Hochskalierer, ohne ihn schaltet die Welt sie ab.</summary>
+    public static bool IsReference(WorldRunOptions o) => o.Width == 2560 && o.Height == 1440 && o.Quality == 2 && o.Scaling == 100 && o.RayTracing && o.Upscaler == 0
         && o.Zones.Count == 0 && o.Off.Count == 0;
 
     /// <summary>
@@ -378,14 +391,14 @@ public static class WorldRunner
         foreach (var c in world.Chapters)
             if (r.Worlds.FirstOrDefault(p => p.Id == c.Id && p.FrameMs.Count > 0) is { } p) // ohne Bilder gilt die Zone als nicht gemessen
             {
-                var t = ToResult(c, new WorldRunResult { FrameMs = p.FrameMs, Seconds = p.Seconds, Error = r.Error, Aborted = r.Aborted }, o);
+                var t = ToResult(c, new WorldRunResult { FrameMs = p.FrameMs, Seconds = p.Seconds, Error = r.Error, Aborted = r.Aborted, ResX = r.ResX, ResY = r.ResY, Upscaler = r.Upscaler }, o);
                 t.Id = PartId(world, c);
                 list.Add(t);
             }
         main.Series = null; // die Bildzeiten stehen in den Kapiteln (die ganze Reise überschritte die Grenze von 20 000 Werten je Test)
         if (main.Error is null && list.Count != world.Chapters.Count + 1)
             main.Error = L.T("Nicht alle Zonen wurden gemessen.", "Not all zones were measured.");
-        main.Score = main.Error is null && IsReference(o) ? Scoring.GeoMean(list.Skip(1).Select(t => t.Score)) : 0;
+        main.Score = main.Error is null && IsReference(o) && r.RenderedAtReference ? Scoring.GeoMean(list.Skip(1).Select(t => t.Score)) : 0;
         return list;
     }
 
@@ -406,7 +419,7 @@ public static class WorldRunner
         t.Metrics.Add(Metric.Of("p99", "99. Perzentil", "99th percentile", r.P99Ms, "ms", false));
         // Punkte gibt es nur in der Referenzeinstellung (2560 × 1440, Ultra, nativ), sonst wären sie nicht vergleichbar.
         // Eigene Einstellungen zeigen Bilder/s, aber keine Punkte.
-        t.Score = t.Error is null && IsReference(o) ? Scoring.PointsFor(world.ReferenceFps, r.AvgFps) : 0;
+        t.Score = t.Error is null && IsReference(o) && r.RenderedAtReference ? Scoring.PointsFor(world.ReferenceFps, r.AvgFps) : 0;
         t.Series = [.. r.FrameMs];
         return t;
     }

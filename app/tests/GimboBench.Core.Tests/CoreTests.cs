@@ -162,12 +162,31 @@ public class WorldTests
     public void PointsOnlyAtReference()
     {
         var w = new WorldInfo { Id = "x", ReferenceFps = 60 };
-        var r = new WorldRunResult { Seconds = 10, FrameMs = Enumerable.Repeat(1000.0 / 60, 600).ToList() };
+        var frames = Enumerable.Repeat(1000.0 / 60, 600).ToList();
+        var r = new WorldRunResult { Seconds = 10, FrameMs = frames, ResX = 2560, ResY = 1440, Upscaler = "TSR" };
         var at = WorldRunner.ToResult(w, r, new WorldRunOptions());
         Assert.Equal(Scoring.Base, at.Score, 0);
         var other = WorldRunner.ToResult(w, r, new WorldRunOptions { Width = 1920, Height = 1080 });
         Assert.Equal(0, other.Score);
         Assert.Equal(60, other.Metrics[0].Value, 3);
+        // angefordert war die Referenz, gerechnet wurde kleiner (Fenster größer als der Bildschirm) oder hochskaliert: keine Punkte
+        Assert.Equal(0, WorldRunner.ToResult(w, new WorldRunResult { Seconds = 10, FrameMs = frames, ResX = 1920, ResY = 1080, Upscaler = "TSR" }, new WorldRunOptions()).Score);
+        Assert.Equal(0, WorldRunner.ToResult(w, new WorldRunResult { Seconds = 10, FrameMs = frames, ResX = 2560, ResY = 1440, Upscaler = "DLSS" }, new WorldRunOptions()).Score);
+        Assert.Equal(0, WorldRunner.ToResult(w, new WorldRunResult { Seconds = 10, FrameMs = frames }, new WorldRunOptions()).Score);
+        // jede Abweichung von der Referenzeinstellung kostet die Punkte
+        Assert.False(WorldRunner.IsReference(new WorldRunOptions { Quality = 3 }));
+        Assert.False(WorldRunner.IsReference(new WorldRunOptions { Scaling = 67 }));
+        Assert.False(WorldRunner.IsReference(new WorldRunOptions { RayTracing = false }));
+        Assert.False(WorldRunner.IsReference(new WorldRunOptions { Upscaler = 1 }));
+        Assert.False(WorldRunner.IsReference(new WorldRunOptions { Upscaler = 1, FrameGen = true }));
+        Assert.False(WorldRunner.IsReference(new WorldRunOptions { Zones = ["halle"] }));
+        Assert.False(WorldRunner.IsReference(new WorldRunOptions { Off = ["fell"] }));
+        // Bildgenerierung ohne Hochskalierer läuft gar nicht: bleibt die Referenz
+        Assert.True(WorldRunner.IsReference(new WorldRunOptions { FrameGen = true }));
+        // nur einfache Kennungen gehen auf die Befehlszeile
+        Assert.True(WorldRunner.SafeId("halle"));
+        Assert.False(WorldRunner.SafeId("halle -ExecCmds=quit"));
+        Assert.False(WorldRunner.SafeId("a\"b"));
     }
 
     [Fact]
@@ -185,7 +204,7 @@ public class WorldTests
         Assert.True(WorldCatalog.Valid(tour, "C:\\w"));
         WorldPart Part(string id, double fps) => new() { Id = id, Seconds = 10, FrameMs = Enumerable.Repeat(1000.0 / fps, (int)(fps * 10)).ToList() };
         // a läuft wie die Referenz (10 000), b doppelt so schnell (20 000): Gesamtwert ist das geometrische Mittel
-        var r = new WorldRunResult { Worlds = [Part("a", 60), Part("b", 60)] };
+        var r = new WorldRunResult { Worlds = [Part("a", 60), Part("b", 60)], ResX = 2560, ResY = 1440 };
         var list = WorldRunner.ToResults(tour, r, new WorldRunOptions());
         Assert.Equal(["gpu.world.weltenreise", "gpu.world.weltenreise.a", "gpu.world.weltenreise.b"], list.Select(t => t.Id));
         Assert.True(WorldRunner.IsPart(list[1].Id));
