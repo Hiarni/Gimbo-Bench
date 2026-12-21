@@ -10,6 +10,28 @@
 
 </div>
 
+## 1.9.7
+
+- 8 bug fixes, mainly for updates, the sensor helper and the stability test
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-en-8.svg" alt="8 bug fixes – Show list"></picture></summary>
+
+<br>
+
+| Area | What is better now |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | If a new version fails to start after an update, Gimbo Bench goes back to the previous one and does not install the broken one automatically again |
+| <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | If the settings file is briefly locked at start (backup, antivirus), Gimbo Bench reads it again |
+| <picture><img src="https://img.shields.io/badge/Stability_test-EF4444?style=flat-square" alt="Stability test"></picture> | Sensor helper and “Read” are locked during a test, and no test starts while the helper is being set up: the stability test keeps its temperature limit |
+| <picture><img src="https://img.shields.io/badge/Benchmark-3B82F6?style=flat-square" alt="Benchmark"></picture> | Esc in a 3D world cancels the test without saving an empty run; if a world crashes, a message gives the reason |
+| <picture><img src="https://img.shields.io/badge/Benchmark-3B82F6?style=flat-square" alt="Benchmark"></picture> | The live chart in the graphics compute test shows compute and memory bandwidth separately, each with its unit |
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | A shared result opens even if it cannot be cached |
+| <picture><img src="https://img.shields.io/badge/System_info-10B981?style=flat-square" alt="System info"></picture> | Errors when reading values, loading the online list or with the sensor helper show in the warning colour instead of grey |
+| <picture><img src="https://img.shields.io/badge/System_info-10B981?style=flat-square" alt="System info"></picture> | If Windows Task Scheduler hangs, the sensor helper waits at most 15 seconds instead of forever |
+
+</details>
+
 ## 1.9.6
 
 - Graphics shows the three planned worlds of the world tour: Mountain Forest, Steelworks and Fur Sea

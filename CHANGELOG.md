@@ -10,6 +10,28 @@
 
 </div>
 
+## 1.9.7
+
+- 8 Fehlerbehebungen, vor allem bei Update, Sensor-Helfer und Stabilitätstest
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-de-8.svg" alt="8 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Startet eine neue Version nach dem Update nicht, kehrt Gimbo Bench zur vorigen zurück und installiert die kaputte nicht erneut automatisch |
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Ist die Einstellungsdatei beim Start kurz gesperrt (Sicherung, Virenscanner), liest Gimbo Bench sie erneut |
+| <picture><img src="https://img.shields.io/badge/Stabilit%C3%A4tstest-EF4444?style=flat-square" alt="Stabilitätstest"></picture> | Sensor-Helfer und „Auslesen“ sind während eines Tests gesperrt, und kein Test startet, solange der Helfer eingerichtet wird: der Stabilitätstest behält seine Temperaturgrenze |
+| <picture><img src="https://img.shields.io/badge/Messung-3B82F6?style=flat-square" alt="Messung"></picture> | Esc in einer 3D-Welt bricht den Test ab, ohne einen leeren Lauf zu speichern; stürzt eine Welt ab, nennt eine Meldung den Grund |
+| <picture><img src="https://img.shields.io/badge/Messung-3B82F6?style=flat-square" alt="Messung"></picture> | Die Live-Kurve im Grafik-Rechentest zeigt Rechenleistung und Speicherbandbreite getrennt, jeweils mit Einheit |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Ein geteiltes Ergebnis öffnet sich auch, wenn es nicht zwischengespeichert werden kann |
+| <picture><img src="https://img.shields.io/badge/Systeminfo-10B981?style=flat-square" alt="Systeminfo"></picture> | Fehler beim Auslesen, bei der Online-Liste und beim Sensor-Helfer stehen in Warnfarbe statt grau |
+| <picture><img src="https://img.shields.io/badge/Systeminfo-10B981?style=flat-square" alt="Systeminfo"></picture> | Hängt die Windows-Aufgabenplanung, wartet der Sensor-Helfer höchstens 15 Sekunden statt unbegrenzt |
+
+</details>
+
 ## 1.9.6
 
 - Grafik zeigt die geplanten drei Welten der Weltenreise: Bergwald, Gießhalle und Fellmeer
