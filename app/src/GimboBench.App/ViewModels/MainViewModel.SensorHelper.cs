@@ -17,7 +17,12 @@ public partial class MainViewModel
 
     [ObservableProperty] private bool _helperConnected;
 
-    [ObservableProperty] private bool _helperBusy;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HelperLocked))]
+    private bool _helperBusy;
+
+    /// <summary>Auch während eines Tests gesperrt: Trennen nähme dem Stresstest die CPU-Temperatur und damit die Temperaturgrenze.</summary>
+    public bool HelperLocked => HelperBusy || IsBusy;
 
     [ObservableProperty] private string _helperStatus = "";
 
@@ -79,7 +84,7 @@ public partial class MainViewModel
     [RelayCommand]
     private async Task SetupHelper()
     {
-        if (HelperBusy || Demo) return;
+        if (HelperLocked || Demo) return;
         HelperBusy = true;
         HelperStatusIsError = false;
         HelperStatus = L.T("Richte ein … (Windows fragt einmal nach Administratorrechten)", "Setting up … (Windows asks once for administrator rights)");
@@ -116,7 +121,7 @@ public partial class MainViewModel
     [RelayCommand]
     private async Task RemoveHelper()
     {
-        if (HelperBusy || Demo || !HelperInstalled) return;
+        if (HelperLocked || Demo || !HelperInstalled) return;
         if (!Dialog.Confirm(L.T("Freigabe entfernen? Gimbo Bench zeigt dann keine Prozessor-Temperatur und -Spannung mehr, und der Laufwerkszustand fehlt. Windows fragt dafür noch einmal nach Administratorrechten.",
                                 "Remove the permission? Gimbo Bench then no longer shows processor temperature and voltage, and drive health is missing. Windows asks for administrator rights once more."),
                             L.T("Entfernen", "Remove"))) return;

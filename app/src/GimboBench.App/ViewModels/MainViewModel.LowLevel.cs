@@ -15,7 +15,12 @@ public partial class MainViewModel
 {
     private LowLevelReport? _lowLevel;
 
-    [ObservableProperty] private bool _lowLevelBusy;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(LowLevelLocked))]
+    private bool _lowLevelBusy;
+
+    /// <summary>Während eines Tests gesperrt: das Auslesen über PawnIO stört die Messung.</summary>
+    public bool LowLevelLocked => LowLevelBusy || IsBusy;
 
     [ObservableProperty] private string _lowLevelStatus = "";
 
@@ -70,7 +75,7 @@ public partial class MainViewModel
     [RelayCommand]
     private async Task ReadLowLevel()
     {
-        if (LowLevelBusy) return;
+        if (LowLevelLocked) return;
         if (Demo)
         {
             LoadLowLevel();

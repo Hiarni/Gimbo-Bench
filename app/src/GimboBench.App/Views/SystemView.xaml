@@ -74,7 +74,7 @@
             <StackPanel Visibility="{Binding AreaCpuDisk, Converter={StaticResource Vis}}">
             <Border Margin="0,0,16,16" Style="{StaticResource Card}" Visibility="{Binding HelperMissing, Converter={StaticResource Vis}}">
                 <DockPanel>
-                    <Button Margin="24,0,0,0" DockPanel.Dock="Right" VerticalAlignment="Center" Command="{Binding SetupHelperCommand}" IsEnabled="{Binding HelperBusy, Converter={StaticResource Not}}" Style="{StaticResource GoButton}">
+                    <Button Margin="24,0,0,0" DockPanel.Dock="Right" VerticalAlignment="Center" Command="{Binding SetupHelperCommand}" IsEnabled="{Binding HelperLocked, Converter={StaticResource Not}}" Style="{StaticResource GoButton}">
                         <StackPanel Orientation="Horizontal">
                             <ui:SymbolIcon Margin="0,0,8,0" FontSize="15" Symbol="ShieldKeyhole24" />
                             <TextBlock Text="{local:T 'Einmal freigeben', 'Enable once'}" />
@@ -103,7 +103,7 @@
             <Border x:Name="OcCard" Margin="0,0,16,16" Style="{StaticResource Card}" Visibility="{Binding ShowAdvanced, Converter={StaticResource Vis}}">
                 <DockPanel>
                     <StackPanel Margin="24,0,0,0" DockPanel.Dock="Right" VerticalAlignment="Center">
-                        <Button HorizontalAlignment="Right" Command="{Binding ReadLowLevelCommand}" IsEnabled="{Binding LowLevelBusy, Converter={StaticResource Not}}" Style="{StaticResource GoButton}" Visibility="{Binding PawnIoMissing, Converter={StaticResource NotVis}}">
+                        <Button HorizontalAlignment="Right" Command="{Binding ReadLowLevelCommand}" IsEnabled="{Binding LowLevelLocked, Converter={StaticResource Not}}" Style="{StaticResource GoButton}" Visibility="{Binding PawnIoMissing, Converter={StaticResource NotVis}}">
                             <StackPanel Orientation="Horizontal">
                                 <ui:SymbolIcon Margin="0,0,8,0" FontSize="15" Symbol="ShieldKeyhole24" />
                                 <TextBlock Text="{Binding LowLevelButtonText}" />

@@ -96,7 +96,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private void Navigate(string page) => Page = page;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanStart))]
+    [NotifyPropertyChangedFor(nameof(CanStart), nameof(HelperLocked), nameof(LowLevelLocked))]
     private bool _isBusy;
 
     [ObservableProperty] private string _busyKind = "";
