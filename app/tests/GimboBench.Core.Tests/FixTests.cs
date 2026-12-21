@@ -281,4 +281,25 @@ public class FixTests
         Assert.Equal(16.67, run.Tests[0].Series![0]);
         Assert.True(JsonSerializer.Serialize(run.Tests[0].Series).Length < 70_000);
     }
+
+    [Fact]
+    public void DeltaWordsAndToneAgree()
+    {
+        L.Set(UiLanguage.German);
+        Assert.Equal("12 % schneller", Fmt.DeltaWords(112, 100));
+        Assert.Equal("gleich schnell", Fmt.DeltaWords(100.4, 100));
+        Assert.Equal("", Fmt.DeltaWords(0, 100));
+        Assert.Equal(1, Fmt.Tone(112, 100));
+        Assert.Equal(0, Fmt.Tone(100.4, 100));
+        Assert.Equal(-1, Fmt.Tone(80, 100));
+    }
+
+    [Fact]
+    public void MainScoreOfAWorldOnlyRunIsItsPoints()
+    {
+        // eine 3D-Welt allein zählt in keinen Bereich: dann gelten ihre eigenen Punkte
+        var run = new BenchRun { Kind = "gpu", Tests = [new TestResult { Id = "world.x", Category = BenchCategory.Gpu, Score = 5000 }] };
+        Assert.True(run.MainScore > 0);
+        Assert.Equal(0, new BenchRun { Kind = "gpu" }.MainScore);
+    }
 }

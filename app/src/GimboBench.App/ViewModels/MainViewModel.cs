@@ -843,13 +843,13 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void OpenDataFolder()
     {
-        try { Process.Start(new ProcessStartInfo(AppSettings.Folder) { UseShellExecute = true }); } catch { }
+        Open(AppSettings.Folder);
     }
 
     [RelayCommand]
     private void OpenRepo()
     {
-        try { Process.Start(new ProcessStartInfo($"https://github.com/{AppUpdate.Repo}") { UseShellExecute = true }); } catch { }
+        Open($"https://github.com/{AppUpdate.Repo}");
     }
 
     public void Dispose()

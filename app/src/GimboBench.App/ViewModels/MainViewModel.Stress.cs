@@ -104,7 +104,7 @@ public sealed partial class MainViewModel
         string? drive = null;
         if (StressDisk)
         {
-            drive = DriveIndex >= 0 && DriveIndex < _driveRoots.Count ? _driveRoots[DriveIndex] : Path.GetPathRoot(Environment.SystemDirectory)!;
+            drive = ChosenDrive;
             DiskStress.SizeFor(drive); // zu wenig Platz: gleich melden, nicht erst im Lauf
         }
         var mode = (CpuStressMode)Settings.StressCpuMode;

@@ -40,20 +40,10 @@ public sealed class SimilarItem
     public string ScoreText => Fmt.Score(Score);
 
     /// <summary>Aus Sicht des eigenen Laufs: „12 % schneller“ heißt, das andere System ist schneller.</summary>
-    public string DeltaWords
-    {
-        get
-        {
-            if (Score <= 0 || Mine <= 0) return "";
-            var d = (Score / Mine - 1) * 100;
-            if (Math.Abs(d) < 0.5) return L.T("gleich schnell", "equally fast");
-            var n = Math.Abs(d).ToString(Math.Abs(d) < 10 ? "0.#" : "0", L.Culture);
-            return d > 0 ? L.T($"{n} % schneller", $"{n} % faster") : L.T($"{n} % langsamer", $"{n} % slower");
-        }
-    }
+    public string DeltaWords => Fmt.DeltaWords(Score, Mine);
 
     /// <summary>1 = das andere System ist schneller, −1 = langsamer.</summary>
-    public int Tone => Score <= 0 || Mine <= 0 || Math.Abs(Score / Mine - 1) < 0.005 ? 0 : Score > Mine ? 1 : -1;
+    public int Tone => Fmt.Tone(Score, Mine);
 }
 
 public static class OnlineText
@@ -411,7 +401,8 @@ public sealed partial class MainViewModel
     [RelayCommand]
     private void OpenOnlineRepo() => Open(OnlineResults.RepoUrl);
 
-    private static void Open(string url)
+    /// <summary>Seite oder Ordner mit dem Standardprogramm öffnen; scheitert das, passiert nichts.</summary>
+    internal static void Open(string url)
     {
         try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); } catch { }
     }

@@ -334,10 +334,13 @@ public sealed partial class MainViewModel
         DriveIndex = Math.Max(0, i);
     }
 
+    /// <summary>Gewähltes Laufwerk, sonst das Systemlaufwerk.</summary>
+    private string ChosenDrive => DriveIndex >= 0 && DriveIndex < _driveRoots.Count ? _driveRoots[DriveIndex] : Path.GetPathRoot(Environment.SystemDirectory)!;
+
     private Task<List<TestResult>> DiskCore(CancellationToken ct, double from, double to)
     {
         if (!Settings.StandardMeasuring("disk")) _standardKinds.ExceptWith(["disk", "all"]); // erst jetzt gelesen: während des Laufs verkleinert = nicht teilbar
-        var drive = DriveIndex >= 0 && DriveIndex < _driveRoots.Count ? _driveRoots[DriveIndex] : Path.GetPathRoot(Environment.SystemDirectory)!;
+        var drive = ChosenDrive;
         var bench = new DiskBench { Drive = drive, SizeMb = Settings.DiskSizeMb, Seconds = Settings.DiskSeconds, Write = Settings.DiskWrite };
         var ctx = Ctx(ct, from, to);
         return Task.Factory.StartNew(() => bench.Run(ctx), ct, TaskCreationOptions.LongRunning, TaskScheduler.Default);

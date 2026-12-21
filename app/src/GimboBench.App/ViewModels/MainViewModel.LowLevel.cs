@@ -95,11 +95,7 @@ public partial class MainViewModel
             }
             if (rep == null)
             {
-                var exe = Environment.ProcessPath ?? throw new InvalidOperationException("exe");
-                using (var p = Process.Start(new ProcessStartInfo(exe, $"--lowlevel \"{tmp}\" --lang {(L.German ? "de" : "en")}") { UseShellExecute = true, Verb = "runas" }))
-                {
-                    if (p != null) await p.WaitForExitAsync();
-                }
+                await RunElevated($"--lowlevel \"{tmp}\" --lang {(L.German ? "de" : "en")}");
                 rep = File.Exists(tmp) ? JsonSerializer.Deserialize<LowLevelReport>(await File.ReadAllTextAsync(tmp)) : null;
             }
             if (rep == null) throw new InvalidOperationException(L.T("Keine Antwort vom Auslesen.", "No answer from reading."));
@@ -142,6 +138,6 @@ public partial class MainViewModel
     [RelayCommand]
     private static void OpenPawnIo()
     {
-        try { Process.Start(new ProcessStartInfo("https://pawnio.eu") { UseShellExecute = true }); } catch { }
+        Open("https://pawnio.eu");
     }
 }

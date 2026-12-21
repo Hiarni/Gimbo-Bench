@@ -72,19 +72,15 @@ public sealed class ShareCard
         Grid.SetRow(body, 1);
         page.Children.Add(body);
 
-        // wie in der Ergebnisliste (RunItem.Total): nur eine 3D-Welt zählt in keinen Bereich, dann ihre eigenen Punkte
-        double Main(BenchRun r) => r.Kind == "all" ? r.Total
-            : r.Categories.Select(r.CategoryScore).DefaultIfEmpty(0).Max() is > 0 and var best ? best
-            : r.Tests.Where(t => t.Ok).Select(t => t.Score).DefaultIfEmpty(0).Max();
         var big = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
         big.Children.Add(Text(a.Kind == "all" ? L.T("GESAMTWERT", "TOTAL SCORE") : L.T("PUNKTE", "POINTS"), 14, "Text3", "NumFont", FontWeights.SemiBold));
-        var num = Text(Fmt.Score(Main(a)), b == null ? 128 : 96, "Text1", "NumFont", FontWeights.SemiBold);
+        var num = Text(Fmt.Score(a.MainScore), b == null ? 128 : 96, "Text1", "NumFont", FontWeights.SemiBold);
         num.Foreground = Res("AccentGrad");
         num.Margin = new Thickness(-4, -6, 0, 0);
         big.Children.Add(num);
         if (b != null)
         {
-            var row = new CompareRow { A = Main(a), B = Main(b) };
+            var row = new CompareRow { A = a.MainScore, B = b.MainScore };
             var vs = new TextBlock { FontSize = 26, FontFamily = Font("NumFont"), FontWeight = FontWeights.SemiBold, Foreground = Res("Text2") };
             vs.Inlines.Add(new System.Windows.Documents.Run(L.T("gegen ", "vs ")) { Foreground = Res("Text3") });
             vs.Inlines.Add(new System.Windows.Documents.Run(row.BText));

@@ -408,7 +408,7 @@ public partial class App : Application
             // für alle Benutzer unter „Programme“ installiert: ohne Administratorrechte kann sich das Programm nicht selbst ersetzen
             _vm.UpdateStatus = L.T($"Version {release.VersionText}: Gimbo Bench ist für alle Benutzer installiert und lässt sich nur mit dem Setup aktualisieren. Die Download-Seite ist geöffnet.",
                                    $"Version {release.VersionText}: Gimbo Bench is installed for all users and can only be updated with the setup. The download page is open.");
-            try { Process.Start(new ProcessStartInfo($"https://github.com/{AppUpdate.Repo}/releases/latest") { UseShellExecute = true }); } catch { }
+            MainViewModel.Open($"https://github.com/{AppUpdate.Repo}/releases/latest");
             return;
         }
         _installing = true;

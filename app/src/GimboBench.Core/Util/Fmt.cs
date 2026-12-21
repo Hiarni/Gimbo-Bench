@@ -7,6 +7,19 @@ public static class Fmt
 {
     public static string N0(double v) => v.ToString("N0", L.Culture);
 
+    /// <summary>a gegenüber b in Worten: „12 % schneller“, „gleich schnell“ (unter 0,5 %); leer ohne zwei Werte.</summary>
+    public static string DeltaWords(double a, double b)
+    {
+        if (a <= 0 || b <= 0) return "";
+        var d = (a / b - 1) * 100;
+        if (Math.Abs(d) < 0.5) return L.T("gleich schnell", "equally fast");
+        var n = Math.Abs(d).ToString(Math.Abs(d) < 10 ? "0.#" : "0", L.Culture);
+        return d > 0 ? L.T($"{n} % schneller", $"{n} % faster") : L.T($"{n} % langsamer", $"{n} % slower");
+    }
+
+    /// <summary>1 = a besser, −1 = a schlechter, 0 = gleich (unter 0,5 %) oder nicht vergleichbar.</summary>
+    public static int Tone(double a, double b) => a <= 0 || b <= 0 || Math.Abs(a / b - 1) < 0.005 ? 0 : a > b ? 1 : -1;
+
     public static string N1(double v) => v.ToString("N1", L.Culture);
 
     public static string N2(double v) => v.ToString("N2", L.Culture);

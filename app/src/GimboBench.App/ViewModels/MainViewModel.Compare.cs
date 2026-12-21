@@ -60,20 +60,10 @@ public sealed partial class CompareRow : ObservableObject
     public string Than => A > 0 && B > 0 && Math.Abs((A / B - 1) * 100) < 0.5 ? L.T("wie", "as") : L.T("als", "than");
 
     /// <summary>In Worten: „12 % schneller als B“.</summary>
-    public string DeltaWords
-    {
-        get
-        {
-            if (A <= 0 || B <= 0) return "";
-            var d = (A / B - 1) * 100;
-            if (Math.Abs(d) < 0.5) return L.T("gleich schnell", "equally fast");
-            var n = Math.Abs(d).ToString(Math.Abs(d) < 10 ? "0.#" : "0", L.Culture);
-            return d > 0 ? L.T($"{n} % schneller", $"{n} % faster") : L.T($"{n} % langsamer", $"{n} % slower");
-        }
-    }
+    public string DeltaWords => Fmt.DeltaWords(A, B);
 
     /// <summary>1 = A besser, −1 = A schlechter, 0 = gleich oder nicht vergleichbar.</summary>
-    public int Tone => A <= 0 || B <= 0 || Math.Abs(A / B - 1) < 0.005 ? 0 : A > B ? 1 : -1;
+    public int Tone => Fmt.Tone(A, B);
 }
 
 /// <summary>Eine Zeile der Systemangaben im Vergleich (oder Gruppenüberschrift).</summary>
