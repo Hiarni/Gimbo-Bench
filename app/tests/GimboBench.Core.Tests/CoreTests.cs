@@ -213,7 +213,6 @@ public class WorldTests
         Assert.Equal(2 * Scoring.Base, list[2].Score, 0);
         Assert.Equal(Math.Sqrt(2) * Scoring.Base, list[0].Score, 0);
         Assert.Null(list[0].Series);
-        Assert.Equal(16.67, list[1].Series![0]); // Bildzeiten auf 0,01 ms gerundet gespeichert
         // fehlt eine Zone, gibt es keinen Gesamtwert
         var part = WorldRunner.ToResults(tour, new WorldRunResult { Worlds = [Part("a", 60)] }, new WorldRunOptions());
         Assert.False(part[0].Ok);

@@ -420,8 +420,7 @@ public static class WorldRunner
         // Punkte gibt es nur in der Referenzeinstellung (2560 × 1440, Ultra, nativ), sonst wären sie nicht vergleichbar.
         // Eigene Einstellungen zeigen Bilder/s, aber keine Punkte.
         t.Score = t.Error is null && IsReference(o) && r.RenderedAtReference ? Scoring.PointsFor(world.ReferenceFps, r.AvgFps) : 0;
-        // auf 0,01 ms gerundet: reicht für Ruckler und Verteilung und halbiert results.json (sonst bis 0,4 MB je Lauf)
-        t.Series = [.. r.FrameMs.Select(v => Math.Round(v, 2))];
+        t.Series = [.. r.FrameMs];
         return t;
     }
 }
