@@ -18,7 +18,7 @@ public partial class MainViewModel
     [ObservableProperty] private bool _helperConnected;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HelperLocked))]
+    [NotifyPropertyChangedFor(nameof(HelperLocked), nameof(CanStart))]
     private bool _helperBusy;
 
     /// <summary>Auch während eines Tests gesperrt: Trennen nähme dem Stresstest die CPU-Temperatur und damit die Temperaturgrenze.</summary>

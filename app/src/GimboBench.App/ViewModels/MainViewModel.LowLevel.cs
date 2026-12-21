@@ -16,7 +16,7 @@ public partial class MainViewModel
     private LowLevelReport? _lowLevel;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(LowLevelLocked))]
+    [NotifyPropertyChangedFor(nameof(LowLevelLocked), nameof(CanStart))]
     private bool _lowLevelBusy;
 
     /// <summary>Während eines Tests gesperrt: das Auslesen über PawnIO stört die Messung.</summary>

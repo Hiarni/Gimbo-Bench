@@ -122,7 +122,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         if (id == _noticeId) Notice = "";
     }
 
-    public bool CanStart => !IsBusy;
+    /// <summary>Auch nicht, solange der Sensor-Helfer eingerichtet oder ausgelesen wird: sonst fehlte dem Stresstest die CPU-Temperatur bzw. PawnIO läse mitten in der Messung.</summary>
+    public bool CanStart => !IsBusy && !HelperBusy && !LowLevelBusy;
 
     /// <summary>Für den Infobereich: kurzer Zustand.</summary>
     public event Action? BusyChanged;
@@ -139,7 +140,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     /// <summary>Einen Test ausführen: nur einer gleichzeitig, höhere Priorität, Abbruch und Fehler sauber melden.</summary>
     private async Task Guard(string kind, string title, Func<CancellationToken, Task> work)
     {
-        if (IsBusy) return;
+        if (!CanStart) return;
         _clocks = new RunClocks();
         // Einstellungen beim Start festhalten: wer sie während des Laufs ändert, macht ihn nicht nachträglich teilbar
         _standardKinds = new[] { "cpu", "gpu", "mem", "disk", "all" }.Where(Settings.StandardMeasuring).ToHashSet();
