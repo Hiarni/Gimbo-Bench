@@ -184,9 +184,14 @@ public class WorldTests
         // Bildgenerierung ohne Hochskalierer läuft gar nicht: bleibt die Referenz
         Assert.True(WorldRunner.IsReference(new WorldRunOptions { FrameGen = true }));
         // nur einfache Kennungen gehen auf die Befehlszeile
-        Assert.True(WorldRunner.SafeId("halle"));
-        Assert.False(WorldRunner.SafeId("halle -ExecCmds=quit"));
-        Assert.False(WorldRunner.SafeId("a\"b"));
+        Assert.True(WorldCatalog.SafeId("halle"));
+        Assert.False(WorldCatalog.SafeId("halle -ExecCmds=quit"));
+        Assert.False(WorldCatalog.SafeId("a\"b"));
+        // neue Hauptversion der Welt (andere Last): eigener Test, alte Läufe werden nicht verglichen
+        Assert.Equal("gpu.world.x", new WorldInfo { Id = "x", Version = "1.4.0" }.TestId);
+        Assert.Equal("gpu.world.x-v2", new WorldInfo { Id = "x", Version = "2.0.0" }.TestId);
+        Assert.Equal("gpu.world.x", new WorldInfo { Id = "x", Version = "kaputt" }.TestId);
+        Assert.False(WorldRunner.IsPart("gpu.world.x-v2"));
     }
 
     [Fact]

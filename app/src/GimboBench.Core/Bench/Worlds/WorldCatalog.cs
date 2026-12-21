@@ -34,6 +34,7 @@ public sealed class WorldInfo
     /// <summary>Bilder/s des Referenz-PCs bei 2560 × 1440, Stufe Ultra, ohne Hochskalierung (= 10 000 Punkte).</summary>
     public double ReferenceFps { get; set; } = 60;
 
+    /// <summary>Stand der Welt. Ändert sich ihre Last oder der Referenzwert, steigt die erste Stelle: Läufe verschiedener Hauptversionen gelten dann als verschiedene Tests.</summary>
     public string Version { get; set; } = "1.0.0";
 
     /// <summary>Kapitel einer Weltenreise: Zonen mit eigenem Referenzwert und eigenen Szenen. Leer bei einer einzelnen Welt.</summary>
@@ -52,7 +53,8 @@ public sealed class WorldInfo
     [JsonIgnore] public string ExePath => Folder.Length == 0 ? "" : Path.Combine(Folder, Exe);
     [JsonIgnore] public string PreviewPath => Folder.Length == 0 ? "" : Path.Combine(Folder, Preview);
     [JsonIgnore] public bool Installed => Exe.Length > 0 && File.Exists(ExePath);
-    [JsonIgnore] public string TestId => "gpu.world." + Id;
+    [JsonIgnore] public int Major => int.TryParse(Version.Split('.')[0], out int m) && m > 0 ? m : 1;
+    [JsonIgnore] public string TestId => "gpu.world." + Id + (Major > 1 ? "-v" + Major : "");
 }
 
 public static class WorldCatalog
@@ -107,6 +109,9 @@ public static class WorldCatalog
     /// Nur Welten, deren Kennung harmlos ist (sie steht in den Startparametern) und deren Programm und Vorschaubild im eigenen Ordner liegen
     /// (sonst startete eine Beschreibung ein beliebiges Programm oder lüde ein Bild von einer Netzwerkadresse).
     /// </summary>
+    /// <summary>Harmlose Kennung: nur Kleinbuchstaben, Ziffern und Bindestrich (landet in Pfaden und auf der Befehlszeile der Welt).</summary>
+    internal static bool SafeId(string? id) => id is not null && System.Text.RegularExpressions.Regex.IsMatch(id, "^[a-z0-9-]{1,40}$");
+
     internal static bool Valid(WorldInfo w, string dir)
     {
         bool Inside(string rel)
@@ -116,8 +121,8 @@ public static class WorldCatalog
             var root = Path.GetFullPath(dir).TrimEnd('\\') + "\\";
             return Path.GetFullPath(Path.Combine(dir, rel)).StartsWith(root, StringComparison.OrdinalIgnoreCase);
         }
-        static bool SafeId(string? id) => id is not null && System.Text.RegularExpressions.Regex.IsMatch(id, "^[a-z0-9-]{1,40}$");
         w.Chapters ??= [];
+        w.Version ??= "1.0.0";
         // Zonen: harmlose, eindeutige Kennung, eigener Referenzwert, keine Zonen in Zonen
         bool chapters = w.Chapters.All(c => c is not null && SafeId(c.Id) && (c.Chapters?.Count ?? 0) == 0 && double.IsFinite(c.ReferenceFps) && c.ReferenceFps > 0)
                         && w.Chapters.Select(c => c.Id).Append(w.Id).Distinct().Count() == w.Chapters.Count + 1;
@@ -258,8 +263,8 @@ public static class WorldRunner
                 "-unattended",
             };
             // nur einfache Kennungen auf die Befehlszeile (keine Leerzeichen, Anführungszeichen oder weiteren Argumente)
-            if (o.Zones.Where(SafeId).ToList() is { Count: > 0 } zones) args.Add("-GimboZones=" + string.Join(',', zones));
-            if (o.Off.Where(SafeId).ToList() is { Count: > 0 } off) args.Add("-GimboOff=" + string.Join(',', off));
+            if (o.Zones.Where(WorldCatalog.SafeId).ToList() is { Count: > 0 } zones) args.Add("-GimboZones=" + string.Join(',', zones));
+            if (o.Off.Where(WorldCatalog.SafeId).ToList() is { Count: > 0 } off) args.Add("-GimboOff=" + string.Join(',', off));
             if (o.Live is { } live)
             {
                 args.Add($"-GimboLive=\"{liveFile}\"");
@@ -372,8 +377,6 @@ public static class WorldRunner
     {
         try { Running?.Kill(true); } catch { }
     }
-
-    internal static bool SafeId(string s) => s.Length is > 0 and <= 32 && s.All(c => c is (>= 'a' and <= 'z') or (>= '0' and <= '9') or '-');
 
     /// <summary>Referenzeinstellung. FrameGen zählt nicht: Bildgenerierung braucht einen Hochskalierer, ohne ihn schaltet die Welt sie ab.</summary>
     public static bool IsReference(WorldRunOptions o) => o.Width == 2560 && o.Height == 1440 && o.Quality == 2 && o.Scaling == 100 && o.RayTracing && o.Upscaler == 0
