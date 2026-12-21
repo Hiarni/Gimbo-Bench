@@ -368,8 +368,6 @@ public sealed partial class MainViewModel
     public ObservableCollection<Choice> GpuChoices { get; } = [];
     private List<GpuAdapter> _adapters = [];
 
-    public bool HasWorlds => Worlds.Count > 0;
-
     /// <summary>Die Weltenreise ist noch nicht installiert: sie steht als „in Entwicklung“ im Banner.</summary>
     public bool HasPlannedWorlds => !HasTourWorld;
 
@@ -438,7 +436,6 @@ public sealed partial class MainViewModel
     {
         Worlds.Clear();
         foreach (var w in WorldCatalog.Load()) Worlds.Add(new WorldCard(w));
-        OnPropertyChanged(nameof(HasWorlds));
         OnPropertyChanged(nameof(HasPlannedWorlds));
         LoadTourChapters();
         RefreshPrevious();
@@ -459,8 +456,8 @@ public sealed partial class MainViewModel
         }
     }
 
-    public bool IsReferencePreset => Settings.GpuWidth == 2560 && Settings.GpuHeight == 1440 && Settings.GpuQuality == GpuQuality.Ultra && Settings.GpuScaling == 100
-                                     && Settings.GpuRayTracing && Settings.GpuUpscaler == 0 && !Settings.GpuFrameGen;
+    /// <summary>Dieselbe Regel wie bei der Punktevergabe (WorldRunner.IsReference), nicht ein zweites Mal nachgebaut.</summary>
+    public bool IsReferencePreset => WorldRunner.IsReference(WorldOptions(false));
 
     public string PresetHint => IsReferencePreset
         ? L.T("Referenzeinstellung: Ergebnisse geben Punkte und sind mit anderen PCs vergleichbar.", "Reference settings: results give points and compare with other PCs.")
@@ -489,7 +486,7 @@ public sealed partial class MainViewModel
         Quality = reference ? 2 : Settings.GpuQuality switch { GpuQuality.Medium => 0, GpuQuality.High => 1, GpuQuality.Extreme => 3, _ => 2 },
         Scaling = reference ? 100 : Settings.GpuScaling,
         Upscaler = reference ? 0 : Settings.GpuUpscaler,
-        FrameGen = !reference && Settings.GpuFrameGen,
+        FrameGen = !reference && Settings.GpuFrameGen && Settings.GpuUpscaler > 0,
         RayTracing = reference || Settings.GpuRayTracing,
         Fullscreen = Settings.GpuFullscreen,
         Hud = Settings.GpuShowHud,
@@ -499,34 +496,28 @@ public sealed partial class MainViewModel
 
     private async Task<List<TestResult>> WorldCore(WorldCard card, bool reference, CancellationToken ct)
     {
-        card.Running = true;
-        try
+        BusyStatus = card.Info.Name;
+        var o = WorldOptions(reference);
+        var r = await WorldRunner.RunAsync(card.Info, o, ct);
+        ct.ThrowIfCancellationRequested();
+        var list = WorldRunner.ToResults(card.Info, r, o);
+        list.ForEach(ApplyResult);
+        // die Karte zeigt nur „–“: den Grund als Meldung
+        if (list[0].Error is { } error)
         {
-            BusyStatus = card.Info.Name;
-            var o = WorldOptions(reference);
-            var r = await WorldRunner.RunAsync(card.Info, o, ct);
-            ct.ThrowIfCancellationRequested();
-            var list = WorldRunner.ToResults(card.Info, r, o);
-            list.ForEach(ApplyResult);
-            // die Reise hat keine eigene Karte, die den Fehler zeigen könnte
-            if (card.IsTour && list[0].Error is { } error)
-            {
-                Notice = L.T("Wildwerk nicht gemessen: ", "Wildwerk not measured: ") + error;
-                NoticeIsError = !r.Aborted;
-            }
-            return list;
+            Notice = L.T($"{card.Info.Name} nicht gemessen: ", $"{card.Info.Name} not measured: ") + error;
+            NoticeIsError = !r.Aborted;
         }
-        finally
-        {
-            card.Running = false;
-        }
+        return list;
     }
 
     [RelayCommand]
     private Task RunWorld(WorldCard? card) => card == null || !card.Info.Installed ? Task.CompletedTask : Guard("gpu", card.Info.Name, async ct =>
     {
         await WarmUp(ct, cpu: false, gpu: true);
-        SaveRun("gpu", await WorldCore(card, false, ct));
+        var list = await WorldCore(card, false, ct);
+        // abgebrochen (Esc) oder abgestürzt: nichts gemessen, die Meldung steht schon; ein leerer Lauf verdrängte sonst ein altes Ergebnis
+        if (list.Any(t => t.Error is null)) SaveRun("gpu", list);
     });
 
     private Task<List<TestResult>> ComputeCore(CancellationToken ct, double from, double to)
@@ -607,7 +598,7 @@ public sealed partial class MainViewModel
     private async Task<List<TestResult>> GpuAllCore(CancellationToken ct, double from, double to)
     {
         var list = new List<TestResult>();
-        var worlds = Worlds.Where(w => w.Info.Installed && w.Selected).ToList();
+        var worlds = Worlds.Where(w => w.Info.Installed).ToList();
         double span = to - from, step = span / (worlds.Count + 1);
         for (int i = 0; i < worlds.Count; i++)
         {

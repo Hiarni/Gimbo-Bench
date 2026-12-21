@@ -356,8 +356,6 @@ public sealed partial class WorldCard : ObservableObject
     public ImageSource? Preview { get; }
     public bool Installed => Info.Installed;
 
-    [ObservableProperty] private bool _selected = true;
-    [ObservableProperty] private bool _running;
     [ObservableProperty] private double _fps;
     [ObservableProperty] private double _low1;
     [ObservableProperty] private double _score;
