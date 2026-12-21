@@ -336,16 +336,16 @@ public sealed partial class WorldCard : ObservableObject
     [
         new() { Id = "bergwald", De = "Bergwald", En = "Mountain Forest", Seconds = 60,
             Scenes = [S(0, "Bergbach", "Mountain stream"), S(20, "Tiefer Wald", "Deep forest"), S(40, "Lichtung", "Clearing")],
-            DescDe = "Ein Bergbach mit Kiesbett und Moosfelsen, ein dichter Fichten- und Birkenwald mit Wolf und Fuchs und eine Lichtung mit grasenden Rehen, über die der Sturm Laub treibt.",
-            DescEn = "A mountain stream with a gravel bed and mossy boulders, a dense spruce and birch forest with a wolf and a fox, and a clearing with grazing deer as a storm drives leaves across it." },
+            DescDe = "Ein Bergbach mit Kiesbett und Moosfelsen unter grauem Sturmhimmel, ein dunkler Fichten- und Birkenwald mit Wolf und Fuchs und eine Lichtung mit grasenden Rehen, über die Regen und Laub ziehen.",
+            DescEn = "A mountain stream with a gravel bed and mossy boulders under a grey storm sky, a dark spruce and birch forest with a wolf and a fox, and a clearing with grazing deer as rain and leaves sweep across it." },
         new() { Id = "halle", De = "Gießhalle", En = "Steelworks", Seconds = 60,
             Scenes = [S(0, "Gießbahn", "Casting line"), S(18, "Absturz", "Ladle drop"), S(26, "Kurzschluss", "Short circuit"), S(32, "Explosion", "Explosion"), S(45, "Glasdach", "Glass roof")],
-            DescDe = "Nachts in der Gießhalle eines Stahlwerks: Glühender Stahl fließt in die Kokillen, die Pfanne stürzt aus dem Kran, Gasflaschen explodieren unter der Laufbühne, Fenster bersten und das Glasdach regnet herab.",
-            DescEn = "Night in the casting hall of a steelworks: glowing steel pours into the moulds, the ladle drops from the crane, gas cylinders explode under the catwalk, windows burst and the glass roof rains down." },
+            DescDe = "Nachts in der Gießhalle eines Stahlwerks: Die Pfanne stürzt aus dem Kran und glühender Stahl läuft über den Boden, Gasflaschen explodieren unter der Laufbühne, Blechwände reißen auf und das Glasdach regnet herab.",
+            DescEn = "Night in the casting hall of a steelworks: the ladle drops from the crane and molten steel floods the floor, gas cylinders explode under the catwalk, sheet walls tear open and the glass roof rains down." },
         new() { Id = "fell", De = "Fellmeer", En = "Fur Sea", Seconds = 40,
             Scenes = [S(0, "Dünen", "Dunes"), S(14, "Gegenlicht", "Backlight"), S(27, "Windwellen", "Wind waves")],
-            DescDe = "Die Belastungsprobe zum Schluss: ein dichter Pelz aus 12 Millionen einzeln gerenderten Fellsträhnen, über den der Wind in Wellen streicht, im Gegenlicht der Abendsonne und unter wandernden Scheinwerfern.",
-            DescEn = "The final stress test: a dense pelt of 12 million individually rendered fur strands with wind rolling across it in waves, backlit by the evening sun and swept by moving spotlights." },
+            DescDe = "Die Belastungsprobe zum Schluss: ein Pelz aus fast 5 Millionen einzeln gerenderten Fellsträhnen auf einer Kuppe über dem Nebelmeer, durch den der Wind in Wellen streicht, unter Mond, Sternen und wandernden Scheinwerfern.",
+            DescEn = "The final stress test: a pelt of almost 5 million individually rendered fur strands on a hilltop above a sea of fog, with wind rolling through it in waves under the moon, the stars and moving spotlights." },
     ];
 
     private static Core.Bench.Worlds.WorldScene S(double t, string de, string en) => new() { T = t, De = de, En = en };
