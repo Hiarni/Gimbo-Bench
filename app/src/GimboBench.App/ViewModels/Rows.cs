@@ -337,9 +337,7 @@ public sealed partial class WorldCard : ObservableObject
     public string Description => Info.Description;
     public IReadOnlyList<string> Tech => Info.Tech;
     public ImageSource? Preview { get; }
-    public bool Installed => Info.Installed;
 
-    [ObservableProperty] private bool _selected = true;
     [ObservableProperty] private bool _running;
     [ObservableProperty] private double _fps;
     [ObservableProperty] private double _low1;

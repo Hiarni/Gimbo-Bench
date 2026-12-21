@@ -5,8 +5,6 @@ namespace GimboBench.Core.Util;
 /// <summary>Zahlen und Größen in der Sprache der Oberfläche (Deutsch: 1 234,5; Englisch: 1,234.5).</summary>
 public static class Fmt
 {
-    public static CultureInfo De => L.Culture;
-
     public static string N0(double v) => v.ToString("N0", L.Culture);
 
     public static string N1(double v) => v.ToString("N1", L.Culture);

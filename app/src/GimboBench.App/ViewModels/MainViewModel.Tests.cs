@@ -356,10 +356,8 @@ public sealed partial class MainViewModel
     public ObservableCollection<Choice> GpuChoices { get; } = [];
     private List<GpuAdapter> _adapters = [];
 
-    public bool HasWorlds => Worlds.Count > 0;
-
     /// <summary>Noch keine Welt installiert: die Weltenreise steht als „in Entwicklung“ im Banner.</summary>
-    public bool HasPlannedWorlds => !HasWorlds;
+    public bool HasPlannedWorlds => Worlds.Count == 0;
 
     private void LoadGpuAdapters()
     {
@@ -426,7 +424,6 @@ public sealed partial class MainViewModel
     {
         Worlds.Clear();
         foreach (var w in WorldCatalog.Load()) Worlds.Add(new WorldCard(w));
-        OnPropertyChanged(nameof(HasWorlds));
         OnPropertyChanged(nameof(HasPlannedWorlds));
         LoadTour();
         RefreshPrevious();
@@ -596,7 +593,7 @@ public sealed partial class MainViewModel
     private async Task<List<TestResult>> GpuAllCore(CancellationToken ct, double from, double to)
     {
         var list = new List<TestResult>();
-        var worlds = Worlds.Where(w => w.Info.Installed && w.Selected).ToList();
+        var worlds = Worlds.Where(w => w.Info.Installed).ToList();
         double span = to - from, step = span / (worlds.Count + 1);
         for (int i = 0; i < worlds.Count; i++)
         {

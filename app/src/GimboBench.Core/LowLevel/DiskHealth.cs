@@ -6,7 +6,7 @@ using Microsoft.Win32.SafeHandles;
 namespace GimboBench.Core.LowLevel;
 
 /// <summary>Zustand eines Laufwerks laut SMART (SATA) bzw. Health-Log (NVMe). NaN/-1 = nicht gemeldet.</summary>
-public sealed record DiskHealthInfo(int Number, string Model, string Bus)
+public sealed record DiskHealthInfo(string Model, string Bus)
 {
     public double Temp { get; init; } = double.NaN;
     /// <summary>Verbleibende Lebensdauer in % (NVMe: 100 − „Percentage Used“; SATA: normierter Verschleißwert, falls bekannt).</summary>
@@ -143,7 +143,7 @@ public static class DiskHealth
             Array.Copy(o, off, d, 0, Math.Min(512, o.Length - off));
             long U64(int i) => (long)Math.Min(BitConverter.ToUInt64(d, i), long.MaxValue);
             int kelvin = BitConverter.ToUInt16(d, 1);
-            return new DiskHealthInfo(n, model, "NVMe")
+            return new DiskHealthInfo(model, "NVMe")
             {
                 CriticalWarning = d[0],
                 Temp = kelvin is > 200 and < 400 ? kelvin - 273 : double.NaN,
@@ -197,7 +197,7 @@ public static class DiskHealth
                 break;
             }
         long hours = Raw(9) is >= 0 and var hr ? hr & 0xFFFFFFFF : -1;
-        return new DiskHealthInfo(n, model, "SATA")
+        return new DiskHealthInfo(model, "SATA")
         {
             Temp = temp,
             LifeLeft = life,

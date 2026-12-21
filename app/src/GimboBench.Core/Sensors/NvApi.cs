@@ -8,9 +8,9 @@ namespace GimboBench.Core.Sensors;
 /// </summary>
 public static unsafe class NvApi
 {
-    public sealed record Clocks(int BaseMhz, int BoostMhz, int MemMhz);
+    public sealed record Clocks(int BaseMhz, int BoostMhz);
 
-    public sealed record Offsets(int GpuMhz, int MemMhz, bool Editable);
+    public sealed record Offsets(int GpuMhz, int MemMhz);
 
     private static nint _qi;
     private static nint _gpu;
@@ -50,7 +50,7 @@ public static unsafe class NvApi
 
     private static nint Fn(uint id) => _qi == 0 ? 0 : ((delegate* unmanaged<uint, nint>)_qi)(id);
 
-    /// <summary>Basis-, Boost- und Speichertakt laut Karte (inklusive Werksübertaktung), sonst null.</summary>
+    /// <summary>Basis- und Boost-Takt laut Karte (inklusive Werksübertaktung), sonst null.</summary>
     public static Clocks? ReadClocks()
     {
         if (!Init()) return null;
@@ -65,8 +65,8 @@ public static unsafe class NvApi
             if (((delegate* unmanaged<nint, uint*, int>)f)(_gpu, b) != 0) return 0;
             return (b[2 + domain * 2] & 1) != 0 ? (int)(b[3 + domain * 2] / 1000) : 0;
         }
-        int bas = Get(1, 0), boost = Get(2, 0), mem = Get(1, 4);
-        return bas > 0 || boost > 0 ? new Clocks(bas, boost, mem) : null;
+        int bas = Get(1, 0), boost = Get(2, 0);
+        return bas > 0 || boost > 0 ? new Clocks(bas, boost) : null;
     }
 
     private static nint _thermal;
@@ -117,7 +117,6 @@ public static unsafe class NvApi
             *(uint*)b = 0x1C94 | (1u << 16);
             if (((delegate* unmanaged<nint, byte*, int>)f)(_gpu, b) != 0) return null;
             uint states = *(uint*)(b + 8), clocks = *(uint*)(b + 12);
-            bool editable = (*(uint*)(b + 4) & 1) != 0;
             for (int p = 0; p < Math.Min(16, (int)states); p++)
             {
                 byte* e = b + 20 + p * 456;
@@ -133,7 +132,7 @@ public static unsafe class NvApi
                         case 4: mem = delta; break;
                     }
                 }
-                return new Offsets(gpu, mem, editable);
+                return new Offsets(gpu, mem);
             }
         }
         return null;

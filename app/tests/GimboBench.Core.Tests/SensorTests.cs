@@ -41,9 +41,9 @@ public class SensorTests
     public void DiskConditionFlagsProblems()
     {
         L.Set(UiLanguage.German);
-        Assert.Equal("gut", DiskHealth.Condition(new DiskHealthInfo(0, "Test", "NVMe") { LifeLeft = 98, Temp = 40 }));
-        Assert.Contains("ersetzte Sektoren", DiskHealth.Condition(new DiskHealthInfo(0, "Test", "NVMe") { Reallocated = 3 }));
-        Assert.Contains("kaum noch Lebensdauer", DiskHealth.Condition(new DiskHealthInfo(0, "Test", "NVMe") { LifeLeft = 5 }));
+        Assert.Equal("gut", DiskHealth.Condition(new DiskHealthInfo("Test", "NVMe") { LifeLeft = 98, Temp = 40 }));
+        Assert.Contains("ersetzte Sektoren", DiskHealth.Condition(new DiskHealthInfo("Test", "NVMe") { Reallocated = 3 }));
+        Assert.Contains("kaum noch Lebensdauer", DiskHealth.Condition(new DiskHealthInfo("Test", "NVMe") { LifeLeft = 5 }));
     }
 
     [Fact]

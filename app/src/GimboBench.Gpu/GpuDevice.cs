@@ -11,16 +11,7 @@ namespace GimboBench.Gpu;
 /// <param name="Luid">Kennung von Windows, gilt nur bis zum nächsten Neustart (für die Sensoren zur Laufzeit).</param>
 /// <param name="Key">Bleibt über Neustarts gleich: Hersteller, Gerät, Untersystem, Revision und bei gleichen Karten die Nummer.</param>
 public sealed record GpuAdapter(int Index, string Name, long VramBytes, uint VendorId, bool Software, long Luid = 0, string Key = "")
-{
-    public string Vendor => VendorId switch
-    {
-        0x10DE => "NVIDIA",
-        0x1002 or 0x1022 => "AMD",
-        0x8086 => "Intel",
-        0x5143 => "Qualcomm",
-        _ => "",
-    };
-}
+;
 
 /// <summary>Direct3D-11-Gerät mit BGRA-Unterstützung, damit Direct2D die Anzeige ins Bild zeichnen kann.</summary>
 public static class GpuDevice

@@ -116,8 +116,6 @@ public sealed class SensorHub : IDisposable
     /// <summary>Prozessor-Werte vom Sensor-Helfer (Temperatur, Leistung, Spannung); null = keine.</summary>
     public Func<LowLevel.CpuReading>? CpuSource { get; set; }
 
-    public bool HasGpuTemp => _gpu != null;
-
     public event Action<SensorSnapshot>? Updated;
 
     public SensorSnapshot[] History()

@@ -342,8 +342,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public string SensorCpuTempPower => string.Join(" · ", new[] { SensorCpuTemp, SensorCpuPower }.Where(x => x.Length > 0));
     [ObservableProperty] private SensorSnapshot _latest = SensorSnapshot.Empty;
 
-    public bool HasGpuTemp => Sensors?.HasGpuTemp == true;
-
     /// <summary>Kein Temperaturwert: dann greift die Grenze im Stresstest nicht (Helfer fehlt, Prozessor nicht unterstützt, Helfer ausgefallen).</summary>
     public bool CpuTempMissing => !Demo && double.IsNaN(Latest.CpuTemp);
 
@@ -389,7 +387,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
         if (s.CoreLoad != null) UpdateCores(s.CoreLoad, s.CoreMhz);
         if (IsBusy) _clocks.Add(s);
-        OnPropertyChanged(nameof(HasGpuTemp));
         StressTick(s);
     }
 
@@ -489,8 +486,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     /// <summary>Läufe, die Suche und Filter gerade zeigen.</summary>
     private IEnumerable<RunItem> Visible() => System.Windows.Data.CollectionViewSource.GetDefaultView(History).Cast<RunItem>();
 
-    public ObservableCollection<TestRow> SelectedTests { get; } = [];
-
     [ObservableProperty] private RunItem? _selectedRun;
 
     public bool HasSelection => SelectedRun != null;
@@ -502,14 +497,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(SelectedIsShared));
         OnPropertyChanged(nameof(ShareLabel));
         OnPropertyChanged(nameof(ShareTip));
-        SelectedTests.Clear();
-        if (value != null)
-            foreach (var t in value.Run.Tests.OrderBy(t => t.Category))
-            {
-                var row = new TestRow(t.Id, TestTitle(t), t.Metrics.FirstOrDefault()?.Unit ?? "", CategoryBrush(t.Category));
-                row.Apply(t);
-                SelectedTests.Add(row);
-            }
         RefreshCompareChoices();
         RefreshSimilar();
     }
