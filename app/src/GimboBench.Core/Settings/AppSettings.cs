@@ -54,6 +54,8 @@ public sealed class AppSettings
     public UpdateMode Updates { get; set; } = UpdateMode.Notify;
     public bool IncludePrerelease { get; set; }
     public DateTime LastUpdateCheck { get; set; }
+    /// <summary>Version, die nach einem Update nicht startete (die App ging zurück): nicht wieder automatisch installieren, nur auf Knopfdruck.</summary>
+    public string SkippedUpdate { get; set; } = "";
 
     public int CpuSeconds { get; set; } = 10;
     public int CpuThreads { get; set; } // 0 = alle logischen Prozessoren

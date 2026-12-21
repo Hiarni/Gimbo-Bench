@@ -45,6 +45,8 @@ public partial class App : Application
         string? shots = Arg(args, "--screenshots");
         bool demo = shots != null || args.Contains("--demo");
         bool tray = args.Contains("--tray");
+        _afterUpdate = args.Contains("--nach-update");
+        _rolledBackFrom = Arg(args, "--update-zurueck");
 
         // Hilfsprozess mit Administratorrechten: Werte für Übertakter per PawnIO lesen, als JSON ablegen, sofort beenden
         if (Arg(args, "--lowlevel") is { } lowOut)
@@ -99,7 +101,7 @@ public partial class App : Application
         if (!demo)
         {
             // nach einem Update startet die neue Fassung, während die alte sich noch beendet: kurz warten statt aufgeben
-            _single = new SingleInstance(args.Contains("--nach-update") ? TimeSpan.FromSeconds(15) : TimeSpan.Zero);
+            _single = new SingleInstance(_afterUpdate ? TimeSpan.FromSeconds(15) : TimeSpan.Zero);
             if (!_single.IsFirst)
             {
                 if (_single.Elevated)
@@ -110,11 +112,15 @@ public partial class App : Application
                 return;
             }
             _single.OnShow(() => Dispatcher.BeginInvoke(ShowMainWindow));
-            AppUpdate.CleanupOld(ExePath);
             InstallInfo.RefreshVersion(ExePath, MainViewModel.AppVersion);
         }
 
         _settings = demo ? new AppSettings { ReadOnly = true } : AppSettings.Load();
+        if (_rolledBackFrom != null && !demo)
+        {
+            _settings.SkippedUpdate = _rolledBackFrom;
+            _settings.Save();
+        }
         var lang = Arg(args, "--lang");
         L.Set(lang == "de" ? UiLanguage.German : lang == "en" ? UiLanguage.English : _settings.Language);
         UseLanguageCulture();
@@ -137,6 +143,8 @@ public partial class App : Application
         try
         {
             StartMain(args, shots, demo, tray);
+            // erst nach geglücktem Start: bis dahin ist die alte EXE (.old) der Weg zurück, siehe FailStart
+            if (!demo) AppUpdate.CleanupOld(ExePath);
         }
         catch (Exception ex)
         {
@@ -149,14 +157,32 @@ public partial class App : Application
     {
         if (_exitingAfterFailure) return;
         _exitingAfterFailure = true;
-        try { Dialog.Error(L.T("Gimbo Bench konnte nicht starten: ", "Gimbo Bench could not start: ") + ex.Message); } catch { }
+        // gleich nach einem Update: zur vorigen Version zurück, sonst bliebe nur eine EXE, die nie startet und nie wieder nach Updates sucht
+        bool back = _afterUpdate && File.Exists(ExePath + ".old");
+        if (back)
+        {
+            try { AppUpdate.Unswap(ExePath); } catch { back = false; }
+        }
+        try
+        {
+            Dialog.Error(L.T("Gimbo Bench konnte nicht starten: ", "Gimbo Bench could not start: ") + ex.Message +
+                         (back ? L.T(" Die vorige Version wird wieder gestartet.", " The previous version is started again.") : ""));
+        }
+        catch { }
         try { _tray?.Dispose(); } catch { }
         _single?.Dispose();
         _single = null;
+        // erst nach dem Freigeben der Einzelinstanz: die vorige Version wartet mit --nach-update höchstens 15 s darauf
+        if (back)
+        {
+            try { Process.Start(new ProcessStartInfo(ExePath, $"--nach-update --update-zurueck {MainViewModel.AppVersion}") { UseShellExecute = false }); } catch { }
+        }
         Shutdown(1);
     }
 
     private bool _exitingAfterFailure;
+    private bool _afterUpdate;
+    private string? _rolledBackFrom;
 
     private void StartMain(string[] args, string? shots, bool demo, bool tray)
     {
@@ -177,6 +203,9 @@ public partial class App : Application
         _vm = new MainViewModel(_settings, store, demo);
         // nach einem Absturz kann mehreres zugleich kaputt sein: alle Meldungen zeigen, nicht nur die letzte
         var startProblems = new List<string>();
+        if (_rolledBackFrom != null)
+            startProblems.Add(L.T($"Version {_rolledBackFrom} ließ sich nicht starten, diese Version läuft wieder. Sie wird nicht erneut automatisch installiert.",
+                                  $"Version {_rolledBackFrom} failed to start, this version is running again. It will not be installed automatically again."));
         if (_settings.RecoveredFromBadFile)
             startProblems.Add(L.T("Die Einstellungen waren unlesbar und wurden zurückgesetzt (die alte Datei liegt als „settings.json.kaputt-…“ daneben).",
                                   "The settings were unreadable and have been reset (the old file was kept as “settings.json.kaputt-…”)."));
@@ -335,7 +364,8 @@ public partial class App : Application
             _vm.UpdateStatus = L.T($"Neue Version {_release.VersionText} verfügbar.", $"New version {_release.VersionText} available.");
             _vm.UpdateNotesTitle = L.T($"Neuerungen in {_release.VersionText}", $"What's new in {_release.VersionText}");
             _vm.UpdatePoints = _release.Points ?? [];
-            if (_settings.Updates == UpdateMode.Automatic && !manual && !_vm.IsBusy && AppUpdate.CanWrite(ExePath))
+            bool skipped = string.Equals(_release.VersionText, _settings.SkippedUpdate, StringComparison.OrdinalIgnoreCase);
+            if (_settings.Updates == UpdateMode.Automatic && !manual && !_vm.IsBusy && !skipped && AppUpdate.CanWrite(ExePath))
             {
                 await InstallUpdateAsync();
                 // gescheitert: sagen, warum, statt still auf der alten Version zu bleiben (verschoben wegen eines Tests ist kein Fehler)
