@@ -536,6 +536,8 @@ public sealed partial class MainViewModel
                 try
                 {
                     gc = new GpuCompute(adapter);
+                    // je Teil eine eigene Kurve mit Einheit: in einer gemeinsamen stünden TFLOPS und GB/s ohne Einheit nebeneinander
+                    _ui.BeginInvoke(() => ResetLive("TFLOPS"));
                     ctx.Status(L.T("Rechenleistung (FP32)", "Compute (FP32)"));
                     ctx.Progress(0.02);
                     var sw = System.Diagnostics.Stopwatch.StartNew();
@@ -557,6 +559,7 @@ public sealed partial class MainViewModel
                 }
                 try
                 {
+                    _ui.BeginInvoke(() => ResetLive("GB/s"));
                     ctx.Status(L.T("Grafikspeicher-Bandbreite", "Video memory bandwidth"));
                     var sw = System.Diagnostics.Stopwatch.StartNew();
                     double bw = gc.MeasureBandwidth(TimeSpan.FromSeconds(6), ct, v => { ctx.Live("gpu.rate", v); ctx.Progress(0.5 + Math.Min(0.5, sw.Elapsed.TotalSeconds / 12)); });
