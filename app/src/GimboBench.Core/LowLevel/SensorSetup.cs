@@ -211,11 +211,15 @@ public static class SensorSetup
             var psi = new ProcessStartInfo(exe) { CreateNoWindow = true, UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };
             foreach (var a in args) psi.ArgumentList.Add(a);
             using var p = Process.Start(psi)!;
-            var errTask = p.StandardError.ReadToEndAsync();
-            var text = p.StandardOutput.ReadToEnd();
-            errTask.Wait(15000);
-            p.WaitForExit(15000);
-            return (p.ExitCode, text);
+            // beide Ströme nebenher lesen: ein synchrones ReadToEnd wartete ohne Grenze, falls schtasks hängt
+            var outTask = p.StandardOutput.ReadToEndAsync();
+            _ = p.StandardError.ReadToEndAsync();
+            if (!p.WaitForExit(15000))
+            {
+                try { p.Kill(true); } catch { }
+                return (-1, "");
+            }
+            return (p.ExitCode, outTask.Wait(5000) ? outTask.Result : "");
         }
         catch
         {
