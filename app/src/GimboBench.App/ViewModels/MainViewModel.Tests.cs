@@ -502,10 +502,10 @@ public sealed partial class MainViewModel
         ct.ThrowIfCancellationRequested();
         var list = WorldRunner.ToResults(card.Info, r, o);
         list.ForEach(ApplyResult);
-        // die Karte zeigt nur „–“: den Grund als Meldung
-        if (list[0].Error is { } error)
+        // die Reise hat keine eigene Karte, die den Fehler zeigen könnte
+        if (card.IsTour && list[0].Error is { } error)
         {
-            Notice = L.T($"{card.Info.Name} nicht gemessen: ", $"{card.Info.Name} not measured: ") + error;
+            Notice = L.T("Wildwerk nicht gemessen: ", "Wildwerk not measured: ") + error;
             NoticeIsError = !r.Aborted;
         }
         return list;
@@ -515,9 +515,7 @@ public sealed partial class MainViewModel
     private Task RunWorld(WorldCard? card) => card == null || !card.Info.Installed ? Task.CompletedTask : Guard("gpu", card.Info.Name, async ct =>
     {
         await WarmUp(ct, cpu: false, gpu: true);
-        var list = await WorldCore(card, false, ct);
-        // abgebrochen (Esc) oder abgestürzt: nichts gemessen, die Meldung steht schon; ein leerer Lauf verdrängte sonst ein altes Ergebnis
-        if (list.Any(t => t.Error is null)) SaveRun("gpu", list);
+        SaveRun("gpu", await WorldCore(card, false, ct));
     });
 
     private Task<List<TestResult>> ComputeCore(CancellationToken ct, double from, double to)
