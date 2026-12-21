@@ -173,6 +173,12 @@ public class WorldTests
         Assert.Equal(0, WorldRunner.ToResult(w, new WorldRunResult { Seconds = 10, FrameMs = frames, ResX = 1920, ResY = 1080, Upscaler = "TSR" }, new WorldRunOptions()).Score);
         Assert.Equal(0, WorldRunner.ToResult(w, new WorldRunResult { Seconds = 10, FrameMs = frames, ResX = 2560, ResY = 1440, Upscaler = "DLSS" }, new WorldRunOptions()).Score);
         Assert.Equal(0, WorldRunner.ToResult(w, new WorldRunResult { Seconds = 10, FrameMs = frames }, new WorldRunOptions()).Score);
+        // dann sagt die App, warum
+        Assert.Contains("3840", WorldRunner.NoPointsReason(new WorldRunResult { ResX = 3840, ResY = 2160 }, new WorldRunOptions()));
+        Assert.NotNull(WorldRunner.NoPointsReason(new WorldRunResult(), new WorldRunOptions()));
+        Assert.Null(WorldRunner.NoPointsReason(r, new WorldRunOptions()));
+        Assert.Null(WorldRunner.NoPointsReason(new WorldRunResult { ResX = 1920, ResY = 1080 }, new WorldRunOptions { Width = 1920, Height = 1080 }));
+        Assert.Null(WorldRunner.NoPointsReason(new WorldRunResult { Aborted = true }, new WorldRunOptions()));
         // jede Abweichung von der Referenzeinstellung kostet die Punkte
         Assert.False(WorldRunner.IsReference(new WorldRunOptions { Quality = 3 }));
         Assert.False(WorldRunner.IsReference(new WorldRunOptions { Scaling = 67 }));

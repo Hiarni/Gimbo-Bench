@@ -378,6 +378,16 @@ public static class WorldRunner
         try { Running?.Kill(true); } catch { }
     }
 
+    /// <summary>Grund, warum ein Lauf in der Referenzeinstellung trotzdem keine Punkte bekam (null: Punkte gab es oder gar keine Messung).</summary>
+    public static string? NoPointsReason(WorldRunResult r, WorldRunOptions o)
+    {
+        if (r.Error is not null || r.Aborted || !IsReference(o) || r.RenderedAtReference) return null;
+        if (r.ResX <= 0) return L.T("Keine Punkte: diese Fassung der Welt meldet ihre Bildgröße nicht, bitte neu laden.", "No points: this version of the world does not report its resolution, please download it again.");
+        string up = r.Upscaler is null or "" or "TSR" ? "" : " " + r.Upscaler;
+        return L.T($"Keine Punkte: die Welt lief in {r.ResX} × {r.ResY}{up} statt 2560 × 1440 nativ (Vollbild nur mit einem 2560 × 1440-Bildschirm).",
+                   $"No points: the world ran at {r.ResX} × {r.ResY}{up} instead of 2560 × 1440 native (full screen only with a 2560 × 1440 display).");
+    }
+
     /// <summary>Referenzeinstellung. FrameGen zählt nicht: Bildgenerierung braucht einen Hochskalierer, ohne ihn schaltet die Welt sie ab.</summary>
     public static bool IsReference(WorldRunOptions o) => o.Width == 2560 && o.Height == 1440 && o.Quality == 2 && o.Scaling == 100 && o.RayTracing && o.Upscaler == 0
         && o.Zones.Count == 0 && o.Off.Count == 0;

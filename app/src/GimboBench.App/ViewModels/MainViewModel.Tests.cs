@@ -460,7 +460,7 @@ public sealed partial class MainViewModel
     public bool IsReferencePreset => WorldRunner.IsReference(WorldOptions(false));
 
     public string PresetHint => IsReferencePreset
-        ? L.T("Referenzeinstellung: Ergebnisse geben Punkte und sind mit anderen PCs vergleichbar.", "Reference settings: results give points and compare with other PCs.")
+        ? L.T("Referenzeinstellung: Ergebnisse geben Punkte und sind mit anderen PCs vergleichbar. Vollbild nur mit einem 2560 × 1440-Bildschirm, sonst im Fenster.", "Reference settings: results give points and compare with other PCs. Full screen only with a 2560 × 1440 display, otherwise windowed.")
         : L.T("Eigene Einstellung: gemessen werden Bilder/s, Punkte gibt es nur in der Referenzeinstellung (2560 × 1440, Ultra, nativ).",
               "Custom settings: frames per second are measured, points are only given at reference settings (2560 × 1440, Ultra, native).");
 
@@ -507,6 +507,11 @@ public sealed partial class MainViewModel
         {
             Notice = L.T("Wildwerk nicht gemessen: ", "Wildwerk not measured: ") + error;
             NoticeIsError = !r.Aborted;
+        }
+        else if (WorldRunner.NoPointsReason(r, o) is { } why)
+        {
+            Notice = why;
+            NoticeIsError = false;
         }
         return list;
     }
