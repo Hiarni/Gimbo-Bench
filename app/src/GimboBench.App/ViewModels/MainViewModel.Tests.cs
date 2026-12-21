@@ -460,7 +460,7 @@ public sealed partial class MainViewModel
     }
 
     public bool IsReferencePreset => Settings.GpuWidth == 2560 && Settings.GpuHeight == 1440 && Settings.GpuQuality == GpuQuality.Ultra && Settings.GpuScaling == 100
-                                     && Settings.GpuRayTracing && Settings.GpuUpscaler == 0;
+                                     && Settings.GpuRayTracing && Settings.GpuUpscaler == 0 && !Settings.GpuFrameGen;
 
     public string PresetHint => IsReferencePreset
         ? L.T("Referenzeinstellung: Ergebnisse geben Punkte und sind mit anderen PCs vergleichbar.", "Reference settings: results give points and compare with other PCs.")
@@ -476,6 +476,7 @@ public sealed partial class MainViewModel
         Settings.GpuScaling = 100;
         Settings.GpuRayTracing = true;
         Settings.GpuUpscaler = 0;
+        Settings.GpuFrameGen = false;
         SettingsChanged();
         OnPropertyChanged(nameof(GpuResolution));
         OnPropertyChanged(nameof(Settings));
@@ -488,6 +489,7 @@ public sealed partial class MainViewModel
         Quality = reference ? 2 : Settings.GpuQuality switch { GpuQuality.Medium => 0, GpuQuality.High => 1, GpuQuality.Extreme => 3, _ => 2 },
         Scaling = reference ? 100 : Settings.GpuScaling,
         Upscaler = reference ? 0 : Settings.GpuUpscaler,
+        FrameGen = !reference && Settings.GpuFrameGen,
         RayTracing = reference || Settings.GpuRayTracing,
         Fullscreen = Settings.GpuFullscreen,
         Hud = Settings.GpuShowHud,

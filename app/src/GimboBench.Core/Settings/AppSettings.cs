@@ -73,7 +73,8 @@ public sealed class AppSettings
     public GpuQuality GpuQuality { get; set; } = GpuQuality.Ultra;
     public bool GpuShowHud { get; set; } = true;
     public int GpuScaling { get; set; } = 100; // Renderauflösung in Prozent (Hochskalierung)
-    public int GpuUpscaler { get; set; } // 0 = eingebaut (temporal), 1 = DLSS
+    public int GpuUpscaler { get; set; } // 0 = eingebaut (temporal), 1 = DLSS, 2 = FSR, 3 = XeSS
+    public bool GpuFrameGen { get; set; } // Bildgenerierung des gewählten Verfahrens (nicht mit TSR)
     public bool GpuRayTracing { get; set; } = true;
 
     // Arbeitsspeicher
@@ -217,7 +218,7 @@ public sealed class AppSettings
         GpuWidth = Math.Clamp(GpuWidth, 640, 7680);
         GpuHeight = Math.Clamp(GpuHeight, 360, 4320);
         GpuScaling = Math.Clamp(GpuScaling, 33, 100);
-        GpuUpscaler = Math.Clamp(GpuUpscaler, 0, 1);
+        GpuUpscaler = Math.Clamp(GpuUpscaler, 0, 3);
         MemSizeMb = Math.Clamp(MemSizeMb, 256, 16384);
         DiskSizeMb = Math.Clamp(DiskSizeMb, 64, 65536);
         DiskSeconds = Math.Clamp(DiskSeconds, 2, 60);

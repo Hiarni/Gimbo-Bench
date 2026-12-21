@@ -145,8 +145,11 @@ public sealed class WorldRunOptions
     /// <summary>Auflösung, in der gerechnet wird, in Prozent (100 = nativ, darunter wird hochskaliert).</summary>
     public int Scaling { get; init; } = 100;
 
-    /// <summary>Hochskalierung: 0 = eingebaut (temporal), 1 = DLSS (falls vorhanden).</summary>
+    /// <summary>Hochskalierung: 0 = eingebaut (temporal), 1 = DLSS, 2 = FSR, 3 = XeSS. Kann die Karte das Verfahren nicht, läuft TSR.</summary>
     public int Upscaler { get; init; }
+
+    /// <summary>Bildgenerierung des gewählten Verfahrens (DLSS-FG, FSR-FG, XeSS-FG); gemessen werden weiter die berechneten Bilder.</summary>
+    public bool FrameGen { get; init; }
 
     public bool RayTracing { get; init; } = true;
 
@@ -235,6 +238,7 @@ public static class WorldRunner
                 "-GimboScaling=" + o.Scaling.ToString(inv),
                 "-GimboUpscaler=" + o.Upscaler.ToString(inv),
                 "-GimboRT=" + (o.RayTracing ? "1" : "0"),
+                "-GimboFrameGen=" + (o.FrameGen && o.Upscaler > 0 ? "1" : "0"),
                 "-GimboHud=" + (o.Hud ? "1" : "0"),
                 "-GimboLang=" + (o.German ? "de" : "en"),
                 $"-ResX={o.Width}",
@@ -359,7 +363,7 @@ public static class WorldRunner
         try { Running?.Kill(true); } catch { }
     }
 
-    public static bool IsReference(WorldRunOptions o) => o.Width == 2560 && o.Height == 1440 && o.Quality == 2 && o.Scaling == 100 && o.RayTracing && o.Upscaler == 0
+    public static bool IsReference(WorldRunOptions o) => o.Width == 2560 && o.Height == 1440 && o.Quality == 2 && o.Scaling == 100 && o.RayTracing && o.Upscaler == 0 && !o.FrameGen
         && o.Zones.Count == 0 && o.Off.Count == 0;
 
     /// <summary>
