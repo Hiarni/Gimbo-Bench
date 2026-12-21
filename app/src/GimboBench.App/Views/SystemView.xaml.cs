@@ -6,7 +6,6 @@ public partial class SystemView : UserControl
 {
     public SystemView()
     {
-        InitializeComponent();
-        PageLayout.AutoSave(this);
+        InitializeComponent(); // keine Einstellungen auf dieser Seite: kein AutoSave, sonst schriebe jeder Klick die Datei neu
     }
 }

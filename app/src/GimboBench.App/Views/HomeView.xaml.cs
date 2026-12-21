@@ -6,7 +6,6 @@ public partial class HomeView : UserControl
 {
     public HomeView()
     {
-        InitializeComponent();
-        PageLayout.AutoSave(this);
+        InitializeComponent(); // keine Einstellungen auf dieser Seite: kein AutoSave, sonst schriebe jeder Klick die Datei neu
     }
 }
