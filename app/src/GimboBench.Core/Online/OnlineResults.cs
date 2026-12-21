@@ -202,11 +202,9 @@ public static class OnlineResults
             {
                 return ParseRun(await File.ReadAllTextAsync(file, ct));
             }
-            catch (InvalidDataException)
+            catch (Exception ex) when (ex is InvalidDataException or JsonException or IOException or UnauthorizedAccessException)
             {
-            }
-            catch (JsonException)
-            {
+                // kaputt oder gerade gesperrt: neu laden
             }
         }
         Exception? last = null;
@@ -216,8 +214,15 @@ public static class OnlineResults
             {
                 var text = await http.GetStringAsync($"{b}results/{guid:D}.json", ct);
                 var run = ParseRun(text);
-                Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-                await File.WriteAllTextAsync(file, text, ct);
+                try
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+                    await File.WriteAllTextAsync(file, text, ct);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    // nur der Zwischenspeicher fehlt (Ordner gesperrt, Platte voll): das geladene Ergebnis gilt trotzdem
+                }
                 return run;
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
