@@ -140,29 +140,22 @@ public sealed partial class MainViewModel
             OnlineStatus = (L.T($"{Fmt.N0(n)} geteilte Ergebnisse", $"{Fmt.N0(n)} shared results") + (updated.Length > 0 ? L.T(" · Stand ", " · as of ") + updated : ""))
                            + (_online.FromCache ? L.T(" · GitHub gerade nicht erreichbar, gespeicherter Stand", " · GitHub not reachable right now, saved copy") : "");
             OnlineError = _online.FromCache;
-            var shared = new HashSet<string>(_online.Results.Select(e => e.Id), StringComparer.OrdinalIgnoreCase);
-            shared.IntersectWith(Store.Own.Select(r => r.Id.ToString("D")));
+            var own = Store.Own.Select(r => r.Id.ToString("D")).ToList();
             // gesperrte oder beiseitegelegte Ergebnisdatei: es fehlen eigene Läufe, darum nichts austragen (die Datei kann zurückkommen)
             bool partial = Store.ReadOnly || Store.RecoveredFromBadFile;
-            if (!_online.FromCache && !partial) ConfirmGone(shared);
-            shared.ExceptWith(GoneIds); // herausgenommen: die Liste führt es bis zur nächsten Prüfung noch
-            // über GitHub geteilte merken: ist die Liste später aus, darf das Löschen kein Entfernen versprechen
-            var github = _online.Results.Where(e => e.Issue > 0 && shared.Contains(e.Id)).Select(e => e.Id).ToList();
-            if (partial)
+            if (!_online.FromCache && !partial)
             {
-                // nur die Läufe dieser Sitzung geladen: nur dazunehmen, nichts austragen
-                shared.UnionWith(_sharedIds);
-                github = [.. github.Union(Settings.OnlineViaGithub, StringComparer.OrdinalIgnoreCase)];
+                var listedOwn = new HashSet<string>(_online.Results.Select(e => e.Id), StringComparer.OrdinalIgnoreCase);
+                listedOwn.IntersectWith(own);
+                ConfirmGone(listedOwn);
             }
-            // gemerkt wird nur dazu: eine ältere Liste (Zwischenspeicher, Ersatz-Server) darf den Schutz beim Löschen nicht wegnehmen
-            var known = new HashSet<string>(Settings.OnlineShared, StringComparer.OrdinalIgnoreCase);
-            if (!partial) known.IntersectWith(Store.Own.Select(r => r.Id.ToString("D")));
-            known.UnionWith(shared);
-            if (!shared.SetEquals(_sharedIds) || !known.SetEquals(Settings.OnlineShared) || !github.ToHashSet(StringComparer.OrdinalIgnoreCase).SetEquals(Settings.OnlineViaGithub))
+            var (shared, known, github) = OnlineQueue.Bookkeep(_online.Results.Select(e => (e.Id, e.Issue)), own, GoneIds, partial,
+                                                               _sharedIds, Settings.OnlineShared, Settings.OnlineViaGithub);
+            if (!shared.SetEquals(_sharedIds) || !known.SetEquals(Settings.OnlineShared) || !github.SetEquals(Settings.OnlineViaGithub))
             {
                 _sharedIds = shared;
                 Settings.OnlineShared = [.. known];
-                Settings.OnlineViaGithub = github;
+                Settings.OnlineViaGithub = [.. github];
                 Settings.Save();
                 LoadHistory();
             }

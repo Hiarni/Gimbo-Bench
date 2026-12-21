@@ -38,4 +38,35 @@ public class OnlineQueueTests
         Assert.Equal(Id, OnlineQueue.Id(pending[0]));
         Assert.Equal(Now, OnlineQueue.Time(pending[0]));
     }
+
+    private const string A = "aaaaaaaa-0000-0000-0000-000000000001", B = "bbbbbbbb-0000-0000-0000-000000000002", C = "cccccccc-0000-0000-0000-000000000003";
+
+    [Fact]
+    public void BookkeepSharedOnlyOwnAndNotGone()
+    {
+        var (shared, known, github) = OnlineQueue.Bookkeep([(A.ToUpperInvariant(), 0), (B, 7), ("fremd", 3)], [A, B], [B], false, [], [], []);
+        Assert.Equal([A.ToUpperInvariant()], shared);      // fremde Läufe zählen nicht, herausgenommene auch nicht
+        Assert.Contains(A, known);
+        Assert.Empty(github);                               // B ist herausgenommen, also auch nicht „über GitHub“
+    }
+
+    [Fact]
+    public void BookkeepKeepsProtectionFromOlderList()
+    {
+        // eine ältere Liste kennt A nicht mehr: als geteilt gemerkt bleibt es trotzdem (Schutz beim Löschen)
+        var (shared, known, _) = OnlineQueue.Bookkeep([], [A, B], [], false, [A], [A, C], []);
+        Assert.Empty(shared);
+        Assert.Contains(A, known);
+        Assert.DoesNotContain(C, known);                    // lokal gelöscht: fällt weg
+    }
+
+    [Fact]
+    public void BookkeepPartialStoreOnlyAdds()
+    {
+        // Ergebnisdatei unvollständig: nichts austragen, auch nicht, was gerade fehlt
+        var (shared, known, github) = OnlineQueue.Bookkeep([(B, 5)], [B], [], true, [A], [A, C], [A]);
+        Assert.Equal(new HashSet<string> { A, B }, shared);
+        Assert.Equal(new HashSet<string> { A, B, C }, known);
+        Assert.Equal(new HashSet<string> { A, B }, github);
+    }
 }

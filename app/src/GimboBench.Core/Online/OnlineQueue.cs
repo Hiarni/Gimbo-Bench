@@ -39,4 +39,32 @@ public static class OnlineQueue
     /// <summary>Aufgenommen (geteilt) oder seit <see cref="PendingKeep"/> nie aufgenommen: fällt aus der Warteliste.</summary>
     public static bool PendingDone(string entry, IEnumerable<string> shared, DateTime utcNow) =>
         shared.Contains(Id(entry), StringComparer.OrdinalIgnoreCase) || Time(entry) is not { } t || utcNow - t >= PendingKeep;
+
+    /// <summary>
+    /// Nach dem Laden der Online-Liste: welche eigenen Läufe geteilt sind, welche je geteilt waren (Schutz beim Löschen) und welche über GitHub kamen.
+    /// <paramref name="partial"/>: Ergebnisdatei gesperrt oder beiseitegelegt, es fehlen eigene Läufe, darum nur dazunehmen, nichts austragen.
+    /// </summary>
+    public static (HashSet<string> Shared, HashSet<string> Known, HashSet<string> ViaGithub) Bookkeep(
+        IEnumerable<(string Id, int Issue)> listed, IEnumerable<string> own, IEnumerable<string> gone, bool partial,
+        IEnumerable<string> prevShared, IEnumerable<string> prevKnown, IEnumerable<string> prevGithub)
+    {
+        var cmp = StringComparer.OrdinalIgnoreCase;
+        var ownSet = new HashSet<string>(own, cmp);
+        var entries = listed.ToList();
+        var shared = new HashSet<string>(entries.Select(e => e.Id), cmp);
+        shared.IntersectWith(ownSet);
+        shared.ExceptWith(gone); // herausgenommen: die Liste führt es bis zur nächsten Prüfung noch
+        // über GitHub geteilte merken: ist die Liste später aus, darf das Löschen kein Entfernen versprechen
+        var github = new HashSet<string>(entries.Where(e => e.Issue > 0 && shared.Contains(e.Id)).Select(e => e.Id), cmp);
+        if (partial)
+        {
+            shared.UnionWith(prevShared);
+            github.UnionWith(prevGithub);
+        }
+        // gemerkt wird nur dazu: eine ältere Liste (Zwischenspeicher, Ersatz-Server) darf den Schutz beim Löschen nicht wegnehmen
+        var known = new HashSet<string>(prevKnown, cmp);
+        if (!partial) known.IntersectWith(ownSet);
+        known.UnionWith(shared);
+        return (shared, known, github);
+    }
 }
