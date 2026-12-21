@@ -254,7 +254,7 @@ public static class WorldRunner
         t.Metrics.Add(Metric.Of("p99", "99. Perzentil", "99th percentile", r.P99Ms, "ms", false));
         // Punkte nur in der Referenzeinstellung (2560 × 1440, Ultra, nativ), sonst wären sie nicht vergleichbar
         t.Score = t.Error is null && IsReference(o) ? Scoring.PointsFor(world.ReferenceFps, r.AvgFps) : 0;
-        t.Series = [.. r.FrameMs];
+        t.Series = [.. r.FrameMs.Select(v => Math.Round(v, 2))]; // 0,01 ms reicht, siehe ResultStore.Sanitize
         return t;
     }
 }

@@ -210,7 +210,8 @@ public sealed class ResultStore
                 m.En = Cut(m.En, 80);
                 m.Unit = Cut(m.Unit, 20);
             }
-            x.Series = x.Series?.Take(20_000).Where(double.IsFinite).ToList();
+            // auf 0,01 gerundet: volle Doubles (16.666666666666668) machten die Bildzeiten einer Welt rund dreimal so groß
+            x.Series = x.Series?.Take(20_000).Where(double.IsFinite).Select(v => Math.Round(v, 2)).ToList();
             x.SeriesX = x.SeriesX?.Take(20_000).Where(double.IsFinite).ToList();
         }
         r.Setup = (r.Setup ?? []).Take(40).Where(g => g != null).ToList();

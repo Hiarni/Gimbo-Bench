@@ -2,6 +2,7 @@ using System.IO.Compression;
 using System.Text.Json;
 using GimboBench.Core.Bench;
 using GimboBench.Core.Bench.Cpu;
+using GimboBench.Core.Bench.Worlds;
 using GimboBench.Core.LowLevel;
 using GimboBench.Core.Results;
 using GimboBench.Core.SystemInfo;
@@ -266,5 +267,18 @@ public class FixTests
         {
             Directory.Delete(dir, true);
         }
+    }
+
+    [Fact]
+    public void FrameTimesAreStoredRounded()
+    {
+        var ms = Enumerable.Repeat(1000.0 / 60, 10_000).ToList();
+        var t = WorldRunner.ToResult(new WorldInfo { Id = "x" }, new WorldRunResult { FrameMs = ms, Seconds = 166 }, new WorldRunOptions());
+        Assert.All(t.Series!, v => Assert.Equal(16.67, v));
+        // auch ältere Dateien mit vollen Doubles werden beim Laden gekürzt
+        var run = new BenchRun { Tests = [new TestResult { Id = "w", Category = BenchCategory.Gpu, Series = ms }] };
+        Assert.True(ResultStore.Sanitize(run));
+        Assert.Equal(16.67, run.Tests[0].Series![0]);
+        Assert.True(JsonSerializer.Serialize(run.Tests[0].Series).Length < 70_000);
     }
 }
