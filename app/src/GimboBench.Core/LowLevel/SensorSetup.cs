@@ -130,8 +130,9 @@ public static class SensorSetup
         }
     }
 
+    /// <summary>Im Zweifel (Abfrage gescheitert oder hing) ja: dann bleibt die Programme-Kopie, die ein anderes Konto noch nutzen könnte.</summary>
     private static bool OtherUsersTasks() =>
-        Output("schtasks.exe", ["/query", "/fo", "csv", "/nh"]).Text.Contains(@"\Gimbo Bench\", StringComparison.OrdinalIgnoreCase);
+        Output("schtasks.exe", ["/query", "/fo", "csv", "/nh"]) is var (rc, text) && (rc != 0 || text.Contains(@"\Gimbo Bench\", StringComparison.OrdinalIgnoreCase));
 
     private static void StopRunningHelpers()
     {
@@ -219,7 +220,8 @@ public static class SensorSetup
                 try { p.Kill(true); } catch { }
                 return (-1, "");
             }
-            return (p.ExitCode, outTask.Wait(5000) ? outTask.Result : "");
+            // ohne vollständige Ausgabe kein Erfolg melden: eine leere Liste hieße sonst „keine Aufgaben“
+            return outTask.Wait(5000) ? (p.ExitCode, outTask.Result) : (-1, "");
         }
         catch
         {
