@@ -491,8 +491,15 @@ public sealed partial class MainViewModel
             var o = WorldOptions(reference);
             var r = await WorldRunner.RunAsync(card.Info, o, ct);
             ct.ThrowIfCancellationRequested();
+            // Esc in der Welt beendet den ganzen Test wie der Abbrechen-Knopf: nichts speichern, sonst verdrängte ein leerer Lauf ältere
+            if (r.Aborted && r.Error is null) throw new OperationCanceledException();
             var t = WorldRunner.ToResult(card.Info, r, o);
             ApplyResult(t);
+            if (t.Error is not null)
+            {
+                Notice = card.Info.Name + ": " + t.Error;
+                NoticeIsError = true;
+            }
             return t;
         }
         finally
@@ -506,6 +513,8 @@ public sealed partial class MainViewModel
     {
         await WarmUp(ct, cpu: false, gpu: true);
         var t = await WorldCore(card, false, ct);
+        // abgestürzt: Guard meldet den Grund, ein Lauf ohne Messwert wird nicht gespeichert
+        if (t.Error is not null) throw new InvalidOperationException(card.Info.Name + ": " + t.Error);
         SaveRun("gpu", [t]);
     });
 
