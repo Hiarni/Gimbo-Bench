@@ -51,7 +51,17 @@
                     </DockPanel>
                     <DockPanel Margin="0,12,0,0">
                         <ui:ProgressRing DockPanel.Dock="Right" Width="16" Height="16" IsIndeterminate="True" Visibility="{Binding OnlineBusy, Converter={StaticResource Vis}}" />
-                        <TextBlock Style="{StaticResource Muted}" FontSize="12" Text="{Binding OnlineStatus}" TextWrapping="Wrap" TextTrimming="None" />
+                        <TextBlock FontSize="12" Text="{Binding OnlineStatus}" TextWrapping="Wrap" TextTrimming="None">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource Muted}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding OnlineError}" Value="True">
+                                            <Setter Property="Foreground" Value="{StaticResource WarnBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
                     </DockPanel>
                     <TextBlock Margin="0,4,0,0" Style="{StaticResource Body}" FontSize="12.5" Foreground="{StaticResource Text2}" Text="{Binding OnlineMyRank}" Visibility="{Binding OnlineMyRank, Converter={StaticResource Vis}}" />
                 </StackPanel>

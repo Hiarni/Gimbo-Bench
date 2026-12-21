@@ -124,7 +124,17 @@
                                 <Button Margin="0,0,8,0" Command="{Binding SetupHelperCommand}" IsEnabled="{Binding HelperLocked, Converter={StaticResource Not}}" Style="{StaticResource Ghost}" Content="{local:T 'Auffrischen', 'Refresh'}" Visibility="{Binding HelperOutdated, Converter={StaticResource Vis}}" />
                                 <Button Command="{Binding RemoveHelperCommand}" IsEnabled="{Binding HelperLocked, Converter={StaticResource Not}}" Style="{StaticResource Ghost}" Content="{local:T 'Entfernen', 'Remove'}" Visibility="{Binding HelperInstalled, Converter={StaticResource Vis}}" />
                             </StackPanel>
-                            <TextBlock Margin="0,6,0,0" HorizontalAlignment="Right" Style="{StaticResource Muted}" FontSize="11.5" Text="{Binding HelperStatus}" />
+                            <TextBlock Margin="0,6,0,0" HorizontalAlignment="Right" FontSize="11.5" Text="{Binding HelperStatus}">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource Muted}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding HelperStatusIsError}" Value="True">
+                                                <Setter Property="Foreground" Value="{StaticResource WarnBrush}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
                         </StackPanel>
                     </c:SettingCard>
                 </c:SettingGroup>

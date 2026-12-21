@@ -121,7 +121,17 @@
                         <TextBlock Margin="0,4,0,4" Style="{StaticResource H2}" FontSize="18" Text="{local:T 'Timings, Fabric-Takt, Spannungen und SPD', 'Timings, fabric clock, voltages and SPD'}" />
                         <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" TextTrimming="None" Text="{local:T 'Holt alle Speicher-Timings, FCLK, UCLK und MCLK, Kern-, SoC-, VDDP- und VDDG-Spannung, die Grenzen PPT, TDC und EDC sowie die Daten der Speichermodule (Chips, Herstellung, XMP, EXPO) direkt aus Prozessor und Modulen. Es wird nur gelesen, nichts verstellt. Dafür braucht es den freien Treiber PawnIO; mit erteilter Freigabe geht es ohne Rückfrage, sonst fragt Windows jedes Mal nach Administratorrechten.', 'Fetches every memory timing, FCLK, UCLK and MCLK, core, SoC, VDDP and VDDG voltage, the PPT, TDC and EDC limits and the memory module data (chips, manufacture, XMP, EXPO) straight from the processor and modules. It only reads, nothing is changed. This needs the free PawnIO driver; with the permission granted it runs without asking, otherwise Windows asks for administrator rights every time.'}" />
                         <TextBlock Margin="0,8,0,0" Style="{StaticResource Muted}" TextWrapping="Wrap" TextTrimming="None" Text="{local:T 'PawnIO ist nicht installiert. Nach der Installation hier auslesen.', 'PawnIO is not installed. Read here after installing it.'}" Foreground="{StaticResource WarnBrush}" Visibility="{Binding PawnIoMissing, Converter={StaticResource Vis}}" />
-                        <TextBlock Margin="0,8,0,0" Style="{StaticResource Muted}" TextWrapping="Wrap" TextTrimming="None" Text="{Binding LowLevelStatus}" />
+                        <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" TextTrimming="None" Text="{Binding LowLevelStatus}">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource Muted}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding LowLevelStatusIsError}" Value="True">
+                                            <Setter Property="Foreground" Value="{StaticResource WarnBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
                     </StackPanel>
                 </DockPanel>
             </Border>
