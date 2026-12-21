@@ -51,6 +51,10 @@ public static partial class AppUpdate
         };
     }
 
+    /// <summary>Meint der Versionstext (etwa „2.0.0-rc1“ aus der App) dieses Release? Über Nummer und Stufe, die Texte selbst weichen ab („-rc1“ ↔ „-rc“).</summary>
+    public static bool SameRelease(string? text, AppRelease r) =>
+        ParseVersion(text) is { } v && v == Norm(r.Version) && ParseStage(text) == r.Stage;
+
     public static string StageSuffix(int stage) => stage switch
     {
         Alpha => "-alpha",

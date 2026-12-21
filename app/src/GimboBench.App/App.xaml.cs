@@ -364,7 +364,7 @@ public partial class App : Application
             _vm.UpdateStatus = L.T($"Neue Version {_release.VersionText} verfügbar.", $"New version {_release.VersionText} available.");
             _vm.UpdateNotesTitle = L.T($"Neuerungen in {_release.VersionText}", $"What's new in {_release.VersionText}");
             _vm.UpdatePoints = _release.Points ?? [];
-            bool skipped = string.Equals(_release.VersionText, _settings.SkippedUpdate, StringComparison.OrdinalIgnoreCase);
+            bool skipped = AppUpdate.SameRelease(_settings.SkippedUpdate, _release);
             if (_settings.Updates == UpdateMode.Automatic && !manual && !_vm.IsBusy && !skipped && AppUpdate.CanWrite(ExePath))
             {
                 await InstallUpdateAsync();

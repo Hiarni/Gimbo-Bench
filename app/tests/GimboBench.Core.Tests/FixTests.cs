@@ -302,4 +302,15 @@ public class FixTests
         Assert.True(run.MainScore > 0);
         Assert.Equal(0, new BenchRun { Kind = "gpu" }.MainScore);
     }
+
+    [Fact]
+    public void SkippedUpdateMatchesPrereleases()
+    {
+        var rc = new AppRelease(new Version(2, 0, 0), Stage: AppUpdate.Rc);
+        Assert.True(AppUpdate.SameRelease("2.0.0-rc1", rc));                    // App schreibt „-rc1“, das Release heißt „2.0.0-rc“
+        Assert.False(AppUpdate.SameRelease("2.0.0", rc));
+        Assert.False(AppUpdate.SameRelease("", rc));
+        Assert.True(AppUpdate.SameRelease("1.9.7", new AppRelease(new Version(1, 9, 7))));
+        Assert.False(AppUpdate.SameRelease("1.9.6", new AppRelease(new Version(1, 9, 7))));
+    }
 }
