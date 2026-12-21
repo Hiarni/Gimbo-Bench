@@ -73,6 +73,28 @@ public class ScoringTests
     }
 
     [Fact]
+    public void BrieflyLockedSettingsStillLoad()
+    {
+        var keep = AppSettings.Folder;
+        AppSettings.Folder = Path.Combine(Path.GetTempPath(), "gimbo-test-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            Directory.CreateDirectory(AppSettings.Folder);
+            File.WriteAllText(AppSettings.FilePath, "{ \"CpuSeconds\": 42 }");
+            var lockFile = new FileStream(AppSettings.FilePath, FileMode.Open, FileAccess.Read, FileShare.None);
+            _ = Task.Delay(400).ContinueWith(_ => lockFile.Dispose());
+            var s = AppSettings.Load();
+            Assert.False(s.LoadFailed);
+            Assert.Equal(42, s.CpuSeconds);
+        }
+        finally
+        {
+            try { Directory.Delete(AppSettings.Folder, true); } catch { }
+            AppSettings.Folder = keep;
+        }
+    }
+
+    [Fact]
     public void BrokenSettingsKeepKeyAndRemovalQueue()
     {
         var keep = AppSettings.Folder;

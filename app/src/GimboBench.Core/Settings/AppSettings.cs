@@ -164,7 +164,7 @@ public sealed class AppSettings
         try
         {
             if (!File.Exists(FilePath)) return new AppSettings { CpuLimitRaised = true };
-            text = File.ReadAllText(FilePath);
+            text = ReadWithRetry(FilePath);
         }
         catch
         {
@@ -194,6 +194,22 @@ public sealed class AppSettings
             catch
             {
                 return new AppSettings { LoadFailed = true, CpuLimitRaised = true };
+            }
+        }
+    }
+
+    /// <summary>Sicherung oder Virenscanner halten die Datei oft nur kurz: sonst bliebe die ganze Sitzung bei Standardwerten, ohne zu speichern.</summary>
+    private static string ReadWithRetry(string file, int attempts = 6)
+    {
+        for (int i = 1; ; i++)
+        {
+            try
+            {
+                return File.ReadAllText(file);
+            }
+            catch (Exception ex) when (i < attempts && ex is IOException or UnauthorizedAccessException)
+            {
+                Thread.Sleep(150 * i);
             }
         }
     }
