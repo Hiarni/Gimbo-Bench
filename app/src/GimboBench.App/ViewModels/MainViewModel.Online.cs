@@ -357,6 +357,7 @@ public sealed partial class MainViewModel
               ?? ownRuns.FirstOrDefault(h => h.Kind == "all" && Full(h))
               ?? ownRuns.FirstOrDefault(h => h.Kind == e.Kind)
               ?? ownRuns.FirstOrDefault(h => h.Kind == "all")
+              ?? ownRuns.FirstOrDefault(h => Page == "online" && h.Kind == OnlineArea && Full(h)) // Online unter „Prozessor“: der Prozessor-Lauf, nicht der neueste vom Laufwerk
               ?? ownRuns.FirstOrDefault();
         if (mine == null)
         {
