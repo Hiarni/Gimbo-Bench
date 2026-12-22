@@ -298,6 +298,9 @@ public sealed partial class MainViewModel
     /// <summary>Während die Liste neu gefüllt wird: die Wahl nicht speichern, sonst überschriebe ein gerade fehlendes USB-Laufwerk sie mit dem Systemlaufwerk.</summary>
     private bool _loadingDrives;
 
+    /// <summary>Erst nach dem Lesen der Hardware beim Start: vorher wartete die Laufwerksanzeige im Fenster-Thread auf sie.</summary>
+    private bool _drivesLoaded;
+
     partial void OnDriveIndexChanged(int value)
     {
         if (_loadingDrives)
@@ -324,7 +327,7 @@ public sealed partial class MainViewModel
     }
 
     /// <summary>Laufwerke im Hintergrund lesen: ein schlafendes USB-Laufwerk hielte sonst das Fenster an, bis es angelaufen ist.</summary>
-    private async Task LoadDrivesAsync()
+    private async Task LoadDrivesAsync(bool refresh = false)
     {
         var drives = await Task.Run(() => DiskBench.Drives().Select(d =>
         {
@@ -337,6 +340,8 @@ public sealed partial class MainViewModel
                 return (Root: d.Name, Label: d.Name);
             }
         }).ToList());
+        // inzwischen gestartet: die Messung liest die Wahl erst später, sie darf sich darunter nicht ändern
+        if (refresh && !CanStart) return;
         _loadingDrives = true;
         try
         {

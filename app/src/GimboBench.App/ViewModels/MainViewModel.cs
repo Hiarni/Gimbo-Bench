@@ -71,6 +71,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         Categories[3].Hardware = (m.Disks.FirstOrDefault(d => d.Letters.Contains(sys, StringComparison.OrdinalIgnoreCase)) ?? m.Disks.FirstOrDefault())?.Model ?? "";
         if (!Demo) _ = Task.Run(Core.Bench.Disk.DiskBench.RemoveAllLeftovers);
         await LoadDrivesAsync();
+        _drivesLoaded = true;
         LoadGpuAdapters();
         LoadWorlds();
         if (!Demo)
@@ -93,7 +94,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         if (value == "results" && SelectedRun == null && History.Count > 0) SelectedRun = History[0];
         if (value == "online") _ = EnsureOnline();
         // eingesteckte oder entfernte USB-Laufwerke und der freie Platz: nicht nur der Stand vom Start
-        if (value is "disk" or "stress" && CanStart && !Demo) _ = LoadDrivesAsync();
+        if (value is "disk" or "stress" && _drivesLoaded && CanStart && !Demo) _ = LoadDrivesAsync(refresh: true);
     }
 
     [RelayCommand]
