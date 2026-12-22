@@ -84,4 +84,14 @@ public class SignatureTests
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => AppUpdate.PrepareAsync(new HttpClient(), r, Path.Combine(Path.GetTempPath(), "gimbo-sig-test.exe")));
         Assert.Contains(L.T("Signatur", "signature"), ex.Message);
     }
+
+    [Fact]
+    public void RollBackOnlyForThisVersionWithTheOldOneThere()
+    {
+        Assert.True(AppUpdate.ShouldRollBack("1.9.8\r\n", "1.9.8", oldExists: true));
+        // Markierung einer anderen Version (danach von Hand ersetzt) oder alte EXE schon weg: nichts zurücknehmen
+        Assert.False(AppUpdate.ShouldRollBack("1.9.7", "1.9.8", oldExists: true));
+        Assert.False(AppUpdate.ShouldRollBack("1.9.8", "1.9.8", oldExists: false));
+        Assert.False(AppUpdate.ShouldRollBack(null, "1.9.8", oldExists: true));
+    }
 }

@@ -224,6 +224,11 @@ public static partial class AppUpdate
         found.Where(r => r is not null && IsNewer(r.Version, r.Stage, current, currentStage))
              .OrderByDescending(r => r!.Version).ThenByDescending(r => r!.Stage).FirstOrDefault();
 
+    /// <summary>Stand beim Start noch die Markierung dieser Version (sie wird erst nach gelesener Hardware gelöscht) und liegt die vorige daneben:
+    /// der letzte Start ist abgestürzt, zurück zur vorigen.</summary>
+    public static bool ShouldRollBack(string? mark, string appVersion, bool oldExists) =>
+        oldExists && mark is not null && mark.Trim() == appVersion;
+
     public static async Task<string> PrepareAsync(HttpClient? http, AppRelease release, string exePath, IProgress<double>? progress = null, CancellationToken ct = default)
     {
         if (release.Unsigned)

@@ -160,6 +160,8 @@ public partial class App : Application
     {
         if (_exitingAfterFailure) return;
         _exitingAfterFailure = true;
+        // nicht bestätigen: das Beenden schließt das Fenster, und ExitApp hielte den Start sonst für gelungen und löschte die alte EXE
+        _unconfirmed = false;
         // gleich nach einem Update: zur vorigen Version zurück, sonst bliebe nur eine EXE, die nie startet und nie wieder nach Updates sucht
         bool back = _afterUpdate && File.Exists(ExePath + ".old");
         if (back)
@@ -173,14 +175,19 @@ public partial class App : Application
         }
         catch { }
         try { _tray?.Dispose(); } catch { }
+        if (back) RestartPrevious(MainViewModel.AppVersion);
         _single?.Dispose();
         _single = null;
-        // erst nach dem Freigeben der Einzelinstanz: die vorige Version wartet mit --nach-update höchstens 15 s darauf
-        if (back)
-        {
-            try { Process.Start(new ProcessStartInfo(ExePath, $"--nach-update --update-zurueck {MainViewModel.AppVersion}") { UseShellExecute = false }); } catch { }
-        }
         Shutdown(1);
+    }
+
+    /// <summary>Vorige Version starten; sie markiert <paramref name="failed"/> als übersprungen. Erst nach dem Freigeben der Einzelinstanz:
+    /// die vorige Version wartet mit --nach-update höchstens 15 s darauf.</summary>
+    private void RestartPrevious(string failed)
+    {
+        _single?.Dispose();
+        _single = null;
+        try { Process.Start(new ProcessStartInfo(ExePath, $"--nach-update --update-zurueck {failed}") { UseShellExecute = false }); } catch { }
     }
 
     /// <summary>
@@ -211,15 +218,12 @@ public partial class App : Application
             return false;
         }
         if (!File.Exists(StartMark)) return false;
-        string version = "";
-        try { version = File.ReadAllText(StartMark).Trim(); } catch { }
+        string? mark = null;
+        try { mark = File.ReadAllText(StartMark); } catch { }
         try { File.Delete(StartMark); } catch { }
-        // nur diese Version, und nur solange die vorige noch daliegt
-        if (version != MainViewModel.AppVersion || !File.Exists(ExePath + ".old")) return false;
+        if (!AppUpdate.ShouldRollBack(mark, MainViewModel.AppVersion, File.Exists(ExePath + ".old"))) return false;
         try { AppUpdate.Unswap(ExePath); } catch { return false; }
-        _single?.Dispose();
-        _single = null;
-        try { Process.Start(new ProcessStartInfo(ExePath, $"--nach-update --update-zurueck {version}") { UseShellExecute = false }); } catch { }
+        RestartPrevious(MainViewModel.AppVersion);
         Shutdown(1);
         return true;
     }
@@ -479,19 +483,12 @@ public partial class App : Application
             {
                 await InstallUpdateAsync(fresh: false); // eben gesucht: kein zweiter Abruf, der still scheitern könnte
                 // gescheitert: sagen, warum, statt still auf der alten Version zu bleiben (verschoben wegen eines Tests ist kein Fehler)
-                if (_installFailed && !_exiting)
-                {
-                    _vm.Notice = _vm.UpdateStatus + L.T(" Einstellungen → Update.", " Settings → Update.");
-                    _vm.NoticeIsError = true;
-                }
+                if (_installFailed && !_exiting) Announce(_vm.UpdateStatus + L.T(" Einstellungen → Update.", " Settings → Update."), error: true);
                 return;
             }
             // eine zurückgenommene Version nicht wieder anpreisen: wer dem Hinweis folgt, landet in derselben Rücknahme
             if (!manual && !skipped)
-            {
-                _vm.Notice = L.T($"Gimbo Bench {_release.VersionText} ist da. Einstellungen → Update.", $"Gimbo Bench {_release.VersionText} is available. Settings → Update.");
-                _vm.NoticeIsError = false;
-            }
+                Announce(L.T($"Gimbo Bench {_release.VersionText} ist da. Einstellungen → Update.", $"Gimbo Bench {_release.VersionText} is available. Settings → Update."), error: false);
         }
         catch (Exception ex)
         {
@@ -500,6 +497,18 @@ public partial class App : Application
     }
 
     private bool _installing;
+
+    /// <summary>Update-Hinweis zeigen, ohne eine stehende Warnung (results.json gesperrt, Einstellungen unlesbar) zu verdrängen.</summary>
+    private void Announce(string text, bool error)
+    {
+        if (_vm!.NoticeIsError && _vm.Notice.Length > 0)
+        {
+            if (!_vm.Notice.Contains(text)) _vm.Notice += " " + text;
+            return;
+        }
+        _vm.Notice = text;
+        _vm.NoticeIsError = error;
+    }
 
     /// <param name="fresh">Vorher neu suchen (Knopf „Jetzt aktualisieren“: das letzte Ergebnis kann Stunden alt sein).</param>
     private async Task InstallUpdateAsync(bool fresh)
@@ -517,6 +526,8 @@ public partial class App : Application
         {
             _release = null;
             await CheckUpdateAsync(true);
+            // während des Suchens hat die automatische Suche schon begonnen: zwei Updates schrieben in dieselbe .new
+            if (_installing || _exiting) return;
         }
         var release = _release;
         if (release == null) return;
