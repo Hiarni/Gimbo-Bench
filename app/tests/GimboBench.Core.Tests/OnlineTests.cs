@@ -259,6 +259,29 @@ public class OnlineTests
     }
 
     [Fact]
+    public async Task AnOlderListFromTheMirrorDoesNotReplaceANewerOne()
+    {
+        var keep = AppSettings.Folder;
+        AppSettings.Folder = Path.Combine(Path.GetTempPath(), "gimbo-test-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var cache = Path.Combine(OnlineResults.CacheFolder, "index.json");
+            Directory.CreateDirectory(OnlineResults.CacheFolder);
+            File.WriteAllText(cache, "{\"v\":1,\"updated\":\"2026-12-20T10:00:00Z\",\"results\":[]}");
+            File.SetLastWriteTimeUtc(cache, DateTime.UtcNow.AddDays(-1)); // abgelaufen: lädt neu
+            using var http = new HttpClient(new Answer(System.Net.HttpStatusCode.OK, "{\"v\":1,\"updated\":\"2026-12-20T08:00:00Z\",\"results\":[]}"));
+            var index = await OnlineResults.LoadIndexAsync(http, false);
+            Assert.Equal("2026-12-20T10:00:00Z", index.Updated);
+            Assert.Contains("10:00:00", File.ReadAllText(cache));
+        }
+        finally
+        {
+            try { Directory.Delete(AppSettings.Folder, true); } catch { }
+            AppSettings.Folder = keep;
+        }
+    }
+
+    [Fact]
     public async Task ABlockPageDoesNotCountAsAnswerOfTheService()
     {
         async Task<ShareException?> Post(System.Net.HttpStatusCode s, string body)

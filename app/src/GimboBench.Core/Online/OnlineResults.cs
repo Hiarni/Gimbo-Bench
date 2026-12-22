@@ -126,6 +126,8 @@ public static class OnlineResults
             {
                 var text = await http.GetStringAsync(b + "index.json", ct);
                 var index = ParseIndex(text);
+                // der Spiegel (jsDelivr) kann Stunden hinterher sein: einen neueren Stand nicht durch einen älteren ersetzen (ISO-Zeit, ordinal vergleichbar)
+                if (cached != null && string.CompareOrdinal(cached.Updated, index.Updated) > 0) return cached;
                 try
                 {
                     Directory.CreateDirectory(CacheFolder);
