@@ -108,9 +108,11 @@ public static class TimedRunner
 }
 
 /// <summary>Arbeiter aus einer Funktion (für einfache Tests ohne eigenen Zustand zum Aufräumen).</summary>
-public sealed class FuncWorker(Func<double> step, Action? dispose = null) : IWorker
+public sealed class FuncWorker(Func<double> step) : IWorker
 {
     public double Step() => step();
 
-    public void Dispose() => dispose?.Invoke();
+    public void Dispose()
+    {
+    }
 }

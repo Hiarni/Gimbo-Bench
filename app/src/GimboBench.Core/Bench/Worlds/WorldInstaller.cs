@@ -11,7 +11,7 @@ namespace GimboBench.Core.Bench.Worlds;
 /// Ein ladbares Weltpaket. Die Prüfsumme steht fest in der App (nicht nur als .sha256 neben der ZIP): wer den Webserver übernimmt,
 /// kann sonst ZIP und Prüfsumme gemeinsam tauschen, und die Welt ist ein Programm, das gestartet wird.
 /// </summary>
-public sealed record WorldPackage(string Id, string Name, string Version, string Url, long Size, long Unpacked, string Sha256, string Folder)
+public sealed record WorldPackage(string Id, string Version, string Url, long Size, long Unpacked, string Sha256, string Folder)
 {
     public string FileName => $"{Folder}-{Version}.zip";
 }
@@ -26,11 +26,9 @@ public sealed record WorldInstallStatus(WorldInstallStep Step, long Done, long T
 public static class WorldInstaller
 {
     /// <summary>Wildwerk 1.0.0: 7,64 GB, gespeichert ohne Kompression, oben der Ordner „Wildwerk“.</summary>
-    public static readonly WorldPackage Wildwerk = new("weltenreise", "Wildwerk", "1.0.0",
+    public static readonly WorldPackage Wildwerk = new("weltenreise", "1.0.0",
         "https://www.hiarni.com/Wildwerk-1.0.0.zip", 7_643_751_567, 7_643_740_405,
         "18a93a1516fa689f4024f36a6bf2ab5d9046c41768b1a94f72cc0c1293a5e813", "Wildwerk");
-
-    public static IReadOnlyList<WorldPackage> All { get; } = [Wildwerk];
 
     /// <summary>Gleichzeitige Verbindungen. Der Webhoster sperrt eine Adresse ab 300 Verbindungen je Minute: wenige Teile, wenige Wiederholungen mit Pause.</summary>
     public const int Parts = 4;

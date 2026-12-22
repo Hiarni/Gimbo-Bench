@@ -238,7 +238,7 @@ public sealed partial class MainViewModel
         var bench = new CpuBench
         {
             Seconds = Settings.CpuSeconds,
-            Threads = Settings.CpuThreads > 0 ? Settings.CpuThreads : Environment.ProcessorCount,
+            Threads = Environment.ProcessorCount,
             Single = Settings.CpuSingle,
             Multi = Settings.CpuMulti,
             RenderView = pt => _ui.BeginInvoke(() => SetTracer(pt)),

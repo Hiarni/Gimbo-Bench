@@ -434,7 +434,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             }
             for (int i = 0; i < load.Length; i++) CoreTiles.Add(new CoreTile(i, pref.Contains(i)));
             OnPropertyChanged(nameof(HasCores));
-            OnPropertyChanged(nameof(HasPreferredCores));
             OnPropertyChanged(nameof(PreferredCoresNote));
             OnPropertyChanged(nameof(CoresTitle));
         }
@@ -876,7 +875,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             Settings.Language = (UiLanguage)value;
             SettingsChanged();
             OnPropertyChanged();
-            OnPropertyChanged(nameof(RestartNeeded));
             OnPropertyChanged(nameof(RestartHint));
         }
     }

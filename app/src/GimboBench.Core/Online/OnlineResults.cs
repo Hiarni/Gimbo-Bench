@@ -476,5 +476,6 @@ public static class OnlineResults
             .ToList();
     }
 
-    private static string Short(string name) => Regex.Replace(name, @"\((R|TM)\)|®|™|\s+\d+-Core Processor|\s+Processor|\s+CPU\b.*$", "").Trim();
+    /// <summary>Prozessor- und Grafikname ohne Markenzeichen und Zusätze.</summary>
+    public static string Short(string name) => Regex.Replace(name, @"\((R|TM)\)|®|™|\s+\d+-Core Processor|\s+Processor|\s+CPU\b.*$", "").Trim();
 }

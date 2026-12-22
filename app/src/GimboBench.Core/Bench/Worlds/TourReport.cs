@@ -13,7 +13,7 @@ public sealed record TourZone(string Name, string Color, double Score, double[] 
 public sealed record TourStats(int Frames, double Seconds, double AvgFps, double Low1Fps, double Low01Fps, double P50Ms, double P90Ms, double P99Ms, double MaxMs, int Stutters);
 
 /// <summary>Eine Szene einer Zone, Start und Ende in Sekunden ab Beginn der Zone.</summary>
-public sealed record TourSceneRow(int Zone, string Scene, double Start, double End, TourStats Stats);
+public sealed record TourSceneRow(int Zone, string Scene, double Start, TourStats Stats);
 
 /// <summary>Ein Ruckler: Bild (über die ganze Reise gezählt), Zone, Szene, Zeitpunkt (gesamt und in der Zone), Bildzeit und wie viel länger als üblich.</summary>
 public sealed record TourStutter(int Frame, int Zone, string Scene, double Time, double ZoneTime, double Ms, double Factor);
@@ -143,7 +143,6 @@ public sealed class TourReport
             if (zone >= 0 && z != zone) continue;
             var zd = Zones[z];
             var times = _zoneTime.AsSpan(ZoneStart[z], zd.Ms.Length).ToArray();
-            double end = zd.Ms.Sum() / 1000;
             var scenes = zd.Scenes.OrderBy(s => s.Start).ToArray();
             if (scenes.Length == 0) scenes = [(0, L.T("ganze Zone", "whole zone"))];
             for (int k = 0; k < scenes.Length; k++)
@@ -152,7 +151,7 @@ public sealed class TourReport
                 var ms = new List<double>();
                 for (int i = 0; i < times.Length; i++)
                     if (times[i] >= a && times[i] < b) ms.Add(zd.Ms[i]);
-                rows.Add(new TourSceneRow(z, scenes[k].Name, a, Math.Min(b, end), StatsOf(ms, Median[z])));
+                rows.Add(new TourSceneRow(z, scenes[k].Name, a, StatsOf(ms, Median[z])));
             }
         }
         return rows;

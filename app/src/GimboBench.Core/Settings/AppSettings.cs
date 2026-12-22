@@ -58,7 +58,6 @@ public sealed class AppSettings
     public string SkippedUpdate { get; set; } = "";
 
     public int CpuSeconds { get; set; } = 10;
-    public int CpuThreads { get; set; } // 0 = alle logischen Prozessoren
     public bool CpuSingle { get; set; } = true;
     public bool CpuMulti { get; set; } = true;
 
@@ -223,7 +222,6 @@ public sealed class AppSettings
     public void Clamp()
     {
         CpuSeconds = Math.Clamp(CpuSeconds, 3, 120);
-        CpuThreads = Math.Clamp(CpuThreads, 0, 1024);
         WarmupSeconds = Math.Clamp(WarmupSeconds, 0, 120);
         GpuWidth = Math.Clamp(GpuWidth, 640, 7680);
         GpuHeight = Math.Clamp(GpuHeight, 360, 4320);

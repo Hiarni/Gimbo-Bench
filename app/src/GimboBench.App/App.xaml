@@ -49,10 +49,6 @@
                 <GradientStop Offset="0" Color="#8E99B0" />
                 <GradientStop Offset="1" Color="#D5DAE4" />
             </LinearGradientBrush>
-            <LinearGradientBrush x:Key="AccentGradDiag" StartPoint="0,0" EndPoint="1,1">
-                <GradientStop Offset="0" Color="#8E99B0" />
-                <GradientStop Offset="1" Color="#D5DAE4" />
-            </LinearGradientBrush>
             <SolidColorBrush x:Key="GoFill" Color="#E4E8F0" />
             <SolidColorBrush x:Key="GoText" Color="#111520" />
             <SolidColorBrush x:Key="SelectFill" Color="#2A3142" />

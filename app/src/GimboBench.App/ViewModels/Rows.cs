@@ -45,7 +45,6 @@ public sealed partial class TestRow : ObservableObject
     public string ValueText => Value > 0 ? Fmt.Sig(Value) : "–";
     public string ScoreText => Fmt.Score(Score);
     public double Fraction => Math.Clamp(Score / (Scoring.Base * 2), 0, 1);
-    public bool HasValue => Value > 0;
     public bool HasError => Error.Length > 0;
 
     /// <summary>Veränderung zum letzten Lauf in Prozent (z. B. „+4 %“).</summary>
@@ -65,7 +64,6 @@ public sealed partial class TestRow : ObservableObject
     partial void OnValueChanged(double value)
     {
         OnPropertyChanged(nameof(ValueText));
-        OnPropertyChanged(nameof(HasValue));
     }
 
     partial void OnScoreChanged(double value)

@@ -99,7 +99,7 @@ public static class TourMath
 
     public static TourResult Build(IReadOnlyList<TourInput> inputs, string settings, DateTime when, bool example, string system = "", string version = "")
     {
-        double geo = inputs.Any(x => x.Score > 0) ? Math.Exp(inputs.Where(x => x.Score > 0).Average(x => Math.Log(x.Score))) : 0;
+        double geo = Scoring.GeoMean(inputs.Select(x => x.Score));
         var report = new TourReport([.. inputs.Select(x => new TourZone(x.World.Name, Hex(x.World.Accent), x.Score, x.Ms, x.Scenes))], settings, when, geo, system, version);
         var parts = new List<TourPart>();
         var all = new List<double>();

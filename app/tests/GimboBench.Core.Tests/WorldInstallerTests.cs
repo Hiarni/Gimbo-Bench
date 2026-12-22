@@ -39,7 +39,7 @@ public class WorldInstallerTests : IDisposable
         }
         var sha = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(zip))).ToLowerInvariant();
         var len = new FileInfo(zip).Length;
-        return (zip, new WorldPackage(id, "Probe", "1.0.0", "https://example.invalid/Probe.zip", len, len, sha, folder));
+        return (zip, new WorldPackage(id, "1.0.0", "https://example.invalid/Probe.zip", len, len, sha, folder));
     }
 
     [Fact]
