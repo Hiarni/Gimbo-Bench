@@ -107,14 +107,14 @@ public static class WorldCatalog
     /// <summary>Harmlose Kennung: nur Kleinbuchstaben, Ziffern und Bindestrich (landet in Pfaden und auf der Befehlszeile der Welt).</summary>
     public static bool SafeId(string? id) => id is not null && System.Text.RegularExpressions.Regex.IsMatch(id, "^[a-z0-9-]{1,40}$");
 
-    /// <summary>
-    /// Nur Welten, deren Kennung harmlos ist (sie steht in den Startparametern) und deren Programm und Vorschaubild im eigenen Ordner liegen
-    /// (sonst startete eine Beschreibung ein beliebiges Programm oder lüde ein Bild von einer Netzwerkadresse).
-    /// </summary>
     /// <summary>Liegt path in dir (nicht dir selbst)? Eine Regel für Programm, Entpacken und Entfernen.</summary>
     internal static bool IsInside(string dir, string path) =>
         Path.GetFullPath(path).StartsWith(Path.GetFullPath(dir).TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// Nur Welten, deren Kennung harmlos ist (sie steht in den Startparametern) und deren Programm und Vorschaubild im eigenen Ordner liegen
+    /// (sonst startete eine Beschreibung ein beliebiges Programm oder lüde ein Bild von einer Netzwerkadresse).
+    /// </summary>
     internal static bool Valid(WorldInfo w, string dir)
     {
         bool Inside(string rel) => rel.Length == 0 || !Path.IsPathRooted(rel) && IsInside(dir, Path.Combine(dir, rel));
