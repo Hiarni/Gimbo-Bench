@@ -90,6 +90,7 @@ public partial class MainViewModel
     {
         if (Demo || !CanDownloadTour || !CanStart) return;
         WorldInstalling = true;
+        KeepAwake.Set(true); // 7 GB dauern bis zu Stunden, ohne Eingaben schliefe der PC mittendrin ein
         _worldCts = new CancellationTokenSource();
         WorldInstallFraction = 0;
         WorldInstallText = L.T("Verbinde …", "Connecting …");
@@ -120,6 +121,7 @@ public partial class MainViewModel
         }
         finally
         {
+            KeepAwake.Set(false);
             _worldCts.Dispose();
             _worldCts = null;
             WorldInstalling = false;
