@@ -184,7 +184,7 @@ public partial class MainWindow : Window
         // gespeichert auf einem größeren Bildschirm (Laptop ohne Monitor, andere Auflösung): auf den Arbeitsbereich zurechtrücken,
         // sonst ragen Titelleiste oder Rand hinaus; auf einem Zweitbildschirm gilt die Fläche aller Bildschirme
         var wa = SystemParameters.WorkArea;
-        var area = wa.Contains(new Point(p.Left + 40, p.Top + 10)) ? wa : screen;
+        var area = wa.Contains(new Point(p.Left + p.Width / 2, p.Top + p.Height / 2)) ? wa : screen;
         Width = Math.Max(MinWidth, Math.Min(p.Width, area.Width));
         Height = Math.Max(MinHeight, Math.Min(p.Height, area.Height));
         Left = Math.Clamp(p.Left, area.Left, Math.Max(area.Left, area.Right - Width));
