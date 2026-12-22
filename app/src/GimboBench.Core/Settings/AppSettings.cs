@@ -49,6 +49,7 @@ public sealed class AppSettings
     public int WarmupSeconds { get; set; } = 30;
     public bool PlaySound { get; set; } = true;
     public int LastSettingsTab { get; set; }
+    public int SystemLiveSeconds { get; set; } // Systemseite neu lesen, 0 = aus
     public WindowPlace? Window { get; set; }
 
     public UpdateMode Updates { get; set; } = UpdateMode.Notify;

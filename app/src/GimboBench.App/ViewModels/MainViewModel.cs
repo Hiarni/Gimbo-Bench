@@ -60,6 +60,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         var m = await Task.Run(() => Machine.Current);
         foreach (var g in await Task.Run(m.Groups)) SystemGroups.Add(g);
+        _systemShape = SystemShape(SystemGroups);
         LoadLowLevel();
         CpuName = m.CpuName;
         GpuName = m.GpuSummary;
@@ -93,6 +94,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         TourReport = null; // der Bericht gehört zur Grafikseite
         if (value == "results" && SelectedRun == null && History.Count > 0) SelectedRun = History[0];
         if (value == "online") _ = EnsureOnline();
+        RestartSystemLive();
         // eingesteckte oder entfernte USB-Laufwerke und der freie Platz: nicht nur der Stand vom Start
         if (value is "disk" or "stress" && _drivesLoaded && CanStart && !Demo) _ = LoadDrivesAsync(refresh: true);
     }

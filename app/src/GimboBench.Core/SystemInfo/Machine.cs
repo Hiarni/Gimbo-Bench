@@ -304,6 +304,15 @@ public sealed class Machine
         lock (GroupsGate) return _groups ??= SystemDetails.Read(this);
     }
 
+    /// <summary>Alles neu lesen (Live-Aktualisierung der Systemseite); dauert wie das erste Lesen einige Sekunden.</summary>
+    public List<InfoGroup> RefreshGroups()
+    {
+        if (_demo) return BasicGroups();
+        var fresh = SystemDetails.Read(this);
+        lock (GroupsGate) _groups = fresh;
+        return fresh;
+    }
+
     /// <summary>Angaben des Demo-PCs (Bildschirmfotos), so ausführlich wie auf einem echten PC.</summary>
     private List<InfoGroup> BasicGroups()
     {

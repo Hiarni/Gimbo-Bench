@@ -17,7 +17,19 @@
                     <TextBlock Style="{StaticResource PageTitle}" Text="{local:T 'Dein System', 'Your system'}" />
                 </StackPanel>
             </DockPanel>
-            <WrapPanel Margin="0,0,0,6">
+            <DockPanel Margin="0,0,0,6">
+            <!-- Live: alles in diesem Abstand neu lesen, solange die Seite offen ist und kein Test läuft -->
+            <StackPanel Margin="16,0,0,4" DockPanel.Dock="Right" VerticalAlignment="Top" Orientation="Horizontal"
+                        ToolTip="{local:T 'Liest alle Angaben in diesem Abstand neu, solange die Seite offen ist und kein Test läuft. Ein Durchgang dauert einige Sekunden. Auslastung und Takt je Thread laufen immer jede Sekunde.', 'Reads all details again at this interval while the page is open and no test is running. One pass takes a few seconds. Load and clock per thread always update every second.'}">
+                <Ellipse Width="7" Height="7" Margin="0,0,7,0" VerticalAlignment="Center" Fill="{StaticResource OkBrush}" Visibility="{Binding SystemLiveOn, Converter={StaticResource Vis}}" />
+                <TextBlock Margin="0,0,10,0" VerticalAlignment="Center" Style="{StaticResource Caps}" Text="{local:T 'LIVE', 'LIVE'}" />
+                <RadioButton Margin="0,0,4,0" Padding="10,5" FontSize="12.5" Content="{local:T 'Aus', 'Off'}" Style="{StaticResource Segment}" GroupName="sysLive" IsChecked="{Binding SystemLiveSeconds, Converter={StaticResource Eq}, ConverterParameter=0}" />
+                <RadioButton Margin="0,0,4,0" Padding="10,5" FontSize="12.5" Content="5 s" Style="{StaticResource Segment}" GroupName="sysLive" IsChecked="{Binding SystemLiveSeconds, Converter={StaticResource Eq}, ConverterParameter=5}" />
+                <RadioButton Margin="0,0,4,0" Padding="10,5" FontSize="12.5" Content="10 s" Style="{StaticResource Segment}" GroupName="sysLive" IsChecked="{Binding SystemLiveSeconds, Converter={StaticResource Eq}, ConverterParameter=10}" />
+                <RadioButton Margin="0,0,4,0" Padding="10,5" FontSize="12.5" Content="30 s" Style="{StaticResource Segment}" GroupName="sysLive" IsChecked="{Binding SystemLiveSeconds, Converter={StaticResource Eq}, ConverterParameter=30}" />
+                <RadioButton Padding="10,5" FontSize="12.5" Content="{local:T '1 min', '1 min'}" Style="{StaticResource Segment}" GroupName="sysLive" IsChecked="{Binding SystemLiveSeconds, Converter={StaticResource Eq}, ConverterParameter=60}" />
+            </StackPanel>
+            <WrapPanel>
                 <RadioButton Margin="0,0,4,4" Padding="12,5" FontSize="12.5" Content="{local:T 'Alle', 'All'}" Style="{StaticResource Segment}" GroupName="sysArea" IsChecked="{Binding SystemArea, Converter={StaticResource Eq}, ConverterParameter=''}" />
                 <RadioButton Margin="0,0,4,4" Padding="12,5" FontSize="12.5" Content="{local:T 'Prozessor', 'Processor'}" Style="{StaticResource Segment}" GroupName="sysArea" IsChecked="{Binding SystemArea, Converter={StaticResource Eq}, ConverterParameter=cpu}" />
                 <RadioButton Margin="0,0,4,4" Padding="12,5" FontSize="12.5" Content="{local:T 'Arbeitsspeicher', 'Memory'}" Style="{StaticResource Segment}" GroupName="sysArea" IsChecked="{Binding SystemArea, Converter={StaticResource Eq}, ConverterParameter=ram}" />
@@ -28,7 +40,10 @@
                 <RadioButton Margin="0,0,4,4" Padding="12,5" FontSize="12.5" Content="{local:T 'Windows', 'Windows'}" Style="{StaticResource Segment}" GroupName="sysArea" IsChecked="{Binding SystemArea, Converter={StaticResource Eq}, ConverterParameter=os}" />
                 <RadioButton Margin="0,0,4,4" Padding="12,5" FontSize="12.5" Content="{local:T 'Netzwerk', 'Network'}" Style="{StaticResource Segment}" GroupName="sysArea" IsChecked="{Binding SystemArea, Converter={StaticResource Eq}, ConverterParameter=net}" />
                 <TextBlock Margin="8,0,0,4" VerticalAlignment="Center" Style="{StaticResource Muted}" FontSize="12" Text="{Binding SystemCountText}" />
+                <TextBlock Margin="8,0,0,4" VerticalAlignment="Center" Style="{StaticResource Muted}" FontSize="12" Foreground="{StaticResource Text3}" Text="{Binding SystemLiveText}"
+                           Visibility="{Binding SystemLiveText, Converter={StaticResource Vis}}" />
             </WrapPanel>
+            </DockPanel>
             <!-- Erweitert: als ganzes Band zum Anklicken, damit man es nicht übersieht -->
             <ToggleButton Style="{StaticResource AdvancedBand}" IsChecked="{Binding ShowAdvanced}" Tag="{Binding AdvancedHint}" />
             <StackPanel Visibility="{Binding AreaCpu, Converter={StaticResource Vis}}">
