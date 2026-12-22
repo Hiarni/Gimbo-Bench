@@ -5,6 +5,7 @@ using GimboBench.Core.Bench.Cpu;
 using GimboBench.Core.Bench.Worlds;
 using GimboBench.Core.LowLevel;
 using GimboBench.Core.Results;
+using GimboBench.Core.Sensors;
 using GimboBench.Core.SystemInfo;
 using GimboBench.Core.Util;
 
@@ -561,6 +562,44 @@ public class FixTests
         Assert.Single(ram.Rows, r => r.De == "Timings (eingestellt)");
         Assert.Single(ram.Rows, r => r.De == "Infinity Fabric (FCLK)");
         Assert.Equal(3, ram.Rows.Count);
+    }
+
+    [Fact]
+    public void MainScoreIsOnlyComparedForTheSameMeasurement()
+    {
+        static BenchRun Run(string kind, params (string Id, double Score)[] tests) => new()
+        {
+            Kind = kind,
+            Tests = [.. tests.Select(t => new TestResult { Id = t.Id, Category = t.Id.StartsWith("cpu.") ? BenchCategory.Cpu : BenchCategory.Gpu, Score = t.Score })],
+        };
+        var cpuIds = Scoring.Reference.Keys.Where(k => k.StartsWith("cpu.")).ToList();
+        var full = Run("cpu", [.. cpuIds.Select(k => (k, 11000.0))]);
+        var single = Run("cpu", [.. cpuIds.Where(k => k.EndsWith(".1")).Select(k => (k, 9000.0))]);
+        Assert.Equal(0, Scoring.ComparableMain(single, full));
+        Assert.True(Scoring.ComparableMain(full, full) > 0);
+        Assert.True(Scoring.ShareTest(single, full));
+
+        // Weltenreise gegen Rechentest: beide „Grafik“, aber nichts Gemeinsames
+        var compute = Run("gpu", ("gpu.flops", 10000), ("gpu.bandwidth", 10000));
+        var world = Run("gpu", ("gpu.world.tour", 8000));
+        Assert.Equal(0, Scoring.ComparableMain(world, compute));
+        Assert.False(Scoring.ShareTest(world, compute));
+        Assert.Equal(8000, Scoring.ComparableMain(world, Run("gpu", ("gpu.world.tour", 9000))));
+        Assert.Equal(0, Scoring.ComparableMain(world, Run("gpu", ("gpu.world.other", 9000))));
+        Assert.Equal(0, Scoring.ComparableMain(full, compute));
+    }
+
+    [Fact]
+    public void EfficiencyCoresHaveTheirOwnNominalClock()
+    {
+        Dictionary<string, double> nominal = [];
+        // Leistungskern 3,2 GHz; Sparkern 2,4 GHz, gerade auf die Hälfte gedrosselt
+        SensorHub.LearnNominal(nominal, new() { ["0,0"] = 3200, ["0,1"] = 1200 }, new() { ["0,0"] = 100, ["0,1"] = 50 });
+        Assert.Equal(3200, nominal["0,0"]);
+        Assert.Equal(2400, nominal["0,1"]);
+        // später gedrosselt: der gemerkte Wert bleibt
+        SensorHub.LearnNominal(nominal, new() { ["0,0"] = 1050 }, new() { ["0,0"] = 33 });
+        Assert.Equal(3200, nominal["0,0"]);
     }
 
     /// <summary>Liefert eine feste Datei, wie GitHub das Update-Paket.</summary>

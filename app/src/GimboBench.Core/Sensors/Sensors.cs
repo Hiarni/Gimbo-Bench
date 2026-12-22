@@ -63,6 +63,7 @@ public sealed class SensorHub : IDisposable
     private readonly object _gate = new();
     private readonly Queue<SensorSnapshot> _history = new();
     private readonly int _baseMhz;
+    private readonly Dictionary<string, double> _nominal = [];
 
     public SensorHub(int baseMhz, TimeSpan interval)
     {
@@ -70,6 +71,8 @@ public sealed class SensorHub : IDisposable
         _pdh.Add("perf", @"\Processor Information(_Total)\% Processor Performance");
         _pdh.Add("coreUtil", @"\Processor Information(*)\% Processor Utility", wildcardSum: true);
         _pdh.Add("corePerf", @"\Processor Information(*)\% Processor Performance", wildcardSum: true);
+        _pdh.Add("coreFreq", @"\Processor Information(*)\Processor Frequency", wildcardSum: true);
+        _pdh.Add("coreFreqPct", @"\Processor Information(*)\% of Maximum Frequency", wildcardSum: true);
         _pdh.Add("gpu3d", @"\GPU Engine(*engtype_3D)\Utilization Percentage", wildcardSum: true);
         _pdh.Add("vram", @"\GPU Adapter Memory(*)\Dedicated Usage", wildcardSum: true, max: true);
         // Windows 11 misst die Prozessor-Leistung selbst (RAPL über die Energiemessung, in mW): ohne Adminrechte, für Intel, AMD und ARM
@@ -168,10 +171,12 @@ public sealed class SensorHub : IDisposable
         }
         _pdh.Collect();
         double perf = _pdh.Value("perf");
-        double rawMhz = double.IsNaN(perf) || _baseMhz <= 0 ? double.NaN : _baseMhz * perf / 100;
+        LearnNominal(_nominal, _pdh.Instances("coreFreq"), _pdh.Instances("coreFreqPct"));
+        double nominal = _nominal.Count > 0 ? _nominal.Values.Average() : _baseMhz;
+        double rawMhz = double.IsNaN(perf) || nominal <= 0 ? double.NaN : nominal * perf / 100;
         double mhz = Plausible(rawMhz, _rawMhz);
         _rawMhz = rawMhz;
-        var rawCore = _baseMhz > 0 ? PerCore(_pdh.Instances("corePerf"), v => _baseMhz * v / 100) : null;
+        var rawCore = nominal > 0 ? PerCore(_pdh.Instances("corePerf").ToDictionary(kv => kv.Key, kv => _nominal.GetValueOrDefault(kv.Key, nominal) * kv.Value / 100), v => v) : null;
         var prevCore = _rawCore;
         _rawCore = rawCore;
 
@@ -222,6 +227,16 @@ public sealed class SensorHub : IDisposable
         var pkg = instances.Where(kv => kv.Key.EndsWith("_pkg", StringComparison.OrdinalIgnoreCase)).Select(kv => kv.Value).ToList();
         double w = pkg.Count > 0 ? pkg.Sum() / 1000 : double.NaN;
         return w is > 0 and < 1500 ? w : double.NaN;
+    }
+
+    /// <summary>
+    /// Nenntakt je Kern, auf den sich „% Processor Performance“ bezieht: Sparkerne (Intel ab 12. Generation) haben einen niedrigeren als
+    /// Leistungskerne und stünden mit dem gemeinsamen Grundtakt zu hoch da. Gemerkt wird der Wert bei voller Freigabe, gedrosselt ist er nur gerundet.
+    /// </summary>
+    internal static void LearnNominal(Dictionary<string, double> nominal, Dictionary<string, double> mhz, Dictionary<string, double> percent)
+    {
+        foreach (var (core, f) in mhz)
+            if (f > 0 && percent.TryGetValue(core, out var p) && p > 0 && (p >= 100 || !nominal.ContainsKey(core))) nominal[core] = f * 100 / Math.Min(p, 100);
     }
 
     /// <summary>

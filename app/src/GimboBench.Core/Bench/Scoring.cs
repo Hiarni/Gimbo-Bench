@@ -68,6 +68,20 @@ public static class Scoring
         return Rated(run, c).SetEquals(Rated(other, c)) ? run.CategoryScore(c) : 0;
     }
 
+    /// <summary>Hauptwert für einen Vergleich, 0 = nicht vergleichbar: gleiche Art, Bereiche wie in <see cref="ComparableScore"/>, und eine 3D-Welt nur gegen dieselbe Welt
+    /// (nicht gegen die Punkte des Rechentests).</summary>
+    public static double ComparableMain(BenchRun run, BenchRun other)
+    {
+        if (run.Kind != other.Kind && run.Kind != "ref" && other.Kind != "ref") return 0;
+        if (run.Kind == "all" || other.Kind == "all") return run.Total;
+        static bool Rated(BenchRun r) => r.Categories.Any(c => r.CategoryScore(c) > 0);
+        if (Rated(run) || Rated(other)) return run.Categories.Select(c => ComparableScore(run, other, c)).DefaultIfEmpty(0).Max();
+        return run.Tests.Where(t => t.Ok && !Worlds.WorldRunner.IsPart(t.Id) && other.Tests.Any(o => o.Id == t.Id && o.Ok)).Select(t => t.Score).DefaultIfEmpty(0).Max();
+    }
+
+    /// <summary>Mindestens ein Test gelang in beiden Läufen; sonst stünde im Vergleich lauter „–“.</summary>
+    public static bool ShareTest(BenchRun a, BenchRun b) => a.Tests.Any(t => t.Ok && b.Tests.Any(o => o.Id == t.Id && o.Ok));
+
     private static BenchCategory? CategoryOf(string id) =>
         id.StartsWith("cpu.", StringComparison.Ordinal) ? BenchCategory.Cpu
         : id.StartsWith("gpu.", StringComparison.Ordinal) ? BenchCategory.Gpu
