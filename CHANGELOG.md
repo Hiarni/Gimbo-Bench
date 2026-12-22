@@ -10,6 +10,87 @@
 
 </div>
 
+## 2.0.0
+
+- Neuer 3D-Test **Wildwerk** in Unreal Engine 5.9: Bergwald, Gießhalle und Fellmeer in einem Lauf, mit Lumen, Nanite, Raytracing, MegaLights, Volumenwolken und Strähnenfell
+- DLSS, FSR, XeSS und Bildgenerierung wählbar, Zonen und Techniken einzeln schaltbar; Punkte nur in der Referenzeinstellung, ein Knopf setzt darauf zurück
+- Wildwerk lädt die App nach (7,6 GB): anhaltbar, mit Fortschritt, Restzeit und Benachrichtigung, geprüft gegen eine feste Prüfsumme
+- Weltenreise-Bericht mit Positionslinie, Zoom, Szenen, Rucklern und Verteilung, Export als HTML und CSV
+- Laufwerkszustand (SMART) mit der Sensor-Freigabe auch ohne PawnIO
+- 62 Fehlerbehebungen, vor allem bei Update, Online-Teilen und Stabilitätstest
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-de-62.svg" alt="62 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Das Menü im Infobereich bietet keinen Start an, solange einer gesperrt ist |
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | „Jetzt suchen“ ist gesperrt, während ein Update geladen wird |
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Sind die Einstellungen beim Start gesperrt, sagt Gimbo Bench das, und Löschen wartet bis zum Neustart (geteilte Ergebnisse bleiben entfernbar) |
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Startprobleme öffnen das Fenster, auch beim Start im Infobereich |
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Ist die Zwischenablage belegt, steht das in der Meldung statt „kopiert“ |
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Derselbe Hinweis zweimal hintereinander bleibt wieder die volle Zeit stehen |
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | „null“ in einer von Hand bearbeiteten settings.json verhindert den Start nicht mehr |
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Ein Fehler beim Lesen der Hardware schaltet die Update-Suche nicht mehr ab |
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | „Jetzt aktualisieren“ sucht immer frisch, eine zurückgenommene Version wird nicht wieder als neu gemeldet |
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Ein Update ohne gültige Gimbo-Signatur wird nicht mehr angeboten |
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Stürzt eine neue Version gleich nach dem Start ab, startet beim nächsten Mal wieder die vorige |
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Die Signatur gilt nur für das Paket genau dieser Version |
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Antwortet der Server beim App-Update nicht, versucht Gimbo Bench es nach einer Minute erneut |
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Leere Einträge in einer von Hand bearbeiteten settings.json stören nicht mehr |
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Gespeicherte Fenstergröße und -lage passen sich einem kleineren Bildschirm an |
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Ein neueres Release ohne Signatur versteckt kein älteres signiertes Update mehr |
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Das Setup löscht Reste eines abgestürzten Updates, damit der erste Start nichts zurücknimmt |
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Beim Deinstallieren wird der Sensor-Helfer auch entfernt, wenn er erst nach der Installation eingerichtet wurde |
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Scheitert der Start nach einem Update, bleibt die vorige Version erhalten |
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Es laufen nie zwei Updates gleichzeitig |
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Der Update-Hinweis verdrängt keine Warnung vom Start mehr |
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Verlauf und Online-Suche reagieren schneller |
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Der Sensor-Helfer frischt sich nach einer Beta auf, und eine Beta stuft ihn nicht zurück |
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Scheitert das Zurücknehmen eines abstürzenden Updates einmal, versucht es der nächste Start erneut |
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Bei Installation für alle Benutzer öffnet sich die Seite des gefundenen Updates statt der neuesten |
+| <picture><img src="https://img.shields.io/badge/Online-D946EF?style=flat-square" alt="Online"></picture> | Entfernen nutzt immer die aktuelle Server-Adresse |
+| <picture><img src="https://img.shields.io/badge/Online-D946EF?style=flat-square" alt="Online"></picture> | Gerade aus der Online-Liste genommene Läufe fallen beim Kürzen des Verlaufs nicht weg |
+| <picture><img src="https://img.shields.io/badge/Online-D946EF?style=flat-square" alt="Online"></picture> | Fehler der Online-Liste erscheinen in der eigenen Sprache |
+| <picture><img src="https://img.shields.io/badge/Online-D946EF?style=flat-square" alt="Online"></picture> | Lehnt der Server das Entfernen endgültig ab, erscheint ein Hinweis |
+| <picture><img src="https://img.shields.io/badge/Online-D946EF?style=flat-square" alt="Online"></picture> | Im Teilen-Dialog behalten Xeon, Pentium und Core2 ihre Modellnummer |
+| <picture><img src="https://img.shields.io/badge/Online-D946EF?style=flat-square" alt="Online"></picture> | Entfernen wird nur für Ergebnisse angeboten, die mit diesem PC geteilt wurden, und ein gescheitertes Entfernen wird gemeldet |
+| <picture><img src="https://img.shields.io/badge/Online-D946EF?style=flat-square" alt="Online"></picture> | Bricht die Verbindung beim Teilen ab, lässt sich das Ergebnis trotzdem wieder entfernen |
+| <picture><img src="https://img.shields.io/badge/Online-D946EF?style=flat-square" alt="Online"></picture> | Wer ohne settings.json zum ersten Mal teilt, kann das Ergebnis auch wieder entfernen |
+| <picture><img src="https://img.shields.io/badge/Online-D946EF?style=flat-square" alt="Online"></picture> | Lässt sich die Vormerkung nicht speichern, wird nicht geteilt, statt ein später nicht mehr entfernbares Ergebnis zu senden |
+| <picture><img src="https://img.shields.io/badge/Online-D946EF?style=flat-square" alt="Online"></picture> | Mit vorgehender Uhr geteilt: „wird geprüft“ bleibt nicht mehr monatelang stehen |
+| <picture><img src="https://img.shields.io/badge/Online-D946EF?style=flat-square" alt="Online"></picture> | Aus kaputten Einstellungen wird auch die Liste der von hier geteilten Ergebnisse gerettet |
+| <picture><img src="https://img.shields.io/badge/Online-D946EF?style=flat-square" alt="Online"></picture> | Sperr- oder Anmeldeseiten in Firmen- und Schulnetzen verwerfen kein vorgemerktes Entfernen mehr und gelten nicht als angenommen |
+| <picture><img src="https://img.shields.io/badge/Online-D946EF?style=flat-square" alt="Online"></picture> | Wird ein Ergebnis während des Teilens gelöscht, verschwindet es auch online zuverlässig |
+| <picture><img src="https://img.shields.io/badge/Online-D946EF?style=flat-square" alt="Online"></picture> | Eine ältere Liste vom Ersatz-Server ersetzt keinen neueren Stand mehr, geteilte Ergebnisse behalten ihr Abzeichen |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Lässt sich beim Löschen etwas nicht speichern, sagt Gimbo Bench das, statt dass das Ergebnis nach dem Neustart wieder da ist oder online bleibt |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Lässt sich results.json beim Löschen nicht schreiben, bleibt ein geteiltes Ergebnis online stehen |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Der gewählte Vergleich bleibt stehen, wenn der Verlauf neu geladen wird |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Einlesen von Ergebnissen ändert die Reihenfolge der eigenen Läufe nicht mehr |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Mit vielen gespeicherten Läufen bleibt die Oberfläche beim Neuladen flüssig |
+| <picture><img src="https://img.shields.io/badge/Messung-3B82F6?style=flat-square" alt="Messung"></picture> | Die automatische Grafikkarten-Wahl folgt der Hochleistungs-Rangfolge von Windows, AMD-Prozessorgrafik mit viel reserviertem Speicher steht nicht mehr vor der Grafikkarte |
+| <picture><img src="https://img.shields.io/badge/Messung-3B82F6?style=flat-square" alt="Messung"></picture> | Die Live-Kurve im Prozessor-Test beginnt je Test neu und zeigt die passende Einheit |
+| <picture><img src="https://img.shields.io/badge/Messung-3B82F6?style=flat-square" alt="Messung"></picture> | Testdateien eines Absturzes werden beim Start auf allen Laufwerken gelöscht |
+| <picture><img src="https://img.shields.io/badge/Messung-3B82F6?style=flat-square" alt="Messung"></picture> | Die Laufwerksliste wird beim Öffnen der Seite neu gelesen, ein gerade fehlendes USB-Laufwerk bleibt gewählt |
+| <picture><img src="https://img.shields.io/badge/Messung-3B82F6?style=flat-square" alt="Messung"></picture> | Rechenfehler beim Aufwärmen erscheinen als Warnung |
+| <picture><img src="https://img.shields.io/badge/Messung-3B82F6?style=flat-square" alt="Messung"></picture> | Im Komplett-Test wärmt die Grafikkarte direkt vor ihrer Messung auf und wird nicht mehr kalt gemessen |
+| <picture><img src="https://img.shields.io/badge/Messung-3B82F6?style=flat-square" alt="Messung"></picture> | Vergleich und Teilen-Bild zeigen bei unvollständig gemessenen Bereichen „–“ statt eines falschen Abstands |
+| <picture><img src="https://img.shields.io/badge/Messung-3B82F6?style=flat-square" alt="Messung"></picture> | Scheitert im Komplett-Test schon das Aufwärmen der Grafikkarte, bleiben die übrigen Ergebnisse erhalten |
+| <picture><img src="https://img.shields.io/badge/Messung-3B82F6?style=flat-square" alt="Messung"></picture> | Wird das Aufwärmen während eines Laufs verkürzt, lässt sich der Lauf nicht mehr teilen |
+| <picture><img src="https://img.shields.io/badge/Stabilit%C3%A4tstest-EF4444?style=flat-square" alt="Stabilitätstest"></picture> | Endet der Stabilitätstest von selbst, meldet er sich im Infobereich |
+| <picture><img src="https://img.shields.io/badge/Stabilit%C3%A4tstest-EF4444?style=flat-square" alt="Stabilitätstest"></picture> | Lese- und Schreibfehler des Laufwerks zählen im Stabilitätstest als Laufwerksfehler, statt den Test abzubrechen |
+| <picture><img src="https://img.shields.io/badge/Stabilit%C3%A4tstest-EF4444?style=flat-square" alt="Stabilitätstest"></picture> | Reste eines abgestürzten Laufs zählen nicht mehr gegen den freien Platz |
+| <picture><img src="https://img.shields.io/badge/Stabilit%C3%A4tstest-EF4444?style=flat-square" alt="Stabilitätstest"></picture> | Der Laufwerk-Stresstest friert beim Start nicht mehr ein, wenn eine Platte erst anlaufen muss |
+| <picture><img src="https://img.shields.io/badge/Stabilit%C3%A4tstest-EF4444?style=flat-square" alt="Stabilitätstest"></picture> | Einzelkern-Test auf Systemen mit mehr als 64 Threads bindet alle Kerne richtig |
+| <picture><img src="https://img.shields.io/badge/Systeminfo-10B981?style=flat-square" alt="Systeminfo"></picture> | Wird PawnIO bei laufender App installiert, liest der Sensor-Helfer CPU-Temperatur und -Watt ohne Neustart |
+| <picture><img src="https://img.shields.io/badge/Systeminfo-10B981?style=flat-square" alt="Systeminfo"></picture> | Der Laufwerkszustand (SMART) kommt mit der Sensor-Freigabe auch ohne PawnIO |
+| <picture><img src="https://img.shields.io/badge/Systeminfo-10B981?style=flat-square" alt="Systeminfo"></picture> | Ein bei laufender App installiertes PawnIO wird ohne Neustart erkannt |
+| <picture><img src="https://img.shields.io/badge/Systeminfo-10B981?style=flat-square" alt="Systeminfo"></picture> | Der Speichertakt in der Übersicht ist bei gemischten Modulen der tatsächliche (langsamstes Modul) |
+
+</details>
+
 ## 1.9.7
 
 - 8 Fehlerbehebungen, vor allem bei Update, Sensor-Helfer und Stabilitätstest

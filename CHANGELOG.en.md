@@ -10,6 +10,87 @@
 
 </div>
 
+## 2.0.0
+
+- New 3D test **Wildwerk** in Unreal Engine 5.9: mountain forest, foundry and fur sea in one run, with Lumen, Nanite, ray tracing, MegaLights, volumetric clouds and strand fur
+- DLSS, FSR, XeSS and frame generation selectable, zones and techniques switchable one by one; points only in the reference setting, one button resets to it
+- The app downloads Wildwerk on demand (7.6 GB): pausable, with progress, time left and a notification, checked against a fixed checksum
+- World tour report with position line, zoom, scenes, stutters and distribution, export as HTML and CSV
+- Drive health (SMART) with the sensor permission even without PawnIO
+- 62 bug fixes, mostly in updates, online sharing and the stability test
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-en-62.svg" alt="62 bug fixes – Show list"></picture></summary>
+
+<br>
+
+| Area | What is better now |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | The tray menu offers no start while starting is blocked |
+| <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | “Check now” is disabled while an update is downloading |
+| <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | If the settings are locked at startup, Gimbo Bench says so, and deleting waits until a restart (shared results stay removable) |
+| <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | Startup problems open the window, even when starting in the tray |
+| <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | If the clipboard is busy, the message says so instead of “copied” |
+| <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | The same notice shown twice stays for the full time again |
+| <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | “null” in a hand-edited settings.json no longer prevents starting |
+| <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | An error reading the hardware no longer switches off the update check |
+| <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | “Update now” always checks fresh, a rolled-back version is no longer announced as new |
+| <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | An update without a valid Gimbo signature is no longer offered |
+| <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | If a new version crashes right after starting, the previous one starts next time |
+| <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | The signature only counts for the package of exactly this version |
+| <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | If the server does not answer during an app update, Gimbo Bench retries after a minute |
+| <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | Empty entries in a hand-edited settings.json no longer cause trouble |
+| <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | Saved window size and position adapt to a smaller screen |
+| <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | A newer release without a signature no longer hides an older signed update |
+| <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | Setup deletes leftovers of a crashed update, so the first start rolls nothing back |
+| <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | Uninstalling also removes the sensor helper when it was set up after installation |
+| <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | If the start after an update fails, the previous version is kept |
+| <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | Two updates never run at the same time |
+| <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | The update notice no longer replaces a warning from the start |
+| <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | History and online search respond faster |
+| <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | The sensor helper refreshes after a beta, and a beta no longer downgrades it |
+| <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | If rolling back a crashing update fails once, the next start tries again |
+| <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | With an all-users installation, the page of the update found opens instead of the latest one |
+| <picture><img src="https://img.shields.io/badge/Online-D946EF?style=flat-square" alt="Online"></picture> | Removing always uses the current server address |
+| <picture><img src="https://img.shields.io/badge/Online-D946EF?style=flat-square" alt="Online"></picture> | Runs just removed from the online list are not dropped when the history is trimmed |
+| <picture><img src="https://img.shields.io/badge/Online-D946EF?style=flat-square" alt="Online"></picture> | Online list errors appear in your language |
+| <picture><img src="https://img.shields.io/badge/Online-D946EF?style=flat-square" alt="Online"></picture> | If the server finally refuses a removal, a notice appears |
+| <picture><img src="https://img.shields.io/badge/Online-D946EF?style=flat-square" alt="Online"></picture> | In the share dialog, Xeon, Pentium and Core2 keep their model number |
+| <picture><img src="https://img.shields.io/badge/Online-D946EF?style=flat-square" alt="Online"></picture> | Removing is only offered for results shared from this PC, and a failed removal is reported |
+| <picture><img src="https://img.shields.io/badge/Online-D946EF?style=flat-square" alt="Online"></picture> | If the connection drops while sharing, the result can still be removed |
+| <picture><img src="https://img.shields.io/badge/Online-D946EF?style=flat-square" alt="Online"></picture> | Sharing for the first time without settings.json still lets you remove the result |
+| <picture><img src="https://img.shields.io/badge/Online-D946EF?style=flat-square" alt="Online"></picture> | If the note cannot be saved, nothing is shared instead of sending a result that could not be removed later |
+| <picture><img src="https://img.shields.io/badge/Online-D946EF?style=flat-square" alt="Online"></picture> | Shared with a clock running ahead: “being checked” no longer stays for months |
+| <picture><img src="https://img.shields.io/badge/Online-D946EF?style=flat-square" alt="Online"></picture> | Broken settings also keep the list of results shared from here |
+| <picture><img src="https://img.shields.io/badge/Online-D946EF?style=flat-square" alt="Online"></picture> | Block or login pages in company and school networks no longer drop a pending removal and no longer count as accepted |
+| <picture><img src="https://img.shields.io/badge/Online-D946EF?style=flat-square" alt="Online"></picture> | A result deleted while it is being shared now reliably disappears online too |
+| <picture><img src="https://img.shields.io/badge/Online-D946EF?style=flat-square" alt="Online"></picture> | An older list from the fallback server no longer replaces a newer one, shared results keep their badge |
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | If deleting cannot be saved, Gimbo Bench says so instead of the result coming back after a restart or staying online |
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | If results.json cannot be written when deleting, a shared result stays online |
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | The chosen comparison stays when the history reloads |
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | Importing results no longer reorders your own runs |
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | With many saved runs the interface stays smooth when reloading |
+| <picture><img src="https://img.shields.io/badge/Benchmark-3B82F6?style=flat-square" alt="Benchmark"></picture> | Automatic graphics card choice follows the Windows high-performance order, AMD processor graphics with lots of reserved memory no longer win over the graphics card |
+| <picture><img src="https://img.shields.io/badge/Benchmark-3B82F6?style=flat-square" alt="Benchmark"></picture> | The live curve in the processor test restarts per test and shows the matching unit |
+| <picture><img src="https://img.shields.io/badge/Benchmark-3B82F6?style=flat-square" alt="Benchmark"></picture> | Test files left by a crash are deleted on all drives at startup |
+| <picture><img src="https://img.shields.io/badge/Benchmark-3B82F6?style=flat-square" alt="Benchmark"></picture> | The drive list is read again when the page opens, a USB drive that is missing for now stays selected |
+| <picture><img src="https://img.shields.io/badge/Benchmark-3B82F6?style=flat-square" alt="Benchmark"></picture> | Calculation errors during warm-up show up as a warning |
+| <picture><img src="https://img.shields.io/badge/Benchmark-3B82F6?style=flat-square" alt="Benchmark"></picture> | In the full benchmark the graphics card warms up right before its test instead of being measured cold |
+| <picture><img src="https://img.shields.io/badge/Benchmark-3B82F6?style=flat-square" alt="Benchmark"></picture> | Comparison and share picture show “–” for incompletely measured areas instead of a wrong gap |
+| <picture><img src="https://img.shields.io/badge/Benchmark-3B82F6?style=flat-square" alt="Benchmark"></picture> | If warming up the graphics card fails in the full benchmark, the other results are kept |
+| <picture><img src="https://img.shields.io/badge/Benchmark-3B82F6?style=flat-square" alt="Benchmark"></picture> | If warm-up is shortened during a run, the run can no longer be shared |
+| <picture><img src="https://img.shields.io/badge/Stability_test-EF4444?style=flat-square" alt="Stability test"></picture> | When the stability test ends on its own, it reports in the tray |
+| <picture><img src="https://img.shields.io/badge/Stability_test-EF4444?style=flat-square" alt="Stability test"></picture> | Drive read and write errors count as drive errors in the stability test instead of aborting it |
+| <picture><img src="https://img.shields.io/badge/Stability_test-EF4444?style=flat-square" alt="Stability test"></picture> | Leftovers of a crashed run no longer count against free space |
+| <picture><img src="https://img.shields.io/badge/Stability_test-EF4444?style=flat-square" alt="Stability test"></picture> | The drive stress test no longer freezes at start while a drive spins up |
+| <picture><img src="https://img.shields.io/badge/Stability_test-EF4444?style=flat-square" alt="Stability test"></picture> | Single-core test binds every core correctly on systems with more than 64 threads |
+| <picture><img src="https://img.shields.io/badge/System_info-10B981?style=flat-square" alt="System info"></picture> | If PawnIO is installed while the app runs, the sensor helper reads CPU temperature and power without a restart |
+| <picture><img src="https://img.shields.io/badge/System_info-10B981?style=flat-square" alt="System info"></picture> | Drive health (SMART) now works with the sensor permission even without PawnIO |
+| <picture><img src="https://img.shields.io/badge/System_info-10B981?style=flat-square" alt="System info"></picture> | PawnIO installed while the app is running is detected without a restart |
+| <picture><img src="https://img.shields.io/badge/System_info-10B981?style=flat-square" alt="System info"></picture> | With mixed modules, the memory speed in the overview is the real one (slowest module) |
+
+</details>
+
 ## 1.9.7
 
 - 8 bug fixes, mainly for updates, the sensor helper and the stability test

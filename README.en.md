@@ -53,7 +53,7 @@ Processor · Graphics · 3D test Wildwerk in Unreal Engine 5.9 · Memory · Driv
 ## What works, what doesn't
 
 - **Graphics card sensors** (temperature, hotspot, clock, power) from NVIDIA, AMD and Intel through their drivers; other graphics only show load and memory.
-- **Processor temperature, voltage and SMART** need a one-time permission for the sensor helper; Windows 11 provides processor power in watts without it.
+- **Processor temperature, voltage and SMART** need a one-time permission for the sensor helper, temperature and voltage also need PawnIO; Windows 11 provides processor power in watts without it.
 - **Overclocking values** are complete only on AMD Ryzen; on Intel only power limits and the throttle limit. You install PawnIO yourself.
 - **Wildwerk** is downloaded by the app on first use (7.6 GB, about 16 GB free while installing); the download can be paused and resumed later. Points are only given at reference settings: 2560 × 1440, Ultra, native, ray tracing on. “Test graphics” and the full benchmark always measure that way. Custom settings measure without points, one button resets to reference. If the graphics card lacks DLSS, FSR or XeSS, the app says what was used instead.
 

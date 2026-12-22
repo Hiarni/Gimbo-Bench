@@ -53,7 +53,7 @@ Prozessor · Grafik · 3D-Test Wildwerk in Unreal Engine 5.9 · Arbeitsspeicher 
 ## Was geht, was nicht
 
 - **Grafikkarten-Sensoren** (Temperatur, Hotspot, Takt, Leistung) von NVIDIA, AMD und Intel über deren Treiber; andere Grafik zeigt nur Last und Speicher.
-- **Prozessor-Temperatur, Spannung und SMART** brauchen eine einmalige Freigabe für den Sensor-Helfer; die Prozessor-Leistung in Watt liefert Windows 11 auch ohne.
+- **Prozessor-Temperatur, Spannung und SMART** brauchen eine einmalige Freigabe für den Sensor-Helfer, Temperatur und Spannung zusätzlich PawnIO; die Prozessor-Leistung in Watt liefert Windows 11 auch ohne.
 - **Werte für Übertakter** vollständig nur auf AMD Ryzen; bei Intel nur Leistungsgrenzen und Drosselgrenze. PawnIO installierst du selbst.
 - **Wildwerk** lädt die App beim ersten Start nach (7,6 GB, beim Installieren rund 16 GB frei); der Download lässt sich anhalten und später fortsetzen. Punkte gibt es nur in der Referenzeinstellung: 2560 × 1440, Ultra, nativ, Raytracing an. „Grafik testen“ und der Komplett-Test messen immer so. Eigene Einstellungen messen ohne Punkte, ein Knopf setzt auf die Referenz zurück. Fehlt DLSS, FSR oder XeSS auf der Grafikkarte, sagt die App, womit gemessen wurde.
 
