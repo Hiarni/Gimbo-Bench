@@ -187,35 +187,47 @@ public static class DiskHealth
                 temp = t.Raw & 0xFF;
                 break;
             }
-        int life = -1;
-        // 233 ist nur bei Intel die Abnutzung; bei WD/SanDisk ein Schreibzähler, dessen Normalwert immer bei 100 steht
-        bool intel = model.Contains("INTEL", StringComparison.OrdinalIgnoreCase) || model.StartsWith("SSDSC", StringComparison.OrdinalIgnoreCase);
-        foreach (int id in intel ? new[] { 231, 202, 177, 233 } : new[] { 231, 202, 177 })
-            if (attrs.TryGetValue(id, out var w) && w.Current is > 0 and <= 100)
-            {
-                life = w.Current;
-                break;
-            }
+        bool hdd = IsHdd(h);
         long hours = Raw(9) is >= 0 and var hr ? hr & 0xFFFFFFFF : -1;
         return new DiskHealthInfo(model, "SATA")
         {
             Temp = temp,
-            LifeLeft = life,
+            LifeLeft = hdd ? -1 : Life(model, attrs),
             PowerOnHours = hours,
             PowerCycles = Raw(12) is >= 0 and var pc ? pc & 0xFFFFFFFF : -1,
             UnsafeShutdowns = Raw(192) is >= 0 and var us ? us & 0xFFFFFFFF : Raw(174) is >= 0 and var us2 ? us2 & 0xFFFFFFFF : -1,
             Reallocated = Raw(5) is >= 0 and var re ? re & 0xFFFFFFFF : -1,
             Pending = Raw(197) is >= 0 and var pe ? pe & 0xFFFFFFFF : -1,
-            WrittenBytes = Written(model, Raw(241), Raw(246)),
+            WrittenBytes = Written(model, Raw(241), Raw(246), hdd),
             EraseCycles = Raw(173) is > 0 and < 1000000 and var ec ? ec : -1,
             RawAttributes = attrs,
         };
     }
 
+    /// <summary>Lebensdauer einer SSD in Prozent, -1 = unbekannt. Bei Festplatten heißen dieselben Nummern Temperatur und Lesefehler.</summary>
+    private static int Life(string model, Dictionary<int, (int Current, long Raw)> attrs)
+    {
+        // 233 ist nur bei Intel die Abnutzung; bei WD/SanDisk ein Schreibzähler, dessen Normalwert immer bei 100 steht
+        bool intel = model.Contains("INTEL", StringComparison.OrdinalIgnoreCase) || model.StartsWith("SSDSC", StringComparison.OrdinalIgnoreCase);
+        foreach (int id in intel ? new[] { 231, 202, 177, 233 } : new[] { 231, 202, 177 })
+            if (attrs.TryGetValue(id, out var w) && w.Current is > 0 and <= 100) return w.Current;
+        return -1;
+    }
+
+    /// <summary>Festplatte mit drehenden Scheiben (laut Windows kostet der Zugriff Suchzeit); im Zweifel nein.</summary>
+    internal static bool IsHdd(SafeFileHandle h)
+    {
+        var q = new byte[12];
+        q[0] = 7; // StorageDeviceSeekPenaltyProperty
+        var o = new byte[12];
+        return DeviceIoControl(h, IoctlStorageQueryProperty, q, q.Length, o, o.Length, out int got, 0) && got >= 9 && o[8] != 0;
+    }
+
     /// <summary>Geschriebene Datenmenge: Attribut 241 zählt je nach Hersteller Sektoren (512 Byte), GiB oder 32 MiB.</summary>
     // shortcut: nur Hersteller mit bekannter Einheit, sonst bleibt die Zeile leer statt um das Tausendfache daneben; neue Hersteller nachtragen, sobald belegt
-    internal static double Written(string model, long a241, long a246)
+    internal static double Written(string model, long a241, long a246, bool hdd = false)
     {
+        if (hdd && !model.StartsWith("ST", StringComparison.Ordinal)) return double.NaN; // die Einheiten unten sind an SSDs belegt; WD-Festplatten zählen Sektoren
         bool Has(string s) => model.Contains(s, StringComparison.OrdinalIgnoreCase);
         if (Has("Crucial") || Has("Micron") || model.StartsWith("CT", StringComparison.Ordinal)) return a246 > 0 ? a246 * 512.0 : double.NaN;
         if (a241 <= 0) return double.NaN;

@@ -52,6 +52,8 @@ public class SensorTests
         // WD und SanDisk zählen GiB, andere Sektoren zu 512 Byte
         Assert.Equal(17_600 * 1073741824.0, DiskHealth.Written("WD Blue SA510 2.5 1000GB", 17_600, 0));
         Assert.Equal(1000 * 512.0, DiskHealth.Written("Samsung SSD 870 EVO", 1000, 0));
+        Assert.True(double.IsNaN(DiskHealth.Written("WDC WUH721818ALN6L4", 258361234, 0, hdd: true)));
+        Assert.Equal(1000 * 512.0, DiskHealth.Written("ST28000NM000C-3WM103", 1000, 0, hdd: true));
         Assert.True(double.IsNaN(DiskHealth.Written("x", 0, 0)));
         Assert.True(double.IsNaN(DiskHealth.Written("Unbekannte SSD 1TB", 5000, 0)));
         // Takt: einzelner Ausreißer beim Aufwachen fällt weg, anhaltender Übertakter-Takt bleibt
