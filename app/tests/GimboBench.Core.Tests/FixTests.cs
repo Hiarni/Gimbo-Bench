@@ -69,6 +69,30 @@ public class FixTests
     }
 
     [Fact]
+    public void FrameTimesSurviveReloadAndOnlyTheNewestRunsKeepThem()
+    {
+        var file = Path.Combine(Path.GetTempPath(), $"gimbo-test-{Guid.NewGuid():N}.json");
+        try
+        {
+            var store = new ResultStore(file);
+            BenchRun Tour() => new() { Kind = "gpu", Tests = [new TestResult { Id = "gpu.world.wildwerk.wald", Score = 100, Series = [.. Enumerable.Repeat(2.5, 24_000)] }] };
+            var runs = Enumerable.Range(0, ResultStore.FrameTimesKept + 2).Select(_ => Tour()).ToList();
+            foreach (var r in runs) store.Add(r, 100);
+            // nach dem Neuladen nicht auf 20 000 gekürzt: der Bericht bliebe sonst je nach Neustart verschieden
+            var loaded = new ResultStore(file);
+            Assert.Equal(24_000, loaded.Runs[0].Tests[0].Series!.Count);
+            // nur die neuesten behalten ihre Bildzeiten, die Punkte bleiben
+            Assert.Equal(ResultStore.FrameTimesKept, loaded.Runs.Count(r => r.Tests[0].Series != null));
+            Assert.All(loaded.Runs, r => Assert.Equal(100, r.Tests[0].Score));
+            Assert.Null(loaded.Runs[^1].Tests[0].Series);
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
+    [Fact]
     public void AddTrimsOnlyOwnRunsAndPersists()
     {
         var file = Path.Combine(Path.GetTempPath(), $"gimbo-test-{Guid.NewGuid():N}.json");

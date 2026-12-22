@@ -81,10 +81,28 @@ public sealed class ResultStore
             // nur eigene Läufe begrenzen; eingelesene und geschützte bleiben, bis man sie löscht (einmal bestimmt, nicht je Lauf neu)
             var drop = Own.Where(r => protect?.Invoke(r) != true).Skip(keep).ToHashSet();
             if (drop.Count > 0) Runs.RemoveAll(drop.Contains);
+            DropOldFrameTimes();
             Save();
         }
         Changed?.Invoke();
     }
+
+    /// <summary>Wie viele Läufe ihre Bildzeiten der Welten behalten. Angezeigt wird nur die letzte Weltenreise; je Lauf sind es
+    /// 100 KB und mehr, die sonst bei jedem Speichern im Fenster-Thread mitgeschrieben würden. FPS, 1 % tief und p99 bleiben.</summary>
+    internal const int FrameTimesKept = 5;
+
+    private void DropOldFrameTimes()
+    {
+        static bool HasFrames(BenchRun r) => r.Tests.Any(t => t.Id.StartsWith(WorldPrefix, StringComparison.Ordinal) && t.Series != null);
+        foreach (var r in Runs.Where(HasFrames).Skip(FrameTimesKept))
+            foreach (var t in r.Tests.Where(t => t.Id.StartsWith(WorldPrefix, StringComparison.Ordinal)))
+            {
+                t.Series = null;
+                t.SeriesX = null;
+            }
+    }
+
+    private const string WorldPrefix = "gpu.world.";
 
     public void Remove(BenchRun run)
     {
@@ -221,7 +239,9 @@ public sealed class ResultStore
                 m.Unit = Cut(m.Unit, 20);
             }
             // auf 0,01 gerundet: volle Doubles (16.666666666666668) machten die Bildzeiten einer Welt rund dreimal so groß
-            x.Series = x.Series?.Take(20_000).Where(double.IsFinite).Select(v => Math.Round(v, 2)).ToList();
+            // Bildzeiten einer Welt: eine Zone kann bei hoher Bildrate über 20 000 Bilder haben (60 s mit 400 FPS = 24 000)
+            int max = x.Id.StartsWith(WorldPrefix, StringComparison.Ordinal) ? 200_000 : 20_000;
+            x.Series = x.Series?.Take(max).Where(double.IsFinite).Select(v => Math.Round(v, 2)).ToList();
             x.SeriesX = x.SeriesX?.Take(20_000).Where(double.IsFinite).ToList();
         }
         r.Setup = (r.Setup ?? []).Take(40).Where(g => g != null).ToList();
