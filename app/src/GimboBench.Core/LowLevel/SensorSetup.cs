@@ -135,13 +135,11 @@ public static class SensorSetup
             if (Directory.Exists(Folder)) Directory.Delete(Folder, true);
             var parent = Path.GetDirectoryName(Folder)!;
             if (Directory.Exists(parent) && !Directory.EnumerateFileSystemEntries(parent).Any()) Directory.Delete(parent);
-            // was der Helfer als SYSTEM vor seinem Neustart entpackt hat (Temp-Ordner von SYSTEM, je nach Windows-Version)
+            // was der Helfer als SYSTEM vor seinem Neustart entpackt hat. Nicht auch in Windows\Temp: dort darf jedes Konto Ordner anlegen und könnte
+            // dem Löschen mit Adminrechten eine Verknüpfung unterschieben; der Rest dort ist harmlos
             var win = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
-            foreach (var temp in new[] { "SystemTemp", "Temp" })
-            {
-                var extracted = Path.Combine(win, temp, ".net", "Gimbo Bench Sensoren");
-                try { if (Directory.Exists(extracted)) Directory.Delete(extracted, true); } catch { }
-            }
+            var extracted = Path.Combine(win, "SystemTemp", ".net", "Gimbo Bench Sensoren");
+            if (Directory.Exists(extracted)) Directory.Delete(extracted, true);
         }
         catch
         {
