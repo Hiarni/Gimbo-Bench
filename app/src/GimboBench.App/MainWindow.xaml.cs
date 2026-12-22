@@ -38,6 +38,7 @@ public partial class MainWindow : Window
             Top = (SystemParameters.WorkArea.Height - Height) / 2 + SystemParameters.WorkArea.Top;
         };
         StateChanged += (_, _) => UpdateMaxState();
+        Activated += (_, _) => _vm.RefreshPawnIo(); // z. B. PawnIO installiert, während die App lief
         UpdateMaxState();
     }
 

@@ -29,6 +29,17 @@ public partial class MainViewModel
     /// <summary>Ist der Treiber PawnIO installiert? Ohne ihn gibt es nur, was Windows selbst verrät.</summary>
     public bool PawnIoMissing => !Demo && PawnIo.InstalledVersion() is null;
 
+    /// <summary>Auslesen anbieten: mit PawnIO alles, mit Freigabe ohne PawnIO wenigstens den Laufwerkszustand.</summary>
+    public bool CanReadLowLevel => !PawnIoMissing || HelperInstalled;
+
+    /// <summary>PawnIO kann bei laufender App dazukommen oder gehen (Fenster wieder aktiv): Anzeige neu bewerten.</summary>
+    public void RefreshPawnIo()
+    {
+        OnPropertyChanged(nameof(PawnIoMissing));
+        OnPropertyChanged(nameof(HelperMissing));
+        OnPropertyChanged(nameof(CanReadLowLevel));
+    }
+
     public bool HasLowLevel => _lowLevel is { Groups.Count: > 0 };
 
     public string LowLevelButtonText => HasLowLevel ? L.T("Neu auslesen", "Read again") : L.T("Auslesen", "Read now");
@@ -109,13 +120,15 @@ public partial class MainViewModel
                     { } e => L.T("Auslesen fehlgeschlagen: ", "Reading failed: ") + e,
                     _ => L.T("Nichts gefunden.", "Nothing found."),
                 };
-                OnPropertyChanged(nameof(PawnIoMissing));
+                RefreshPawnIo();
                 return;
             }
             _lowLevel = rep;
             LowLevelStore.Save(rep);
             ApplyLowLevel();
-            if (rep.Error is { } partial && partial != "intel")
+            if (rep.Error == "nopawnio")
+                LowLevelStatus += L.T(" · ohne PawnIO nur der Laufwerkszustand", " · without PawnIO only drive health");
+            else if (rep.Error is { } partial && partial != "intel")
                 LowLevelStatus += L.T(" · teilweise: ", " · partial: ") + partial;
         }
         catch (Win32Exception ex) when (ex.NativeErrorCode == 1223)

@@ -39,37 +39,38 @@ public static class LowLevelReader
     {
         var rep = new LowLevelReport { Lang = L.German ? "de" : "en", Fingerprint = LowLevelStore.Fingerprint() };
         _current = rep;
-        if (PawnIo.InstalledVersion() is null)
-        {
-            rep.Error = "nopawnio";
-            return rep;
-        }
         var groups = new List<InfoGroup>();
-        try
+        // ohne PawnIO nur der Laufwerkszustand: SMART braucht allein Adminrechte
+        bool pawn = PawnIo.InstalledVersion() is not null;
+        if (!pawn) rep.Error = "nopawnio";
+        if (pawn)
         {
-            // nur Ryzen (ab Familie 17h) wie bei den Sensoren: ältere AMD (FX, A-Serie) haben andere Register und kein RyzenSMU
-            if (CpuDetails.IsAmd && CpuDetails.Signature().Family >= 0x17) ReadAmd(groups);
-            else rep.Error = "intel";
-        }
-        catch (Exception ex)
-        {
-            rep.Error = ex.Message;
-        }
-        try
-        {
-            if (Spd.Read() is { Count: > 0 } spd) groups.AddRange(spd);
-        }
-        catch
-        {
-            // ohne SPD weiter
-        }
-        try
-        {
-            AddCpuSensors(groups);
-        }
-        catch
-        {
-            // ohne Prozessor-Sensoren weiter
+            try
+            {
+                // nur Ryzen (ab Familie 17h) wie bei den Sensoren: ältere AMD (FX, A-Serie) haben andere Register und kein RyzenSMU
+                if (CpuDetails.IsAmd && CpuDetails.Signature().Family >= 0x17) ReadAmd(groups);
+                else rep.Error = "intel";
+            }
+            catch (Exception ex)
+            {
+                rep.Error = ex.Message;
+            }
+            try
+            {
+                if (Spd.Read() is { Count: > 0 } spd) groups.AddRange(spd);
+            }
+            catch
+            {
+                // ohne SPD weiter
+            }
+            try
+            {
+                AddCpuSensors(groups);
+            }
+            catch
+            {
+                // ohne Prozessor-Sensoren weiter
+            }
         }
         try
         {

@@ -31,12 +31,13 @@ public partial class MainViewModel
     /// <summary>Eingerichtete Kopie stammt von einer älteren Version der App, oder die Aufgabe läuft noch im Benutzerkonto.</summary>
     public bool HelperOutdated => HelperInstalled && SensorSetup.Outdated(AppVersion);
 
-    public bool HelperMissing => !Demo && !HelperInstalled && !PawnIoMissing;
+    public bool HelperMissing => !Demo && !HelperInstalled;
 
     partial void OnHelperInstalledChanged(bool value)
     {
         OnPropertyChanged(nameof(HelperOutdated));
         OnPropertyChanged(nameof(HelperMissing));
+        OnPropertyChanged(nameof(CanReadLowLevel));
         UpdateHelperStatus();
     }
 
