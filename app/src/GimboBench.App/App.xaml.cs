@@ -425,7 +425,8 @@ public partial class App : Application
     private void ApplySettings()
     {
         if (_tray != null) _tray.Visible = _settings.ShowTrayIcon;
-        if (_vm is { Demo: false })
+        // unlesbare Einstellungen: hier stehen dann nur Standardwerte, der Autostart ginge sonst still aus
+        if (_vm is { Demo: false } && !_settings.LoadFailed)
         {
             if (Autostart.IsOn != _settings.StartWithWindows || _settings.StartWithWindows) Autostart.Set(_settings.StartWithWindows, _settings.StartMinimized && _settings.ShowTrayIcon);
         }
