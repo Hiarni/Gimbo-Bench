@@ -99,6 +99,11 @@ begin
     and (Rc = 0);
 end;
 
+[InstallDelete]
+; Reste eines abgestürzten Updates: sonst nähme der erste Start nach dem Setup die frisch installierte Version zurück
+Type: files; Name: "{app}\{#AppExe}.pruefen"
+Type: files; Name: "{app}\{#AppExe}.old"
+
 [UninstallDelete]
 ; Reste eines Updates aus dem Programm heraus
 Type: files; Name: "{app}\{#AppExe}.old"

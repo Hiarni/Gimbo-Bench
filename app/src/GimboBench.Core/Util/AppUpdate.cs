@@ -116,7 +116,9 @@ public static partial class AppUpdate
         return doc.RootElement.EnumerateArray()
             .Select(e => ParseGitHub(e.GetRawText(), allowPrerelease: includePrerelease, publicKey))
             .Where(r => r != null && (includePrerelease || r.Stage == Final))
-            .OrderByDescending(r => r!.Version)
+            // ein signiertes vor einem neueren ohne Signatur: sonst versteckte ein vergessenes Signieren jedes Update
+            .OrderBy(r => r!.Unsigned)
+            .ThenByDescending(r => r!.Version)
             .ThenByDescending(r => r!.Stage)
             .FirstOrDefault();
     }

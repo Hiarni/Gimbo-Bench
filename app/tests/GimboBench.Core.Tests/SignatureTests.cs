@@ -65,6 +65,9 @@ public class SignatureTests
         var list = "[" + Signed("v2.0.0-beta") + "," + Signed("v1.9.4") + "]";
         Assert.Equal("1.9.4", AppUpdate.Pick(list, includePrerelease: false, pub)!.VersionText);
         Assert.Equal("2.0.0-beta", AppUpdate.Pick(list, includePrerelease: true, pub)!.VersionText);
+        // ein neueres ohne Signatur versteckt das signierte nicht
+        var unsigned = Release("v1.9.5", "Gimbo-Bench-v1.9.5.zip", Sha, "");
+        Assert.Equal("1.9.4", AppUpdate.Pick("[" + unsigned + "," + Signed("v1.9.4") + "]", includePrerelease: false, pub)!.VersionText);
         // ein unbekannter Zusatz ist keine fertige Version
         Assert.Equal(AppUpdate.Alpha, AppUpdate.ParseStage("v2.0.0-test1"));
         Assert.Equal(AppUpdate.Final, AppUpdate.ParseStage("v2.0.0"));
