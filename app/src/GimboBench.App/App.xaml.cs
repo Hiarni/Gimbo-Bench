@@ -329,6 +329,11 @@ public partial class App : Application
             if (_window is not { IsVisible: true })
                 _tray?.Balloon(L.T("Komplett-Test fertig", "Full benchmark done"), run.Total > 0 ? L.T($"{Fmt.Score(run.Total)} Punkte", $"{Fmt.Score(run.Total)} points") : L.T("Ohne Gesamtwert, Details in der App", "No total score, details in the app"));
         };
+        _vm.RunFailed += reason =>
+        {
+            if (_settings.PlaySound) System.Media.SystemSounds.Hand.Play();
+            if (_window is not { IsVisible: true }) _tray?.Balloon(L.T("Komplett-Test ohne Ergebnis", "Full benchmark without a result"), reason);
+        };
         _vm.StressFinished += verdict =>
         {
             if (_window is not { IsVisible: true })

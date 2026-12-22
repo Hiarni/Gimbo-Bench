@@ -210,8 +210,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
         catch (Exception ex)
         {
-            Notice = L.T("Test fehlgeschlagen: ", "Test failed: ") + ex.Message;
+            // die Warnung des Aufwärmens (PC rechnet falsch, Treiber abgestürzt) ist hier oft die Erklärung
+            Notice = (_warmupWarning is { } warn ? warn + " " : "") + L.T("Test fehlgeschlagen: ", "Test failed: ") + ex.Message;
             NoticeIsError = true;
+            if (kind == "all") RunFailed?.Invoke(Notice);
         }
         finally
         {

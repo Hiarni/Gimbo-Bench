@@ -828,6 +828,9 @@ public sealed partial class MainViewModel
 
     /// <summary>Komplett-Test fertig (für Ton und Hinweis im Infobereich).</summary>
     public event Action<BenchRun>? RunFinished;
+
+    /// <summary>Komplett-Test ohne Ergebnis zu Ende (Grund als Text), nicht beim Abbrechen.</summary>
+    public event Action<string>? RunFailed;
 }
 
 public sealed partial class MainViewModel
