@@ -86,6 +86,21 @@ public partial class App : Application
             Shutdown(rc);
             return;
         }
+        // beim Deinstallieren ohne Adminrechte: nur dann nach ihnen fragen, wenn der Helfer für dieses Konto eingerichtet ist
+        if (args.Contains("--sensoren-pruefen"))
+        {
+            if (GimboBench.Core.LowLevel.SensorSetup.IsInstalled())
+            {
+                try
+                {
+                    using var p = Process.Start(new ProcessStartInfo(ExePath, $"--uninstall-sensors --user \"{Environment.UserName}\"") { UseShellExecute = true, Verb = "runas" });
+                    p?.WaitForExit();
+                }
+                catch { } // Adminrechte abgelehnt: Helfer bleibt, wie bisher
+            }
+            Shutdown();
+            return;
+        }
         if (args.Contains("--uninstall-sensors"))
         {
             GimboBench.Core.LowLevel.SensorSetup.Uninstall(Arg(args, "--user") ?? Environment.UserName);
@@ -503,7 +518,9 @@ public partial class App : Application
     {
         if (_vm!.NoticeIsError && _vm.Notice.Length > 0)
         {
+            // der Setter von Notice macht jede Meldung erst zum Hinweis: rot bleibt sie nur, wenn es danach wieder gesetzt wird
             if (!_vm.Notice.Contains(text)) _vm.Notice += " " + text;
+            _vm.NoticeIsError = true;
             return;
         }
         _vm.Notice = text;

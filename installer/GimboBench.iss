@@ -68,45 +68,9 @@ Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags
 [UninstallRun]
 ; laufendes Gimbo Bench beenden und den Autostart-Eintrag entfernen. Ergebnisse und Einstellungen bleiben.
 Filename: "{app}\{#AppExe}"; Parameters: "--deinstallieren"; Flags: runhidden waituntilterminated skipifdoesntexist; RunOnceId: "GimboAufraeumen"
-; Sensor-Helfer: in CurUninstallStepChanged, denn ein Check hier würde schon beim Installieren ausgewertet (Helfer kommt meist erst später)
-
-[Code]
-// Name der Aufgabe wie SensorSetup.TaskName: Zeichen ausser Buchstaben, Ziffern, - _ . werden zu _ (Nicht-ASCII bleibt, wie char.IsLetter)
-function SafeName(S: String): String;
-var
-  I: Integer;
-  C: Char;
-begin
-  Result := S;
-  for I := 1 to Length(Result) do
-  begin
-    C := Result[I];
-    if not (((C >= 'a') and (C <= 'z')) or ((C >= 'A') and (C <= 'Z')) or ((C >= '0') and (C <= '9'))
-            or (C = '-') or (C = '_') or (C = '.') or (Ord(C) >= 128)) then
-      Result[I] := '_';
-  end;
-end;
-
-// nur wenn dieses Konto eine eigene Aufgabe hat: sonst fragte das Deinstallieren umsonst nach Adminrechten
-function SensorHelperInstalled: Boolean;
-var
-  Rc: Integer;
-begin
-  Result := DirExists(ExpandConstant('{commonpf64}\Gimbo Bench\Sensoren'))
-    and Exec(ExpandConstant('{sys}\schtasks.exe'), '/query /tn "\Gimbo Bench\Sensoren (' + SafeName(ExpandConstant('{username}')) + ')"',
-             '', SW_HIDE, ewWaitUntilTerminated, Rc)
-    and (Rc = 0);
-end;
-
-// Sensor-Helfer entfernen, nur wenn eingerichtet: fragt einmal nach Adminrechten
-procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
-var
-  Rc: Integer;
-begin
-  if (CurUninstallStep = usUninstall) and SensorHelperInstalled then
-    ShellExec('runas', ExpandConstant('{app}\{#AppExe}'), '--uninstall-sensors --user "' + ExpandConstant('{username}') + '"',
-              '', SW_SHOWNORMAL, ewWaitUntilTerminated, Rc);
-end;
+; Sensor-Helfer entfernen: die App prüft selbst und fragt nur nach Adminrechten, wenn er für dieses Konto eingerichtet ist
+; (ein Check: hier wertete Inno schon beim Installieren aus). Gleiche RunOnceId wie der Eintrag älterer Setups im angehängten Protokoll: läuft nur einer.
+Filename: "{app}\{#AppExe}"; Parameters: "--sensoren-pruefen"; Flags: runhidden waituntilterminated skipifdoesntexist; RunOnceId: "GimboSensoren"
 
 [InstallDelete]
 ; Reste eines abgestürzten Updates: sonst nähme der erste Start nach dem Setup die frisch installierte Version zurück
