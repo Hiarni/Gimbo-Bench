@@ -75,7 +75,7 @@ public static class LowLevelStore
     }
 
     /// <summary>Zeilen, die aus dem Auslesen in die Gruppe „Arbeitsspeicher“ wandern (eingestellte Werte statt JEDEC-Grundwerte).</summary>
-    public static readonly string[] RamRowNames = ["Timings (eingestellt)", "Infinity Fabric (FCLK)", "Boost-Grenze (Fmax)"];
+    private static readonly string[] RamRowNames = ["Timings (eingestellt)", "Infinity Fabric (FCLK)"];
 
     /// <summary>
     /// Ergänzt die Gruppe „Arbeitsspeicher“ um die tatsächlich eingestellten Timings und den Fabric-Takt aus dem Auslesen.
@@ -83,8 +83,6 @@ public static class LowLevelStore
     /// </summary>
     public static void MergeIntoRam(IEnumerable<InfoGroup> groups, LowLevelReport? rep)
     {
-        var cpu = groups.FirstOrDefault(g => g.Key == "cpu");
-        cpu?.Rows.RemoveAll(r => RamRowNames.Contains(r.De));
         var ram = groups.FirstOrDefault(g => g.Key == "ram");
         ram?.Rows.RemoveAll(r => RamRowNames.Contains(r.De));
         if (rep == null) return;

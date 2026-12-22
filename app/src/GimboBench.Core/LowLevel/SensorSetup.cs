@@ -26,6 +26,7 @@ public static class SensorSetup
     /// <summary>Eingerichtet? (Aufgabe vorhanden und Kopie da.) Fragt die Aufgabenplanung ab, daher nicht im UI-Thread aufrufen.</summary>
     public static bool IsInstalled()
     {
+        OwnTaskIsOld = false;
         if (!File.Exists(Marker)) return false;
         var (rc, xml) = Output("schtasks.exe", ["/query", "/tn", TaskName(Environment.UserName), "/xml"]);
         OwnTaskIsOld = rc == 0 && !xml.Contains("<UserId>S-1-5-18</UserId>", StringComparison.Ordinal);

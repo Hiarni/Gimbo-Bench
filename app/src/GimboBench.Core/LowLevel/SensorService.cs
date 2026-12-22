@@ -37,7 +37,7 @@ public sealed class SensorMessage
 /// Der Sensor-Helfer: läuft mit Adminrechten (gestartet über die Windows-Aufgabe aus <see cref="SensorSetup"/>) und bedient
 /// die App über eine Named Pipe, die nur das eigene Benutzerkonto öffnen darf. Befehle, je eine Zeile:
 ///   watch                → jede Sekunde eine Zeile <see cref="SensorMessage"/>, bis die App trennt
-///   lowlevel de|en [dump] → eine Zeile <see cref="LowLevelReport"/>, dann Ende
+///   lowlevel de|en → eine Zeile <see cref="LowLevelReport"/>, dann Ende
 /// Ohne verbundene App beendet sich der Helfer nach kurzer Zeit von selbst. Nur lesend.
 /// </summary>
 public static class SensorService
@@ -170,7 +170,6 @@ public static class SensorService
                 case "lowlevel":
                     L.Set(L.Parse(parts.ElementAtOrDefault(1), UiLanguage.German));
                     System.Globalization.CultureInfo.CurrentCulture = L.Culture;
-                    LowLevelReader.Dump = parts.Length > 2 && parts[2] == "dump";
                     LowLevelReport rep;
                     try
                     {
@@ -342,13 +341,13 @@ public sealed class SensorClient : IDisposable
     }
 
     /// <summary>Werte für Übertakter über den Helfer lesen (ohne Rückfrage nach Adminrechten); null, wenn er nicht erreichbar ist.</summary>
-    public static async Task<LowLevelReport?> ReadLowLevelAsync(bool dump = false, CancellationToken ct = default)
+    public static async Task<LowLevelReport?> ReadLowLevelAsync(CancellationToken ct = default)
     {
         using var pipe = await Connect(ct, startHelper: true);
         if (pipe == null) return null;
         using var reader = new StreamReader(pipe, Encoding.UTF8);
         using var writer = new StreamWriter(pipe, new UTF8Encoding(false)) { AutoFlush = true, NewLine = "\n" };
-        await writer.WriteLineAsync($"lowlevel {(L.German ? "de" : "en")}{(dump ? " dump" : "")}");
+        await writer.WriteLineAsync($"lowlevel {(L.German ? "de" : "en")}");
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeout.CancelAfter(TimeSpan.FromSeconds(60));
         var line = await reader.ReadLineAsync(timeout.Token);

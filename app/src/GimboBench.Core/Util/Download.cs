@@ -17,7 +17,7 @@ public static class Download
     {
         for (int attempt = 0; ; attempt++)
         {
-            var meter = new Meter(-1, onProgress);
+            var meter = new Meter(onProgress);
             try
             {
                 await SingleAsync(http, url, file, meter, ct).ConfigureAwait(false);
@@ -84,10 +84,10 @@ public static class Download
         }
     }
 
-    private sealed class Meter(long total, Action<DownloadStatus>? onProgress)
+    private sealed class Meter(Action<DownloadStatus>? onProgress)
     {
         private readonly Stopwatch _sw = Stopwatch.StartNew();
-        private long _total = total;
+        private long _total = -1; // unbekannt, bis der Server die Größe nennt
         private long _done;
         private long _lastReport = -1000;
 

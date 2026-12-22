@@ -236,7 +236,7 @@ public partial class MainViewModel
     {
         // auch ohne installierte Welt (entfernt, um Platz zu schaffen): die Ergebnisse stehen im Verlauf, nur die Kennungen kommen aus dem Paket
         var tour = TourWorld?.Info ?? new WorldInfo { Id = WorldInstaller.Wildwerk.Id, Version = WorldInstaller.Wildwerk.Version };
-        foreach (var run in Store.Own.Where(r => r.TestVersion == Scoring.TestVersion).OrderByDescending(r => r.When))
+        foreach (var run in Store.Own.Where(r => r.TestVersion == Scoring.TestVersion))
         {
             var main = run.Tests.FirstOrDefault(t => t.Id == tour.TestId);
             if (main is null) continue;

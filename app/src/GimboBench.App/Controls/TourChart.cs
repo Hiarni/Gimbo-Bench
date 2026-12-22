@@ -439,7 +439,8 @@ public sealed class TourHistogram : FrameworkElement
         }
         var t3 = Paint.Frozen(new SolidColorBrush(Color.FromRgb(0x71, 0x7A, 0x92)));
         var t1 = Paint.Frozen(new SolidColorBrush(Color.FromRgb(0xF2, 0xF4, 0xF8)));
-        var axis = new[] { (0.0, "0 ms"), (d.Bins.Length / 2.0, $"{Fmt.N0(d.Bins.Length / 2.0 * d.BinMs)} ms"), (d.Bins.Length, $"≥ {Fmt.N0((d.Bins.Length - 1) * d.BinMs)} ms") };
+        static string Ms(double v) => v.ToString("0.##", L.Culture); // Klassen sind oft schmaler als 1 ms
+        var axis = new[] { (0.0, "0 ms"), (d.Bins.Length / 2.0, $"{Ms(d.Bins.Length / 2.0 * d.BinMs)} ms"), (d.Bins.Length, $"≥ {Ms((d.Bins.Length - 1) * d.BinMs)} ms") };
         foreach (var (b, text) in axis)
         {
             var t = Paint.Text(text, 10.5, t3, this);
@@ -462,7 +463,7 @@ public sealed class TourHistogram : FrameworkElement
         }
         if (over >= 0)
         {
-            string range = over == d.Bins.Length - 1 ? $"≥ {Fmt.N0(over * d.BinMs)} ms" : $"{Fmt.N0(over * d.BinMs)}–{Fmt.N0((over + 1) * d.BinMs)} ms";
+            string range = over == d.Bins.Length - 1 ? $"≥ {Ms(over * d.BinMs)} ms" : $"{Ms(over * d.BinMs)}–{Ms((over + 1) * d.BinMs)} ms";
             var t = Paint.Text($"{range}: {Fmt.N0(d.Bins[over])} {L.T("Bilder", "frames")} ({Fmt.N1(100.0 * d.Bins[over] / total)} %)", 11.5, t1, this);
             double x = Math.Clamp(over * bw + bw / 2 - t.Width / 2 - 8, 0, w - t.Width - 16);
             dc.DrawRoundedRectangle(Paint.Frozen(new SolidColorBrush(Color.FromArgb(0xF2, 0x1A, 0x1E, 0x2A))), Paint.Pen(Paint.Frozen(new SolidColorBrush(Color.FromRgb(0x2C, 0x33, 0x46))), 1), new Rect(x, top + 2, t.Width + 16, t.Height + 8), 6, 6);
