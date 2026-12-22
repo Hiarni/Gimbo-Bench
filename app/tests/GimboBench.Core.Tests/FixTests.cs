@@ -94,6 +94,29 @@ public class FixTests
     }
 
     [Fact]
+    public void ImportKeepsTheOrderOfOwnRuns()
+    {
+        var file = Path.Combine(Path.GetTempPath(), $"gimbo-test-{Guid.NewGuid():N}.json");
+        try
+        {
+            var store = new ResultStore(file);
+            BenchRun Run(int year) => new() { Kind = "cpu", When = new DateTime(year, 1, 1), Tests = [new TestResult { Id = "cpu.lz.1", Category = BenchCategory.Cpu, Score = 1000 }] };
+            var older = Run(2026);
+            var newestWrongClock = Run(2001);
+            store.Add(older, 50);
+            store.Add(newestWrongClock, 50);
+            store.Import("[" + ResultStore.Export(Run(2025)) + "]");
+            // der zuletzt gemessene bleibt vorn, sonst gälte er beim Kürzen als ältester
+            Assert.Equal(newestWrongClock.Id, store.Own.First().Id);
+            Assert.Equal(older.Id, store.Own.Last().Id);
+        }
+        finally
+        {
+            try { File.Delete(file); } catch { }
+        }
+    }
+
+    [Fact]
     public void ImportSkipsBrokenEntriesAndCountsDuplicates()
     {
         var file = Path.Combine(Path.GetTempPath(), $"gimbo-test-{Guid.NewGuid():N}.json");

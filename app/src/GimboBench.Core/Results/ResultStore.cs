@@ -179,8 +179,12 @@ public sealed class ResultStore
             }
             if (added.Count > 0)
             {
-                Runs.AddRange(added);
-                Runs.Sort((a, b) => b.When.CompareTo(a.When));
+                // nur die eingelesenen nach Datum einsortieren: die eigenen behalten ihre Reihenfolge (neuester vorn, auch bei falscher Uhr)
+                foreach (var r in added.OrderByDescending(x => x.When))
+                {
+                    var i = Runs.FindIndex(x => x.When < r.When);
+                    Runs.Insert(i < 0 ? Runs.Count : i, r);
+                }
                 Save();
             }
         }
