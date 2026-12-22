@@ -47,6 +47,59 @@ public class SensorTests
     }
 
     [Fact]
+    public void SamsungWearComesFromItsOwnAttribute()
+    {
+        // PM863: 202 ist ein Ausnahmezustand mit Normalwert 100, 177 die Abnutzung
+        var attrs = new Dictionary<int, (int, long)> { [202] = (100, 0), [177] = (7, 5000) };
+        Assert.Equal(7, DiskHealth.Life("SAMSUNG MZ7LM960HCHP-00003", attrs));
+        Assert.Equal(100, DiskHealth.Life("CT1000MX500SSD1", attrs)); // Crucial: 202 ist die Restlebensdauer
+    }
+
+    [Fact]
+    public void TwoEqualDrivesGetTheirOwnSection()
+    {
+        L.Set(UiLanguage.German);
+        DiskHealthInfo D(string model, int n) => new(model, "NVMe") { Number = n, Temp = 30 + n };
+        var g = DiskHealth.ToGroup([D("SSD A", 0), D("SSD A", 2), D("SSD B", 1)])!;
+        Assert.Equal(["SSD A · NVMe · Datenträger 0", "SSD A · NVMe · Datenträger 2", "SSD B · NVMe"], g.Rows.Select(r => r.Section).Distinct());
+    }
+
+    [Fact]
+    public void ReadingBeforeTheLastStartIsOutdated()
+    {
+        var boot = new DateTime(2026, 12, 1, 8, 0, 0, DateTimeKind.Utc);
+        var read = boot.AddHours(2);
+        Assert.True(LowLevelStore.ReadSince(read, boot, null));
+        Assert.True(LowLevelStore.ReadSince(read, boot, boot));
+        Assert.False(LowLevelStore.ReadSince(read, boot, boot.AddDays(1))); // Schnellstart: Betriebszeit läuft weiter
+        Assert.False(LowLevelStore.ReadSince(read, boot.AddHours(3), null));
+        // auf diesem PC: liegt der Eintrag vor, ist er nicht älter als die Betriebszeit (Protokoll kann geleert sein)
+        if (WindowsStart.Last.Value is { } last)
+            Assert.InRange(last, DateTime.UtcNow.AddMilliseconds(-Environment.TickCount64).AddMinutes(-5), DateTime.UtcNow);
+    }
+
+    [Fact]
+    public void MomentaryValuesAreNoDifference()
+    {
+        Assert.Equal("76 W", SetupRow.Steady("76 W (gerade 60 W)"));
+        Assert.Equal("4.0 x16", SetupRow.Steady("4.0 x16 (now 1.0 x16)"));
+        Assert.Equal("98 % (laut Laufwerk)", SetupRow.Steady("98 % (laut Laufwerk)"));
+        var g = new InfoGroup { Key = "oc", De = "x", En = "x" };
+        g.Add("PPT", "PPT", "76 W (gerade 60 W)");
+        Assert.Equal("76 W", SystemDetails.Snapshot([g])[0].Rows[0].Value);
+    }
+
+    [Fact]
+    public void VanishedCardShowsNoLoad()
+    {
+        using var hub = new SensorHub(4000, TimeSpan.FromMinutes(1));
+        hub.SelectGpu("weg", 0, 0x7FFF_1234_5678);
+        var s = hub.Sample();
+        if (s.GpuLost) Assert.True(double.IsNaN(s.GpuLoad));
+        else Assert.True(double.IsNaN(s.VramUsedGb)); // PC ohne Grafikzähler
+    }
+
+    [Fact]
     public void SataWrittenUnitsDependOnMaker()
     {
         // WD und SanDisk zählen GiB, andere Sektoren zu 512 Byte

@@ -39,6 +39,8 @@ public readonly record struct SensorSnapshot(
 
     /// <summary>Temperatur des Grafikspeichers in °C (AMD, Intel Arc), sonst NaN.</summary>
     public double GpuMemTemp { get; init; } = double.NaN;
+    /// <summary>Windows kennt die gewählte Karte unter ihrer Kennung nicht mehr: neu suchen.</summary>
+    public bool GpuLost { get; init; }
 
     public static SensorSnapshot Empty => new(DateTime.Now, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN);
 }
@@ -159,7 +161,7 @@ public sealed class SensorHub : IDisposable
         }
     }
 
-    private SensorSnapshot Sample()
+    internal SensorSnapshot Sample()
     {
         double load = double.NaN;
         if (GetSystemTimes(out var idle, out var kernel, out var user))
@@ -189,6 +191,9 @@ public sealed class SensorHub : IDisposable
         }
 
         double gLoad = _pdh.Value("gpu3d", _gpuLuid), gTemp = double.NaN, gMhz = double.NaN, gMem = double.NaN, gPow = double.NaN, gFan = double.NaN;
+        // Windows führt jede Karte hier, auch im Leerlauf: fehlt nur diese, hat ein neuer Treiber ihr eine andere Kennung gegeben (oder sie ist abgesteckt)
+        bool gpuLost = _gpuLuid != null && double.IsNaN(_pdh.Value("vram", _gpuLuid)) && !double.IsNaN(_pdh.Value("vram"));
+        if (gpuLost) gLoad = double.NaN;
         double vUsed = _pdh.Value("vram", _gpuLuid) / 1073741824.0, vTotal = _vramTotalGb, hot = double.NaN, memTemp = double.NaN;
         if (_gpu is { } n)
         {
@@ -213,6 +218,7 @@ public sealed class SensorHub : IDisposable
             CpuVolt = cpu.Vcore,
             GpuHotspot = hot,
             GpuMemTemp = memTemp,
+            GpuLost = gpuLost,
             CoreLoad = PerCore(_pdh.Instances("coreUtil"), v => Math.Clamp(v, 0, 100)),
             CoreMhz = rawCore?.Select((v, i) => Plausible(v, prevCore != null && i < prevCore.Length ? prevCore[i] : double.NaN)).ToArray(),
         };

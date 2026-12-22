@@ -393,10 +393,18 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     public bool GpuTempMissing => !Demo && (StressGpu || StressVram) && double.IsNaN(Latest.GpuTemp); // die Grafikgrenze gilt nur mit Grafiklast
 
+    private long _gpuSearched = -10_000;
+
     private void OnSensors(SensorSnapshot s)
     {
         bool cpuGone = double.IsNaN(s.CpuTemp) != double.IsNaN(Latest.CpuTemp), gpuGone = double.IsNaN(s.GpuTemp) != double.IsNaN(Latest.GpuTemp);
         Latest = s;
+        // Treiber neu installiert: die Karte hat eine neue Kennung. Während eines Tests bleibt die Auswahl, wie sie ist
+        if (s.GpuLost && !IsBusy && Environment.TickCount64 - _gpuSearched > 10_000)
+        {
+            _gpuSearched = Environment.TickCount64;
+            Task.Run(FreshAdapterIndex);
+        }
         if (cpuGone) OnPropertyChanged(nameof(CpuTempMissing));
         if (gpuGone) OnPropertyChanged(nameof(GpuTempMissing));
         SensorCpu = double.IsNaN(s.CpuLoad) ? "–" : $"{s.CpuLoad:0} %";
