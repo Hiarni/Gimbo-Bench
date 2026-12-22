@@ -197,6 +197,28 @@ public class FixTests
     }
 
     [Fact]
+    public void LongListIsImportedCompletely()
+    {
+        var file = Path.Combine(Path.GetTempPath(), $"gimbo-test-{Guid.NewGuid():N}.json");
+        try
+        {
+            var store = new ResultStore(file);
+            var one = () => ResultStore.Export(new BenchRun { Kind = "cpu", Tests = [new TestResult { Id = "cpu.lz.1", Category = BenchCategory.Cpu, Score = 1000 }] });
+            Assert.Equal(300, store.Import("[" + string.Join(",", Enumerable.Range(0, 300).Select(_ => one())) + "]").Added.Count);
+            // „Alle löschen“: was erst nach der Rückfrage dazukam, bleibt
+            var asked = store.Runs.ToList();
+            var late = new BenchRun { Kind = "cpu" };
+            store.Add(late, 100);
+            store.Remove(asked);
+            Assert.Same(late, Assert.Single(store.Runs));
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
+    [Fact]
     public void BrokenResultsFileIsSetAside()
     {
         var file = Path.Combine(Path.GetTempPath(), $"gimbo-test-{Guid.NewGuid():N}.json");
@@ -523,7 +545,7 @@ public class FixTests
             {
                 store.Remove(run);
                 Assert.NotNull(store.SaveError);
-                store.Clear();
+                store.Remove(store.Runs.ToList());
                 Assert.NotNull(store.SaveError);
             }
             // nicht gespeichert heißt: nicht gelöscht, auch nicht beim nächsten gelungenen Speichern

@@ -118,14 +118,18 @@ public sealed class ResultStore
         Changed?.Invoke();
     }
 
-    public void Clear()
+    public void Remove(IReadOnlyCollection<BenchRun> runs)
     {
         lock (_gate)
         {
             var old = Runs.ToList();
-            Runs.Clear();
+            Runs.RemoveAll(runs.ToHashSet().Contains);
             Save();
-            if (SaveError != null) Runs.AddRange(old);
+            if (SaveError != null)
+            {
+                Runs.Clear();
+                Runs.AddRange(old);
+            }
         }
         Changed?.Invoke();
     }
@@ -177,7 +181,8 @@ public sealed class ResultStore
         int known = 0;
         lock (_gate)
         {
-            foreach (var r in found.Take(200))
+            var ids = Runs.Select(x => x.Id).ToHashSet();
+            foreach (var r in found)
             {
                 if (r == null) continue;
                 try
@@ -188,7 +193,7 @@ public sealed class ResultStore
                 {
                     continue;
                 }
-                if (Runs.Any(x => x.Id == r.Id) || added.Any(x => x.Id == r.Id))
+                if (!ids.Add(r.Id))
                 {
                     known++;
                     continue;

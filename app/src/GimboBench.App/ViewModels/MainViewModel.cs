@@ -93,7 +93,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     partial void OnPageChanged(string value)
     {
         TourReport = null; // der Bericht gehört zur Grafikseite
-        if (value == "results" && SelectedRun == null && History.Count > 0) SelectedRun = History[0];
+        if (value == "results" && SelectedRun == null) SelectedRun = Visible().FirstOrDefault();
         if (value == "online") _ = EnsureOnline();
         RestartSystemLive();
         // eingesteckte oder entfernte USB-Laufwerke und der freie Platz: nicht nur der Stand vom Start
@@ -668,9 +668,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         if (stays > 0)
             text += L.T($" {stays} lassen sich von hier aus nicht entfernen und bleiben online (über GitHub oder von einer anderen Installation geteilt).",
                         $" {stays} cannot be removed from here and stay online (shared via GitHub or from another installation).");
-        if (!Dialog.Ask(text) || !CanSaveBeforeDelete()) return;
+        // vor der Frage festgehalten: endet währenddessen ein Test, bleibt sein Ergebnis
         var runs = History.Select(h => h.Run).ToList();
-        Store.Clear();
+        if (!Dialog.Ask(text) || !CanSaveBeforeDelete()) return;
+        Store.Remove(runs);
         if (Store.SaveError == null)
             foreach (var r in runs) ForgetOnline(r); // auch gesendete ohne Abzeichen
         ReportDeleteError();
