@@ -94,6 +94,20 @@ public class FixTests
     }
 
     [Fact]
+    public void ComparisonIgnoresIncompleteAreas()
+    {
+        TestResult T(string id, double score) => new() { Id = id, Category = BenchCategory.Cpu, Score = score };
+        var full = new BenchRun { Tests = [.. Scoring.Reference.Keys.Where(k => k.StartsWith("cpu.")).Select(k => T(k, k.EndsWith(".1") ? 9000 : 11000))] };
+        var single = new BenchRun { Tests = [.. Scoring.Reference.Keys.Where(k => k.StartsWith("cpu.") && k.EndsWith(".1")).Select(k => T(k, 9000))] };
+        // nur Ein-Kern-Tests gegen einen vollen Lauf: kein Minus, sondern „–“
+        Assert.Equal(0, Scoring.ComparableScore(single, full, BenchCategory.Cpu));
+        Assert.True(Scoring.ComparableScore(full, single, BenchCategory.Cpu) > 0);
+        // dieselben Tests auf beiden Seiten (Referenz-PC spiegelt den Lauf): vergleichbar
+        var mirror = new BenchRun { Tests = [.. single.Tests.Select(t => T(t.Id, 10000))] };
+        Assert.Equal(single.CategoryScore(BenchCategory.Cpu), Scoring.ComparableScore(single, mirror, BenchCategory.Cpu));
+    }
+
+    [Fact]
     public void ImportKeepsTheOrderOfOwnRuns()
     {
         var file = Path.Combine(Path.GetTempPath(), $"gimbo-test-{Guid.NewGuid():N}.json");

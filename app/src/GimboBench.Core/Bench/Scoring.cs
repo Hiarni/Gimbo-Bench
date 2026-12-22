@@ -56,6 +56,15 @@ public static class Scoring
     public static bool Complete(BenchRun run, BenchCategory c) =>
         Reference.Keys.Where(k => CategoryOf(k) == c).All(id => run.Tests.Any(t => t.Id == id && t.Ok));
 
+    /// <summary>Punkte eines Bereichs für einen Vergleich: nur vollständig gemessen oder mit genau denselben Tests wie das Gegenüber.
+    /// Ein Lauf nur mit „Ein Kern“ stünde sonst mit großem Minus gegen einen vollen, obwohl kein Test langsamer war.</summary>
+    public static double ComparableScore(BenchRun run, BenchRun other, BenchCategory c)
+    {
+        if (Complete(run, c)) return run.CategoryScore(c);
+        static HashSet<string> Ok(BenchRun r, BenchCategory c) => [.. r.Tests.Where(t => t.Category == c && t.Ok).Select(t => t.Id)];
+        return Ok(run, c).SetEquals(Ok(other, c)) ? run.CategoryScore(c) : 0;
+    }
+
     private static BenchCategory? CategoryOf(string id) =>
         id.StartsWith("cpu.", StringComparison.Ordinal) ? BenchCategory.Cpu
         : id.StartsWith("gpu.", StringComparison.Ordinal) ? BenchCategory.Gpu

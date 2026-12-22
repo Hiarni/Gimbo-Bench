@@ -213,7 +213,7 @@ public sealed partial class MainViewModel
         if (cats.Count == 0) cats = a.Categories.Concat(b.Categories).Distinct().OrderBy(c => c).ToList();
         foreach (var c in cats)
         {
-            double sa = a.CategoryScore(c), sb = b.CategoryScore(c);
+            double sa = Scoring.ComparableScore(a, b, c), sb = Scoring.ComparableScore(b, a, c);
             var head = new CompareRow { Name = CategoryName(c), Color = CategoryBrush(c), IsHeader = true, A = sa, B = sb };
             CompareCats.Add(head);
             CompareRows.Add(head);

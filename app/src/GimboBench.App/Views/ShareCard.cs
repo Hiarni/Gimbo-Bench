@@ -99,7 +99,7 @@ public sealed class ShareCard
         Grid.SetColumn(cats, 2);
         foreach (var c in Enum.GetValues<BenchCategory>())
         {
-            double sa = a.CategoryScore(c), sb = b?.CategoryScore(c) ?? 0;
+            double sa = b != null ? Scoring.ComparableScore(a, b, c) : a.CategoryScore(c), sb = b != null ? Scoring.ComparableScore(b, a, c) : 0;
             var cr = new CompareRow { A = sa, B = sb };
             var g = new Grid { Margin = new Thickness(0, 0, 0, 22) };
             g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
