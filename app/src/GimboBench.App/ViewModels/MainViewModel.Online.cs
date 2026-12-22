@@ -53,7 +53,7 @@ public static class OnlineText
     /// <summary>„32 GB DDR5-6000 · 2 Module“ in der Sprache der Oberfläche.</summary>
     public static string Ram(string s) => L.German ? s.Replace(" modules", " Module") : s.Replace(" Module", " modules");
 
-    public static string Date(DateTime d) => d == default ? "" : d.ToString(L.T("dd.MM.yyyy", "dd MMM yyyy"), L.Culture);
+    public static string Date(DateTime d) => d == default ? "" : Fmt.Day(d);
 
     public static string KindName(string kind) => kind switch
     {
@@ -123,7 +123,7 @@ public sealed partial class MainViewModel
                 _online = await OnlineResults.LoadIndexAsync(_onlineHttp, force);
             }
             var updated = DateTime.TryParse(_online.Updated, null, System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal, out var u)
-                ? u.ToLocalTime().ToString(L.T("dd.MM.yyyy · HH:mm", "dd MMM yyyy · HH:mm"), L.Culture) : "";
+                ? Fmt.DayTime(u.ToLocalTime()) : "";
             int n = _online.Results.Count(e => e.TestVersion == Scoring.TestVersion);
             OnlineStatus = (L.T($"{Fmt.N0(n)} geteilte Ergebnisse", $"{Fmt.N0(n)} shared results") + (updated.Length > 0 ? L.T(" · Stand ", " · as of ") + updated : ""))
                            + (_online.FromCache ? L.T(" · GitHub gerade nicht erreichbar, gespeicherter Stand", " · GitHub not reachable right now, saved copy") : "");
@@ -372,7 +372,7 @@ public sealed partial class MainViewModel
                     _onlineHttp ??= OnlineResults.CreateClient();
                     run = await OnlineResults.LoadRunAsync(_onlineHttp, e.Id);
                 }
-                item = new RunItem(run) { OnlineUser = e.User };
+                item = new RunItem(run) { FromOnline = true };
                 if (_onlineRuns.Count >= 20) _onlineRuns.RemoveAt(0); // nicht endlos im Speicher sammeln
                 _onlineRuns[e.Id] = item;
             }

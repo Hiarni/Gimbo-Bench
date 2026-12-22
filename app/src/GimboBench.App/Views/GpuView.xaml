@@ -68,9 +68,6 @@
                                                 <ui:SymbolIcon Margin="0,18,26,0" HorizontalAlignment="Right" VerticalAlignment="Top" FontSize="120" Foreground="#38FFFFFF" Symbol="{Binding Symbol}" />
                                             </Grid>
                                             <Image Source="{Binding Preview}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality" />
-                                            <Border Margin="16,14,0,0" Padding="8,3" HorizontalAlignment="Left" VerticalAlignment="Top" CornerRadius="6" Background="#99000000" BorderBrush="#40FFFFFF" BorderThickness="1" Visibility="{Binding Planned, Converter={StaticResource Vis}}">
-                                                <TextBlock Style="{StaticResource Caps}" FontSize="10.5" Foreground="#E9D5FF" Text="{local:T 'IN ENTWICKLUNG', 'IN DEVELOPMENT'}" />
-                                            </Border>
                                             <Rectangle>
                                                 <Rectangle.Fill>
                                                     <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
@@ -103,16 +100,7 @@
                                                 <RowDefinition Height="*" />
                                             </Grid.RowDefinitions>
                                             <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" TextTrimming="None" Text="{Binding Description}" />
-                                            <DockPanel Grid.Row="1" Margin="0,14,0,0" VerticalAlignment="Bottom" Visibility="{Binding Planned, Converter={StaticResource Vis}}">
-                                                <Button DockPanel.Dock="Right" VerticalAlignment="Bottom" Height="36" IsEnabled="False" Style="{StaticResource Ghost}">
-                                                    <StackPanel Orientation="Horizontal">
-                                                        <ui:SymbolIcon Margin="0,0,6,0" FontSize="15" Symbol="Clock24" />
-                                                        <TextBlock Text="{local:T 'Bald verfügbar', 'Coming soon'}" />
-                                                    </StackPanel>
-                                                </Button>
-                                                <TextBlock VerticalAlignment="Center" Style="{StaticResource Muted}" FontSize="12" Foreground="{StaticResource Text3}" Text="{local:T 'Kommt mit einem der nächsten Updates', 'Arrives with one of the next updates'}" />
-                                            </DockPanel>
-                                            <DockPanel Grid.Row="1" Margin="0,14,0,0" VerticalAlignment="Bottom" Visibility="{Binding Planned, Converter={StaticResource NotVis}}">
+                                            <DockPanel Grid.Row="1" Margin="0,14,0,0" VerticalAlignment="Bottom">
                                                 <Button DockPanel.Dock="Right" VerticalAlignment="Bottom" Height="36"
                                                         Command="{Binding DataContext.RunWorldCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                                         CommandParameter="{Binding}"

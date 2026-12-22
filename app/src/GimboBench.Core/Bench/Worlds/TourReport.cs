@@ -211,6 +211,15 @@ public sealed class TourReport
     /// Fest 2 ms passten weder zu 12 noch zu 250 Bildern/s.</summary>
     public static double BinFor(double p99Ms, int bins) => Math.Max(0.25, Math.Ceiling(p99Ms * 1.5 / bins * 4) / 4);
 
+    /// <summary>Obere Grenze des Verlaufs: nach den üblichen Bildzeiten (99,5 %), nicht nach dem größten Ruckler, in 5-ms-Schritten.
+    /// Ausreißer stoßen oben an und sind markiert.</summary>
+    public static double ScaleMs(IReadOnlyList<double> ms, double floor)
+    {
+        if (ms.Count == 0) return floor;
+        var sorted = ms.OrderBy(x => x).ToArray();
+        return Math.Max(floor, Math.Ceiling(sorted[(int)Math.Min(sorted.Length - 1, sorted.Length * 0.995)] * 1.45 / 5) * 5);
+    }
+
     /// <summary>Häufigkeit der Bildzeiten in Stufen von binMs; das letzte Fach nimmt alles darüber auf.</summary>
     public int[] Histogram(int zone, double binMs, int bins)
     {
@@ -250,9 +259,9 @@ public sealed class TourReport
     /// <summary>Text als JSON-Zeichenkette für das Skript der Seite; &lt;, &gt;, &amp; und ' werden maskiert, damit nichts aus dem Skript ausbricht.</summary>
     private static string J(string s) => "\"" + JsonEncodedText.Encode(s) + "\"";
 
-    private static string Fps(double v) => v <= 0 ? "–" : Fmt.N0(v);
+    public static string Fps(double v) => v <= 0 ? "–" : Fmt.N0(v);
 
-    private static string Ms(double v) => v <= 0 ? "–" : Fmt.N1(v) + " ms";
+    public static string Ms(double v) => v <= 0 ? "–" : Fmt.N1(v) + " ms";
 
     /// <summary>Zeit als m:ss, für Bericht, Kurve und Übersicht.</summary>
     public static string Clock(double s) => $"{(int)(s / 60)}:{(int)(s % 60):00}";
@@ -284,7 +293,7 @@ public sealed class TourReport
 
         // Kopf
         sb.Append($"<div class=\"muted\">GIMBO BENCH · {H(L.T("BERICHT DER WELTENREISE", "WORLD TOUR REPORT"))}</div>");
-        sb.Append($"<h1>{H(Settings)}</h1><div class=\"sub\">{H(When.ToString(L.T("dd.MM.yyyy · HH:mm", "dd MMM yyyy · HH:mm"), L.Culture))}");
+        sb.Append($"<h1>{H(Settings)}</h1><div class=\"sub\">{H(Fmt.DayTime(When))}");
         if (System.Length > 0) sb.Append($" · {H(System)}");
         sb.Append("</div>");
 
@@ -305,8 +314,7 @@ public sealed class TourReport
         const int Cols = 1200;
         const double W = 1200, Hh = 240, Top = 26, Bottom = 232;
         int n = All.Length;
-        var sorted = All.OrderBy(x => x).ToArray();
-        double max = n == 0 ? 30 : Math.Max(30, Math.Ceiling(sorted[(int)Math.Min(n - 1, n * 0.995)] * 1.45 / 5) * 5);
+        double max = ScaleMs(All, 30);
         double Y(double ms) => Bottom - Math.Min(1, ms / max) * (Bottom - Top);
         var cols = new List<string>();
         var svg = new StringBuilder();

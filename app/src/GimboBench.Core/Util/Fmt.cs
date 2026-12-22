@@ -25,6 +25,12 @@ public static class Fmt
     public static string N2(double v) => v.ToString("N2", L.Culture);
 
     /// <summary>Drei gültige Stellen: 1,23 · 12,3 · 123 · 1 234.</summary>
+    /// <summary>Datum in der Sprache der App: „22.12.2026“ bzw. „22 Dec 2026“.</summary>
+    public static string Day(DateTime d) => d.ToString(L.T("dd.MM.yyyy", "dd MMM yyyy"), L.Culture);
+
+    /// <summary>Datum und Uhrzeit: „22.12.2026 · 14:05“.</summary>
+    public static string DayTime(DateTime d) => d.ToString(L.T("dd.MM.yyyy · HH:mm", "dd MMM yyyy · HH:mm"), L.Culture);
+
     public static string Sig(double v)
     {
         var a = Math.Abs(v);
@@ -57,6 +63,6 @@ public static class Fmt
     /// <summary>Datum aus WMI („20261014000000.000000+000“) als „ (14.10.2026)“ bzw. „ (14 Oct 2026)“, sonst leer.</summary>
     public static string WmiDate(string wmi) =>
         wmi.Length >= 8 && DateTime.TryParseExact(wmi[..8], "yyyyMMdd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var d)
-            ? " (" + d.ToString(L.T("dd.MM.yyyy", "dd MMM yyyy"), L.Culture) + ")"
+            ? " (" + Day(d) + ")"
             : "";
 }

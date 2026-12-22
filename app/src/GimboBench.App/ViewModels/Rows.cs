@@ -147,15 +147,15 @@ public sealed class RunItem
     }
 
     public BenchRun Run { get; }
-    public string When => Run.When.ToString(L.T("dd.MM.yyyy · HH:mm", "dd MMM yyyy · HH:mm"), L.Culture);
+    public string When => Fmt.DayTime(Run.When);
     public string Kind => Run.Kind;
     public bool IsImported => Run.Imported;
 
     /// <summary>Aus der Online-Liste geladen (Name des Teilenden, bei neueren Ergebnissen leer); sonst null.</summary>
-    public string? OnlineUser { get; init; }
+    public bool FromOnline { get; init; }
 
     /// <summary>Herkunft: "ref" Referenz-PC, "here" auf diesem PC gemessen, "file" aus einer Datei eingelesen, "online" aus der Online-Liste.</summary>
-    public string Origin => Run.Kind == "ref" ? "ref" : OnlineUser != null ? "online" : Run.Imported ? "file" : "here";
+    public string Origin => Run.Kind == "ref" ? "ref" : FromOnline ? "online" : Run.Imported ? "file" : "here";
 
     /// <summary>Gruppe in der Vergleichsauswahl.</summary>
     public string Group => Origin switch
@@ -170,7 +170,7 @@ public sealed class RunItem
     public string ShortName => Origin switch
     {
         "ref" => L.T("Referenz-PC", "Reference PC"),
-        "here" => Run.When.ToString(L.T("dd.MM.yyyy", "dd MMM yyyy"), L.Culture),
+        "here" => Fmt.Day(Run.When),
         _ => Brief(Run.Cpu),
     };
 
@@ -261,7 +261,6 @@ public sealed partial class WorldCard : ObservableObject
     public Core.Bench.Worlds.WorldInfo Info { get; }
 
     /// <summary>Noch nicht zu haben: Karte als Vorschau, ohne Start.</summary>
-    public bool Planned => !Info.Installed && string.IsNullOrEmpty(Info.DownloadUrl);
 
     /// <summary>Farbstimmung der Karte, solange es kein Vorschaubild gibt.</summary>
     public Brush Art => Arts.TryGetValue(Info.Id, out var a) ? a.Brush : Arts["weltenreise"].Brush;
@@ -278,7 +277,7 @@ public sealed partial class WorldCard : ObservableObject
     public string Number { get; set; } = "";
 
     /// <summary>Dauer des Kapitels in der Weltenreise („1:00“).</summary>
-    public string DurationText => $"{(int)(Info.Seconds / 60)}:{(int)(Info.Seconds % 60):00}";
+    public string DurationText => Core.Bench.Worlds.TourReport.Clock(Info.Seconds);
 
     /// <summary>Standbild der Zone aus der Welt (mitgeliefert, damit es schon vor dem Download da ist); ohne Bild bleibt das Symbol.</summary>
     public ImageSource? Picture => Pictures.TryGetValue(Info.Id, out var p) ? p : null;

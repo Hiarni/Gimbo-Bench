@@ -309,7 +309,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             // nur vollständige Messungen: ein schneller Lauf nur mit einem Kern zeigte sonst „−23 %“, obwohl nichts langsamer wurde
             var last = Store.Own.FirstOrDefault(r => r.TestVersion == Scoring.TestVersion && Scoring.Complete(r, c.Category) && r.CategoryScore(c.Category) > 0);
             c.Score = last?.CategoryScore(c.Category) ?? 0;
-            c.When = last != null ? last.When.ToString(L.T("dd.MM.yyyy", "dd MMM yyyy"), L.Culture) : "";
+            c.When = last != null ? Fmt.Day(last.When) : "";
             if (c.Score > 0)
             {
                 sum += Scoring.Weight(c.Category) * Math.Log(c.Score);
@@ -317,7 +317,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 if (last!.When > newest) newest = last.When;
             }
         }
-        TotalWhen = newest == default ? "" : newest.ToString(L.T("dd.MM.yyyy · HH:mm", "dd MMM yyyy · HH:mm"), L.Culture);
+        TotalWhen = newest == default ? "" : Fmt.DayTime(newest);
         // der Gesamtwert zählt erst, wenn alle vier Bereiche gemessen sind (sonst wäre er nicht vergleichbar)
         TotalScore = Categories.All(c => c.Score > 0) ? Math.Exp(sum / w) : 0;
         OnPropertyChanged(nameof(MissingText));

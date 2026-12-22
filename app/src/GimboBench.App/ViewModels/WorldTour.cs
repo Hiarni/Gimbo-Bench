@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Windows.Media;
 using GimboBench.Core.Bench;
 using GimboBench.Core.Bench.Worlds;
+using static GimboBench.Core.Bench.Worlds.TourReport;
 using GimboBench.Core.Util;
 
 namespace GimboBench.App.ViewModels;
@@ -19,6 +20,15 @@ public sealed class TourChartData
 
     /// <summary>Erstes Bild dieser Reihe in <see cref="TourReport.All"/> (bei einer einzelnen Zone deren Beginn).</summary>
     public int Offset { get; init; }
+
+    /// <summary>Alle Zonen hintereinander, je Zone ihre Farbe und ihre Ruckler (Übersicht und Bericht).</summary>
+    public static TourChartData Whole(TourReport r, IReadOnlyList<Brush> brushes) => new()
+    {
+        Ms = r.All,
+        Segments = [.. r.Zones.Select((z, i) => new TourSegment(r.ZoneStart[i], r.ZoneStart[i + 1], brushes[i], z.Name))],
+        Spikes = [.. r.Zones.SelectMany((z, i) => TourReport.StutterIndices(z.Ms).Select(k => k + r.ZoneStart[i]))],
+        Report = r,
+    };
 }
 
 /// <summary>Auffällige Stelle: wann, wo (Szene) und was passiert ist.</summary>
@@ -79,7 +89,6 @@ public sealed record TourInput(WorldCard World, double Score, double[] Ms, (doub
 
 public static class TourMath
 {
-    private static string Fps(double v) => v <= 0 ? "–" : Fmt.N0(v);
 
     private static string Hex(Brush b)
     {
@@ -92,9 +101,6 @@ public static class TourMath
         double geo = Scoring.GeoMean(inputs.Select(x => x.Score));
         var report = new TourReport([.. inputs.Select(x => new TourZone(x.World.Name, Hex(x.World.Accent), x.Score, x.Ms, x.Scenes))], settings, when, geo, system, version);
         var parts = new List<TourPart>();
-        var all = new List<double>();
-        var segments = new List<TourSegment>();
-        var spikes = new List<int>();
         foreach (var (inp, idx) in inputs.Select((x, i) => (x, i)))
         {
             var ms = inp.Ms;
@@ -140,11 +146,7 @@ public static class TourMath
                 });
             moments = moments.OrderBy(m => m.Time.PadLeft(5, '0'), StringComparer.Ordinal).ToList();
 
-            int offset = all.Count;
-            var seg = new TourSegment(all.Count, all.Count + ms.Length, inp.World.Accent, inp.World.Name);
-            segments.Add(seg);
-            spikes.AddRange(st.Select(i => i + all.Count));
-            all.AddRange(ms);
+            int offset = report.ZoneStart[idx];
 
             parts.Add(new TourPart
             {
@@ -166,7 +168,6 @@ public static class TourMath
             });
         }
 
-        var arr = all.ToArray();
         var whole = report.Stats(-1);
         return new TourResult
         {
@@ -177,9 +178,9 @@ public static class TourMath
             StutterText = Fmt.N0(whole.Stutters),
             DurationText = TourReport.Clock(whole.Seconds),
             SettingsText = settings,
-            WhenText = when.ToString(L.T("dd.MM.yyyy · HH:mm", "dd MMM yyyy · HH:mm"), L.Culture),
+            WhenText = Fmt.DayTime(when),
             IsExample = example,
-            Chart = new TourChartData { Ms = arr, Segments = segments, Spikes = spikes, Report = report },
+            Chart = TourChartData.Whole(report, [.. inputs.Select(x => x.World.Accent)]),
             Parts = parts,
             Report = report,
         };

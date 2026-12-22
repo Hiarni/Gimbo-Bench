@@ -478,7 +478,7 @@ public static class SystemDetails
         g.Add("Build", "Build", build + ubr);
         g.Add("Architektur", "Architecture", RuntimeInformation.OSArchitecture.ToString().ToLowerInvariant() == "x64" ? "64 Bit (x64)" : RuntimeInformation.OSArchitecture.ToString(), true);
         if (Registry.GetValue(k, "InstallDate", null) is int inst)
-            g.Add("Installiert am", "Installed on", DateTimeOffset.FromUnixTimeSeconds(inst).LocalDateTime.ToString(L.T("dd.MM.yyyy", "dd MMM yyyy"), L.Culture), true);
+            g.Add("Installiert am", "Installed on", Fmt.Day(DateTimeOffset.FromUnixTimeSeconds(inst).LocalDateTime), true);
         var up = TimeSpan.FromMilliseconds(Environment.TickCount64);
         g.Add("Laufzeit seit Start", "Uptime", up.TotalDays >= 1 ? L.T($"{(int)up.TotalDays} T {up.Hours} h", $"{(int)up.TotalDays} d {up.Hours} h") : $"{up.Hours} h {up.Minutes} min", true);
         foreach (var o in Machine.Query("SELECT AllocatedBaseSize FROM Win32_PageFileUsage"))

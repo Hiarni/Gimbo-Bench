@@ -43,10 +43,6 @@ public sealed class WorldInfo
     /// <summary>Szenen eines Kapitels mit Startzeit in Sekunden (die Kamerafahrt ist fest, also stehen sie hier).</summary>
     public List<WorldScene> Scenes { get; set; } = [];
 
-    /// <summary>Adresse des Pakets (ZIP), wenn die Welt geladen werden kann; ohne sie gilt sie als geplant.
-    /// Geladen wird nur, was in <see cref="WorldInstaller"/> mit fester Prüfsumme steht, nicht diese Adresse.</summary>
-    public string? DownloadUrl { get; set; }
-
     [JsonIgnore] public string Folder { get; set; } = "";
     [JsonIgnore] public string Name => L.T(De, En);
     [JsonIgnore] public string Description => L.T(DescDe, DescEn);

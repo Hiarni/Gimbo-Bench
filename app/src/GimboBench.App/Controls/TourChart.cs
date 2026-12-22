@@ -69,7 +69,7 @@ public sealed class TourChart : FrameworkElement
     private int _dragV0;
     private bool _dragged;
     private TourChartData? _scaleFor;   // Maßstab nur bei neuen Daten rechnen, nicht bei jeder Mausbewegung
-    private double _p995;
+    private double _scale;
 
     public TourChart()
     {
@@ -129,16 +129,13 @@ public sealed class TourChart : FrameworkElement
         int span = v1 - v0;
 
         double top = Labels ? 22 : 2, bottom = h - (Labels ? 4 : 1);
-        // Maßstab nach den üblichen Bildzeiten der ganzen Reihe (bleibt beim Zoomen gleich), nicht nach dem größten Ruckler:
-        // Ausreißer stoßen oben an und sind rot markiert
+        // Maßstab der ganzen Reihe: bleibt beim Zoomen gleich
         if (_scaleFor != d)
         {
-            var sorted = d.Ms.OrderBy(x => x).ToArray();
-            _p995 = sorted[(int)Math.Min(sorted.Length - 1, sorted.Length * 0.995)];
+            _scale = TourReport.ScaleMs(d.Ms, Labels ? 30 : 25);
             _scaleFor = d;
         }
-        double p995 = _p995;
-        double max = Math.Max(Labels ? 30 : 25, Math.Ceiling(p995 * 1.45 / 5) * 5);
+        double max = _scale;
         double Y(double ms) => bottom - Math.Min(1, ms / max) * (bottom - top);
         double X(int i) => (double)(i - v0) / (span - 1) * w;
 

@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GimboBench.App.Controls;
 using GimboBench.Core.Bench.Worlds;
+using static GimboBench.Core.Bench.Worlds.TourReport;
 using GimboBench.Core.Util;
 
 namespace GimboBench.App.ViewModels;
@@ -37,7 +38,7 @@ public sealed partial class TourReportView : ObservableObject
     }
 
     public string Title => Report.Settings;
-    public string Subtitle => Report.When.ToString(L.T("dd.MM.yyyy · HH:mm", "dd MMM yyyy · HH:mm"), L.Culture) + (Report.System.Length > 0 ? " · " + Report.System : "");
+    public string Subtitle => Fmt.DayTime(Report.When) + (Report.System.Length > 0 ? " · " + Report.System : "");
 
     /// <summary>Gewählte Zone, -1 = alle.</summary>
     [ObservableProperty] private int _zone;
@@ -141,15 +142,7 @@ public sealed partial class TourReportView : ObservableObject
         // Verlauf der Auswahl
         if (z < 0)
         {
-            var spikes = new List<int>();
-            for (int i = 0; i < r.Zones.Count; i++) spikes.AddRange(TourReport.StutterIndices(r.Zones[i].Ms).Select(k => k + r.ZoneStart[i]));
-            Chart = new TourChartData
-            {
-                Ms = r.All,
-                Segments = [.. r.Zones.Select((zd, i) => new TourSegment(r.ZoneStart[i], r.ZoneStart[i + 1], _brushes[i], zd.Name))],
-                Spikes = spikes,
-                Report = r,
-            };
+            Chart = TourChartData.Whole(r, _brushes);
         }
         else
         {
@@ -198,8 +191,6 @@ public sealed partial class TourReportView : ObservableObject
         }
     }
 
-    private static string Fps(double v) => v <= 0 ? "–" : Fmt.N0(v);
-    private static string Ms(double v) => v <= 0 ? "–" : Fmt.N1(v) + " ms";
 }
 
 public partial class MainViewModel
