@@ -517,6 +517,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(SelectedIsShared));
         OnPropertyChanged(nameof(ShareLabel));
         OnPropertyChanged(nameof(ShareTip));
+        // beim Leeren der Liste kurz nichts gewählt: LoadHistory rechnet danach einmal
+        if (_reloadingHistory) return;
         RefreshCompareChoices();
         RefreshSimilar();
     }
@@ -535,6 +537,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private void LoadHistory()
     {
         var keep = SelectedRun?.Run.Id;
+        _onlineRank = null;
         _reloadingHistory = true;
         try
         {
@@ -550,6 +553,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         {
             _reloadingHistory = false;
         }
+        var before = SelectedRun;
         SelectedRun = Visible().FirstOrDefault(h => h.Run.Id == keep) ?? Visible().FirstOrDefault();
         OnPropertyChanged(nameof(HasHistory));
         OnPropertyChanged(nameof(HasRecentRuns));
@@ -558,8 +562,12 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(RecentRuns));
         RefreshOverview();
         RefreshPrevious();
-        RefreshCompareChoices();
-        RefreshSimilar();
+        // ein neu gewählter Lauf hat beides schon in OnSelectedRunChanged neu gerechnet
+        if (ReferenceEquals(before, SelectedRun))
+        {
+            RefreshCompareChoices();
+            RefreshSimilar();
+        }
     }
 
     public bool HasHistory => History.Count > 0;
