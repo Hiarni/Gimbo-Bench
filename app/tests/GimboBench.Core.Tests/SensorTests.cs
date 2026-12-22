@@ -171,7 +171,10 @@ public class SensorTests
         // als SYSTEM: Umgebungsvariablen aus dem Benutzerkonto dürfen den Helfer mit Adminrechten nicht erreichen
         Assert.Equal("S-1-5-18", xml.Descendants(ns + "UserId").Single().Value);
         Assert.Empty(xml.Descendants(ns + "LogonType"));
-        Assert.Equal("--sensors S-1-5-21-1-2-3-1001", xml.Descendants(ns + "Arguments").Single().Value);
+        // der geschützte Entpackordner gilt schon für den ersten Prozess
+        Assert.EndsWith(@"\cmd.exe", xml.Descendants(ns + "Command").Single().Value, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal("/d /s /c \"set \"DOTNET_BUNDLE_EXTRACT_BASE_DIR=" + SensorSetup.RuntimeFolder
+            + "\"&& \"C:\\Program Files\\Gimbo Bench\\Sensoren\\x.exe\" --sensors S-1-5-21-1-2-3-1001\"", xml.Descendants(ns + "Arguments").Single().Value);
         Assert.Contains("(A;;GRGX;;;S-1-5-21-1-2-3-1001)", xml.Descendants(ns + "SecurityDescriptor").Single().Value);
     }
 }

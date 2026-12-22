@@ -13,6 +13,11 @@ public static class SensorSetup
 {
     public static string Folder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Gimbo Bench", "Sensoren");
 
+    /// <summary>Hierhin entpackt der Helfer seine eingebauten DLLs (Variable der .NET-Laufzeit).</summary>
+    public static string RuntimeFolder => Path.Combine(Folder, "Laufzeit");
+
+    public const string ExtractVar = "DOTNET_BUNDLE_EXTRACT_BASE_DIR";
+
     private static string Marker => Path.Combine(Folder, "version.txt");
 
     public static string TaskName(string user) => $@"\Gimbo Bench\Sensoren ({Safe(user)})";
@@ -205,12 +210,16 @@ public static class SensorSetup
           </Settings>
           <Actions Context="Author">
             <Exec>
-              <Command>"{SecurityElement.Escape(exe)}"</Command>
-              <Arguments>--sensors {SecurityElement.Escape(sid)}</Arguments>
+              <Command>{SecurityElement.Escape(Path.Combine(Environment.SystemDirectory, "cmd.exe"))}</Command>
+              <Arguments>{SecurityElement.Escape(TaskArguments(exe, sid))}</Arguments>
             </Exec>
           </Actions>
         </Task>
         """;
+
+    /// <summary>Über cmd, damit der geschützte Entpackordner schon für den ersten Prozess gilt: der entpackt, bevor eigener Code läuft, auf Windows 10
+    /// ohne die Updates von 2025 nach C:\Windows\Temp, wo jedes Konto eine DLL unterschieben kann. Als SYSTEM ist dabei kein Fenster zu sehen.</summary>
+    internal static string TaskArguments(string exe, string sid) => $"/d /s /c \"set \"{ExtractVar}={RuntimeFolder}\"&& \"{exe}\" --sensors {sid}\"";
 
     private static int Run(string exe, string[] args) => Output(exe, args).Rc;
 

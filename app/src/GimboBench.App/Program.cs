@@ -5,20 +5,17 @@ namespace GimboBench.App;
 
 public static class Program
 {
-    private const string ExtractVar = "DOTNET_BUNDLE_EXTRACT_BASE_DIR";
-
     [STAThread]
     public static int Main(string[] args)
     {
         // Sicherheit: Der Sensor-Helfer (Adminrechte) entpackte seine DLLs sonst nach %TEMP%, wo jedes Programm des Kontos eine unterschieben könnte;
-        // daher Neustart mit Entpacken in den geschützten Ordner, bevor eine eingebaute DLL geladen ist. „Ungleich“ statt „leer“: auch ein anderer Ordner zählt nicht.
-        var runtimeDir = Path.Combine(SensorSetup.Folder, "Laufzeit");
-        if (args.Contains("--sensors") && !string.Equals(Environment.GetEnvironmentVariable(ExtractVar), runtimeDir, StringComparison.OrdinalIgnoreCase)
+        // die Aufgabe setzt daher den geschützten Ordner. Ältere Aufgaben (bis 2.1.0) nicht: für sie hier ein Neustart damit. „Ungleich“ statt „leer“: auch ein anderer Ordner zählt nicht.
+        if (args.Contains("--sensors") && !string.Equals(Environment.GetEnvironmentVariable(SensorSetup.ExtractVar), SensorSetup.RuntimeFolder, StringComparison.OrdinalIgnoreCase)
             && Environment.ProcessPath is { } exe && IsSensorCopy(exe))
         {
             var psi = new ProcessStartInfo(exe) { UseShellExecute = false, CreateNoWindow = true };
             foreach (var a in args) psi.ArgumentList.Add(a);
-            psi.Environment[ExtractVar] = runtimeDir;
+            psi.Environment[SensorSetup.ExtractVar] = SensorSetup.RuntimeFolder;
             using var child = Process.Start(psi);
             // warten, damit die Windows-Aufgabe so lange läuft wie der Helfer (sonst könnte sie ihn beim Ende mitnehmen)
             child?.WaitForExit();
