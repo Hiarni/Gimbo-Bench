@@ -8,7 +8,7 @@
 
 **Wie schnell ist dein PC wirklich? Messen, vergleichen und auf Stabilität prüfen.**
 
-Prozessor · Grafik · Arbeitsspeicher · Laufwerk · Punkte für jeden Test · Vergleich mit allen Nutzern online · Stabilitätstest mit Live-Sensoren · ausführliche Systeminfo
+Prozessor · Grafik · 3D-Test Wildwerk in Unreal Engine 5.9 · Arbeitsspeicher · Laufwerk · Punkte für jeden Test · Vergleich mit allen Nutzern online · Stabilitätstest mit Live-Sensoren · ausführliche Systeminfo
 
 ![Version](https://img.shields.io/github/v/release/Hiarni/Gimbo-Bench?label=Version&color=5b6cff)
 ![Windows](https://img.shields.io/badge/Windows-10%2F11-0078d4?logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAyNCAyNCcgZmlsbD0nd2hpdGUnPjxwYXRoIGQ9J00zIDNoMThhMSAxIDAgMCAxIDEgMXYxMmExIDEgMCAwIDEtMSAxaC03djJoM3YySDd2LTJoM3YtMkgzYTEgMSAwIDAgMS0xLTFWNGExIDEgMCAwIDEgMS0xem0xIDJ2MTBoMTZWNXonLz48L3N2Zz4%3D&logoColor=white)
@@ -38,6 +38,7 @@ Prozessor · Grafik · Arbeitsspeicher · Laufwerk · Punkte für jeden Test · 
 |---|---|
 | **Prozessor** | Vier echte Arbeitslasten mit einem und allen Kernen: Pfadverfolgung, Packen, Vektor-Physik, Verschlüsselung |
 | **Grafik** | Rechenleistung und Bandbreite des Grafikspeichers über DirectX 11 |
+| **Wildwerk** | 3D-Test in Unreal Engine 5.9: Bergwald, Gießhalle und Fellmeer in einem Lauf, mit Lumen, Nanite und Raytracing; Bericht mit Bildzeiten, Rucklern und Export als HTML oder CSV; Hochskalierer, Zonen und Techniken einzeln wählbar |
 | **Arbeitsspeicher** | Lesen, Schreiben, Kopieren und Latenz über alle Cache-Stufen |
 | **Laufwerk** | Große Dateien und 4-KB-Blöcke, am Windows-Zwischenspeicher vorbei |
 | **Stabilität** | Prozessor, Grafik, Grafikspeicher und Laufwerk einzeln oder zusammen; erkennt Rechenfehler, stoppt an der Temperaturgrenze; Live-Kurven für Last, Takt, Temperatur und Leistung |
@@ -54,7 +55,7 @@ Prozessor · Grafik · Arbeitsspeicher · Laufwerk · Punkte für jeden Test · 
 - **Grafikkarten-Sensoren** (Temperatur, Hotspot, Takt, Leistung) von NVIDIA, AMD und Intel über deren Treiber; andere Grafik zeigt nur Last und Speicher.
 - **Prozessor-Temperatur, Spannung und SMART** brauchen eine einmalige Freigabe für den Sensor-Helfer; die Prozessor-Leistung in Watt liefert Windows 11 auch ohne.
 - **Werte für Übertakter** vollständig nur auf AMD Ryzen; bei Intel nur Leistungsgrenzen und Drosselgrenze. PawnIO installierst du selbst.
-- **3D-Weltenreise** ist noch in Entwicklung.
+- **Wildwerk** lädt die App beim ersten Start nach (7,6 GB, beim Installieren rund 16 GB frei). Punkte gibt es nur in der Referenzeinstellung: 2560 × 1440, Ultra, nativ, Raytracing an. „Grafik testen“ und der Komplett-Test messen immer so.
 
 ## Darauf ist Verlass
 
@@ -62,7 +63,7 @@ Prozessor · Grafik · Arbeitsspeicher · Laufwerk · Punkte für jeden Test · 
 - Sensoren werden nur gelesen, nie geschrieben; der Stabilitätstest bricht an der Temperaturgrenze ab (ab Werk 100 °C).
 - Updates werden nur mit gültiger Signatur des Gimbo-Schlüssels installiert.
 - Kein Konto, keine Telemetrie. Ergebnisse bleiben in `%APPDATA%\Gimbo Bench`; geteilt wird nur, was du selbst absendest, ohne Namen, Seriennummern und Netzwerkdaten.
-- Verbindet sich nur mit GitHub (Updates und Online-Liste, ersatzweise über jsDelivr) und beim Teilen mit Cloudflare. Der Online-Vergleich lässt sich abschalten.
+- Verbindet sich nur mit GitHub (Updates und Online-Liste, ersatzweise über jsDelivr), beim Teilen mit Cloudflare und beim Laden von Wildwerk mit hiarni.com; das Paket wird gegen eine fest eingebaute Prüfsumme geprüft. Der Online-Vergleich lässt sich abschalten.
 
 ## Screenshots
 
@@ -81,7 +82,7 @@ Prozessor · Grafik · Arbeitsspeicher · Laufwerk · Punkte für jeden Test · 
 </tr>
 <tr>
 <td width="50%"><img src="docs/screenshots/mem.png" alt="Arbeitsspeicher"><br><sub><b>Arbeitsspeicher · Latenz über die Cache-Stufen</b></sub></td>
-<td width="50%"><img src="docs/screenshots/gpu.png" alt="Grafik"><br><sub><b>Grafik</b></sub></td>
+<td width="50%"><img src="docs/screenshots/gpu.png" alt="Grafik"><br><sub><b>Grafik · Wildwerk und Bildeinstellungen</b></sub></td>
 </tr>
 <tr>
 <td width="50%"><img src="docs/screenshots/system-oc.png" alt="Für Übertakter"><br><sub><b>Für Übertakter · Timings, Takte, Spannungen</b></sub></td>

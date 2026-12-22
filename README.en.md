@@ -8,7 +8,7 @@
 
 **How fast is your PC really? Measure, compare and check stability.**
 
-Processor · Graphics · Memory · Drive · Points for every test · Comparison with all users online · Stability test with live sensors · Detailed system info
+Processor · Graphics · 3D test Wildwerk in Unreal Engine 5.9 · Memory · Drive · Points for every test · Comparison with all users online · Stability test with live sensors · Detailed system info
 
 ![Version](https://img.shields.io/github/v/release/Hiarni/Gimbo-Bench?label=Version&color=5b6cff)
 ![Windows](https://img.shields.io/badge/Windows-10%2F11-0078d4?logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAyNCAyNCcgZmlsbD0nd2hpdGUnPjxwYXRoIGQ9J00zIDNoMThhMSAxIDAgMCAxIDEgMXYxMmExIDEgMCAwIDEtMSAxaC03djJoM3YySDd2LTJoM3YtMkgzYTEgMSAwIDAgMS0xLTFWNGExIDEgMCAwIDEgMS0xem0xIDJ2MTBoMTZWNXonLz48L3N2Zz4%3D&logoColor=white)
@@ -38,6 +38,7 @@ Processor · Graphics · Memory · Drive · Points for every test · Comparison 
 |---|---|
 | **Processor** | Four real workloads on one and all cores: path tracing, compression, vector physics, encryption |
 | **Graphics** | Compute power and video memory bandwidth via DirectX 11 |
+| **Wildwerk** | 3D test in Unreal Engine 5.9: mountain forest, steelworks and fur sea in one run, with Lumen, Nanite and ray tracing; report with frame times, stutters and export as HTML or CSV; upscaler, zones and techniques selectable one by one |
 | **Memory** | Read, write, copy and latency across all cache levels |
 | **Drive** | Large files and 4 KB blocks, bypassing the Windows cache |
 | **Stability** | Processor, graphics, video memory and drive alone or together; detects calculation errors, stops at the temperature limit; live charts for load, clock, temperature and power |
@@ -54,7 +55,7 @@ Processor · Graphics · Memory · Drive · Points for every test · Comparison 
 - **Graphics card sensors** (temperature, hotspot, clock, power) from NVIDIA, AMD and Intel through their drivers; other graphics only show load and memory.
 - **Processor temperature, voltage and SMART** need a one-time permission for the sensor helper; Windows 11 provides processor power in watts without it.
 - **Overclocking values** are complete only on AMD Ryzen; on Intel only power limits and the throttle limit. You install PawnIO yourself.
-- **3D world tour** is still in development.
+- **Wildwerk** is downloaded by the app on first use (7.6 GB, about 16 GB free while installing). Points are only given at reference settings: 2560 × 1440, Ultra, native, ray tracing on. “Test graphics” and the full benchmark always measure that way.
 
 ## Reliability
 
@@ -62,7 +63,7 @@ Processor · Graphics · Memory · Drive · Points for every test · Comparison 
 - Sensors are only read, never written; the stability test stops at the temperature limit (100 °C by default).
 - Updates are installed only with a valid signature of the Gimbo key.
 - No account, no telemetry. Results stay in `%APPDATA%\Gimbo Bench`; only what you submit yourself is shared, without names, serial numbers or network data.
-- Connects only to GitHub (updates and online list, jsDelivr as fallback) and to Cloudflare when sharing. The online comparison can be switched off.
+- Connects only to GitHub (updates and online list, jsDelivr as fallback), to Cloudflare when sharing and to hiarni.com when downloading Wildwerk; the package is checked against a built-in checksum. The online comparison can be switched off.
 
 ## Screenshots
 
@@ -81,7 +82,7 @@ Processor · Graphics · Memory · Drive · Points for every test · Comparison 
 </tr>
 <tr>
 <td width="50%"><img src="docs/screenshots/en/mem.png" alt="Memory"><br><sub><b>Memory · latency across the cache levels</b></sub></td>
-<td width="50%"><img src="docs/screenshots/en/gpu.png" alt="Graphics"><br><sub><b>Graphics</b></sub></td>
+<td width="50%"><img src="docs/screenshots/en/gpu.png" alt="Graphics"><br><sub><b>Graphics · Wildwerk and image settings</b></sub></td>
 </tr>
 <tr>
 <td width="50%"><img src="docs/screenshots/en/system-oc.png" alt="For overclockers"><br><sub><b>For overclockers · timings, clocks, voltages</b></sub></td>
