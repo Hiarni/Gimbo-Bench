@@ -104,6 +104,7 @@ end;
 Type: files; Name: "{app}\{#AppExe}.old"
 Type: files; Name: "{app}\{#AppExe}.new"
 Type: files; Name: "{app}\{#AppExe}.old.*"
+Type: files; Name: "{app}\{#AppExe}.pruefen"
 ; abgebrochene Update-Downloads und Schreibtest-Reste, sonst bliebe der Ordner stehen
 Type: files; Name: "{app}\.gimbo-update-*"
 Type: files; Name: "{app}\.gimbo-schreibtest-*"

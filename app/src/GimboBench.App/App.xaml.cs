@@ -114,6 +114,7 @@ public partial class App : Application
                 return;
             }
             _single.OnShow(() => Dispatcher.BeginInvoke(ShowMainWindow));
+            if (RollBackUnconfirmedUpdate()) return;
             InstallInfo.RefreshVersion(ExePath, MainViewModel.AppVersion);
         }
 
@@ -145,8 +146,8 @@ public partial class App : Application
         try
         {
             StartMain(args, shots, demo, tray);
-            // erst nach geglücktem Start: bis dahin ist die alte EXE (.old) der Weg zurück, siehe FailStart
-            if (!demo) AppUpdate.CleanupOld(ExePath);
+            // nach einem Update bleibt die alte EXE (.old) der Weg zurück, bis Hardware und Sensoren gelesen sind (ConfirmStart)
+            if (!demo && !_unconfirmed) AppUpdate.CleanupOld(ExePath);
         }
         catch (Exception ex)
         {
@@ -180,6 +181,56 @@ public partial class App : Application
             try { Process.Start(new ProcessStartInfo(ExePath, $"--nach-update --update-zurueck {MainViewModel.AppVersion}") { UseShellExecute = false }); } catch { }
         }
         Shutdown(1);
+    }
+
+    /// <summary>
+    /// Erster Start nach einem Update, noch nicht bestätigt. Die Markierung neben der EXE überlebt einen Absturz nach dem ersten Bild
+    /// (Treiber, Sensoren), den <see cref="FailStart"/> nicht mehr sieht: steht sie beim nächsten Start noch, geht es zur vorigen Version zurück.
+    /// </summary>
+    private bool _unconfirmed;
+
+    private string StartMark => ExePath + ".pruefen";
+
+    /// <summary>true: zur vorigen Version zurückgekehrt, dieser Prozess beendet sich.</summary>
+    private bool RollBackUnconfirmedUpdate()
+    {
+        if (_afterUpdate)
+        {
+            try
+            {
+                if (File.Exists(ExePath + ".old"))
+                {
+                    File.WriteAllText(StartMark, MainViewModel.AppVersion);
+                    _unconfirmed = true;
+                }
+            }
+            catch
+            {
+                // ohne Markierung bleibt der Rückweg nur über FailStart
+            }
+            return false;
+        }
+        if (!File.Exists(StartMark)) return false;
+        string version = "";
+        try { version = File.ReadAllText(StartMark).Trim(); } catch { }
+        try { File.Delete(StartMark); } catch { }
+        // nur diese Version, und nur solange die vorige noch daliegt
+        if (version != MainViewModel.AppVersion || !File.Exists(ExePath + ".old")) return false;
+        try { AppUpdate.Unswap(ExePath); } catch { return false; }
+        _single?.Dispose();
+        _single = null;
+        try { Process.Start(new ProcessStartInfo(ExePath, $"--nach-update --update-zurueck {version}") { UseShellExecute = false }); } catch { }
+        Shutdown(1);
+        return true;
+    }
+
+    /// <summary>Hardware und Sensoren gelesen oder sauber beendet: die neue Version läuft, die alte darf weg.</summary>
+    private void ConfirmStart()
+    {
+        if (!_unconfirmed) return;
+        _unconfirmed = false;
+        try { File.Delete(StartMark); } catch { }
+        AppUpdate.CleanupOld(ExePath);
     }
 
     private bool _exitingAfterFailure;
@@ -287,6 +338,7 @@ public partial class App : Application
                          + L.T("Hardware und Sensoren ließen sich nicht ganz lesen: ", "Hardware and sensors could not be read completely: ") + ex.Message;
             _vm.NoticeIsError = true;
         }
+        ConfirmStart();
         await Task.Delay(TimeSpan.FromSeconds(4));
         await CheckUpdateIfDueAsync();
         // läuft die App tagelang im Infobereich (Autostart), alle 6 Stunden erneut, nur wenn gerade kein Test läuft
@@ -378,6 +430,8 @@ public partial class App : Application
             _window.ReallyClose = true;
             if (_window.IsVisible) _window.Close();
         }
+        // sauber beendet ist kein Absturz: sonst ginge ein schnelles Schließen gleich nach dem Update als gescheitert zurück
+        ConfirmStart();
         // bei verstecktem Fenster läuft OnClosing nicht: den Download hier sauber anhalten, damit der Stand gesichert ist
         _vm?.StopWorldInstall();
         _vm?.Dispose();
@@ -404,6 +458,16 @@ public partial class App : Application
             {
                 _vm.UpdateAvailable = false;
                 _vm.UpdateStatus = L.T("Du hast die neueste Version.", "You have the latest version.");
+                return;
+            }
+            // ohne Gimbo-Signatur nicht anbieten: weder als Hinweis noch über die Download-Seite (Signieren vergessen oder untergeschoben)
+            if (_release.Unsigned)
+            {
+                var unsigned = _release.VersionText;
+                _release = null;
+                _vm.UpdateAvailable = false;
+                _vm.UpdateStatus = L.T($"Version {unsigned} trägt keine gültige Gimbo-Signatur und wird nicht angeboten.",
+                                       $"Version {unsigned} has no valid Gimbo signature and is not offered.");
                 return;
             }
             _vm.UpdateAvailable = true;
