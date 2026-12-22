@@ -168,7 +168,7 @@ public static class SensorService
                     }
                     return;
                 case "lowlevel":
-                    L.Set(parts.Length > 1 && parts[1] == "en" ? UiLanguage.English : UiLanguage.German);
+                    L.Set(L.Parse(parts.ElementAtOrDefault(1), UiLanguage.German));
                     System.Globalization.CultureInfo.CurrentCulture = L.Culture;
                     LowLevelReader.Dump = parts.Length > 2 && parts[2] == "dump";
                     LowLevelReport rep;

@@ -130,7 +130,7 @@ public partial class MainViewModel
         try
         {
             DisconnectHelper();
-            await RunElevated($"--uninstall-sensors --user \"{Environment.UserName}\"");
+            await RunElevated(SensorSetup.UninstallArgs);
             HelperInstalled = await Task.Run(SensorSetup.IsInstalled);
         }
         catch (Win32Exception ex) when (ex.NativeErrorCode == 1223)

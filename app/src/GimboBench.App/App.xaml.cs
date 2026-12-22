@@ -55,7 +55,7 @@ public partial class App : Application
         {
             // Texte in der Sprache der App, die den Hilfsprozess gestartet hat
             var helperLang = Arg(args, "--lang");
-            L.Set(helperLang == "de" ? UiLanguage.German : helperLang == "en" ? UiLanguage.English : UiLanguage.Auto);
+            L.Set(L.Parse(helperLang, UiLanguage.Auto));
             UseLanguageCulture();
             GimboBench.Core.LowLevel.LowLevelReader.Dump = args.Contains("--pmdump");
             GimboBench.Core.LowLevel.LowLevelReader.WriteTo(lowOut);
@@ -93,7 +93,7 @@ public partial class App : Application
             {
                 try
                 {
-                    using var p = Process.Start(new ProcessStartInfo(ExePath, $"--uninstall-sensors --user \"{Environment.UserName}\"") { UseShellExecute = true, Verb = "runas" });
+                    using var p = Process.Start(new ProcessStartInfo(ExePath, GimboBench.Core.LowLevel.SensorSetup.UninstallArgs) { UseShellExecute = true, Verb = "runas" });
                     p?.WaitForExit();
                 }
                 catch { } // Adminrechte abgelehnt: Helfer bleibt, wie bisher
@@ -140,7 +140,7 @@ public partial class App : Application
             _settings.Save();
         }
         var lang = Arg(args, "--lang");
-        L.Set(lang == "de" ? UiLanguage.German : lang == "en" ? UiLanguage.English : _settings.Language);
+        L.Set(L.Parse(lang, _settings.Language));
         UseLanguageCulture();
 
         DispatcherUnhandledException += (_, ex) =>

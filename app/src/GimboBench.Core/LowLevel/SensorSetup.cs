@@ -110,6 +110,9 @@ public static class SensorSetup
     }
 
     /// <summary>Im Prozess mit Adminrechten: Aufgabe und Kopie wieder entfernen.</summary>
+    /// <summary>Aufruf zum Entfernen für dieses Konto: aus den Einstellungen und beim Deinstallieren gleich.</summary>
+    public static string UninstallArgs => $"--uninstall-sensors --user \"{Environment.UserName}\"";
+
     public static void Uninstall(string userName)
     {
         Run("schtasks.exe", ["/delete", "/tn", TaskName(userName), "/f"]);

@@ -30,6 +30,9 @@ public static class L
     /// <summary>Deutsche Zahl im Text für Englisch umschreiben: Dezimalkomma wird Punkt, Tausender-Leerzeichen wird Komma.</summary>
     public static string Dec(string de) => German ? de : System.Text.RegularExpressions.Regex.Replace(de.Replace(',', '.'), @"(?<=\d)[ \u00A0\u202F](?=\d{3}(?!\d))", ",");
 
+    /// <summary>„de“ oder „en“ aus einem Aufruf (Hilfsprozess, --lang); sonst fallback.</summary>
+    public static UiLanguage Parse(string? code, UiLanguage fallback) => code switch { "de" => UiLanguage.German, "en" => UiLanguage.English, _ => fallback };
+
     public static void Set(UiLanguage lang) => German = lang switch
     {
         UiLanguage.German => true,
