@@ -123,6 +123,7 @@ public sealed class TourChart : FrameworkElement
         double w = ActualWidth, h = ActualHeight;
         var d = Data;
         if (w <= 4 || h <= 4 || d is null || d.Ms.Length < 2) return;
+        dc.DrawRectangle(Brushes.Transparent, null, new Rect(0, 0, w, h)); // auch über der Kurve Mausereignisse bekommen
         dc.PushClip(new RectangleGeometry(new Rect(0, 0, w, h)));
         var (v0, v1) = View();
         if (v1 - v0 < 2) (v0, v1) = (0, d.Ms.Length);
