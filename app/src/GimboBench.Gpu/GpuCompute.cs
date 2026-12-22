@@ -177,7 +177,7 @@ public sealed class GpuCompute : IDisposable
 
     /// <summary>Runden je Kette, sodass ein Auftrag 0,1–0,2 s dauert: höchstens 2048 (kürzere Aufträge lassen eine schnelle Karte beim Zurücklesen halb leer
     /// laufen); schwache Grafik bräuchte dafür Sekunden, „Beenden“ hinge, und ab 2 s startet Windows den Treiber neu.</summary>
-    private uint CalibrateChain(uint count, ID3D11Buffer buf, ID3D11UnorderedAccessView uav)
+    private (uint Rounds, double Ms) CalibrateChain(uint count, ID3D11Buffer buf, ID3D11UnorderedAccessView uav)
     {
         _c.CSSetShader(_chain);
         _c.CSSetUnorderedAccessView(2, uav);
@@ -186,17 +186,19 @@ public sealed class GpuCompute : IDisposable
         _c.Dispatch(count / 256, 1, 1);
         Finish(buf);
         uint rounds = 64;
+        double ms;
         while (true)
         {
             Set(count, rounds, 1);
             var sw = Stopwatch.StartNew();
             _c.Dispatch(count / 256, 1, 1);
             Finish(buf);
-            if (sw.Elapsed.TotalMilliseconds > 100 || rounds >= 2048) break;
+            ms = Math.Max(0.1, sw.Elapsed.TotalMilliseconds);
+            if (ms > 100 || rounds >= 2048) break;
             rounds *= 2;
         }
         _c.CSSetUnorderedAccessView(2, null!);
-        return rounds;
+        return (rounds, ms);
     }
 
     /// <summary>Bis zum Abbruch: je Runde 4 Mio. Ketten zweimal rechnen und vergleichen, Stichproben vom Prozessor nachrechnen; alle 8 Runden ein Grafikspeicher-Durchgang.</summary>
@@ -211,7 +213,8 @@ public sealed class GpuCompute : IDisposable
         using var aSrv = _d.CreateShaderResourceView(a);
         using var bUav = _d.CreateUnorderedAccessView(b);
         using var eUav = _d.CreateUnorderedAccessView(errors);
-        uint rounds = core ? CalibrateChain(count, a, aUav) : 0;
+        uint rounds = 0;
+        int batch = 1;
 
         // Blöcke je 64 MB bis zum gewünschten Anteil des freien Speichers. Frei = Windows-Budget der App minus Belegtes:
         // mit dem ganzen Grafikspeicher lagert Windows den Rest in den Arbeitsspeicher aus
@@ -270,22 +273,28 @@ public sealed class GpuCompute : IDisposable
                 _c.Unmap(aStage, 0);
                 if (wrong > 0) state.GpuError(wrong, Core.Util.L.T("Grafikkarte rechnet anders als der Prozessor (Stichprobe)", "Graphics card calculates differently than the processor (sample)"));
             }
-            for (int k = 0; k < 8; k++) state.GpuRound();
+            for (int k = 0; k < batch; k++) state.GpuRound();
         }
 
         uint seed = 1;
         int round = 0;
         try
         {
+            // im try: der erste Lastsprung kann den Treiber schon abstürzen lassen, auch das zählt als Fehler
+            if (core)
+            {
+                (rounds, double ms) = CalibrateChain(count, a, aUav);
+                batch = Math.Clamp((int)(200 / (2 * ms)), 1, 8); // schwache Karte: weniger am Stück, sonst wartete „Beenden“ Sekunden
+            }
             while (!ct.IsCancellationRequested)
             {
                 seed = seed * 1664525 + 1013904223;
                 if (core)
                 {
-                // 8 Runden am Stück, erst dann zurücklesen: Warten nach jeder Runde lässt die Karte halb leer laufen.
-                // Je Runde Ketten in A, dann in B, dann vergleichen; der Fehlerzähler sammelt über alle 8
+                // bis zu 8 Runden am Stück, erst dann zurücklesen: Warten nach jeder Runde lässt die Karte halb leer laufen.
+                // Je Runde Ketten in A, dann in B, dann vergleichen; der Fehlerzähler sammelt über alle
                 _c.ClearUnorderedAccessView(eUav, new Vortice.Mathematics.Int4(0, 0, 0, 0));
-                for (int k = 0; k < 8; k++)
+                for (int k = 0; k < batch; k++)
                 {
                     if (k > 0) seed = seed * 1664525 + 1013904223;
                     Set(count, rounds, seed);
