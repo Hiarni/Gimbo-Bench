@@ -688,18 +688,19 @@ public sealed partial class MainViewModel
         if (seconds <= 0 || Demo) return;
         // im Komplett-Test kommt die Grafikkarte erst bei 72 %: dort stehen bleiben statt auf 0 zu springen
         double at = BusyProgress;
-        _warmingUp = true;
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         var state = new StressState();
         var tasks = new List<Task>();
-        if (cpu) tasks.Add(Task.Factory.StartNew(() => CpuStress.Run(Environment.ProcessorCount, state, cts.Token), cts.Token, TaskCreationOptions.LongRunning, TaskScheduler.Default));
-        if (gpu)
-        {
-            int adapter = FreshAdapterIndex();
-            tasks.Add(Task.Factory.StartNew(() => { using var gc = new GpuCompute(adapter); gc.ScanLoop(state, 0, cts.Token); }, cts.Token, TaskCreationOptions.LongRunning, TaskScheduler.Default));
-        }
+        _warmingUp = true;
         try
         {
+            // im try: scheitert das Starten der zweiten Last, hält finally die erste an und gibt den Merker frei
+            if (cpu) tasks.Add(Task.Factory.StartNew(() => CpuStress.Run(Environment.ProcessorCount, state, cts.Token), cts.Token, TaskCreationOptions.LongRunning, TaskScheduler.Default));
+            if (gpu)
+            {
+                int adapter = FreshAdapterIndex();
+                tasks.Add(Task.Factory.StartNew(() => { using var gc = new GpuCompute(adapter); gc.ScanLoop(state, 0, cts.Token); }, cts.Token, TaskCreationOptions.LongRunning, TaskScheduler.Default));
+            }
             for (int left = seconds; left > 0; left--)
             {
                 BusyStatus = L.T($"Aufwärmen, damit die Messung unter Betriebstemperatur läuft … {left} s", $"Warming up so the test runs at operating temperature … {left} s");
@@ -766,8 +767,12 @@ public sealed partial class MainViewModel
         ResetLive("MB/s");
         await Phase(BenchCategory.Disk, () => DiskCore(ct, 0.52, 0.72));
         ResetLive("");
-        await WarmUp(ct, cpu: false, gpu: true);
-        await Phase(BenchCategory.Gpu, () => GpuAllCore(ct, 0.72, 1.00));
+        // in der Phase: scheitert schon das Aufwärmen (Treiber), fehlt nur die Grafik, die übrigen Ergebnisse bleiben
+        await Phase(BenchCategory.Gpu, async () =>
+        {
+            await WarmUp(ct, cpu: false, gpu: true);
+            return await GpuAllCore(ct, 0.72, 1.00);
+        });
         var run = SaveRun("all", all);
         // einzelne Tests mit Fehler brechen ihren Bereich nicht mehr ab: auch sie nennen, sonst hieße es nur „Fertig: – Punkte.“
         failed.AddRange(all.Where(t => t.Error != null && !t.Id.EndsWith(".error")).Select(t => L.T(t.De, t.En)));
