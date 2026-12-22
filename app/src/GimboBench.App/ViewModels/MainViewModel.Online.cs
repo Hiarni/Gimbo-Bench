@@ -635,24 +635,29 @@ public sealed partial class MainViewModel
             NoticeIsError = true;
             return;
         }
-        if (!await Send(() => OnlineResults.SubmitAsync(_onlineHttp!, api, shared, Settings.OnlineKey), ex =>
+        bool unclear = false;
+        bool sent = await Send(() => OnlineResults.SubmitAsync(_onlineHttp!, api, shared, Settings.OnlineKey), ex =>
             {
                 Settings.OnlinePending.RemoveAll(p => OnlineQueue.Id(p).Equals(id, StringComparison.OrdinalIgnoreCase));
                 // ohne Antwort kann es angekommen sein: geschützt bleiben, aber ohne Abzeichen „wird geprüft“ und erneut teilbar
-                if (ex.Retry) Settings.OnlinePending.Add(OnlineQueue.Entry(id, DateTime.UtcNow - OnlineQueue.PendingFor));
+                unclear = ex.Retry;
+                if (unclear) Settings.OnlinePending.Add(OnlineQueue.Entry(id, DateTime.UtcNow - OnlineQueue.PendingFor));
                 else Settings.OnlineMine?.RemoveAll(m => m.Equals(id, StringComparison.OrdinalIgnoreCase));
                 Settings.Save();
-            })) return;
+            });
+        if (!sent && !unclear) return;
         if (!Store.Own.Any(r => r.Id == run.Id))
         {
             // während des Sendens gelöscht: gleich wieder entfernen, sonst bliebe es online stehen. Ein schon laufendes Entfernen kann vor dem
             // Ergebnis beim Server angekommen sein und gilt dort als „unbekannt“: abwarten und danach noch einmal senden (doppelt schadet nicht)
             await FlushRemovals();
             if (!Settings.OnlineRemove.Contains(id, StringComparer.OrdinalIgnoreCase)) Settings.OnlineRemove.Add(id);
+            Settings.OnlinePending.RemoveAll(p => OnlineQueue.Id(p).Equals(id, StringComparison.OrdinalIgnoreCase));
             Settings.Save();
             _ = FlushRemovals();
             return;
         }
+        if (!sent) return;
         Settings.OnlinePending.RemoveAll(p => OnlineQueue.Id(p).Equals(id, StringComparison.OrdinalIgnoreCase));
         Settings.OnlinePending.Add(OnlineQueue.Entry(id, DateTime.UtcNow));
         Settings.Save();
