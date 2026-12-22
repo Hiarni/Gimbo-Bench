@@ -446,10 +446,17 @@ public sealed partial class MainViewModel
         var utc = System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal;
         var updated = DateTime.TryParse(_online?.Updated, inv, utc, out var u) ? u : DateTime.MinValue;
         int before = Settings.OnlineGone.Count;
-        Settings.OnlineGone.RemoveAll(g =>
-            !Store.Own.Any(r => r.Id.ToString("D").Equals(OnlineQueue.Id(g), StringComparison.OrdinalIgnoreCase))
-            || OnlineQueue.GoneFailed(g, listed, updated));
+        bool Own(string g) => Store.Own.Any(r => r.Id.ToString("D").Equals(OnlineQueue.Id(g), StringComparison.OrdinalIgnoreCase));
+        int failed = Settings.OnlineGone.Count(g => Own(g) && OnlineQueue.GoneFailed(g, listed, updated));
+        Settings.OnlineGone.RemoveAll(g => !Own(g) || OnlineQueue.GoneFailed(g, listed, updated));
         if (Settings.OnlineGone.Count != before) Settings.Save();
+        // sonst stünde still wieder „GETEILT“ da, obwohl die App „wird entfernt“ gesagt hat
+        if (failed > 0)
+        {
+            Notice = L.T($"{failed} Ergebnis(se) ließen sich nicht aus der Online-Liste nehmen und stehen weiter online (mit einem anderen Schlüssel geteilt?).",
+                         $"{failed} result(s) could not be removed from the online list and are still online (shared with a different key?).");
+            NoticeIsError = true;
+        }
     }
 
     /// <summary>Gesendet, aber noch nicht in der Online-Liste (Einträge „Kennung|Zeit UTC“): Abzeichen „wird geprüft“.</summary>
@@ -483,6 +490,7 @@ public sealed partial class MainViewModel
     /// <summary>Lässt sich ein geteiltes Ergebnis von hier aus entfernen? (nicht über GitHub geteilt, Schlüssel vorhanden)</summary>
     private bool CanRemoveOnline(BenchRun run) =>
         Settings.OnlineKey.Length >= 32
+        && (Settings.OnlineMine ?? []).Contains(run.Id.ToString("D"), StringComparer.OrdinalIgnoreCase)
         && !Settings.OnlineViaGithub.Contains(run.Id.ToString("D"), StringComparer.OrdinalIgnoreCase)
         && _online?.Results.FirstOrDefault(e => e.Id.Equals(run.Id.ToString("D"), StringComparison.OrdinalIgnoreCase)) is not { Issue: > 0 };
 
@@ -498,6 +506,7 @@ public sealed partial class MainViewModel
         _sharedIds.Remove(id);
         Settings.OnlineShared.RemoveAll(s => s.Equals(id, StringComparison.OrdinalIgnoreCase));
         Settings.OnlinePending.RemoveAll(p => OnlineQueue.Id(p).Equals(id, StringComparison.OrdinalIgnoreCase));
+        Settings.OnlineMine?.RemoveAll(m => m.Equals(id, StringComparison.OrdinalIgnoreCase));
         Settings.Save();
     }
 
@@ -592,11 +601,23 @@ public sealed partial class MainViewModel
                 return;
             }
         }
-        if (!await Send(() => OnlineResults.SubmitAsync(_onlineHttp!, api, shared, Settings.OnlineKey))) return;
+        // vormerken, bevor gesendet wird: speichert der Dienst und bricht dann die Verbindung ab, fände ein Löschen es sonst nicht mehr
+        Settings.OnlinePending.RemoveAll(p => OnlineQueue.Id(p).Equals(id, StringComparison.OrdinalIgnoreCase));
+        Settings.OnlinePending.Add(OnlineQueue.Entry(id, DateTime.UtcNow));
+        if (Settings.OnlineMine?.Contains(id, StringComparer.OrdinalIgnoreCase) == false) Settings.OnlineMine.Add(id);
+        Settings.Save();
+        if (!await Send(() => OnlineResults.SubmitAsync(_onlineHttp!, api, shared, Settings.OnlineKey), ex =>
+            {
+                Settings.OnlinePending.RemoveAll(p => OnlineQueue.Id(p).Equals(id, StringComparison.OrdinalIgnoreCase));
+                // ohne Antwort kann es angekommen sein: geschützt bleiben, aber ohne Abzeichen „wird geprüft“ und erneut teilbar
+                if (ex.Retry) Settings.OnlinePending.Add(OnlineQueue.Entry(id, DateTime.UtcNow - OnlineQueue.PendingFor));
+                else Settings.OnlineMine?.RemoveAll(m => m.Equals(id, StringComparison.OrdinalIgnoreCase));
+                Settings.Save();
+            })) return;
         if (!Store.Own.Any(r => r.Id == run.Id))
         {
             // während des Sendens gelöscht: gleich wieder entfernen, sonst bliebe es online stehen
-            Settings.OnlineRemove.Add(id);
+            if (!Settings.OnlineRemove.Contains(id, StringComparer.OrdinalIgnoreCase)) Settings.OnlineRemove.Add(id);
             Settings.Save();
             _ = FlushRemovals();
             return;
@@ -670,7 +691,7 @@ public sealed partial class MainViewModel
         return null;
     }
 
-    private async Task<bool> Send(Func<Task> send)
+    private async Task<bool> Send(Func<Task> send, Action<ShareException>? failed = null)
     {
         _onlineHttp ??= OnlineResults.CreateClient();
         OnlineBusy = true;
@@ -681,6 +702,7 @@ public sealed partial class MainViewModel
         }
         catch (ShareException ex)
         {
+            failed?.Invoke(ex);
             Dialog.Error(ex.Message);
             return false;
         }

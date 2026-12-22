@@ -367,4 +367,31 @@ public class FixTests
     [InlineData("AMD Radeon(TM) Graphics", "AMD Radeon Graphics")]
     public void ShortNamesKeepTheModelNumber(string raw, string expected) =>
         Assert.Equal(expected, Online.OnlineResults.Short(raw));
+
+    [Fact]
+    public void NullEntriesInOnlineListsAreDropped()
+    {
+        var s = System.Text.Json.JsonSerializer.Deserialize<Settings.AppSettings>("""{ "OnlinePending": [null, "a|2026-01-01T00:00:00Z"], "OnlineGone": [null] }""")!;
+        s.Clamp();
+        Assert.Equal(["a|2026-01-01T00:00:00Z"], s.OnlinePending);
+        Assert.Empty(s.OnlineGone);
+    }
+
+    [Fact]
+    public void OwnSharesAreTakenOverOnceAndOnlyWithAKey()
+    {
+        var key = new string('k', 40);
+        // vor 1.9.8: alles Geteilte war mit diesem Schlüssel geteilt
+        var old = System.Text.Json.JsonSerializer.Deserialize<Settings.AppSettings>(
+            $$"""{ "OnlineKey": "{{key}}", "OnlineShared": ["a"], "OnlinePending": ["b|2026-01-01T00:00:00Z"], "OnlineGone": ["c|2026-01-01T00:00:00Z"] }""")!;
+        old.Clamp();
+        Assert.Equal(["a", "b", "c"], old.OnlineMine!.Order());
+        // übernommener Verlauf ohne Schlüssel: nichts davon ist von hier entfernbar, auch nicht nach dem ersten neuen Schlüssel
+        var moved = System.Text.Json.JsonSerializer.Deserialize<Settings.AppSettings>("""{ "OnlineShared": ["a"] }""")!;
+        moved.Clamp();
+        Assert.Empty(moved.OnlineMine!);
+        moved.OnlineKey = key;
+        moved.Clamp();
+        Assert.Empty(moved.OnlineMine!);
+    }
 }

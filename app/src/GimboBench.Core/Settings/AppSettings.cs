@@ -134,6 +134,12 @@ public sealed class AppSettings
     /// <summary>Von hier aus aus der Online-Liste genommen: die Prüfung nimmt sie nie wieder an, also nicht als geteilt zählen und nicht neu teilen.</summary>
     public List<string> OnlineGone { get; set; } = [];
 
+    /// <summary>
+    /// Mit <see cref="OnlineKey"/> geteilt, also von hier aus entfernbar. Ein in eine neue Installation übernommener Verlauf führt geteilte Läufe
+    /// mit einem anderen Schlüssel: die lehnt der Dienst beim Entfernen ab. null = noch nicht geführt (vor 1.9.8), siehe <see cref="Clamp"/>.
+    /// </summary>
+    public List<string>? OnlineMine { get; set; }
+
     [JsonIgnore]
     public bool LoadFailed { get; private set; }
 
@@ -249,11 +255,18 @@ public sealed class AppSettings
         GpuKey ??= "";
         DiskDrive ??= "";
         OnlineKey ??= "";
-        OnlinePending ??= [];
-        OnlineShared ??= [];
-        OnlineRemove ??= [];
-        OnlineViaGithub ??= [];
-        OnlineGone ??= [];
+        static List<string> Clean(List<string>? list) => [.. (list ?? []).Where(s => s != null)];
+        OnlinePending = Clean(OnlinePending);
+        OnlineShared = Clean(OnlineShared);
+        OnlineRemove = Clean(OnlineRemove);
+        OnlineViaGithub = Clean(OnlineViaGithub);
+        OnlineGone = Clean(OnlineGone);
+        // einmalig übernehmen: mit vorhandenem Schlüssel war bisher alles Geteilte von hier; ohne Schlüssel ist nichts von hier entfernbar
+        OnlineMine = OnlineMine != null ? Clean(OnlineMine)
+            : OnlineKey.Length >= 32
+                ? [.. OnlineShared.Concat(OnlinePending.Select(Online.OnlineQueue.Id)).Concat(OnlineGone.Select(Online.OnlineQueue.Id)).Concat(OnlineRemove)
+                      .Distinct(StringComparer.OrdinalIgnoreCase)]
+                : [];
     }
 
     /// <summary>false, wenn nicht gespeichert wurde (Datei beim Start unlesbar oder Schreibfehler).</summary>
