@@ -313,4 +313,15 @@ public class FixTests
         Assert.True(AppUpdate.SameRelease("1.9.7", new AppRelease(new Version(1, 9, 7))));
         Assert.False(AppUpdate.SameRelease("1.9.6", new AppRelease(new Version(1, 9, 7))));
     }
+
+    [Fact]
+    public void DiskReadErrorCountsAsDriveErrorInsteadOfAbortingTheTest()
+    {
+        var state = new Bench.Stress.StressState();
+        Assert.True(Bench.Stress.DiskStress.Io(() => { }, 0, 0, state));
+        // defekter Block: zählt als Laufwerksfehler mit Stelle, statt als Ausnahme den ganzen Stabilitätstest zu beenden
+        Assert.False(Bench.Stress.DiskStress.Io(() => throw new IOException("CRC"), 1L << 30, 2, state));
+        Assert.Equal(1, state.DiskErrors);
+        Assert.Contains("CRC", state.FirstError);
+    }
 }

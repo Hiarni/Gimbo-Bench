@@ -367,6 +367,8 @@ public static unsafe class DiskStress
     public static long SizeFor(string drive)
     {
         var dir = Disk.DiskBench.TestFolder(drive);
+        // Reste eines abgestürzten Laufs (Bluescreen: DeleteOnClose greift nicht) zuerst weg, sonst zählten sie als belegter Platz
+        Disk.DiskBench.RemoveLeftovers(dir);
         var info = new DriveInfo(Path.GetPathRoot(dir)!);
         long max = info.DriveFormat.Equals("FAT32", StringComparison.OrdinalIgnoreCase) ? (4L << 30) - Block : 16L << 30;
         long size = Math.Clamp(info.AvailableFreeSpace / 10, 1L << 30, max);
@@ -377,7 +379,6 @@ public static unsafe class DiskStress
     public static void Run(string drive, StressState state, CancellationToken ct)
     {
         var dir = Disk.DiskBench.TestFolder(drive);
-        Disk.DiskBench.RemoveLeftovers(dir);
         long size = SizeFor(drive);
         Directory.CreateDirectory(dir);
         var file = Path.Combine(dir, $"gimbo-bench-stress-{Guid.NewGuid():N}.tmp");
@@ -410,11 +411,12 @@ public static unsafe class DiskStress
                 for (long pos = seg; pos < end && !ct.IsCancellationRequested; pos += Block)
                 {
                     Fill(buf.Span, pos, key, kind);
-                    RandomAccess.Write(handle, buf.Span, pos);
+                    if (!Io(() => RandomAccess.Write(handle, buf.Span, pos), pos, pass, state)) return;
                 }
                 for (long pos = seg; pos < end && !ct.IsCancellationRequested; pos += Block)
                 {
-                    int n = RandomAccess.Read(handle, check.Span, pos);
+                    int n = 0;
+                    if (!Io(() => n = RandomAccess.Read(handle, check.Span, pos), pos, pass, state)) return;
                     Fill(buf.Span, pos, key, kind);
                     long wrong = n < Block ? Block / 8 : Compare(buf.Span, check.Span);
                     if (wrong > 0)
@@ -424,6 +426,25 @@ public static unsafe class DiskStress
                 }
             }
             pass++;
+        }
+    }
+
+    /// <summary>
+    /// Ein Lese- oder Schreibfehler (defekter Block, Wackelkontakt) ist genau, was der Test finden soll: als Laufwerksfehler zählen und
+    /// den Laufwerksteil beenden, statt den ganzen Test mit einer Windows-Meldung abzubrechen.
+    /// </summary>
+    internal static bool Io(Action io, long pos, ulong pass, StressState state)
+    {
+        try
+        {
+            io();
+            return true;
+        }
+        catch (IOException ex)
+        {
+            state.DiskError(1, Util.L.T($"Laufwerk meldet einen Fehler bei {Util.Fmt.Bytes(pos)} (Durchgang {pass + 1}): {ex.Message}",
+                                        $"Drive reports an error at {Util.Fmt.Bytes(pos)} (pass {pass + 1}): {ex.Message}"));
+            return false;
         }
     }
 
