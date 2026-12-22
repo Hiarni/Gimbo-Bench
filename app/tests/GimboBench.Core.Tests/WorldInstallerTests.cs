@@ -93,11 +93,12 @@ public class WorldInstallerTests : IDisposable
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage req, CancellationToken ct)
         {
             Interlocked.Increment(ref Requests);
-            var range = req.Headers.Range!.Ranges.Single();
-            Ranges.Add((range.From!.Value, range.To!.Value));
+            if (req.Headers.Range is { } asked) Ranges.Add((asked.Ranges.Single().From!.Value, asked.Ranges.Single().To!.Value));
             if (hang?.Invoke(req) == true) await Task.Delay(Timeout.Infinite, ct);
             if (fail?.Invoke(req) is { } e) throw e;
-            var r = req.Headers.Range!.Ranges.Single();
+            // ohne Bereich die ganze Datei (App-Update)
+            if (req.Headers.Range is null) return new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(data) };
+            var r = req.Headers.Range.Ranges.Single();
             long from = r.From!.Value, to = Math.Min(r.To!.Value, data.Length - 1);
             var body = new ByteArrayContent(data, (int)from, (int)(to - from + 1));
             body.Headers.ContentRange = new System.Net.Http.Headers.ContentRangeHeaderValue(from, to, data.Length);
@@ -267,7 +268,7 @@ public class WorldInstallerTests : IDisposable
     public async Task AppUpdateDownloadRetriesASilentServer()
     {
         // gleiche Sammlung wie die Welt-Tests: IdleTimeout ist global
-        var data = new byte[Util.Download.SplitFrom + 1024];
+        var data = new byte[64 * 1024];
         new Random(7).NextBytes(data);
         var file = Path.Combine(_root, "update.bin");
         var idle = Util.Download.IdleTimeout;
@@ -275,7 +276,7 @@ public class WorldInstallerTests : IDisposable
         try
         {
             int n = 0;
-            using var http = new HttpClient(new RangeServer(data, hang: r => r.Headers.Range!.Ranges.Single().From > 0 && Interlocked.Increment(ref n) == 1));
+            using var http = new HttpClient(new RangeServer(data, hang: _ => Interlocked.Increment(ref n) == 1));
             await Util.Download.DownloadAsync(http, new Uri("https://example.invalid/u.zip"), file).WaitAsync(TimeSpan.FromSeconds(20));
             Assert.Equal(data, File.ReadAllBytes(file));
         }

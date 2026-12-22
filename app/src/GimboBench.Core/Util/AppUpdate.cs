@@ -8,9 +8,8 @@ using System.Text.RegularExpressions;
 namespace GimboBench.Core.Util;
 
 /// <summary>Ein gefundenes Update. Stage: Vorabstufe (alpha &lt; beta &lt; rc &lt; fertige Version), wichtig bei gleicher Nummer.
-/// LocalFile: Update aus einer lokalen Datei statt eines Downloads (für die Tests von <see cref="AppUpdate.PrepareAsync"/>; braucht wie ein Download Sha256).
 /// Unsigned: das Paket trägt keine gültige Gimbo-Signatur und wird nicht installiert. Points: Hauptpunkte aus den Release-Notizen.</summary>
-public sealed record AppRelease(Version Version, Uri? ZipUrl = null, string? LocalFile = null, string? Sha256 = null, int Stage = AppUpdate.Final, bool Unsigned = false, string[]? Points = null)
+public sealed record AppRelease(Version Version, Uri? ZipUrl = null, string? Sha256 = null, int Stage = AppUpdate.Final, bool Unsigned = false, string[]? Points = null)
 {
     public string VersionText => Version.ToString(3) + AppUpdate.StageSuffix(Stage);
 }
@@ -239,23 +238,13 @@ public static partial class AppUpdate
         var download = Path.Combine(dir, $".gimbo-update-{Guid.NewGuid().ToString("N")[..6]}.zip");
         try
         {
-            string source;
-            if (release.LocalFile is { } local)
-            {
-                source = local;
-            }
-            else if (release.ZipUrl is { } url && http is not null)
-            {
-                await Download.DownloadAsync(http, url, download, st =>
-                {
-                    if (st.Fraction >= 0) progress?.Report(Math.Min(0.9, st.Fraction * 0.9));
-                }, ct: ct).ConfigureAwait(false);
-                source = download;
-            }
-            else
-            {
+            if (release.ZipUrl is not { } url || http is null)
                 throw new InvalidOperationException(L.T("Keine Quelle für das Update.", "No source for the update."));
-            }
+            await Download.DownloadAsync(http, url, download, st =>
+            {
+                if (st.Fraction >= 0) progress?.Report(Math.Min(0.9, st.Fraction * 0.9));
+            }, ct).ConfigureAwait(false);
+            var source = download;
 
             string actual;
             await using (var fs = File.OpenRead(source)) actual = Convert.ToHexString(await SHA256.HashDataAsync(fs, ct).ConfigureAwait(false)).ToLowerInvariant();

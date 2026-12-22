@@ -205,19 +205,19 @@ public class FixTests
             var exe = Path.Combine(dir, AppUpdate.ExeName);
             var sha = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(zip))).ToLowerInvariant();
 
-            var damaged = new AppRelease(new Version(1, 0, 0), LocalFile: zip, Sha256: new string('0', 64));
-            await Assert.ThrowsAsync<InvalidOperationException>(() => AppUpdate.PrepareAsync(null, damaged, exe));
+            using var http = new HttpClient(new WholeFile(File.ReadAllBytes(zip)));
+            var url = new Uri("https://example.invalid/Gimbo-Bench-v1.0.0.zip");
+            var damaged = new AppRelease(new Version(1, 0, 0), ZipUrl: url, Sha256: new string('0', 64));
+            await Assert.ThrowsAsync<InvalidOperationException>(() => AppUpdate.PrepareAsync(http, damaged, exe));
             Assert.False(File.Exists(exe + ".new"));
 
-            var older = new AppRelease(new Version(99, 0, 0), LocalFile: zip, Sha256: sha);
-            await Assert.ThrowsAsync<InvalidOperationException>(() => AppUpdate.PrepareAsync(null, older, exe));
+            var older = new AppRelease(new Version(99, 0, 0), ZipUrl: url, Sha256: sha);
+            await Assert.ThrowsAsync<InvalidOperationException>(() => AppUpdate.PrepareAsync(http, older, exe));
             Assert.False(File.Exists(exe + ".new"));
 
-            // auch eine lokale Datei nur mit Prüfsumme
-            await Assert.ThrowsAsync<InvalidOperationException>(() => AppUpdate.PrepareAsync(null, new AppRelease(new Version(1, 0, 0), LocalFile: zip), exe));
-
-            var fine = new AppRelease(new Version(1, 0, 0), LocalFile: zip, Sha256: sha);
-            Assert.Equal(exe + ".new", await AppUpdate.PrepareAsync(null, fine, exe));
+            var fine = new AppRelease(new Version(1, 0, 0), ZipUrl: url, Sha256: sha);
+            Assert.Equal(exe + ".new", await AppUpdate.PrepareAsync(http, fine, exe));
+            Assert.Empty(Directory.GetFiles(dir, ".gimbo-update-*"));
 
             // Download ohne Prüfsumme: abgelehnt, bevor etwas geladen wird (die Adresse wird nie angefragt)
             var noDigest = new AppRelease(new Version(1, 0, 0), ZipUrl: new Uri("https://invalid.example/x.zip"));
@@ -446,5 +446,12 @@ public class FixTests
         {
             try { File.Delete(file); } catch { }
         }
+    }
+
+    /// <summary>Liefert eine feste Datei, wie GitHub das Update-Paket.</summary>
+    private sealed class WholeFile(byte[] data) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage req, CancellationToken ct) =>
+            Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(data) });
     }
 }
