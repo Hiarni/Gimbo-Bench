@@ -282,6 +282,25 @@ public sealed partial class WorldCard : ObservableObject
     /// <summary>Dauer des Kapitels in der Weltenreise („1:00“).</summary>
     public string DurationText => $"{(int)(Info.Seconds / 60)}:{(int)(Info.Seconds % 60):00}";
 
+    /// <summary>Standbild der Zone aus der Welt (mitgeliefert, damit es schon vor dem Download da ist); ohne Bild bleibt das Symbol.</summary>
+    public ImageSource? Picture => Pictures.TryGetValue(Info.Id, out var p) ? p : null;
+
+    public bool HasPicture => Picture != null;
+
+    private static readonly Dictionary<string, ImageSource> Pictures = new[] { "bergwald", "halle", "fell" }
+        .ToDictionary(id => id, LoadPicture, StringComparer.OrdinalIgnoreCase);
+
+    private static ImageSource LoadPicture(string id)
+    {
+        var b = new System.Windows.Media.Imaging.BitmapImage();
+        b.BeginInit();
+        b.UriSource = new Uri($"pack://application:,,,/Assets/Worlds/{id}.jpg");
+        b.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
+        b.EndInit();
+        b.Freeze();
+        return b;
+    }
+
     private static readonly Dictionary<string, (Brush Brush, Wpf.Ui.Controls.SymbolRegular Symbol)> Arts = new(StringComparer.OrdinalIgnoreCase)
     {
         ["weltenreise"] = (MakeArt("#6D4AE0", "#1B3A8C", "#0A0B1A"), Wpf.Ui.Controls.SymbolRegular.Globe24),

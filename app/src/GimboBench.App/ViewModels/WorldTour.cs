@@ -220,11 +220,6 @@ public partial class MainViewModel
 
     public bool HasTourWorld => TourWorld != null;
 
-    /// <summary>Zweiter Satz im Ausblick: was „Grafik testen“ gerade misst.</summary>
-    public string TourOutlook => HasTourWorld
-        ? L.T("„Grafik testen“ misst die Weltenreise und danach die reine Rechenleistung deiner Karte.", "“Test graphics” runs the world tour and then measures the raw compute power of your card.")
-        : L.T("Bis die Welten fertig sind, misst „Grafik testen“ die reine Rechenleistung deiner Karte, siehe unten.", "Until the worlds are ready, “Test graphics” measures the raw compute power of your card, see below.");
-
     /// <summary>Überschrift im Banner nach der Zahl der Zonen, etwa „Ein Lauf. Sechs Welten.“</summary>
     public string TourHeadline
     {
@@ -250,9 +245,12 @@ public partial class MainViewModel
         var chapters = TourWorld?.Info.Chapters ?? [.. WorldCard.PlannedWorlds()];
         foreach (var (w, i) in chapters.Select((w, i) => (w, i)))
             TourChapters.Add(new WorldCard(w) { Number = (i + 1).ToString("00") });
+        LoadWorldToggles();
         OnPropertyChanged(nameof(TourWorld));
         OnPropertyChanged(nameof(HasTourWorld));
-        OnPropertyChanged(nameof(TourOutlook));
+        OnPropertyChanged(nameof(ShowCustomHint));
+        OnPropertyChanged(nameof(IsReferencePreset));
+        OnPropertyChanged(nameof(PresetHint));
         OnPropertyChanged(nameof(TourDuration));
         OnPropertyChanged(nameof(TourHeadline));
     }
@@ -277,10 +275,11 @@ public partial class MainViewModel
             foreach (var c in TourChapters)
             {
                 var t = run.Tests.FirstOrDefault(x => x.Id == WorldRunner.PartId(tour.Info, c.Info));
-                if (t?.Series is not { Count: > 0 } ms) return null;
+                if (t?.Series is not { Count: > 0 } ms) continue; // Einzeltest mit abgewählten Zonen
                 // gespeicherte Punkte (eigene Einstellung: 0), nicht aus der gekürzten Reihe neu gerechnet
                 inputs.Add(new TourInput(c, t.Score, [.. ms], [.. c.Info.Scenes.Select(x => (x.T, L.T(x.De, x.En)))]));
             }
+            if (inputs.Count == 0) return null;
             string settings = main.Score > 0
                 ? L.T("Referenzeinstellung · 2560 × 1440 · Ultra · nativ · Raytracing an", "Reference settings · 2560 × 1440 · Ultra · native · ray tracing on")
                 : L.T("Eigene Einstellung · ohne Punkte", "Custom settings · no points");

@@ -48,6 +48,7 @@
     <Resource Include="Assets\icon-32.png" />
     <Resource Include="Assets\icon-small-128.png" />
     <Resource Include="Assets\tray-64.png" />
+    <Resource Include="Assets\Worlds\*.jpg" />
   </ItemGroup>
 
   <!-- Lizenz und Drittanbieter-Hinweise in der EXE, damit sie auch offline anzeigbar sind -->

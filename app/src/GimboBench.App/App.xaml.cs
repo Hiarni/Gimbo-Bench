@@ -224,6 +224,17 @@ public partial class App : Application
         _vm.InstallUpdateHandler = InstallUpdateAsync;
         _vm.SettingsApplied += ApplySettings;
         _vm.BusyChanged += () => _tray?.SetStatus(_vm.IsBusy ? _vm.BusyTitle : "");
+        _vm.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(MainViewModel.WorldInstallText) && !_vm.IsBusy)
+                _tray?.SetStatus(_vm.WorldInstallText.Length > 0 ? "Wildwerk · " + _vm.WorldInstallText : "");
+        };
+        _vm.WorldInstallFinished += (ok, text) =>
+        {
+            if (_settings.PlaySound) (ok ? System.Media.SystemSounds.Asterisk : System.Media.SystemSounds.Hand).Play();
+            if (_window is not { IsActive: true })
+                _tray?.Balloon(ok ? L.T("Download fertig", "Download complete") : L.T("Download gescheitert", "Download failed"), text);
+        };
         _vm.RunFinished += run =>
         {
             if (_settings.PlaySound) System.Media.SystemSounds.Asterisk.Play();

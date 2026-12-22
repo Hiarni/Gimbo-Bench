@@ -124,7 +124,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>Auch nicht, solange der Sensor-Helfer eingerichtet oder ausgelesen wird: sonst fehlte dem Stresstest die CPU-Temperatur bzw. PawnIO läse mitten in der Messung.</summary>
-    public bool CanStart => !IsBusy && !HelperBusy && !LowLevelBusy;
+    public bool CanStart => !IsBusy && !HelperBusy && !LowLevelBusy && !WorldInstalling;
 
     /// <summary>Für den Infobereich: kurzer Zustand.</summary>
     public event Action? BusyChanged;
@@ -783,6 +783,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         SettingsApplied?.Invoke();
         OnPropertyChanged(nameof(IsReferencePreset));
         OnPropertyChanged(nameof(PresetHint));
+        OnPropertyChanged(nameof(PresetDiff));
+        OnPropertyChanged(nameof(ShowCustomHint));
         OnPropertyChanged(nameof(StressPreset));
         OnlineSettingChanged();
     }

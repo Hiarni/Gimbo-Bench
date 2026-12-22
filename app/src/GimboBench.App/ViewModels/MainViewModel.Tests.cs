@@ -360,8 +360,8 @@ public sealed partial class MainViewModel
     public ObservableCollection<Choice> GpuChoices { get; } = [];
     private List<GpuAdapter> _adapters = [];
 
-    /// <summary>Die Weltenreise ist noch nicht installiert: sie steht als „in Entwicklung“ im Banner.</summary>
-    public bool HasPlannedWorlds => !HasTourWorld;
+    /// <summary>Weder installiert noch ladbar: die Weltenreise steht als „in Entwicklung“ im Banner.</summary>
+    public bool HasPlannedWorlds => !HasTourWorld && !TourDownloadAvailable;
 
     private void LoadGpuAdapters()
     {
@@ -430,6 +430,7 @@ public sealed partial class MainViewModel
         foreach (var w in WorldCatalog.Load()) Worlds.Add(new WorldCard(w));
         OnPropertyChanged(nameof(HasPlannedWorlds));
         LoadTourChapters();
+        RefreshTourDownload();
         RefreshPrevious();
     }
 
@@ -451,10 +452,31 @@ public sealed partial class MainViewModel
     /// <summary>Dieselbe Regel wie bei der Punktevergabe (WorldRunner.IsReference), nicht ein zweites Mal nachgebaut.</summary>
     public bool IsReferencePreset => WorldRunner.IsReference(WorldOptions(false));
 
+    /// <summary>Hinweis im Banner: die Reise ist da, läuft aber mit eigener Einstellung.</summary>
+    public bool ShowCustomHint => HasTourWorld && !IsReferencePreset;
+
     public string PresetHint => IsReferencePreset
-        ? L.T("Referenzeinstellung: Ergebnisse geben Punkte und sind mit anderen PCs vergleichbar. Vollbild nur mit einem 2560 × 1440-Bildschirm, sonst im Fenster.", "Reference settings: results give points and compare with other PCs. Full screen only with a 2560 × 1440 display, otherwise windowed.")
-        : L.T("Eigene Einstellung: gemessen werden Bilder/s, Punkte gibt es nur in der Referenzeinstellung (2560 × 1440, Ultra, nativ).",
-              "Custom settings: frames per second are measured, points are only given at reference settings (2560 × 1440, Ultra, native).");
+        ? L.T("Referenzeinstellung: „Weltenreise starten“ gibt Punkte, vergleichbar mit anderen PCs. Vollbild nur mit einem 2560 × 1440-Bildschirm, sonst im Fenster.",
+              "Reference settings: “Start world tour” gives points that compare with other PCs. Full screen only with a 2560 × 1440 display, otherwise windowed.")
+        : L.T($"Eigene Einstellung ({PresetDiff}): „Weltenreise starten“ misst damit Bilder/s ohne Punkte. „Grafik testen“ und der Komplett-Test messen immer in der Referenzeinstellung.",
+              $"Custom settings ({PresetDiff}): “Start world tour” measures frames per second without points. “Test graphics” and the full benchmark always use reference settings.");
+
+    /// <summary>Was von der Referenz abweicht, kurz aufgezählt.</summary>
+    public string PresetDiff
+    {
+        get
+        {
+            var d = new List<string>();
+            if (Settings.GpuWidth != 2560 || Settings.GpuHeight != 1440) d.Add($"{Settings.GpuWidth} × {Settings.GpuHeight}");
+            if (Settings.GpuQuality != GpuQuality.Ultra) d.Add(Settings.GpuQuality switch { GpuQuality.Medium => L.T("Mittel", "Medium"), GpuQuality.High => L.T("Hoch", "High"), _ => L.T("Extrem", "Extreme") });
+            if (Settings.GpuScaling != 100) d.Add(L.T($"Renderauflösung {Settings.GpuScaling} %", $"render scale {Settings.GpuScaling} %"));
+            if (Settings.GpuUpscaler != 0) d.Add(Settings.GpuUpscaler switch { 1 => "DLSS", 2 => "FSR", _ => "XeSS" });
+            if (!Settings.GpuRayTracing) d.Add(L.T("ohne Raytracing", "no ray tracing"));
+            if (ChosenZones().Count > 0) d.Add(L.T("nur ", "only ") + string.Join(", ", WorldZoneToggles.Where(z => z.IsOn).Select(z => z.Name)));
+            if (Settings.GpuOff.Count > 0) d.Add(L.T("ohne ", "without ") + string.Join(", ", WorldTechToggles.Where(t => !t.IsOn).Select(t => t.Name)));
+            return string.Join(" · ", d);
+        }
+    }
 
     [RelayCommand]
     private void UseReferencePreset()
@@ -466,6 +488,9 @@ public sealed partial class MainViewModel
         Settings.GpuRayTracing = true;
         Settings.GpuUpscaler = 0;
         Settings.GpuFrameGen = false;
+        Settings.GpuSkipZones = [];
+        Settings.GpuOff = [];
+        LoadWorldToggles();
         SettingsChanged();
         OnPropertyChanged(nameof(GpuResolution));
         OnPropertyChanged(nameof(Settings));
@@ -484,7 +509,17 @@ public sealed partial class MainViewModel
         Hud = Settings.GpuShowHud,
         German = L.German,
         Live = () => Latest,
+        Zones = reference ? [] : ChosenZones(),
+        Off = reference ? [] : [.. Settings.GpuOff],
     };
+
+    /// <summary>Gewählte Zonen; alle gewählt (oder keine bekannt) = leer, dann läuft die ganze Reise.</summary>
+    private List<string> ChosenZones()
+    {
+        var all = TourWorld?.Info.Chapters.Select(c => c.Id).ToList() ?? [];
+        var chosen = all.Where(id => !Settings.GpuSkipZones.Contains(id)).ToList();
+        return chosen.Count == 0 || chosen.Count == all.Count ? [] : chosen;
+    }
 
     private async Task<List<TestResult>> WorldCore(WorldCard card, bool reference, CancellationToken ct)
     {

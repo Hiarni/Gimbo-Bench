@@ -17,6 +17,9 @@
     UseLayoutRounding="True"
     TextOptions.TextFormattingMode="Display"
     WindowStartupLocation="CenterScreen">
+    <Window.TaskbarItemInfo>
+        <TaskbarItemInfo ProgressState="{Binding TaskbarProgress}" ProgressValue="{Binding WorldInstallFraction}" />
+    </Window.TaskbarItemInfo>
     <WindowChrome.WindowChrome>
         <WindowChrome CaptionHeight="52" CornerRadius="0" GlassFrameThickness="0,0,0,1" ResizeBorderThickness="6" UseAeroCaptionButtons="False" />
     </WindowChrome.WindowChrome>
