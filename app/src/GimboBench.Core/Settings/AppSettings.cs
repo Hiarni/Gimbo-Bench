@@ -75,6 +75,10 @@ public sealed class AppSettings
     public bool GpuFrameGen { get; set; } // Bildgenerierung des gewählten Verfahrens (nicht mit TSR)
     public bool GpuRayTracing { get; set; } = true;
 
+    /// <summary>Weltenreise im Einzeltest: abgewählte Zonen (neue Zonen sind so von selbst dabei) und abgeschaltete Techniken; beides kostet die Punkte.</summary>
+    public List<string> GpuSkipZones { get; set; } = [];
+    public List<string> GpuOff { get; set; } = [];
+
     public int MemSizeMb { get; set; } = 1024;
 
     /// <summary>Mindestens die Standardwerte, je Art nur, was sie misst: kürzere Messzeit ohne Aufwärmen bleibt im kurzen Leistungshoch
@@ -225,6 +229,8 @@ public sealed class AppSettings
         GpuHeight = Math.Clamp(GpuHeight, 360, 4320);
         GpuScaling = Math.Clamp(GpuScaling, 33, 100);
         GpuUpscaler = Math.Clamp(GpuUpscaler, 0, 3);
+        GpuSkipZones = [.. (GpuSkipZones ?? []).Where(Bench.Worlds.WorldCatalog.SafeId).Distinct()];
+        GpuOff = [.. (GpuOff ?? []).Where(Bench.Worlds.WorldCatalog.SafeId).Distinct()];
         MemSizeMb = Math.Clamp(MemSizeMb, 256, 16384);
         DiskSizeMb = Math.Clamp(DiskSizeMb, 64, 65536);
         DiskSeconds = Math.Clamp(DiskSeconds, 2, 60);

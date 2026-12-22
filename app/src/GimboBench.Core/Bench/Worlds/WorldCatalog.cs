@@ -68,7 +68,10 @@ public static class WorldCatalog
         yield return UserRoot;
     }
 
-    public static string UserRoot => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Gimbo Bench", "worlds");
+    public static string UserRoot => TestRoot ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Gimbo Bench", "worlds");
+
+    /// <summary>Nur für Tests: Benutzerordner der Welten umlenken.</summary>
+    internal static string? TestRoot { get; set; }
 
     /// <summary>Alle gefundenen Welten (erste Fundstelle je Id gewinnt).</summary>
     public static List<WorldInfo> Load()
@@ -110,7 +113,7 @@ public static class WorldCatalog
     /// (sonst startete eine Beschreibung ein beliebiges Programm oder lüde ein Bild von einer Netzwerkadresse).
     /// </summary>
     /// <summary>Harmlose Kennung: nur Kleinbuchstaben, Ziffern und Bindestrich (landet in Pfaden und auf der Befehlszeile der Welt).</summary>
-    internal static bool SafeId(string? id) => id is not null && System.Text.RegularExpressions.Regex.IsMatch(id, "^[a-z0-9-]{1,40}$");
+    public static bool SafeId(string? id) => id is not null && System.Text.RegularExpressions.Regex.IsMatch(id, "^[a-z0-9-]{1,40}$");
 
     internal static bool Valid(WorldInfo w, string dir)
     {
@@ -409,7 +412,8 @@ public static class WorldRunner
                 list.Add(t);
             }
         main.Series = null; // die Bildzeiten stehen in den Kapiteln (die ganze Reise überschritte die Grenze von 20 000 Werten je Test)
-        if (main.Error is null && list.Count != world.Chapters.Count + 1)
+        int expected = o.Zones.Count == 0 ? world.Chapters.Count : world.Chapters.Count(c => o.Zones.Contains(c.Id));
+        if (main.Error is null && list.Count != expected + 1)
             main.Error = L.T("Nicht alle Zonen wurden gemessen.", "Not all zones were measured.");
         main.Score = main.Error is null && IsReference(o) && r.RenderedAtReference ? Scoring.GeoMean(list.Skip(1).Select(t => t.Score)) : 0;
         return list;
