@@ -666,8 +666,11 @@ public partial class App : Application
                 {
                     await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
                     if (FindNamed(w, "TabUpdate") is System.Windows.Controls.Primitives.ToggleButton tab) tab.IsChecked = true;
-                    _vm.UpdateStatus = L.T("Neue Version 2.0.0 verfügbar.", "New version 2.0.0 available.");
-                    _vm.UpdateNotesTitle = L.T("Neuerungen in 2.0.0", "What's new in 2.0.0");
+                    // Beispiel-Update: die nächste Version nach der installierten, nie eine ältere
+                    var cur = System.Version.Parse(ViewModels.MainViewModel.AppVersion.Split('-')[0]);
+                    var next = $"{cur.Major}.{cur.Minor + 1}.0";
+                    _vm.UpdateStatus = L.T($"Neue Version {next} verfügbar.", $"New version {next} available.");
+                    _vm.UpdateNotesTitle = L.T($"Neuerungen in {next}", $"What's new in {next}");
                     _vm.UpdatePoints = [L.T("Beispiel: So erscheinen die Neuerungen eines gefundenen Updates, direkt aus seinen Release-Notizen", "Example: this is how the news of an update shows up, straight from its release notes")];
                     _vm.UpdateAvailable = true;
                     await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
