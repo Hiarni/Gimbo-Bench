@@ -536,7 +536,7 @@ public sealed partial class MainViewModel
             Notice = card.Info.Name + ": " + error;
             NoticeIsError = true;
         }
-        else if (WorldRunner.NoPointsReason(r, o) is { } why)
+        else if (string.Join(" ", new[] { WorldRunner.NoPointsReason(r, o), WorldRunner.SettingsNote(r, o) }.OfType<string>()) is { Length: > 0 } why)
         {
             Notice = why;
             NoticeIsError = false;
