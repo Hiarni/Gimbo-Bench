@@ -85,7 +85,7 @@ public partial class MainViewModel
         }
         catch (OperationCanceledException)
         {
-            Notice = L.T("Download angehalten. Beim nächsten Mal geht es an derselben Stelle weiter.", "Download paused. Next time it continues where it stopped.");
+            Notice = L.T("Angehalten. Beim nächsten Mal geht es mit dem schon Geladenen weiter.", "Paused. Next time it continues with what is already downloaded.");
             NoticeIsError = false;
         }
         catch (Exception e) when (e is HttpRequestException or IOException or InvalidDataException or UnauthorizedAccessException)

@@ -37,6 +37,9 @@ public static class WorldInstaller
 
     private const int Retries = 3;
 
+    /// <summary>Pause vor der n-ten Wiederholung (mal n); die Tests setzen sie auf 0.</summary>
+    internal static TimeSpan RetryPause = TimeSpan.FromSeconds(5);
+
     /// <summary>Puffer, der neben ZIP und entpackter Welt frei bleiben muss.</summary>
     private const long Reserve = 512L * 1024 * 1024;
 
@@ -66,11 +69,21 @@ public static class WorldInstaller
     public static async Task InstallAsync(HttpClient http, WorldPackage p, IProgress<WorldInstallStatus>? progress, CancellationToken ct)
     {
         Directory.CreateDirectory(TempDir);
+        // Reste eines abgebrochenen Entpackens zuerst weg: sie belegen bis zu 7 GB, und die Platzprüfung scheiterte sonst bei jedem Versuch
+        ClearLeftovers(p);
         long free = FreeSpace(), need = NeededSpace(p);
         if (free >= 0 && free < need)
             throw new IOException(L.T($"Zu wenig Platz auf dem Laufwerk: {Gb(free)} frei, {Gb(need)} nötig.", $"Not enough disk space: {Gb(free)} free, {Gb(need)} needed."));
         var zip = PartFile(p);
-        await DownloadAsync(http, p, zip, progress, ct).ConfigureAwait(false);
+        try
+        {
+            await DownloadAsync(http, p, zip, progress, ct).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException e) when (!ct.IsCancellationRequested)
+        {
+            // Zeitgrenze beim Verbindungsaufbau: .NET meldet sie als Abbruch, der Nutzer hat aber nicht angehalten
+            throw new IOException(L.T("Der Server antwortet nicht. Bitte später noch einmal versuchen.", "The server does not respond. Please try again later."), e);
+        }
         await InstallZipAsync(p, zip, progress, ct).ConfigureAwait(false);
         Cleanup(p);
     }
@@ -127,6 +140,12 @@ public static class WorldInstaller
     {
         TryDeleteFile(PartFile(p));
         TryDeleteFile(StateFile(p));
+        ClearLeftovers(p);
+    }
+
+    /// <summary>Reste vom Entpacken und alte Welten löschen; der geladene Teil bleibt.</summary>
+    internal static void ClearLeftovers(WorldPackage p)
+    {
         TryDelete(Path.Combine(TempDir, "entpacken-" + p.Id));
         foreach (var d in Directory.Exists(TempDir) ? Directory.GetDirectories(TempDir, "alt-*") : []) TryDelete(d);
     }
@@ -173,6 +192,8 @@ public static class WorldInstaller
     {
         var url = new Uri(p.Url);
         var state = LoadState(p);
+        // schon ganz geladen (beim Prüfen angehalten): ohne Server weiter, die feste Prüfsumme entscheidet
+        if (state is not null && state.Done == p.Size) return;
         string? etag;
         using (var probe = new HttpRequestMessage(HttpMethod.Get, url))
         {
@@ -240,19 +261,22 @@ public static class WorldInstaller
         if (state.Done != p.Size) throw new IOException(L.T("Der Download ist unvollständig.", "The download is incomplete."));
     }
 
-    /// <summary>Stand sichern; erst auf die Platte schreiben, sonst stünde nach einem Absturz mehr im Stand als in der Datei.</summary>
     private const uint FsctlSetSparse = 0x000900C4;
 
     // FAT und exFAT kennen kein sparse: dann schlägt der Aufruf fehl und es geht ohne weiter
     [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)]
     private static extern bool DeviceIoControl(Microsoft.Win32.SafeHandles.SafeFileHandle h, uint code, IntPtr inBuf, int inSize, IntPtr outBuf, int outSize, out int returned, IntPtr overlapped);
 
+    /// <summary>
+    /// Stand sichern: erst den Stand abschreiben, dann die Daten auf die Platte bringen, dann den Stand speichern.
+    /// Umgekehrt liefen die Teile während des Schreibens weiter, und nach einem Absturz stünde mehr im Stand als in der Datei.
+    /// </summary>
     private static void Persist(WorldPackage p, State s, Microsoft.Win32.SafeHandles.SafeFileHandle handle)
     {
         try
         {
-            RandomAccess.FlushToDisk(handle);
             var copy = new State { Url = s.Url, Sha256 = s.Sha256, Size = s.Size, ETag = s.ETag, Parts = [.. s.Parts.Select(x => { lock (x) return (long[])x.Clone(); })] };
+            RandomAccess.FlushToDisk(handle);
             SaveState(p, copy);
         }
         catch (IOException) { }
@@ -285,10 +309,11 @@ public static class WorldInstaller
                 }
                 return;
             }
-            catch (Exception e) when (e is IOException or HttpRequestException && !ct.IsCancellationRequested && attempt < Retries)
+            // auch die Zeitgrenze beim Verbindungsaufbau (kommt als Abbruch, obwohl niemand abgebrochen hat)
+            catch (Exception e) when (e is IOException or HttpRequestException or OperationCanceledException && !ct.IsCancellationRequested && attempt < Retries)
             {
                 // Pause vor dem nächsten Versuch, damit Störungen nicht zu einem Verbindungssturm werden
-                await Task.Delay(TimeSpan.FromSeconds(5 * (attempt + 1)), ct).ConfigureAwait(false);
+                await Task.Delay(RetryPause * (attempt + 1), ct).ConfigureAwait(false);
             }
         }
     }

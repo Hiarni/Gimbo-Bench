@@ -84,6 +84,86 @@ public class WorldInstallerTests : IDisposable
         Assert.Empty(WorldCatalog.Load());
     }
 
+    /// <summary>Liefert die ZIP in Teilbereichen wie der Webserver; danach (oder mit fail) scheitert jede Anfrage.</summary>
+    private sealed class RangeServer(byte[] data, Func<HttpRequestMessage, Exception?>? fail = null) : HttpMessageHandler
+    {
+        public int Requests;
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage req, CancellationToken ct)
+        {
+            Interlocked.Increment(ref Requests);
+            if (fail?.Invoke(req) is { } e) return Task.FromException<HttpResponseMessage>(e);
+            var r = req.Headers.Range!.Ranges.Single();
+            long from = r.From!.Value, to = Math.Min(r.To!.Value, data.Length - 1);
+            var body = new ByteArrayContent(data, (int)from, (int)(to - from + 1));
+            body.Headers.ContentRange = new System.Net.Http.Headers.ContentRangeHeaderValue(from, to, data.Length);
+            var resp = new HttpResponseMessage(System.Net.HttpStatusCode.PartialContent) { Content = body };
+            resp.Headers.ETag = new System.Net.Http.Headers.EntityTagHeaderValue("\"a\"");
+            return Task.FromResult(resp);
+        }
+    }
+
+    /// <summary>Hält beim Prüfen an, ohne Umweg über den Fenster-Thread (Progress<T> meldete zu spät).</summary>
+    private sealed class StopAtCheck(CancellationTokenSource cts) : IProgress<WorldInstallStatus>
+    {
+        public void Report(WorldInstallStatus s) { if (s.Step == WorldInstallStep.Check) cts.Cancel(); }
+    }
+
+    [Fact]
+    public async Task FullyLoadedZipInstallsWithoutServer()
+    {
+        var (zip, pkg) = MakeZip();
+        var data = File.ReadAllBytes(zip);
+        using (var cts = new CancellationTokenSource())
+        using (var http = new HttpClient(new RangeServer(data)))
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => WorldInstaller.InstallAsync(http, pkg, new StopAtCheck(cts), cts.Token));
+        Assert.Equal(pkg.Size, WorldInstaller.Resumable(pkg));
+        // offline (oder neues ETag nach erneutem Hochladen): die fertige Datei wird geprüft statt verworfen
+        var offline = new RangeServer(data, _ => new HttpRequestException("offline"));
+        using (var http = new HttpClient(offline))
+            await WorldInstaller.InstallAsync(http, pkg, null, default);
+        Assert.Equal(0, offline.Requests);
+        Assert.Single(WorldCatalog.Load());
+    }
+
+    [Fact]
+    public async Task LeftoversFromUnpackingAreClearedBeforeTheSpaceCheck()
+    {
+        var (_, pkg) = MakeZip();
+        var staging = Path.Combine(WorldInstaller.TempDir, "entpacken-" + pkg.Id);
+        var old = Path.Combine(WorldInstaller.TempDir, "alt-" + pkg.Id + "-1");
+        Directory.CreateDirectory(staging);
+        Directory.CreateDirectory(old);
+        File.WriteAllText(Path.Combine(staging, "gross.pak"), "x");
+        using var http = new HttpClient(new RangeServer([], _ => new HttpRequestException("offline")));
+        await Assert.ThrowsAsync<HttpRequestException>(() => WorldInstaller.InstallAsync(http, pkg, null, default));
+        // weg, obwohl der Versuch gescheitert ist: sonst zählten sie beim nächsten Versuch wieder als belegter Platz
+        Assert.False(Directory.Exists(staging));
+        Assert.False(Directory.Exists(old));
+    }
+
+    [Fact]
+    public async Task ConnectTimeoutIsAnErrorAndPartsRetryIt()
+    {
+        var (zip, pkg) = MakeZip();
+        var data = File.ReadAllBytes(zip);
+        var pause = WorldInstaller.RetryPause;
+        WorldInstaller.RetryPause = TimeSpan.Zero;
+        try
+        {
+            // Zeitgrenze schon bei der ersten Anfrage: Fehler, keine stille „Pause“
+            using (var http = new HttpClient(new RangeServer(data, _ => new TaskCanceledException("connect timeout", new TimeoutException()))))
+                await Assert.ThrowsAsync<IOException>(() => WorldInstaller.InstallAsync(http, pkg, null, default));
+            // einmalige Zeitgrenze bei einem Teil: neuer Versuch, Download wird fertig
+            int n = 0;
+            using (var http = new HttpClient(new RangeServer(data, r => r.Headers.Range!.Ranges.Single().From > 0 && Interlocked.Increment(ref n) == 1
+                ? new TaskCanceledException("connect timeout", new TimeoutException()) : null)))
+                await WorldInstaller.InstallAsync(http, pkg, null, default);
+            Assert.Single(WorldCatalog.Load());
+        }
+        finally { WorldInstaller.RetryPause = pause; }
+    }
+
     [Fact]
     public void NewerPackageIsOfferedOnlyWhenNewer()
     {
