@@ -192,13 +192,33 @@
                                     </TextBlock>
                                 </StackPanel>
                             </Border>
-                            <ItemsControl Grid.Column="1" ItemsSource="{Binding CompareCats}">
+                            <ItemsControl Grid.Column="1" Margin="0,0,0,-10" ItemsSource="{Binding CompareCats}">
                                 <ItemsControl.ItemsPanel>
-                                    <ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate>
+                                    <ItemsPanelTemplate>
+                                        <UniformGrid>
+                                            <UniformGrid.Style>
+                                                <Style TargetType="UniformGrid">
+                                                    <Setter Property="Rows" Value="1" />
+                                                    <Style.Triggers>
+                                                        <!-- zu schmal für eine Reihe: zwei je Zeile, sonst fehlt das Ende von Name und Abstand -->
+                                                        <DataTrigger Binding="{Binding ActualWidth, RelativeSource={RelativeSource Self}, Converter={StaticResource Narrow}, ConverterParameter=680}" Value="True">
+                                                            <Setter Property="Rows" Value="0" />
+                                                            <Setter Property="Columns" Value="2" />
+                                                        </DataTrigger>
+                                                        <!-- ein einzelner Bereich füllt die Breite -->
+                                                        <DataTrigger Binding="{Binding CompareCats.Count}" Value="1">
+                                                            <Setter Property="Rows" Value="1" />
+                                                            <Setter Property="Columns" Value="1" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </UniformGrid.Style>
+                                        </UniformGrid>
+                                    </ItemsPanelTemplate>
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Border Margin="0,0,10,0" Padding="14,12" Style="{StaticResource Inset}">
+                                        <Border Margin="0,0,10,10" Padding="14,12" Style="{StaticResource Inset}">
                                             <StackPanel>
                                                 <StackPanel Orientation="Horizontal">
                                                     <Ellipse Width="7" Height="7" Margin="0,0,7,0" VerticalAlignment="Center" Fill="{Binding Color}" />
@@ -210,7 +230,7 @@
                                                 </Viewbox>
                                                 <c:Meter Height="5" Margin="0,4,0,6" Value="{Binding Bar20A}" Fill="{Binding Color}" Mark="0.5" />
                                                 <TextBlock x:Name="D" Style="{StaticResource Muted}" FontSize="12" FontWeight="SemiBold" Text="{Binding DeltaWords}" />
-                                                <TextBlock Style="{StaticResource Muted}" FontSize="11" Foreground="{StaticResource Text3}">
+                                                <TextBlock Style="{StaticResource Muted}" FontSize="11" TextWrapping="Wrap" TextTrimming="None" Foreground="{StaticResource Text3}">
                                                     <Run Text="{Binding Than, Mode=OneWay}" /><Run Text=" " /><Run Text="{Binding DataContext.CompareName, RelativeSource={RelativeSource AncestorType=ItemsControl}, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding BText, Mode=OneWay}" />
                                                 </TextBlock>
                                             </StackPanel>
