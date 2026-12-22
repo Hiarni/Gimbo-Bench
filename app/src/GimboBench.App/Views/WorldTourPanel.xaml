@@ -195,14 +195,14 @@
                             Visibility="{Binding CanDownloadTour, Converter={StaticResource Vis}}" ToolTip="{Binding TourDownloadHint}">
                         <StackPanel Orientation="Horizontal">
                             <ui:SymbolIcon Margin="0,0,8,0" FontSize="15" Symbol="ArrowDownload24" />
-                            <TextBlock Text="{Binding TourDownloadLabel}" />
+                            <TextBlock x:Name="DownloadText" Text="{Binding TourDownloadLabel}" />
                         </StackPanel>
                     </Button>
                     <Button Height="40" Margin="0,0,10,0" Style="{StaticResource GoButton}" Command="{Binding RunWorldCommand}" CommandParameter="{Binding TourWorld}" IsEnabled="{Binding CanStart}"
                             Visibility="{Binding HasTourWorld, Converter={StaticResource Vis}}">
                         <StackPanel Orientation="Horizontal">
                             <ui:SymbolIcon Margin="0,0,8,0" FontSize="15" Symbol="Play24" Filled="True" />
-                            <TextBlock Text="{local:T 'Weltenreise starten', 'Start world tour'}" />
+                            <TextBlock x:Name="StartText" Text="{local:T 'Weltenreise starten', 'Start world tour'}" />
                         </StackPanel>
                     </Button>
                     <Button Height="40" Margin="0,0,10,0" Padding="12,0" Style="{StaticResource Ghost}" Command="{Binding RemoveTourCommand}" IsEnabled="{Binding CanStart}"
@@ -210,7 +210,7 @@
                             AutomationProperties.Name="{local:T 'Wildwerk entfernen', 'Remove Wildwerk'}">
                         <ui:SymbolIcon FontSize="15" Symbol="Delete24" />
                     </Button>
-                    <TextBlock Margin="6,4,0,4" VerticalAlignment="Center" Style="{StaticResource Muted}" Foreground="{StaticResource Text3}" TextWrapping="Wrap" TextTrimming="None">
+                    <TextBlock x:Name="Duration" Margin="6,4,0,4" VerticalAlignment="Center" Style="{StaticResource Muted}" Foreground="{StaticResource Text3}" TextWrapping="Wrap" TextTrimming="None">
                         <Run Text="{Binding TourDuration, Mode=OneWay}" /><Run Text="{local:T ' · ein Lauf · ein Gesamtergebnis', ' · one run · one overall result'}" />
                     </TextBlock>
                 </WrapPanel>

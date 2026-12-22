@@ -19,11 +19,20 @@ public partial class WorldTourPanel : UserControl
         set => SetValue(CompactProperty, value);
     }
 
+    private double _fitWidth, _fitLean;
+
     public WorldTourPanel()
     {
         InitializeComponent();
         Banner.SizeChanged += (_, e) => Fit(e.NewSize);
         Chapters.ItemContainerGenerator.ItemsChanged += (_, _) => Fit(Banner.RenderSize); // Zahl der Zonen kommt aus der installierten Reise
+        // anderer Knopf oder andere Aufschrift: Platz neu bestimmen (die Aufschrift hat auch im abgeschnittenen Knopf ihre volle Breite)
+        foreach (var label in new[] { DownloadText, StartText })
+            label.SizeChanged += (_, _) =>
+            {
+                _fitWidth = 0;
+                Fit(Banner.RenderSize);
+            };
     }
 
     /// <summary>Text links, Welten rechts ohne Überlappung: die Textspalte wächst mit (300–460 px), bei zu wenig Platz bleiben nur Text und Zeitleiste.</summary>
@@ -44,7 +53,19 @@ public partial class WorldTourPanel : UserControl
         Chapters.Margin = new Thickness(start, -2, -20, -2);
         Copy.Width = show ? text : Math.Max(200, w - 2 * Left);
         // die Welten sind um 12° schräg: unten ragt die erste weiter nach links, dort bricht die Zeile mit dem Startknopf früher um
-        Actions.Margin = new Thickness(0, 14, show ? Math.Max(0, size.Height * Math.Tan(12 * Math.PI / 180) - Gap) : 0, 0);
+        double lean = show ? Math.Max(0, size.Height * Math.Tan(12 * Math.PI / 180) - Gap) : 0;
+        // bei gleicher Breite nur wachsen: der Umbruch ändert die Höhe und die Höhe den Umbruch, sonst spränge das Banner endlos hin und her
+        if (w == _fitWidth) lean = Math.Max(lean, _fitLean);
+        (_fitWidth, _fitLean) = (w, lean);
+        // ein Knopf wird nie abgeschnitten, dann ragt er lieber etwas ins Bild; der Text zur Dauer bleibt davor
+        double widest = 0;
+        foreach (var b in Actions.Children.OfType<Button>().Where(b => b.Visibility == Visibility.Visible))
+        {
+            b.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            widest = Math.Max(widest, b.DesiredSize.Width);
+        }
+        Actions.Margin = new Thickness(0, 14, Math.Clamp(Copy.Width - widest, 0, lean), 0);
+        Duration.MaxWidth = Math.Max(80, Copy.Width - lean - Duration.Margin.Left);
         // Verlauf: unter dem Text deckend, vor dem Text der ersten Welt durchsichtig
         ShadeSolid.Offset = Math.Clamp((Left + text - 60) / w, 0.05, 0.9);
         ShadeClear.Offset = show ? Math.Clamp((start - 20) / w, ShadeSolid.Offset + 0.01, 0.95) : 1;
