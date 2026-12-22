@@ -44,7 +44,7 @@ Prozessor · Grafik · 3D-Test Wildwerk in Unreal Engine 5.9 · Arbeitsspeicher 
 | **Stabilität** | Prozessor, Grafik, Grafikspeicher und Laufwerk einzeln oder zusammen; erkennt Rechenfehler, stoppt an der Temperaturgrenze; Live-Kurven für Last, Takt, Temperatur und Leistung |
 | **Ergebnisse** | Verlauf, Vergleich Test für Test samt System-Setup Seite an Seite, Export, Import, Bild zum Teilen |
 | **Online** | Rangliste aller Nutzer je Bereich, ähnliche Systeme, teilen ohne Konto und ohne Namen |
-| **Systeminfo** | Prozessor, Speicher mit Timings, Grafikkarte, Bildschirme, Laufwerke mit SMART, Akku, Windows-Einstellungen; mit Suche und Erklärungen |
+| **Systeminfo** | Prozessor, Speicher mit Timings, Grafikkarte, Bildschirme, Laufwerke mit SMART, Akku, Windows-Einstellungen; mit Suche, Erklärungen und wählbarer Live-Aktualisierung |
 | **Für Übertakter** | Alle Speicher-Timings, Takte, Spannungen, Leistungsgrenzen und SPD über den Treiber [PawnIO](https://pawnio.eu), nur lesend |
 | **Updates** | Signiert und geprüft, auf Wunsch automatisch; Changelog eingebaut |
 

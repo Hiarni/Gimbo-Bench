@@ -44,7 +44,7 @@ Processor · Graphics · 3D test Wildwerk in Unreal Engine 5.9 · Memory · Driv
 | **Stability** | Processor, graphics, video memory and drive alone or together; detects calculation errors, stops at the temperature limit; live charts for load, clock, temperature and power |
 | **Results** | History, test-by-test comparison with system setup side by side, export, import, image to share |
 | **Online** | Ranking of all users per area, similar systems, sharing without account or name |
-| **System info** | Processor, memory with timings, graphics card, displays, drives with SMART, battery, Windows settings; with search and explanations |
+| **System info** | Processor, memory with timings, graphics card, displays, drives with SMART, battery, Windows settings; with search, explanations and selectable live updates |
 | **For overclockers** | All memory timings, clocks, voltages, power limits and SPD via the [PawnIO](https://pawnio.eu) driver, read-only |
 | **Updates** | Signed and verified, automatic on request; changelog built in |
 
