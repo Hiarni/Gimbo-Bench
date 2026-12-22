@@ -102,9 +102,11 @@ public sealed partial class MainViewModel
         var own = Store.Own.Where(r => r.TestVersion == Scoring.TestVersion).ToList(); // ältere Testversionen haben andere Bezugswerte
         // nur zurücksetzen, was gespeichert war und jetzt fehlt: ein abgebrochener (nie gespeicherter) Lauf bleibt stehen
         var stored = Store.Own.SelectMany(r => r.Tests).Select(t => (t.Id, t.Score)).ToHashSet();
+        // einmal nach Test sortieren statt je Zeile alle Läufe zu durchsuchen (Reihenfolge: neuester zuerst, wie die Läufe)
+        var byId = own.SelectMany(r => r.Tests).Where(t => t.Ok).ToLookup(t => t.Id);
         foreach (var (id, row) in _rows)
         {
-            var scores = own.SelectMany(r => r.Tests).Where(t => t.Id == id && t.Ok).ToList();
+            var scores = byId[id].ToList();
             if (!IsBusy && row.State == RowState.Done && _stored.Contains((id, row.Score)) && !stored.Contains((id, row.Score)))
                 row.Reset(); // der gezeigte Lauf wurde gelöscht
             if (row.State == RowState.Waiting && scores.Count > 0 && !IsBusy) row.Apply(scores[0]);
@@ -129,7 +131,7 @@ public sealed partial class MainViewModel
         }
         foreach (var w in Worlds)
         {
-            var last = own.SelectMany(r => r.Tests).FirstOrDefault(t => t.Id == w.Info.TestId && t.Ok);
+            var last = byId[w.Info.TestId].FirstOrDefault();
             if (last != null && w.Fps <= 0) w.Apply(last);
             // gelöscht; eine Welt in eigener Einstellung hat 0 Punkte, ist also nie „Ok“, aber gespeichert
             else if (last == null && w.Fps > 0 && !IsBusy && !stored.Any(s => s.Id == w.Info.TestId)) w.Apply(new TestResult());
