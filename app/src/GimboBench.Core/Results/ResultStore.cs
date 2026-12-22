@@ -78,8 +78,9 @@ public sealed class ResultStore
         lock (_gate)
         {
             Runs.Insert(0, run);
-            // nur eigene Läufe begrenzen; eingelesene und geschützte bleiben, bis man sie löscht
-            while (Own.Where(r => protect?.Invoke(r) != true).Skip(keep).LastOrDefault() is { } old) Runs.Remove(old);
+            // nur eigene Läufe begrenzen; eingelesene und geschützte bleiben, bis man sie löscht (einmal bestimmt, nicht je Lauf neu)
+            var drop = Own.Where(r => protect?.Invoke(r) != true).Skip(keep).ToHashSet();
+            if (drop.Count > 0) Runs.RemoveAll(drop.Contains);
             Save();
         }
         Changed?.Invoke();

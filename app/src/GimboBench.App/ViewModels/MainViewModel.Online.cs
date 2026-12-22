@@ -526,7 +526,9 @@ public sealed partial class MainViewModel
                 }
                 catch (ShareException ex) when (!ex.Retry)
                 {
-                    // dauerhaft abgelehnt: aussortieren, sonst hielte es alle folgenden auf
+                    // dauerhaft abgelehnt: aussortieren, sonst hielte es alle folgenden auf; aber sagen, dass es online bleibt
+                    Notice = L.T("Ein Ergebnis ließ sich nicht aus der Online-Liste nehmen: ", "A result could not be removed from the online list: ") + ex.Message;
+                    NoticeIsError = true;
                 }
                 Settings.OnlineRemove.Remove(id);
                 Settings.Save();

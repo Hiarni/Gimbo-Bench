@@ -565,8 +565,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                      : L.T("Dieses Ergebnis ist online geteilt, lässt sich von hier aus aber nicht entfernen (über GitHub oder von einer anderen Installation geteilt). Es bleibt online stehen.",
                            "This result is shared online but cannot be removed from here (shared via GitHub or from another installation). It stays online."),
                      L.T("Löschen", "Delete"))) return;
+        if (!CanSaveBeforeDelete()) return;
         ForgetOnline(item.Run);
         Store.Remove(item.Run);
+        ReportDeleteError();
         _ = FlushRemovals(); // im Hintergrund: gelöscht ist schon, die Knöpfe sollen nicht auf das Netz warten
     }
 
@@ -578,6 +580,27 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                      "Deleting works only after a restart: the settings are locked, and without them shared results could no longer be removed from the online list.");
         NoticeIsError = true;
         return true;
+    }
+
+    /// <summary>
+    /// Vor dem Löschen: lässt sich settings.json gerade nicht schreiben (Sicherung, Virenscanner), ginge der Auftrag zum Entfernen aus der
+    /// Online-Liste still verloren, und das Ergebnis bliebe ohne Weg zurück online.
+    /// </summary>
+    private bool CanSaveBeforeDelete()
+    {
+        if (Demo || Settings.Save()) return true;
+        Notice = L.T("Die Einstellungen lassen sich gerade nicht speichern (Datei gesperrt). Bitte gleich noch einmal löschen.",
+                     "The settings cannot be saved right now (file locked). Please try deleting again in a moment.");
+        NoticeIsError = true;
+        return false;
+    }
+
+    /// <summary>results.json gesperrt: gelöscht ist es nur bis zum Neustart.</summary>
+    private void ReportDeleteError()
+    {
+        if (Store.SaveError is not { } error) return;
+        Notice = L.T("Das Löschen konnte nicht gespeichert werden, nach dem Neustart ist es wieder da: ", "The deletion could not be saved, it will be back after a restart: ") + error;
+        NoticeIsError = true;
     }
 
     [RelayCommand]
@@ -592,9 +615,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         if (stays > 0)
             text += L.T($" {stays} lassen sich von hier aus nicht entfernen und bleiben online (über GitHub oder von einer anderen Installation geteilt).",
                         $" {stays} cannot be removed from here and stay online (shared via GitHub or from another installation).");
-        if (!Dialog.Ask(text)) return;
+        if (!Dialog.Ask(text) || !CanSaveBeforeDelete()) return;
         foreach (var h in History) ForgetOnline(h.Run); // auch gesendete ohne Abzeichen
         Store.Clear();
+        ReportDeleteError();
         _ = FlushRemovals();
     }
 

@@ -246,6 +246,16 @@ public sealed class AppSettings
             CpuLimitRaised = true;
         }
         HistoryKeep = Math.Clamp(HistoryKeep, 10, 5000);
+        // „null“ von Hand ist gültiges JSON: ohne das stürzte jeder Start ab
+        SkippedUpdate ??= "";
+        GpuKey ??= "";
+        DiskDrive ??= "";
+        OnlineKey ??= "";
+        OnlinePending ??= [];
+        OnlineShared ??= [];
+        OnlineRemove ??= [];
+        OnlineViaGithub ??= [];
+        OnlineGone ??= [];
     }
 
     /// <summary>false, wenn nicht gespeichert wurde (Datei beim Start unlesbar oder Schreibfehler).</summary>

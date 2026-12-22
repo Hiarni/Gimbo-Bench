@@ -324,4 +324,38 @@ public class FixTests
         Assert.Equal(1, state.DiskErrors);
         Assert.Contains("CRC", state.FirstError);
     }
+
+    [Fact]
+    public void NullListsInHandEditedSettingsDoNotBreakTheStart()
+    {
+        var s = System.Text.Json.JsonSerializer.Deserialize<Settings.AppSettings>("""{ "OnlineRemove": null, "OnlineKey": null, "OnlineGone": null, "GpuKey": null }""")!;
+        s.Clamp();
+        Assert.Empty(s.OnlineRemove);
+        Assert.Empty(s.OnlineGone);
+        Assert.Equal("", s.OnlineKey);
+        Assert.Equal("", s.GpuKey);
+    }
+
+    [Fact]
+    public void TrimmingKeepsTheNewestOwnRunsAndProtectedOnes()
+    {
+        var file = Path.Combine(Path.GetTempPath(), $"gimbo-test-{Guid.NewGuid():N}.json");
+        try
+        {
+            var store = new ResultStore(file);
+            var runs = Enumerable.Range(0, 30).Select(i => new BenchRun { Kind = "cpu", When = DateTime.Now.AddMinutes(i) }).ToList();
+            var shared = runs[2];
+            foreach (var r in runs) store.Add(r, 1000);
+            // von 30 auf 10: die 10 neuesten bleiben, der geteilte alte auch
+            store.Add(new BenchRun { Kind = "cpu", When = DateTime.Now.AddHours(1) }, 10, r => r == shared);
+            Assert.Equal(11, store.Runs.Count);
+            Assert.Contains(shared, store.Runs);
+            Assert.DoesNotContain(runs[19], store.Runs);
+            Assert.Contains(runs[21], store.Runs);
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
 }
