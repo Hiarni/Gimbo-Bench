@@ -252,6 +252,30 @@ public class OnlineTests
         Assert.False(new ShareException("", 413).Retry);
     }
 
+    private sealed class Answer(System.Net.HttpStatusCode status, string body) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct) =>
+            Task.FromResult(new HttpResponseMessage(status) { Content = new StringContent(body) });
+    }
+
+    [Fact]
+    public async Task ABlockPageDoesNotCountAsAnswerOfTheService()
+    {
+        async Task<ShareException?> Post(System.Net.HttpStatusCode s, string body)
+        {
+            using var http = new HttpClient(new Answer(s, body));
+            try { await OnlineResults.RemoveAsync(http, "https://x.test", Guid.NewGuid(), "k"); return null; }
+            catch (ShareException e) { return e; }
+        }
+        // Sperrseite eines Firmennetzes: Entfernen bleibt vorgemerkt
+        Assert.True((await Post(System.Net.HttpStatusCode.Forbidden, "<html>blocked</html>"))!.Retry);
+        // 200 mit Anmeldeseite ist kein Erfolg
+        Assert.NotNull(await Post(System.Net.HttpStatusCode.OK, "<html>login</html>"));
+        // echte Ablehnung des Dienstes bleibt endgültig, 202 ist Erfolg
+        Assert.False((await Post(System.Net.HttpStatusCode.Forbidden, "{\"error\":\"key\"}"))!.Retry);
+        Assert.Null(await Post(System.Net.HttpStatusCode.Accepted, "{\"ok\":true}"));
+    }
+
     [Fact]
     public void BestPerSystemKeepsOneEntryPerPc()
     {

@@ -377,7 +377,8 @@ public static class OnlineResults
         }
         using (res)
         {
-            if (res.IsSuccessStatusCode) return res.Headers.Date;
+            // der Dienst nimmt immer mit 202 an: ein 200 kommt von einer Sperr- oder Anmeldeseite dazwischen
+            if (res.StatusCode == HttpStatusCode.Accepted) return res.Headers.Date;
             string code = "";
             try
             {
@@ -395,7 +396,7 @@ public static class OnlineResults
                 "busy" => L.T("Heute wurden schon sehr viele Ergebnisse geteilt. Bitte morgen noch einmal.", "A great many results have been shared today. Please try again tomorrow."),
                 "too_large" => L.T("Das Ergebnis ist zu groß zum Senden.", "The result is too large to send."),
                 _ => L.T($"Der Online-Dienst hat abgelehnt ({(int)res.StatusCode}{(code.Length > 0 ? ", " + code : "")}).", $"The online service declined ({(int)res.StatusCode}{(code.Length > 0 ? ", " + code : "")})."),
-            }, (int)res.StatusCode);
+            }, code.Length > 0 ? (int)res.StatusCode : 0); // ohne Fehlercode des Dienstes (Proxy, Sperrseite): später noch einmal
         }
     }
 
