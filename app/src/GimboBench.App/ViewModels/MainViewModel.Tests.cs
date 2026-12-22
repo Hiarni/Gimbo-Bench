@@ -704,6 +704,8 @@ public sealed partial class MainViewModel
         await WarmUp(ct, cpu: false, gpu: true);
         var results = await GpuAllCore(ct, 0, 1);
         SaveRun("gpu", results);
+        // noch einmal: der Hinweis vom Anfang ist bis hier schon wieder verschwunden
+        if (_worldSkipped is { } why && Store.SaveError == null) Notice = why;
     });
 
     /// <summary>Prozessor und/oder Grafikkarte vor der Messung aufwärmen, damit ein kalter Start nicht höher punktet als ein zweiter Lauf; 0 = aus.</summary>
