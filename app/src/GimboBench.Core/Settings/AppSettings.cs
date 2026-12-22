@@ -160,9 +160,13 @@ public sealed class AppSettings
 
     /// <summary>Kennungen aus einer Liste der kaputten Datei retten (bei der Warteliste samt „|Zeit“).</summary>
     private static List<string> RescueIds(string text, string name) =>
-        System.Text.RegularExpressions.Regex.Match(text, $"\"{name}\"\\s*:\\s*\\[([^\\]]*)\\]") is { Success: true } m
-            ? [.. System.Text.RegularExpressions.Regex.Matches(m.Groups[1].Value, @"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}(\|[0-9T:.+Z -]{1,40})?").Select(x => x.Value)]
+        RescueList(text, name) is { } list
+            ? [.. System.Text.RegularExpressions.Regex.Matches(list, @"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}(\|[0-9T:.+Z -]{1,40})?").Select(x => x.Value)]
             : [];
+
+    /// <summary>Inhalt der Liste, nur wenn sie vollständig (mit „]“) in der Datei steht.</summary>
+    private static string? RescueList(string text, string name) =>
+        System.Text.RegularExpressions.Regex.Match(text, $"\"{name}\"\\s*:\\s*\\[([^\\]]*)\\]") is { Success: true } m ? m.Groups[1].Value : null;
 
     /// <summary>Online-Schlüssel aus einer kaputten Datei: ohne ihn lassen sich früher geteilte Ergebnisse nicht mehr entfernen.</summary>
     public static string RescueKey(string text) =>
@@ -200,7 +204,7 @@ public sealed class AppSettings
                     OnlineShared = RescueIds(text, nameof(OnlineShared)), OnlineRemove = RescueIds(text, nameof(OnlineRemove)), OnlineViaGithub = RescueIds(text, nameof(OnlineViaGithub)),
                     OnlinePending = RescueIds(text, nameof(OnlinePending)), OnlineGone = RescueIds(text, nameof(OnlineGone)),
                     // schon übernommen: retten, sonst nähme die Übernahme mit anderem Schlüssel Geteiltes wieder auf
-                    OnlineMine = text.Contains($"\"{nameof(OnlineMine)}\"") ? RescueIds(text, nameof(OnlineMine)) : null,
+                    OnlineMine = RescueList(text, nameof(OnlineMine)) is null ? null : RescueIds(text, nameof(OnlineMine)),
                 });
             }
             catch

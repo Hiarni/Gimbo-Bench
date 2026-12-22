@@ -112,6 +112,11 @@ public class ScoringTests
             Assert.Equal([id + "|2026-12-15T10:00:00Z"], s.OnlinePending);
             // „other“ war mit anderem Schlüssel geteilt und darum nicht in OnlineMine: bleibt draußen
             Assert.Equal([id], s.OnlineMine);
+
+            // Datei endet mitten in der Liste: nicht als leere Liste übernehmen, sonst gälte nichts Geteiltes mehr als von hier
+            File.WriteAllText(AppSettings.FilePath, $"{{ \"OnlineKey\": \"{new string('k', 40)}\", \"OnlineShared\": [ \"{other}\" ], \"OnlineMine\": [ \"{id}\", ");
+            var cut = AppSettings.Load();
+            Assert.Contains(other, cut.OnlineMine!);
         }
         finally
         {
