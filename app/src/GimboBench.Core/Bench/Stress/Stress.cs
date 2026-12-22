@@ -42,6 +42,16 @@ public sealed class StressState
     /// <summary>Außer bei „Kern für Kern“ laufen immer alle Kerne.</summary>
     public bool AllCoresTested => CoresTested >= CoresTotal;
 
+    /// <summary>Gewählte Bauteile, von denen noch nichts fertig geprüft ist (z. B. ein sehr langsames Laufwerk): über sie sagt der Test nichts.</summary>
+    public string NotChecked(bool cpu, bool mem, bool gpu, bool vram, bool disk) => string.Join(", ", new[]
+    {
+        cpu && CpuRounds == 0 ? Util.L.T("Prozessor", "processor") : null,
+        mem && MemRounds == 0 ? Util.L.T("Arbeitsspeicher", "memory") : null,
+        gpu && GpuRounds == 0 ? Util.L.T("Grafik-Rechenkern", "GPU core") : null,
+        vram && VramRounds == 0 ? Util.L.T("Grafikspeicher", "video memory") : null,
+        disk && DiskBytes == 0 ? Util.L.T("Laufwerk", "drive") : null,
+    }.OfType<string>());
+
     public void CpuRound() => Interlocked.Increment(ref _cpuRounds);
     public void MemRound() => Interlocked.Increment(ref _memRounds);
     public void GpuRound() => Interlocked.Increment(ref _gpuRounds);

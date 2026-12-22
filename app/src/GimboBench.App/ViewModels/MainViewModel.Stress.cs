@@ -184,6 +184,7 @@ public sealed partial class MainViewModel
         bool userStop = ct.IsCancellationRequested;
         bool early = userStop && _stressLength != Timeout.InfiniteTimeSpan;
         var ran = _stressClock.Elapsed;
+        string open = state.NotChecked(StressCpu, StressMem, StressGpu, StressVram, StressDisk);
         if (state.Errors > 0)
         {
             StressVerdict = L.T($"Fehler gefunden ({state.Errors:N0})", $"Errors found ({state.Errors:N0})");
@@ -211,6 +212,12 @@ public sealed partial class MainViewModel
             StressDetail = state.CoresTested == 0 && ran.TotalSeconds > CpuStress.SecondsPerCore + 5 ? state.CpuWhere
                 : L.T($"Für alle Kerne braucht „Kern für Kern“ hier mindestens {minutes} Minuten.", $"“Core by core” needs at least {minutes} minutes here for all cores.");
         }
+        else if (!userStop && open.Length > 0)
+        {
+            StressVerdict = L.T($"Keine Fehler, aber nicht geprüft: {open}", $"No errors, but not checked: {open}");
+            StressVerdictTone = 2;
+            StressDetail = L.T("Zu langsam für die gewählte Dauer. Bitte länger testen.", "Too slow for the chosen duration. Please test longer.");
+        }
         else
         {
             // „stabil“ nur, wenn die gewählte Dauer durchlief; von Hand beendet (auch endlos) ist es nur „keine Fehler“
@@ -218,6 +225,7 @@ public sealed partial class MainViewModel
                 : userStop ? L.T($"Keine Fehler in {Fmt.Duration(ran)}", $"No errors in {Fmt.Duration(ran)}")
                 : L.T($"Stabil: keine Fehler in {Fmt.Duration(ran)}", $"Stable: no errors in {Fmt.Duration(ran)}");
             StressVerdictTone = userStop ? 0 : 1;
+            if (open.Length > 0) StressDetail = L.T($"Noch nicht geprüft: {open}", $"Not checked yet: {open}");
         }
         // ein langer Test, der von selbst endet (Zeit um, Fehler, Schutz), meldet sich wie der Komplett-Test
         if (!userStop)

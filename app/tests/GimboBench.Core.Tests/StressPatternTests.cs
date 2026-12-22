@@ -88,6 +88,18 @@ public unsafe class StressPatternTests
     }
 
     [Fact]
+    public void SelectedPartWithoutACheckIsNamed()
+    {
+        L.Set(UiLanguage.German);
+        var s = new StressState();
+        s.CpuRound();
+        // langsames Laufwerk: noch beim Schreiben, nichts zurückgelesen
+        Assert.Equal("Laufwerk", s.NotChecked(cpu: true, mem: false, gpu: false, vram: false, disk: true));
+        s.DiskChecked(1);
+        Assert.Equal("", s.NotChecked(cpu: true, mem: false, gpu: false, vram: false, disk: true));
+    }
+
+    [Fact]
     public void CoreByCoreIsOnlyCompleteAfterEveryCore()
     {
         var s = new StressState();
