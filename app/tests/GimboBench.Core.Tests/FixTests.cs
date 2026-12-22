@@ -282,6 +282,7 @@ public class FixTests
         {
             var exe = Path.Combine(dir, AppUpdate.ExeName);
             void Reset() { File.WriteAllText(exe, "alt"); File.WriteAllText(exe + ".new", "neu"); }
+            string WriteNew() { File.WriteAllText(exe + ".new", "neu"); return exe + ".new"; }
 
             // a) eine liegen gebliebene .old eines früheren Updates stört nicht
             Reset();
@@ -295,6 +296,13 @@ public class FixTests
             Assert.Equal("alt", File.ReadAllText(exe));
             Assert.False(File.Exists(exe + ".old"));
             Assert.False(File.Exists(exe + ".new"));
+
+            // b2) Rücknahme, während die EXE kurz gesperrt ist (Virenscanner): wartet, statt aufzugeben
+            AppUpdate.Swap(exe, WriteNew());
+            var held = new FileStream(exe, FileMode.Open, FileAccess.Read, FileShare.None);
+            _ = Task.Delay(300).ContinueWith(_ => held.Dispose());
+            AppUpdate.Unswap(exe);
+            Assert.Equal("alt", File.ReadAllText(exe));
 
             // c) die neue lässt sich nicht an ihren Platz schieben: Ausnahme, die alte steht wieder da
             Reset();

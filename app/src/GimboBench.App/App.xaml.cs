@@ -235,9 +235,22 @@ public partial class App : Application
         if (!File.Exists(StartMark)) return false;
         string? mark = null;
         try { mark = File.ReadAllText(StartMark); } catch { }
+        if (!AppUpdate.ShouldRollBack(mark, MainViewModel.AppVersion, File.Exists(ExePath + ".old")))
+        {
+            try { File.Delete(StartMark); } catch { }
+            return false;
+        }
+        try
+        {
+            AppUpdate.Unswap(ExePath);
+        }
+        catch
+        {
+            // z. B. EXE kurz vom Virenscanner gesperrt: Markierung und vorige Version behalten, der nächste Start versucht es wieder
+            _unconfirmed = true;
+            return false;
+        }
         try { File.Delete(StartMark); } catch { }
-        if (!AppUpdate.ShouldRollBack(mark, MainViewModel.AppVersion, File.Exists(ExePath + ".old"))) return false;
-        try { AppUpdate.Unswap(ExePath); } catch { return false; }
         RestartPrevious(MainViewModel.AppVersion);
         Shutdown(1);
         return true;
