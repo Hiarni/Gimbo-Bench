@@ -346,13 +346,18 @@ public sealed partial class MainViewModel
             SelectedRun = own;
             return;
         }
-        // Gegenpart: auf der Ergebnisseite das gewählte Ergebnis, auf der Übersicht der Lauf der Karte, sonst das neueste eigene derselben Art (oder ein Komplett-Test)
+        // Gegenpart: auf der Ergebnisseite das gewählte Ergebnis, auf der Übersicht der Lauf der Karte, sonst das neueste eigene derselben Art (oder ein Komplett-Test),
+        // zuerst vollständig gemessene: ein Lauf nur mit „Ein Kern“ ergäbe gegen das immer vollständige Online-Ergebnis keine Bereichspunkte
+        static bool Full(RunItem h) => h.Run.Categories.All(c => Scoring.Complete(h.Run, c));
+        var ownRuns = History.Where(h => !h.IsImported).ToList();
         var homeRun = Store.Own.FirstOrDefault(r => OnlineResults.WhyNotShareable(r, Environment.ProcessorCount) == null);
         var mine = Page == "results" && SelectedRun is { } s && s.Kind != "ref" ? s
             : Page == "home" && homeRun != null && History.FirstOrDefault(h => h.Run.Id == homeRun.Id) is { } home ? home
-            : History.FirstOrDefault(h => !h.IsImported && h.Kind == e.Kind)
-              ?? History.FirstOrDefault(h => !h.IsImported && h.Kind == "all")
-              ?? History.FirstOrDefault(h => !h.IsImported);
+            : ownRuns.FirstOrDefault(h => h.Kind == e.Kind && Full(h))
+              ?? ownRuns.FirstOrDefault(h => h.Kind == "all" && Full(h))
+              ?? ownRuns.FirstOrDefault(h => h.Kind == e.Kind)
+              ?? ownRuns.FirstOrDefault(h => h.Kind == "all")
+              ?? ownRuns.FirstOrDefault();
         if (mine == null)
         {
             Notice = L.T("Zum Vergleichen fehlt ein eigenes Ergebnis. Starte zuerst einen Test.", "To compare you need a result of your own. Run a test first.");
@@ -596,7 +601,7 @@ public sealed partial class MainViewModel
         }
         if (await OnlineApi() is not { } api) return;
         var shared = OnlineResults.ForSharing(run);
-        var groups = string.Join(", ", shared.Setup.Where(g => g.Key != "clock").Select(g => g.Title).Take(8));
+        var groups = string.Join(", ", shared.Setup.Select(g => g.Title).Distinct());
         var text = L.T(
             $"Online teilen\n\nGesendet wird:\n• {OnlineResults.Summary(shared)}\n• {shared.Tests.Count} Tests mit Messwerten und Punkten, Testversion {shared.TestVersion}\n• System-Setup: {groups}\n\nNicht gesendet: deine Notiz, PC-Name, Seriennummern, Netzwerk und Pfade.\n\nOhne Anmeldung und ohne Namen: In der Liste stehen nur Hardware und Punkte. Eine automatische Prüfung rechnet die Punkte nach und nimmt das Ergebnis auf, meist innerhalb von 10 Minuten. Entfernen kannst du es jederzeit wieder hier.",
             $"Share online\n\nWhat is sent:\n• {OnlineResults.Summary(shared)}\n• {shared.Tests.Count} tests with measurements and points, test version {shared.TestVersion}\n• System setup: {groups}\n\nNot sent: your note, PC name, serial numbers, network and paths.\n\nNo sign-in and no name: the list only shows hardware and points. An automatic check recalculates the points and adds the result, usually within 10 minutes. You can remove it again here at any time.");

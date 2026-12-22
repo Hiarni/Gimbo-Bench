@@ -80,12 +80,12 @@ public sealed class ShareCard
         big.Children.Add(num);
         if (b != null)
         {
-            var row = new CompareRow { A = a.MainScore, B = b.MainScore };
+            var row = new CompareRow { A = Scoring.ComparableMain(a, b), B = Scoring.ComparableMain(b, a) };
             var vs = new TextBlock { FontSize = 26, FontFamily = Font("NumFont"), FontWeight = FontWeights.SemiBold, Foreground = Res("Text2") };
             vs.Inlines.Add(new System.Windows.Documents.Run(L.T("gegen ", "vs ")) { Foreground = Res("Text3") });
-            vs.Inlines.Add(new System.Windows.Documents.Run(row.BText));
-            // Abstand nur bei gleicher Art (sonst stünde z. B. ein Gesamtwert gegen reine Prozessor-Punkte)
-            if (a.Kind == b.Kind)
+            vs.Inlines.Add(new System.Windows.Documents.Run(b.MainScore > 0 ? Fmt.Score(b.MainScore) : "–"));
+            // Abstand nur, wenn beide dasselbe gemessen haben (sonst stünde z. B. „Ein Kern“ allein gegen einen vollen Prozessor-Lauf)
+            if (row.Delta.Length > 0)
                 vs.Inlines.Add(new System.Windows.Documents.Run("   " + row.Delta) { Foreground = Res(row.Tone > 0 ? "OkBrush" : row.Tone < 0 ? "ErrBrush" : "Text2") });
             big.Children.Add(vs);
         }

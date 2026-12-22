@@ -133,7 +133,7 @@ public sealed partial class MainViewModel
     {
         var sel = SelectedRun;
         if (sel == null) return null;
-        var runs = CompareChoices.Where(c => c.Run.Kind != "ref" && c.Run.TestVersion == sel.Run.TestVersion).ToList();
+        var runs = CompareChoices.Where(c => c.Run.Kind != "ref" && c.Run.TestVersion == sel.Run.TestVersion && Scoring.ShareTest(c.Run, sel.Run)).ToList();
         return runs.FirstOrDefault(c => c.Run.Imported != sel.Run.Imported && c.Kind == sel.Kind)
                ?? runs.FirstOrDefault(c => !c.Run.Imported && c.Kind == sel.Kind && c.Run.When < sel.Run.When)
                ?? CompareChoices.FirstOrDefault();
@@ -207,7 +207,7 @@ public sealed partial class MainViewModel
 
         // Gesamtwert nur bei gleicher Art: ein reiner Prozessor-Lauf hat als „Gesamt“ nur seine Prozessor-Punkte
         if ((a.Kind == b.Kind || a.Kind == "all" && b.Kind == "ref") && (a.Total > 0 || b.Total > 0))
-            CompareTotal = new CompareRow { Name = L.T("Gesamtwert", "Total score"), Color = Res("AccentGrad"), IsHeader = true, A = a.Total, B = b.Total };
+            CompareTotal = new CompareRow { Name = L.T("Gesamtwert", "Total score"), Color = Res("AccentGrad"), IsHeader = true, A = Scoring.ComparableMain(a, b), B = Scoring.ComparableMain(b, a) };
         // nur Bereiche, die beide gemessen haben: ein reiner Grafik-Lauf gegen einen Komplett-Test zeigt sonst lauter „–“
         var cats = a.Categories.Intersect(b.Categories).OrderBy(c => c).ToList();
         if (cats.Count == 0) cats = a.Categories.Concat(b.Categories).Distinct().OrderBy(c => c).ToList();
@@ -306,6 +306,12 @@ public sealed partial class MainViewModel
         var b = CompareRun;
         // ein Online-Ergebnis steht nicht in der eigenen Liste: links wäre dann nichts markiert und Löschen ginge ins Leere
         if (a == null || b == null || !History.Contains(b)) return;
+        // ausgeblendet durch Filter oder Suche ließe es sich nicht markieren
+        if (!Visible().Contains(b))
+        {
+            HistoryFilter = "";
+            HistorySearch = "";
+        }
         SelectedRun = b;
         CompareRun = CompareChoices.FirstOrDefault(c => c.Run.Id == a.Run.Id);
     }
