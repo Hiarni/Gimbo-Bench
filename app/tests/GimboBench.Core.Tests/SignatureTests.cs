@@ -30,6 +30,7 @@ public class SignatureTests
         const string zip = "Gimbo-Bench-v2.0.0.zip";
 
         var good = AppUpdate.ParseGitHub(Release("v2.0.0", zip, Sha, Block($"{zip} {Sign(key, zip, Sha)}")), publicKey: pub)!;
+        Assert.EndsWith("/releases/tag/v2.0.0", good.Page); // genau dieses Release, nicht /latest
         Assert.False(good.Unsigned);
         Assert.Equal(Sha, good.Sha256);
 
