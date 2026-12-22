@@ -60,6 +60,24 @@ public sealed class DiskBench
         }
     }
 
+    /// <summary>Beim Start: Testdateien eines Absturzes auf allen Laufwerken löschen, nicht erst, wenn genau dieses Laufwerk wieder getestet wird.</summary>
+    public static void RemoveAllLeftovers()
+    {
+        foreach (var d in Drives())
+        {
+            try
+            {
+                var dir = TestFolder(d.Name);
+                RemoveLeftovers(dir);
+                RemoveIfEmpty(dir);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
+            {
+                // nur Aufräumen
+            }
+        }
+    }
+
     /// <summary>Testordner entfernen, wenn er leer ist (nach Abbruch, Fehler oder Ende).</summary>
     public static void RemoveIfEmpty(string dir)
     {

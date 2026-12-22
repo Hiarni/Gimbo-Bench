@@ -295,8 +295,16 @@ public sealed partial class MainViewModel
 
     [ObservableProperty] private int _driveIndex = -1;
 
+    /// <summary>Während die Liste neu gefüllt wird: die Wahl nicht speichern, sonst überschriebe ein gerade fehlendes USB-Laufwerk sie mit dem Systemlaufwerk.</summary>
+    private bool _loadingDrives;
+
     partial void OnDriveIndexChanged(int value)
     {
+        if (_loadingDrives)
+        {
+            OnPropertyChanged(nameof(DriveDevice));
+            return;
+        }
         if (value >= 0 && value < _driveRoots.Count)
         {
             Settings.DiskDrive = _driveRoots[value];
@@ -315,27 +323,40 @@ public sealed partial class MainViewModel
         }
     }
 
-    private void LoadDrives()
+    /// <summary>Laufwerke im Hintergrund lesen: ein schlafendes USB-Laufwerk hielte sonst das Fenster an, bis es angelaufen ist.</summary>
+    private async Task LoadDrivesAsync()
     {
-        DriveChoices.Clear();
-        _driveRoots.Clear();
-        foreach (var d in DiskBench.Drives())
+        var drives = await Task.Run(() => DiskBench.Drives().Select(d =>
         {
-            string label;
             try
             {
-                label = $"{d.Name.TrimEnd('\\')}  {d.VolumeLabel}  ·  {Fmt.Bytes(d.AvailableFreeSpace)} {L.T("frei", "free")}";
+                return (Root: d.Name, Label: $"{d.Name.TrimEnd('\\')}  {d.VolumeLabel}  ·  {Fmt.Bytes(d.AvailableFreeSpace)} {L.T("frei", "free")}");
             }
             catch
             {
-                label = d.Name;
+                return (Root: d.Name, Label: d.Name);
             }
-            _driveRoots.Add(d.Name);
-            DriveChoices.Add(new Choice(_driveRoots.Count - 1, label));
+        }).ToList());
+        _loadingDrives = true;
+        try
+        {
+            DriveChoices.Clear();
+            _driveRoots.Clear();
+            foreach (var (root, label) in drives)
+            {
+                _driveRoots.Add(root);
+                DriveChoices.Add(new Choice(_driveRoots.Count - 1, label));
+            }
+            // die gespeicherte Wahl gilt weiter, auch wenn ihr Laufwerk gerade fehlt: steckt es wieder, ist sie zurück
+            int i = _driveRoots.FindIndex(r => string.Equals(r, Settings.DiskDrive, StringComparison.OrdinalIgnoreCase));
+            if (i < 0) i = _driveRoots.FindIndex(r => string.Equals(r, Path.GetPathRoot(Environment.SystemDirectory), StringComparison.OrdinalIgnoreCase));
+            DriveIndex = -1;
+            DriveIndex = Math.Max(0, i);
         }
-        int i = _driveRoots.FindIndex(r => string.Equals(r, Settings.DiskDrive, StringComparison.OrdinalIgnoreCase));
-        if (i < 0) i = _driveRoots.FindIndex(r => string.Equals(r, Path.GetPathRoot(Environment.SystemDirectory), StringComparison.OrdinalIgnoreCase));
-        DriveIndex = Math.Max(0, i);
+        finally
+        {
+            _loadingDrives = false;
+        }
     }
 
     /// <summary>Gewähltes Laufwerk, sonst das Systemlaufwerk.</summary>

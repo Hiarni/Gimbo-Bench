@@ -394,4 +394,16 @@ public class FixTests
         moved.Clamp();
         Assert.Empty(moved.OnlineMine!);
     }
+
+    [Fact]
+    public void LeftoversOfACrashAreRemovedOnEveryDrive()
+    {
+        // nach einem Bluescreen: die Testdatei des Systemlaufwerks liegt noch da, getestet wird danach ein anderes Laufwerk oder gar keines
+        var dir = Bench.Disk.DiskBench.TestFolder(Path.GetPathRoot(Environment.SystemDirectory)!);
+        Directory.CreateDirectory(dir);
+        var file = Path.Combine(dir, $"gimbo-bench-{Guid.NewGuid():N}.tmp");
+        File.WriteAllBytes(file, new byte[4096]);
+        Bench.Disk.DiskBench.RemoveAllLeftovers();
+        Assert.False(File.Exists(file));
+    }
 }

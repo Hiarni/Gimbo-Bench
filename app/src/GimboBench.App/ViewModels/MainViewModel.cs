@@ -67,9 +67,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         Categories[0].Hardware = m.CpuName;
         Categories[1].Hardware = m.GpuSummary;
         Categories[2].Hardware = m.RamSummary;
-        var sys = Path.GetPathRoot(Environment.SystemDirectory)!.TrimEnd('\\'); // wie LoadDrives: das Systemlaufwerk, nicht fest „C:“
+        var sys = Path.GetPathRoot(Environment.SystemDirectory)!.TrimEnd('\\'); // wie LoadDrivesAsync: das Systemlaufwerk, nicht fest „C:“
         Categories[3].Hardware = (m.Disks.FirstOrDefault(d => d.Letters.Contains(sys, StringComparison.OrdinalIgnoreCase)) ?? m.Disks.FirstOrDefault())?.Model ?? "";
-        LoadDrives();
+        if (!Demo) _ = Task.Run(Core.Bench.Disk.DiskBench.RemoveAllLeftovers);
+        await LoadDrivesAsync();
         LoadGpuAdapters();
         LoadWorlds();
         if (!Demo)
@@ -91,6 +92,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         TourReport = null; // der Bericht gehört zur Grafikseite
         if (value == "results" && SelectedRun == null && History.Count > 0) SelectedRun = History[0];
         if (value == "online") _ = EnsureOnline();
+        // eingesteckte oder entfernte USB-Laufwerke und der freie Platz: nicht nur der Stand vom Start
+        if (value is "disk" or "stress" && CanStart && !Demo) _ = LoadDrivesAsync();
     }
 
     [RelayCommand]
