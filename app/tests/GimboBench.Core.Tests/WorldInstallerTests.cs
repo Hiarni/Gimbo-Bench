@@ -113,6 +113,51 @@ public class WorldInstallerTests : IDisposable
         public void Report(WorldInstallStatus s) { if (s.Step == WorldInstallStep.Check) cts.Cancel(); }
     }
 
+    /// <summary>Hält nach dem Entpacken eine Datei der neuen Welt offen: das Verschieben an ihren Platz scheitert dann.</summary>
+    private sealed class HoldAfterUnpack(string file) : IProgress<WorldInstallStatus>
+    {
+        public FileStream? Held;
+        public void Report(WorldInstallStatus s)
+        {
+            if (s.Step == WorldInstallStep.Unpack && s.Done == s.Total && Held == null) Held = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read);
+        }
+    }
+
+    [Fact]
+    public async Task FailedSwapBringsTheOldWorldBack()
+    {
+        var (zip, pkg) = MakeZip();
+        await WorldInstaller.InstallZipAsync(pkg, zip, null, default);
+        var hold = new HoldAfterUnpack(Path.Combine(WorldInstaller.TempDir, "entpacken-" + pkg.Id, pkg.Folder, "Probe.exe"));
+        try
+        {
+            await Assert.ThrowsAnyAsync<IOException>(() => WorldInstaller.InstallZipAsync(pkg, zip, hold, default));
+        }
+        finally
+        {
+            hold.Held?.Dispose();
+        }
+        Assert.NotNull(hold.Held);
+        var w = Assert.Single(WorldCatalog.Load());
+        Assert.True(w.Installed);
+        Assert.Empty(Directory.GetDirectories(WorldInstaller.TempDir, "alt-*"));
+    }
+
+    [Fact]
+    public void PartsOfOlderVersionsAreDeleted()
+    {
+        var (_, pkg) = MakeZip();
+        Directory.CreateDirectory(WorldInstaller.TempDir);
+        var current = WorldInstaller.PartFile(pkg);
+        var old = Path.Combine(WorldInstaller.TempDir, "Probe-0.9.0.zip.part");
+        foreach (var f in new[] { current, current + ".json", old, old + ".json" }) File.WriteAllText(f, "x");
+        WorldInstaller.ClearLeftovers(pkg);
+        Assert.True(File.Exists(current));
+        Assert.True(File.Exists(current + ".json"));
+        Assert.False(File.Exists(old));
+        Assert.False(File.Exists(old + ".json"));
+    }
+
     [Fact]
     public async Task FullyLoadedZipInstallsWithoutServer()
     {

@@ -142,11 +142,15 @@ public static class WorldInstaller
         ClearLeftovers(p);
     }
 
-    /// <summary>Reste vom Entpacken und alte Welten löschen; der geladene Teil bleibt.</summary>
+    /// <summary>Reste vom Entpacken, alte Welten und halb geladene ältere Versionen löschen; der geladene Teil dieser Version bleibt.</summary>
     internal static void ClearLeftovers(WorldPackage p)
     {
         TryDelete(Path.Combine(TempDir, "entpacken-" + p.Id));
-        foreach (var d in Directory.Exists(TempDir) ? Directory.GetDirectories(TempDir, "alt-*") : []) TryDelete(d);
+        if (!Directory.Exists(TempDir)) return;
+        foreach (var d in Directory.GetDirectories(TempDir, "alt-*")) TryDelete(d);
+        foreach (var f in Directory.GetFiles(TempDir, "*.zip.part").Concat(Directory.GetFiles(TempDir, "*.zip.part.json")))
+            if (!string.Equals(f, PartFile(p), StringComparison.OrdinalIgnoreCase) && !string.Equals(f, StateFile(p), StringComparison.OrdinalIgnoreCase))
+                TryDeleteFile(f);
     }
 
     public static string Gb(long bytes) => (bytes / 1e9).ToString("0.0", L.Culture) + " GB";
