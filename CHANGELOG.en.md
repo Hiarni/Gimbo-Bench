@@ -28,7 +28,7 @@
 
 ## 2.0.0
 
-- New 3D test **Wildwerk** in Unreal Engine 5.9: mountain forest, foundry and fur sea in one run, with Lumen, Nanite, ray tracing, MegaLights, volumetric clouds and strand fur
+- New 3D test **Wildwerk** in Unreal Engine 5.9: mountain forest, steelworks and fur sea in one run, with Lumen, Nanite, ray tracing, MegaLights, volumetric clouds and strand fur
 - DLSS, FSR, XeSS and frame generation selectable, zones and techniques switchable one by one; points only in the reference setting, one button resets to it
 - The app downloads Wildwerk on demand (7.6 GB): pausable, with progress, time left and a notification, checked against a fixed checksum
 - World tour report with position line, zoom, scenes, stutters and distribution, export as HTML and CSV

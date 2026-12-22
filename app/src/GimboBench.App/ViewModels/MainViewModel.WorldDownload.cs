@@ -166,7 +166,7 @@ public partial class MainViewModel
         WorldInstallText = s.Step switch
         {
             WorldInstallStep.Download => L.T($"Lädt {WorldInstaller.Gb(s.Done)} von {WorldInstaller.Gb(s.Total)}", $"Downloading {WorldInstaller.Gb(s.Done)} of {WorldInstaller.Gb(s.Total)}")
-                + (s.BytesPerSecond > 0 ? $" · {s.BytesPerSecond / 1e6:0} MB/s · " + L.T("noch ", "") + Eta((s.Total - s.Done) / s.BytesPerSecond) + L.T("", " left") : ""),
+                + (s.BytesPerSecond > 0 ? $" · {(s.BytesPerSecond / 1e6).ToString(s.BytesPerSecond < 10e6 ? "0.0" : "0", L.Culture)} MB/s · " + L.T("noch ", "") + Eta((s.Total - s.Done) / s.BytesPerSecond) + L.T("", " left") : ""),
             WorldInstallStep.Check => L.T("Prüft die Datei · ", "Verifying the file · ") + pct,
             _ => L.T("Entpackt · ", "Unpacking · ") + pct,
         };

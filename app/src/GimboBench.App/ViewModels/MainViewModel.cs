@@ -312,7 +312,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     public string TotalHint => TotalScore > 0
         ? L.T($"{TotalScore / Scoring.Base * 100:0} % des Referenz-PCs · {TotalWhen}", $"{TotalScore / Scoring.Base * 100:0} % of the reference PC · {TotalWhen}")
-        : L.T("Starte den Komplett-Test, er dauert rund vier Minuten.", "Start the full benchmark, it takes about four minutes.");
+        : L.T($"Starte den Komplett-Test, er dauert rund {FullMinutes} Minuten.", $"Start the full benchmark, it takes about {FullMinutes} minutes.");
+
+    /// <summary>Vier Minuten, dazu die Flugzeit einer installierten 3D-Welt (die Weltenreise läuft mit).</summary>
+    private int FullMinutes => 4 + (Worlds.Count > 0 ? (int)Math.Round(TourChapters.Sum(c => c.Info.Seconds) / 60.0) : 0);
 
     partial void OnTotalScoreChanged(double value)
     {

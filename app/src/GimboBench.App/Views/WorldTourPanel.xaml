@@ -413,7 +413,7 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
-                <TextBlock Margin="0,6,0,0" Style="{StaticResource Muted}" FontSize="11.5" Foreground="{StaticResource Text3}" TextWrapping="Wrap" TextTrimming="None" Visibility="{Binding IsExample, Converter={StaticResource Vis}}" Text="{local:T 'Beispiel mit erfundenen Werten: So wird das Ergebnis einer Weltenreise aussehen, sobald die Welten fertig sind.', 'Example with made-up values: this is how a world tour result will look once the worlds are finished.'}" />
+                <TextBlock Margin="0,6,0,0" Style="{StaticResource Muted}" FontSize="11.5" Foreground="{StaticResource Text3}" TextWrapping="Wrap" TextTrimming="None" Visibility="{Binding IsExample, Converter={StaticResource Vis}}" Text="{local:T 'Beispiel mit erfundenen Werten: So sieht das Ergebnis einer Weltenreise aus.', 'Example with made-up values: this is what a world tour result looks like.'}" />
             </StackPanel>
         </Border>
     </StackPanel>

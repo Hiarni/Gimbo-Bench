@@ -209,7 +209,8 @@ public static class WorldInstaller
             using var resp = await Download.SendAsync(http, probe, ct).ConfigureAwait(false);
             if (resp.StatusCode != HttpStatusCode.PartialContent || resp.Content.Headers.ContentRange?.Length != p.Size)
             {
-                resp.EnsureSuccessStatusCode();
+                if (!resp.IsSuccessStatusCode)
+                    throw new IOException(L.T($"Der Server antwortet mit Fehler {(int)resp.StatusCode}. Bitte später noch einmal versuchen.", $"The server answers with error {(int)resp.StatusCode}. Please try again later."));
                 throw new IOException(L.T("Der Server liefert die Datei nicht in der erwarteten Größe.", "The server does not deliver the file in the expected size."));
             }
         }
