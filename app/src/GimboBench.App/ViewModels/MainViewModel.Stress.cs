@@ -33,7 +33,7 @@ public sealed partial class MainViewModel
     [ObservableProperty] private string _stressDetail = "";
 
     private StressState? _stress;
-    private readonly System.Diagnostics.Stopwatch _stressClock = new(); // nicht die Uhrzeit: Zeitumstellung und Uhrabgleich verschöben die Laufzeit
+    private readonly AwakeClock _stressClock = new(); // nicht die Uhrzeit: Zeitumstellung und Uhrabgleich verschöben die Laufzeit; Schlaf zählt nicht mit
     private TimeSpan _stressLength;
     private CancellationTokenSource? _stressCts;
     private string _stressAbortReason = "";
@@ -201,6 +201,15 @@ public sealed partial class MainViewModel
             StressVerdict = L.T("Zum Schutz beendet", "Stopped for protection");
             StressVerdictTone = 2;
             StressDetail = _stressAbortReason;
+        }
+        else if (!userStop && !state.AllCoresTested)
+        {
+            // Dauer zu kurz für eine volle Runde: über die übrigen Kerne sagt der Test nichts
+            StressVerdict = L.T($"Keine Fehler, aber nur {state.CoresTested} von {state.CoresTotal} Kernen geprüft", $"No errors, but only {state.CoresTested} of {state.CoresTotal} cores tested");
+            StressVerdictTone = 2;
+            int minutes = (int)Math.Ceiling(state.CoresTotal * CpuStress.SecondsPerCore / 60.0);
+            StressDetail = state.CoresTested == 0 && ran.TotalSeconds > CpuStress.SecondsPerCore + 5 ? state.CpuWhere
+                : L.T($"Für alle Kerne braucht „Kern für Kern“ hier mindestens {minutes} Minuten.", $"“Core by core” needs at least {minutes} minutes here for all cores.");
         }
         else
         {

@@ -167,6 +167,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         Notice = "";
         _warmupWarning = null;
         _cts = new CancellationTokenSource();
+        KeepAwake.Set(true);
         var proc = Process.GetCurrentProcess();
         var prio = proc.PriorityClass;
         if (Settings.HighPriority)
@@ -205,6 +206,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
         finally
         {
+            KeepAwake.Set(false);
             try { proc.PriorityClass = prio; } catch { }
             _cts.Dispose();
             _cts = null;

@@ -18,7 +18,7 @@
                 <StackPanel>
                     <TextBlock Style="{StaticResource Caps}" Foreground="{StaticResource CpuBrush}" Text="{local:T 'PROZESSOR', 'PROCESSOR'}" />
                     <TextBlock Style="{StaticResource PageTitle}" TextWrapping="Wrap" TextTrimming="None" Text="{Binding CpuName}" />
-                    <TextBlock Margin="0,4,0,0" Style="{StaticResource Muted}" Text="{local:T 'Vier echte Arbeitslasten, je mit einem Kern und mit allen Kernen. Jedes Ergebnis wird geprüft.', 'Four real workloads, each on one core and on all cores. Every result is verified.'}" />
+                    <TextBlock Margin="0,4,0,0" Style="{StaticResource Muted}" Text="{local:T 'Vier echte Arbeitslasten, je mit einem Kern und mit allen Kernen.', 'Four real workloads, each on one core and on all cores.'}" />
                 </StackPanel>
             </DockPanel>
 

@@ -31,6 +31,13 @@ public sealed class StressState
     /// <summary>Was der Prozessortest gerade macht (z. B. „Kern 5 von 8“).</summary>
     public string CpuWhere { get; set; } = "";
 
+    /// <summary>„Kern für Kern“: Zahl der Kerne und wie viele davon ihre volle Zeit dran waren.</summary>
+    public int CoresTotal { get; set; }
+    public int CoresTested { get; set; }
+
+    /// <summary>Außer bei „Kern für Kern“ laufen immer alle Kerne.</summary>
+    public bool AllCoresTested => CoresTested >= CoresTotal;
+
     public void CpuRound() => Interlocked.Increment(ref _cpuRounds);
     public void MemRound() => Interlocked.Increment(ref _memRounds);
     public void GpuRound() => Interlocked.Increment(ref _gpuRounds);
@@ -153,22 +160,26 @@ public static class CpuStress
         foreach (var t in list) t.Join();
     }
 
+    public const int SecondsPerCore = 20;
+
+    /// <summary>Erster Thread je Kern als Prozessorgruppe und Nummer darin: über 64 Threads teilt Windows in Gruppen, und eine Maske gilt nur in ihrer.</summary>
+    internal static List<(ushort Group, int Bit)> SingleCoreTargets(IEnumerable<SystemInfo.CpuDetails.LogicalCpu> topo) =>
+        [.. topo.GroupBy(c => c.Core >> 8).OrderBy(g => g.Key).SelectMany(g =>
+        {
+            int first = g.Min(c => c.Index); // Index zählt über die Gruppen hinweg weiter
+            return g.GroupBy(c => c.Core).Select(k => ((ushort)g.Key, k.Min(c => c.Index) - first)).Order();
+        })];
+
     /// <summary>
     /// Ein einzelner Thread, je 20 Sekunden fest auf einem Kern: Nur so erreicht jeder Kern seinen höchsten Einzelkern-Takt,
     /// und gerade dort zeigen sich zu knappe Spannungseinstellungen (Kurvenoptimierung, Untervolten).
     /// </summary>
-    /// <summary>Erster Thread je Kern der ersten Prozessorgruppe: die Maske von SetThreadAffinityMask gilt nur in ihr.
-    /// Nach Nummer (&lt; 64) gefiltert, kämen bei kleineren Gruppen (2 × 48 Threads) Threads der zweiten Gruppe dazu, und das Binden scheiterte.</summary>
-    internal static List<int> SingleCoreTargets(IEnumerable<SystemInfo.CpuDetails.LogicalCpu> topo) =>
-        [.. topo.Where(c => c.Core >> 8 == 0 && c.Index < 64).GroupBy(c => c.Core).Select(g => g.Min(c => c.Index)).Order()];
-
     private static void RunSingleCore(StressState state, CancellationToken ct)
     {
         // je Kern nur sein erster Thread, so wie Windows die Kerne zählt: Intel mit P- und E-Kernen mischt Kerne mit zwei und mit einem Thread
-        int logical = Math.Min(Environment.ProcessorCount, 64);
         var firsts = SingleCoreTargets(SystemInfo.CpuDetails.Topology());
-        if (firsts.Count == 0) firsts = Enumerable.Range(0, logical).ToList();
-        int cores = firsts.Count;
+        if (firsts.Count == 0) firsts = [.. Enumerable.Range(0, Math.Min(Environment.ProcessorCount, 64)).Select(i => ((ushort)0, i))];
+        int cores = state.CoresTotal = firsts.Count;
         var t = new Thread(() =>
         {
             var seed = new float[Vector<float>.Count * 8];
@@ -177,23 +188,28 @@ public static class CpuStress
             var expected = Chain(seed);
             ulong intExpected = IntChain(7);
             int core = 0;
+            var clock = new Util.AwakeClock();
+            GetThreadGroupAffinity(GetCurrentThread(), out var before);
             Thread.BeginThreadAffinity();
             try
             {
                 while (!ct.IsCancellationRequested)
                 {
-                    int cpu = firsts[core];
+                    var target = new GroupAffinity { Mask = (nuint)1 << firsts[core].Bit, Group = firsts[core].Group };
                     // 0 = nicht festzuhalten (Process Lasso, feste Kernzuweisung): dann sagt der Test nichts über einzelne Kerne
-                    state.CpuWhere = SetThreadAffinityMask(GetCurrentThread(), (nuint)1 << cpu) != 0
+                    bool bound = SetThreadGroupAffinity(GetCurrentThread(), target, 0);
+                    state.CpuWhere = bound
                         ? Util.L.T($"Kern {core + 1} von {cores}", $"core {core + 1} of {cores}")
                         : Util.L.T("nicht an einzelne Kerne zu binden (anderes Programm legt die Kerne fest)", "cannot be bound to single cores (another program sets the cores)");
-                    var until = Environment.TickCount64 + 20_000;
-                    while (Environment.TickCount64 < until && !ct.IsCancellationRequested)
+                    clock.Restart();
+                    while (clock.Elapsed.TotalSeconds < SecondsPerCore && !ct.IsCancellationRequested)
                     {
                         if (Chain(seed) != expected) state.CpuError(Util.L.T($"Rechenfehler auf Kern {core + 1} (Einzelkern-Boost)", $"Calculation error on core {core + 1} (single-core boost)"));
                         if (IntChain(7) != intExpected) state.CpuError(Util.L.T($"Ganzzahl-Rechenfehler auf Kern {core + 1} (Einzelkern-Boost)", $"Integer error on core {core + 1} (single-core boost)"));
                         state.CpuRound();
                     }
+                    // eine Sekunde Spielraum: die Dauer kann genau mit dem letzten Kern enden
+                    if (bound && state.CoresTested < cores && clock.Elapsed.TotalSeconds >= SecondsPerCore - 1) state.CoresTested++;
                     core = (core + 1) % cores;
                 }
             }
@@ -203,7 +219,7 @@ public static class CpuStress
             }
             finally
             {
-                SetThreadAffinityMask(GetCurrentThread(), (nuint)((1UL << logical) - 1 | (logical == 64 ? ulong.MaxValue : 0)));
+                SetThreadGroupAffinity(GetCurrentThread(), before, 0);
                 Thread.EndThreadAffinity();
             }
         })
@@ -219,8 +235,19 @@ public static class CpuStress
     [DllImport("kernel32.dll")]
     private static extern nint GetCurrentThread();
 
+    [StructLayout(LayoutKind.Sequential)]
+    private struct GroupAffinity
+    {
+        public nuint Mask;
+        public ushort Group;
+        private readonly ushort _r0, _r1, _r2;
+    }
+
     [DllImport("kernel32.dll")]
-    private static extern nuint SetThreadAffinityMask(nint thread, nuint mask);
+    private static extern bool SetThreadGroupAffinity(nint thread, in GroupAffinity affinity, nint previous);
+
+    [DllImport("kernel32.dll")]
+    private static extern bool GetThreadGroupAffinity(nint thread, out GroupAffinity affinity);
 
     /// <summary>Ganzzahl-Kette (Multiplizieren, Verschieben, Rotieren, Teilen): prüft die Ganzzahl-Einheiten.</summary>
     private static ulong IntChain(ulong x)
@@ -236,7 +263,7 @@ public static class CpuStress
     }
 
     /// <summary>8 unabhängige Vektor-Ketten (füllt die FMA-Einheiten), 200 000 Schritte, Ergebnis als Prüfsumme.</summary>
-    private static double Chain(float[] seed)
+    private static ulong Chain(float[] seed)
     {
         int w = Vector<float>.Count;
         var a0 = new Vector<float>(seed, 0);
@@ -260,10 +287,15 @@ public static class CpuStress
             a6 = Vector.FusedMultiplyAdd(a6, m, c);
             a7 = Vector.FusedMultiplyAdd(a7, m, c);
         }
-        var s = a0 + a1 + a2 + a3 + a4 + a5 + a6 + a7;
-        double sum = 0;
-        for (int i = 0; i < w; i++) sum += s[i] * (i + 1);
-        return sum;
+        return Digest([a0, a1, a2, a3, a4, a5, a6, a7]);
+    }
+
+    /// <summary>Prüfsumme über alle Bits: eine Summe der Kommazahlen rundete Fehler in den untersten Stellen weg.</summary>
+    internal static ulong Digest(ReadOnlySpan<Vector<float>> chains)
+    {
+        ulong h = 0;
+        foreach (var x in MemoryMarshal.Cast<Vector<float>, uint>(chains)) h = BitOperations.RotateLeft(h, 7) * 0x9E3779B97F4A7C15UL ^ x;
+        return h;
     }
 }
 

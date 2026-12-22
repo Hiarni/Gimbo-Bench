@@ -1,5 +1,7 @@
+using System.Numerics;
 using GimboBench.Core.Bench.Stress;
 using GimboBench.Core.SystemInfo;
+using GimboBench.Core.Util;
 
 namespace GimboBench.Core.Tests;
 
@@ -66,8 +68,57 @@ public unsafe class StressPatternTests
         // zwei Gruppen mit je 24 Kernen und 48 Threads: Nummern 48–63 gehören schon zur zweiten Gruppe
         var topo = Enumerable.Range(0, 96).Select(i => new CpuDetails.LogicalCpu(i, (i / 48) << 8 | (i % 48) / 2, 0, 0, 0)).ToList();
         var targets = CpuStress.SingleCoreTargets(topo);
-        Assert.Equal(24, targets.Count);
-        Assert.All(targets, t => Assert.True(t < 48));
-        Assert.Equal(Enumerable.Range(0, 24).Select(c => c * 2), targets);
+        // auch die zweite Gruppe kommt dran, mit der Nummer innerhalb ihrer Gruppe
+        Assert.Equal(Enumerable.Range(0, 48).Select(c => ((ushort)(c / 24), c % 24 * 2)), targets);
+    }
+
+    [Fact]
+    public void SmallestCalculationErrorChangesTheDigest()
+    {
+        var chains = new Vector<float>[8];
+        Array.Fill(chains, new Vector<float>(1.05f));
+        ulong good = CpuStress.Digest(chains);
+        for (int c = 0; c < 8; c++)
+            for (int lane = 0; lane < Vector<float>.Count; lane++)
+            {
+                var bad = (Vector<float>[])chains.Clone();
+                bad[c] = bad[c].WithElement(lane, MathF.BitIncrement(1.05f));
+                Assert.NotEqual(good, CpuStress.Digest(bad));
+            }
+    }
+
+    [Fact]
+    public void CoreByCoreIsOnlyCompleteAfterEveryCore()
+    {
+        var s = new StressState();
+        Assert.True(s.AllCoresTested); // andere Testarten
+        s.CoresTotal = 16;
+        s.CoresTested = 15;
+        Assert.False(s.AllCoresTested);
+        s.CoresTested = 16;
+        Assert.True(s.AllCoresTested);
+    }
+
+    [Fact]
+    public void PcIsKeptAwakeAndSleepIsNotCounted()
+    {
+        // Zustand gilt je Thread: der nächste Aufruf liefert den vorigen
+        uint before = 0, during = 0;
+        var t = new Thread(() =>
+        {
+            KeepAwake.Set(true);
+            during = KeepAwake.Set(false);
+            before = KeepAwake.Set(false);
+        });
+        t.Start();
+        t.Join();
+        Assert.Equal(0x80000001u, during);
+        Assert.Equal(0x80000000u, before);
+
+        var clock = new AwakeClock();
+        Thread.Sleep(60);
+        Assert.InRange(clock.Elapsed.TotalMilliseconds, 40, 5000);
+        clock.Restart();
+        Assert.True(clock.Elapsed.TotalMilliseconds < 40);
     }
 }
