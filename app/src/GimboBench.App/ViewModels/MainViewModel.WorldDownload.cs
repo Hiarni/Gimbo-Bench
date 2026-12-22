@@ -61,6 +61,8 @@ public partial class MainViewModel
         OnPropertyChanged(nameof(CanRemoveTour));
         OnPropertyChanged(nameof(TourDownloadLabel));
         OnPropertyChanged(nameof(TourDownloadHint));
+        // Welt aktuell: ein liegengebliebener Download oder eine alte Welt (Absturz zwischen Tausch und Aufräumen) belegt sonst Gigabytes für immer
+        if (!Demo && !TourDownloadAvailable && !WorldInstalling) WorldInstaller.Cleanup(TourPackage);
     }
 
     [RelayCommand]

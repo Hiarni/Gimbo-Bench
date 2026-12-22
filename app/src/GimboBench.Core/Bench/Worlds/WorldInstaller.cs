@@ -75,15 +75,7 @@ public static class WorldInstaller
         if (free >= 0 && free < need)
             throw new IOException(L.T($"Zu wenig Platz auf dem Laufwerk: {Gb(free)} frei, {Gb(need)} nötig.", $"Not enough disk space: {Gb(free)} free, {Gb(need)} needed."));
         var zip = PartFile(p);
-        try
-        {
-            await DownloadAsync(http, p, zip, progress, ct).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException e) when (!ct.IsCancellationRequested)
-        {
-            // Zeitgrenze beim Verbindungsaufbau: .NET meldet sie als Abbruch, der Nutzer hat aber nicht angehalten
-            throw new IOException(L.T("Der Server antwortet nicht. Bitte später noch einmal versuchen.", "The server does not respond. Please try again later."), e);
-        }
+        await DownloadAsync(http, p, zip, progress, ct).ConfigureAwait(false);
         await InstallZipAsync(p, zip, progress, ct).ConfigureAwait(false);
         Cleanup(p);
     }
@@ -109,14 +101,23 @@ public static class WorldInstaller
             throw new InvalidDataException(L.T("Das Paket enthält keine gültige Welt.", "The package does not contain a valid world."));
 
         var target = Path.Combine(WorldCatalog.UserRoot, p.Folder);
+        string? old = null;
         if (Directory.Exists(target))
         {
-            // erst beiseite, dann löschen: scheitert das Löschen (Datei offen), bleibt die neue Welt trotzdem richtig an ihrem Platz
-            var old = Path.Combine(TempDir, "alt-" + p.Id + "-" + DateTime.UtcNow.Ticks);
+            // erst beiseite, die neue an ihren Platz, dann löschen: scheitert das Verschieben, kommt die alte Welt zurück statt ganz zu fehlen
+            old = Path.Combine(TempDir, "alt-" + p.Id + "-" + DateTime.UtcNow.Ticks);
             Directory.Move(target, old);
-            TryDelete(old);
         }
-        Directory.Move(unpacked, target);
+        try
+        {
+            Directory.Move(unpacked, target);
+        }
+        catch when (old is not null)
+        {
+            Directory.Move(old, target);
+            throw;
+        }
+        if (old is not null) TryDelete(old);
         TryDelete(staging);
     }
 
@@ -159,7 +160,6 @@ public static class WorldInstaller
         public string Url { get; set; } = "";
         public string Sha256 { get; set; } = "";
         public long Size { get; set; }
-        public string? ETag { get; set; }
         public List<long[]> Parts { get; set; } = [];
         public long Done => Parts.Sum(x => Interlocked.Read(ref x[1]) - x[0]);
     }
@@ -194,23 +194,21 @@ public static class WorldInstaller
         var state = LoadState(p);
         // schon ganz geladen (beim Prüfen angehalten): ohne Server weiter, die feste Prüfsumme entscheidet
         if (state is not null && state.Done == p.Size) return;
-        string? etag;
         using (var probe = new HttpRequestMessage(HttpMethod.Get, url))
         {
             probe.Headers.Range = new RangeHeaderValue(0, 0);
-            using var resp = await http.SendAsync(probe, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
+            using var resp = await Download.SendAsync(http, probe, ct).ConfigureAwait(false);
             if (resp.StatusCode != HttpStatusCode.PartialContent || resp.Content.Headers.ContentRange?.Length != p.Size)
             {
                 resp.EnsureSuccessStatusCode();
                 throw new IOException(L.T("Der Server liefert die Datei nicht in der erwarteten Größe.", "The server does not deliver the file in the expected size."));
             }
-            etag = resp.Headers.ETag?.Tag;
         }
-        if (state is not null && state.ETag != etag) state = null; // Datei auf dem Server ersetzt: Teile passen nicht mehr zusammen
+        // kein Vergleich des ETag: erneutes Hochladen derselben Datei änderte es und verwürfe Gigabytes; eine andere Datei scheitert ohnehin an der festen Prüfsumme
         if (state is null)
         {
             long size = (p.Size + Parts - 1) / Parts;
-            state = new State { Url = p.Url, Sha256 = p.Sha256, Size = p.Size, ETag = etag };
+            state = new State { Url = p.Url, Sha256 = p.Sha256, Size = p.Size };
             for (int i = 0; i < Parts; i++)
             {
                 long from = i * size, to = Math.Min(p.Size, from + size) - 1;
@@ -275,7 +273,7 @@ public static class WorldInstaller
     {
         try
         {
-            var copy = new State { Url = s.Url, Sha256 = s.Sha256, Size = s.Size, ETag = s.ETag, Parts = [.. s.Parts.Select(x => { lock (x) return (long[])x.Clone(); })] };
+            var copy = new State { Url = s.Url, Sha256 = s.Sha256, Size = s.Size, Parts = [.. s.Parts.Select(x => { lock (x) return (long[])x.Clone(); })] };
             RandomAccess.FlushToDisk(handle);
             SaveState(p, copy);
         }
@@ -294,13 +292,13 @@ public static class WorldInstaller
                 if (pos > to) return;
                 using var req = new HttpRequestMessage(HttpMethod.Get, url);
                 req.Headers.Range = new RangeHeaderValue(pos, to);
-                using var resp = await http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
+                using var resp = await Download.SendAsync(http, req, ct).ConfigureAwait(false);
                 if (resp.StatusCode != HttpStatusCode.PartialContent || resp.Content.Headers.ContentRange?.From != pos)
                     throw new IOException(L.T("Der Server liefert keine Teilbereiche.", "The server does not deliver partial ranges."));
                 await using var src = await resp.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
                 while (pos <= to)
                 {
-                    int read = await ReadAsync(src, buf.AsMemory(0, (int)Math.Min(buf.Length, to - pos + 1)), ct).ConfigureAwait(false);
+                    int read = await Download.ReadAsync(src, buf.AsMemory(0, (int)Math.Min(buf.Length, to - pos + 1)), ct).ConfigureAwait(false);
                     if (read == 0) throw new IOException(L.T("Verbindung vorzeitig beendet.", "Connection ended early."));
                     await RandomAccess.WriteAsync(handle, buf.AsMemory(0, read), pos, ct).ConfigureAwait(false);
                     pos += read;
@@ -309,26 +307,12 @@ public static class WorldInstaller
                 }
                 return;
             }
-            // auch die Zeitgrenze beim Verbindungsaufbau (kommt als Abbruch, obwohl niemand abgebrochen hat)
-            catch (Exception e) when (e is IOException or HttpRequestException or OperationCanceledException && !ct.IsCancellationRequested && attempt < Retries)
+            // Zeitgrenzen kommen von Download.SendAsync und ReadAsync als IOException
+            catch (Exception e) when (e is IOException or HttpRequestException && !ct.IsCancellationRequested && attempt < Retries)
             {
                 // Pause vor dem nächsten Versuch, damit Störungen nicht zu einem Verbindungssturm werden
                 await Task.Delay(RetryPause * (attempt + 1), ct).ConfigureAwait(false);
             }
-        }
-    }
-
-    private static async Task<int> ReadAsync(Stream src, Memory<byte> buf, CancellationToken ct)
-    {
-        using var idle = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        idle.CancelAfter(Download.IdleTimeout);
-        try
-        {
-            return await src.ReadAsync(buf, idle.Token).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
-        {
-            throw new IOException(L.T("Die Verbindung liefert keine Daten mehr.", "The connection stopped delivering data."));
         }
     }
 

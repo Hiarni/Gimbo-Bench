@@ -84,22 +84,26 @@ public class WorldInstallerTests : IDisposable
         Assert.Empty(WorldCatalog.Load());
     }
 
-    /// <summary>Liefert die ZIP in Teilbereichen wie der Webserver; danach (oder mit fail) scheitert jede Anfrage.</summary>
-    private sealed class RangeServer(byte[] data, Func<HttpRequestMessage, Exception?>? fail = null) : HttpMessageHandler
+    /// <summary>Liefert die ZIP in Teilbereichen wie der Webserver; mit fail scheitert, mit hang schweigt eine Anfrage.</summary>
+    private sealed class RangeServer(byte[] data, Func<HttpRequestMessage, Exception?>? fail = null, Func<HttpRequestMessage, bool>? hang = null, string etag = "\"a\"") : HttpMessageHandler
     {
         public int Requests;
+        public readonly System.Collections.Concurrent.ConcurrentBag<(long From, long To)> Ranges = [];
 
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage req, CancellationToken ct)
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage req, CancellationToken ct)
         {
             Interlocked.Increment(ref Requests);
-            if (fail?.Invoke(req) is { } e) return Task.FromException<HttpResponseMessage>(e);
+            var range = req.Headers.Range!.Ranges.Single();
+            Ranges.Add((range.From!.Value, range.To!.Value));
+            if (hang?.Invoke(req) == true) await Task.Delay(Timeout.Infinite, ct);
+            if (fail?.Invoke(req) is { } e) throw e;
             var r = req.Headers.Range!.Ranges.Single();
             long from = r.From!.Value, to = Math.Min(r.To!.Value, data.Length - 1);
             var body = new ByteArrayContent(data, (int)from, (int)(to - from + 1));
             body.Headers.ContentRange = new System.Net.Http.Headers.ContentRangeHeaderValue(from, to, data.Length);
             var resp = new HttpResponseMessage(System.Net.HttpStatusCode.PartialContent) { Content = body };
-            resp.Headers.ETag = new System.Net.Http.Headers.EntityTagHeaderValue("\"a\"");
-            return Task.FromResult(resp);
+            resp.Headers.ETag = new System.Net.Http.Headers.EntityTagHeaderValue(etag);
+            return resp;
         }
     }
 
@@ -162,6 +166,56 @@ public class WorldInstallerTests : IDisposable
             Assert.Single(WorldCatalog.Load());
         }
         finally { WorldInstaller.RetryPause = pause; }
+    }
+
+    [Fact]
+    public async Task InterruptedDownloadResumesWithTheMissingPartOnly()
+    {
+        var (zip, pkg) = MakeZip();
+        var data = File.ReadAllBytes(zip);
+        long lastFrom = (pkg.Size + WorldInstaller.Parts - 1) / WorldInstaller.Parts * (WorldInstaller.Parts - 1);
+        var pause = WorldInstaller.RetryPause;
+        WorldInstaller.RetryPause = TimeSpan.Zero;
+        try
+        {
+            // der letzte Teil scheitert (spät, damit die anderen fertig sind), die übrigen bleiben geladen
+            using (var http = new HttpClient(new RangeServer(data, r => r.Headers.Range!.Ranges.Single().From == lastFrom
+                ? Sleep(new HttpRequestException("weg")) : null)))
+                await Assert.ThrowsAsync<HttpRequestException>(() => WorldInstaller.InstallAsync(http, pkg, null, default));
+            Assert.Equal(lastFrom, WorldInstaller.Resumable(pkg));
+            // anderes ETag beim zweiten Mal (Datei erneut hochgeladen): weiter statt von vorn, nur noch der fehlende Teil kommt
+            var server = new RangeServer(data, etag: "\"b\"");
+            using (var http = new HttpClient(server))
+                await WorldInstaller.InstallAsync(http, pkg, null, default);
+            Assert.All(server.Ranges, r => Assert.True(r == (0, 0) || r.From == lastFrom, $"unnötig geladen: {r}"));
+            Assert.Single(WorldCatalog.Load());
+        }
+        finally { WorldInstaller.RetryPause = pause; }
+
+        static Exception Sleep(Exception e)
+        {
+            Thread.Sleep(300);
+            return e;
+        }
+    }
+
+    [Fact]
+    public async Task ServerThatNeverAnswersIsRetried()
+    {
+        var (zip, pkg) = MakeZip();
+        var data = File.ReadAllBytes(zip);
+        var (pause, idle) = (WorldInstaller.RetryPause, Util.Download.IdleTimeout);
+        WorldInstaller.RetryPause = TimeSpan.Zero;
+        Util.Download.IdleTimeout = TimeSpan.FromMilliseconds(300);
+        try
+        {
+            // ein Teil bekommt beim ersten Mal keine Antwort: Zeitgrenze, neuer Versuch, fertig statt ewig zu warten
+            int n = 0;
+            using var http = new HttpClient(new RangeServer(data, hang: r => r.Headers.Range!.Ranges.Single().From > 0 && Interlocked.Increment(ref n) == 1));
+            await WorldInstaller.InstallAsync(http, pkg, null, default).WaitAsync(TimeSpan.FromSeconds(20));
+            Assert.Single(WorldCatalog.Load());
+        }
+        finally { (WorldInstaller.RetryPause, Util.Download.IdleTimeout) = (pause, idle); }
     }
 
     [Fact]

@@ -105,7 +105,23 @@ public static class Download
             throw new IOException(L.T("Der Download ist unvollständig.", "The download is incomplete."));
     }
 
-    private static async Task<int> ReadAsync(Stream src, Memory<byte> buf, CancellationToken ct)
+    /// <summary>Anfrage bis zum Antwortkopf mit Zeitgrenze: ein Server, der die Verbindung annimmt, aber nicht antwortet, hielte sonst ewig fest.</summary>
+    internal static async Task<HttpResponseMessage> SendAsync(HttpClient http, HttpRequestMessage req, CancellationToken ct)
+    {
+        using var wait = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        wait.CancelAfter(IdleTimeout);
+        try
+        {
+            return await http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, wait.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException e) when (!ct.IsCancellationRequested)
+        {
+            // auch die Zeitgrenze beim Verbindungsaufbau: .NET meldet sie als Abbruch, angehalten hat aber niemand
+            throw new IOException(L.T("Der Server antwortet nicht. Bitte später noch einmal versuchen.", "The server does not respond. Please try again later."), e);
+        }
+    }
+
+    internal static async Task<int> ReadAsync(Stream src, Memory<byte> buf, CancellationToken ct)
     {
         using var idle = CancellationTokenSource.CreateLinkedTokenSource(ct);
         idle.CancelAfter(IdleTimeout);
