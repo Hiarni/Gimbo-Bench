@@ -181,10 +181,14 @@ public partial class MainWindow : Window
         var screen = new Rect(SystemParameters.VirtualScreenLeft, SystemParameters.VirtualScreenTop, SystemParameters.VirtualScreenWidth, SystemParameters.VirtualScreenHeight);
         if (!screen.IntersectsWith(new Rect(p.Left + 40, p.Top + 10, Math.Max(1, p.Width - 80), 40))) return;
         WindowStartupLocation = WindowStartupLocation.Manual;
-        Left = p.Left;
-        Top = p.Top;
-        Width = p.Width;
-        Height = p.Height;
+        // gespeichert auf einem größeren Bildschirm (Laptop ohne Monitor, andere Auflösung): auf den Arbeitsbereich zurechtrücken,
+        // sonst ragen Titelleiste oder Rand hinaus; auf einem Zweitbildschirm gilt die Fläche aller Bildschirme
+        var wa = SystemParameters.WorkArea;
+        var area = wa.Contains(new Point(p.Left + 40, p.Top + 10)) ? wa : screen;
+        Width = Math.Max(MinWidth, Math.Min(p.Width, area.Width));
+        Height = Math.Max(MinHeight, Math.Min(p.Height, area.Height));
+        Left = Math.Clamp(p.Left, area.Left, Math.Max(area.Left, area.Right - Width));
+        Top = Math.Clamp(p.Top, area.Top, Math.Max(area.Top, area.Bottom - Height));
         if (p.Maximized) WindowState = WindowState.Maximized;
     }
 }
