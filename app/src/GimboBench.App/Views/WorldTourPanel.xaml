@@ -192,7 +192,7 @@
                                 Content="{local:T 'Auf Referenz zurücksetzen', 'Reset to reference'}" />
                     </StackPanel>
                 </Border>
-                <DockPanel Margin="0,14,0,0" VerticalAlignment="Bottom">
+                <DockPanel x:Name="Actions" Margin="0,14,0,0" VerticalAlignment="Bottom">
                     <Button Height="40" Margin="0,0,10,0" Style="{StaticResource GoButton}" Command="{Binding DownloadTourCommand}" IsEnabled="{Binding CanStart}"
                             Visibility="{Binding CanDownloadTour, Converter={StaticResource Vis}}" ToolTip="{Binding TourDownloadHint}">
                         <StackPanel Orientation="Horizontal">

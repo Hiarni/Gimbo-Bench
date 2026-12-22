@@ -43,6 +43,8 @@ public partial class WorldTourPanel : UserControl
         Compact = w < 900;
         Chapters.Margin = new Thickness(start, -2, -20, -2);
         Copy.Width = show ? text : Math.Max(200, w - 2 * Left);
+        // die Welten sind um 12° schräg: unten ragt die erste weiter nach links, dort bricht die Zeile mit dem Startknopf früher um
+        Actions.Margin = new Thickness(0, 14, show ? Math.Max(0, size.Height * Math.Tan(12 * Math.PI / 180) - Gap) : 0, 0);
         // Verlauf: unter dem Text deckend, vor dem Text der ersten Welt durchsichtig
         ShadeSolid.Offset = Math.Clamp((Left + text - 60) / w, 0.05, 0.9);
         ShadeClear.Offset = show ? Math.Clamp((start - 20) / w, ShadeSolid.Offset + 0.01, 0.95) : 1;
