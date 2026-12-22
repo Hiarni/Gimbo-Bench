@@ -86,6 +86,8 @@ public class WorldInstallerTests : IDisposable
         var (zip, pkg) = MakeZip(id: "andere");
         await Assert.ThrowsAsync<InvalidDataException>(() => WorldInstaller.InstallZipAsync(pkg with { Id = "probe" }, zip, null, default));
         Assert.Empty(WorldCatalog.Load());
+        // auch nach einem Fehler bleibt nichts Entpacktes liegen
+        Assert.Empty(Directory.GetDirectories(WorldInstaller.TempDir, "entpacken-*"));
     }
 
     /// <summary>Liefert die ZIP in Teilbereichen wie der Webserver; mit fail scheitert, mit hang schweigt eine Anfrage.</summary>

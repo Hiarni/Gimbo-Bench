@@ -47,7 +47,7 @@ public static class InstallInfo
         }
     }
 
-    /// <summary>Beim Deinstallieren (--deinstallieren): laufendes Gimbo Bench aus diesem Ordner beenden, Autostart entfernen; Ergebnisse und Einstellungen bleiben.</summary>
+    /// <summary>Beim Deinstallieren (--deinstallieren): laufendes Gimbo Bench aus diesem Ordner beenden, Autostart entfernen; Ergebnisse und Einstellungen bleiben, nach Wildwerk fragt das Setup.</summary>
     public static void Cleanup(string exePath)
     {
         // nur der eigene Eintrag: eine portable Kopie mit Autostart soll ihn behalten

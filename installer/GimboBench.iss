@@ -1,4 +1,4 @@
-; Gimbo Bench Setup (Inno Setup 6), gebaut im Workflow: iscc /DAppVersion=<Version> /DSourceDir=..\publish
+﻿; Gimbo Bench Setup (Inno Setup 6), gebaut im Workflow: iscc /DAppVersion=<Version> /DSourceDir=..\publish
 ; Die AppId steht auch in app\src\GimboBench.App\Services\InstallInfo.cs.
 
 #ifndef AppVersion
@@ -52,6 +52,10 @@ Name: "en"; MessagesFile: "compiler:Default.isl"
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
+[CustomMessages]
+de.RemoveWorlds=Auch die heruntergeladene 3D-Welt löschen (Wildwerk, mehrere GB)?%n%n%1%n%nErgebnisse und Einstellungen bleiben in jedem Fall. Eine portable Kopie von Gimbo Bench nutzt denselben Ordner.
+en.RemoveWorlds=Also delete the downloaded 3D world (Wildwerk, several GB)?%n%n%1%n%nResults and settings are kept either way. A portable copy of Gimbo Bench uses the same folder.
+
 [Files]
 Source: "{#SourceDir}\{#AppExe}"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\LICENSE.txt"; DestDir: "{app}"; Flags: ignoreversion
@@ -90,3 +94,16 @@ Type: files; Name: "{app}\.gimbo-schreibtest-*"
 Type: filesandordirs; Name: "{%TEMP}\.net\Gimbo Bench"
 ; .NET nimmt zuerst TMP (meist derselbe Ordner wie TEMP)
 Type: filesandordirs; Name: "{%TMP|{%TEMP}}\.net\Gimbo Bench"
+
+[Code]
+procedure CurUninstallStepChanged(Step: TUninstallStep);
+var
+  Worlds: String;
+begin
+  if Step <> usPostUninstall then Exit;
+  Worlds := ExpandConstant('{localappdata}\Gimbo Bench\worlds');
+  { RemoveDir löscht nur einen leeren Ordner. Still (Update-Werkzeuge) nie ungefragt löschen. }
+  if not DirExists(Worlds) or RemoveDir(Worlds) or UninstallSilent then Exit;
+  if MsgBox(FmtMessage(CustomMessage('RemoveWorlds'), [Worlds]), mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES then
+    DelTree(Worlds, True, True, True);
+end;

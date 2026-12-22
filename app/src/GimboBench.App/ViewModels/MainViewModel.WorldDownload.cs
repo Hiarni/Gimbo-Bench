@@ -64,8 +64,8 @@ public partial class MainViewModel
         OnPropertyChanged(nameof(TourDownloadLabel));
         OnPropertyChanged(nameof(TourDownloadHint));
         // Welt aktuell: ein liegengebliebener Download oder eine alte Welt (Absturz zwischen Tausch und Aufräumen) belegt sonst Gigabytes für immer
-        // im Hintergrund: alte Welten sind Gigabytes, das Fenster stünde sonst still. Beiseitegeschobene immer (auch nach dem Entfernen,
-        // wenn deren Löschen abbrach), Download-Reste nur bei aktueller Welt
+        // im Hintergrund: alte Welten sind Gigabytes, das Fenster stünde sonst still. Beiseitegeschobene und halb Entpacktes immer
+        // (auch nach dem Entfernen oder einem Absturz), den geladenen Teil zum Fortsetzen nur bei aktueller Welt
         if (!Demo && !WorldInstalling)
         {
             var p = TourPackage;
@@ -75,7 +75,7 @@ public partial class MainViewModel
                 try
                 {
                     if (current) WorldInstaller.Cleanup(p);
-                    else WorldInstaller.DeleteOld();
+                    else WorldInstaller.ClearLeftovers(p);
                 }
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException)
                 {

@@ -90,33 +90,39 @@ public static class WorldInstaller
         }
         var staging = Path.Combine(TempDir, "entpacken-" + p.Id);
         if (Directory.Exists(staging)) Directory.Delete(staging, true);
-        await Task.Run(() => Extract(zip, staging, progress, ct), ct).ConfigureAwait(false);
-
-        var unpacked = Path.Combine(staging, p.Folder);
-        var desc = Path.Combine(unpacked, "world.json");
-        var w = File.Exists(desc) ? JsonSerializer.Deserialize<WorldInfo>(File.ReadAllText(desc), WorldCatalog.Json) : null;
-        if (w is null || !string.Equals(w.Id, p.Id, StringComparison.Ordinal) || !WorldCatalog.Valid(w, unpacked) || !File.Exists(Path.Combine(unpacked, w.Exe)))
-            throw new InvalidDataException(L.T("Das Paket enthält keine gültige Welt.", "The package does not contain a valid world."));
-
-        var target = Path.Combine(WorldCatalog.UserRoot, p.Folder);
-        string? old = null;
-        if (Directory.Exists(target))
-        {
-            // erst beiseite, die neue an ihren Platz, dann löschen: scheitert das Verschieben, kommt die alte Welt zurück statt ganz zu fehlen
-            old = Path.Combine(TempDir, "alt-" + p.Id + "-" + DateTime.UtcNow.Ticks);
-            Directory.Move(target, old);
-        }
         try
         {
-            Directory.Move(unpacked, target);
+            await Task.Run(() => Extract(zip, staging, progress, ct), ct).ConfigureAwait(false);
+
+            var unpacked = Path.Combine(staging, p.Folder);
+            var desc = Path.Combine(unpacked, "world.json");
+            var w = File.Exists(desc) ? JsonSerializer.Deserialize<WorldInfo>(File.ReadAllText(desc), WorldCatalog.Json) : null;
+            if (w is null || !string.Equals(w.Id, p.Id, StringComparison.Ordinal) || !WorldCatalog.Valid(w, unpacked) || !File.Exists(Path.Combine(unpacked, w.Exe)))
+                throw new InvalidDataException(L.T("Das Paket enthält keine gültige Welt.", "The package does not contain a valid world."));
+
+            var target = Path.Combine(WorldCatalog.UserRoot, p.Folder);
+            string? old = null;
+            if (Directory.Exists(target))
+            {
+                // erst beiseite, die neue an ihren Platz, dann löschen: scheitert das Verschieben, kommt die alte Welt zurück statt ganz zu fehlen
+                old = Path.Combine(TempDir, "alt-" + p.Id + "-" + DateTime.UtcNow.Ticks);
+                Directory.Move(target, old);
+            }
+            try
+            {
+                Directory.Move(unpacked, target);
+            }
+            catch when (old is not null)
+            {
+                Directory.Move(old, target);
+                throw;
+            }
+            if (old is not null) TryDelete(old);
         }
-        catch when (old is not null)
+        finally
         {
-            Directory.Move(old, target);
-            throw;
+            TryDelete(staging); // auch nach Abbruch oder Fehler: bis zu 7 GB
         }
-        if (old is not null) TryDelete(old);
-        TryDelete(staging);
     }
 
     /// <summary>Installierte Welt löschen; nur innerhalb des Benutzerordners (Welten neben der EXE gehören dem Installer).</summary>
@@ -149,7 +155,7 @@ public static class WorldInstaller
     }
 
     /// <summary>Reste vom Entpacken, alte Welten und halb geladene ältere Versionen löschen; der geladene Teil dieser Version bleibt.</summary>
-    internal static void ClearLeftovers(WorldPackage p)
+    public static void ClearLeftovers(WorldPackage p)
     {
         TryDelete(Path.Combine(TempDir, "entpacken-" + p.Id));
         DeleteOld();
@@ -189,12 +195,7 @@ public static class WorldInstaller
         }
     }
 
-    private static void SaveState(WorldPackage p, State s)
-    {
-        var tmp = StateFile(p) + ".tmp";
-        File.WriteAllText(tmp, JsonSerializer.Serialize(s));
-        File.Move(tmp, StateFile(p), true);
-    }
+    private static void SaveState(WorldPackage p, State s) => Util.Files.ReplaceDurably(StateFile(p), JsonSerializer.Serialize(s));
 
     private static async Task DownloadAsync(HttpClient http, WorldPackage p, string file, IProgress<WorldInstallStatus>? progress, CancellationToken ct)
     {
