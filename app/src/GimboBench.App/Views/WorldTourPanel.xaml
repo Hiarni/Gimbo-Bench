@@ -154,7 +154,11 @@
                     <Border Style="{StaticResource Chip}" Background="#22000000"><TextBlock Style="{StaticResource Caps}" Foreground="{StaticResource Text1}" Text="Lumen" /></Border>
                     <Border Style="{StaticResource Chip}" Background="#22000000"><TextBlock Style="{StaticResource Caps}" Foreground="{StaticResource Text1}" Text="Nanite" /></Border>
                     <Border Style="{StaticResource Chip}" Background="#22000000"><TextBlock Style="{StaticResource Caps}" Foreground="{StaticResource Text1}" Text="{local:T 'Raytracing', 'Ray tracing'}" /></Border>
+                    <Border Style="{StaticResource Chip}" Background="#22000000"><TextBlock Style="{StaticResource Caps}" Foreground="{StaticResource Text1}" Text="MegaLights" /></Border>
+                    <Border Style="{StaticResource Chip}" Background="#22000000"><TextBlock Style="{StaticResource Caps}" Foreground="{StaticResource Text1}" Text="{local:T 'Volumenwolken', 'Volumetric clouds'}" /></Border>
+                    <Border Style="{StaticResource Chip}" Background="#22000000"><TextBlock Style="{StaticResource Caps}" Foreground="{StaticResource Text1}" Text="{local:T 'Strähnenfell', 'Strand fur'}" /></Border>
                     <Border Style="{StaticResource Chip}" Background="#22000000"><TextBlock Style="{StaticResource Caps}" Foreground="{StaticResource Text1}" Text="Niagara · Chaos" /></Border>
+                    <Border Style="{StaticResource Chip}" Background="#22000000"><TextBlock Style="{StaticResource Caps}" Foreground="{StaticResource Text1}" Text="DLSS · FSR · XeSS" /></Border>
                 </WrapPanel>
                 <ItemsControl x:Name="ChapterList" Margin="0,12,0,0" DockPanel.Dock="Top" ItemsSource="{Binding TourChapters}" Focusable="False" Visibility="Collapsed">
                     <ItemsControl.ItemsPanel>
