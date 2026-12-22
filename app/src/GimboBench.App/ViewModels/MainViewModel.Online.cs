@@ -201,6 +201,10 @@ public sealed partial class MainViewModel
     }
 
     /// <summary>Rangliste neu: Testversion wie diese App, Bereich, Suche; Platz nach Punkten.</summary>
+    /// <summary>Rangliste und bester eigener Wert eines Bereichs: die Suche filtert nur, statt bei jedem Tastendruck alles neu zu rechnen.
+    /// Neu bei anderem Bereich, neuer Online-Liste oder geändertem Verlauf (<see cref="LoadHistory"/>).</summary>
+    private (string Area, object Online, List<(OnlineEntry Entry, double Score)> Ranked, HashSet<string> Mine, double Best)? _onlineRank;
+
     private void RefreshOnlineList()
     {
         OnlineItems.Clear();
@@ -208,11 +212,20 @@ public sealed partial class MainViewModel
         if (_online != null && OnlineEnabled)
         {
             var area = OnlineArea;
-            var mine = new HashSet<string>(Store.Own.Select(r => r.Id.ToString("D")), StringComparer.OrdinalIgnoreCase);
-            var ranked = OnlineResults.BestPerSystem(_online.Results.Where(e => e.TestVersion == Scoring.TestVersion), e => e.ScoreFor(area), mine)
-                .Select(e => (Entry: e, Score: e.ScoreFor(area)))
-                .OrderByDescending(x => x.Score)
-                .ToList();
+            if (_onlineRank is not { } rank || rank.Area != area || !ReferenceEquals(rank.Online, _online))
+            {
+                var ownIds = new HashSet<string>(Store.Own.Select(r => r.Id.ToString("D")), StringComparer.OrdinalIgnoreCase);
+                var list = OnlineResults.BestPerSystem(_online.Results.Where(e => e.TestVersion == Scoring.TestVersion), e => e.ScoreFor(area), ownIds)
+                    .Select(e => (Entry: e, Score: e.ScoreFor(area)))
+                    .OrderByDescending(x => x.Score)
+                    .ToList();
+                // Platz des besten eigenen Ergebnisses, auch ungeteilt; nur teilbare Läufe, die Online-Liste hat nur vollständige
+                var bestOwn = Store.Own.Where(r => OnlineResults.WhyNotShareable(r, Environment.ProcessorCount) == null)
+                    .Select(r => area == "all" ? (r.Kind == "all" ? r.Total : 0) : r.CategoryScore(AreaCategory(area)))
+                    .DefaultIfEmpty(0).Max();
+                _onlineRank = rank = (area, _online, list, ownIds, bestOwn);
+            }
+            var (ranked, mine) = (rank.Ranked, rank.Mine);
             var words = OnlineSearch.Split(' ', StringSplitOptions.RemoveEmptyEntries);
             double max = ranked.Count > 0 ? ranked[0].Score : 1;
             var brush = area switch
@@ -233,10 +246,7 @@ public sealed partial class MainViewModel
                 }
                 OnlineItems.Add(new OnlineItem { Entry = e, Rank = i + 1, Score = ranked[i].Score, Fraction = ranked[i].Score / max, IsMine = mine.Contains(e.Id), Color = brush });
             }
-            // Platz des besten eigenen Ergebnisses, auch ungeteilt; nur teilbare Läufe, die Online-Liste hat nur vollständige
-            var best = Store.Own.Where(r => OnlineResults.WhyNotShareable(r, Environment.ProcessorCount) == null)
-                .Select(r => area == "all" ? (r.Kind == "all" ? r.Total : 0) : r.CategoryScore(AreaCategory(area)))
-                .DefaultIfEmpty(0).Max();
+            var best = rank.Best;
             int own = ranked.FindIndex(x => mine.Contains(x.Entry.Id));
             if (own >= 0)
                 OnlineMyRank = L.T($"Dein Ergebnis steht auf Platz {own + 1} von {ranked.Count}.", $"Your result is number {own + 1} of {ranked.Count}.");
@@ -608,8 +618,18 @@ public sealed partial class MainViewModel
         Settings.OnlinePending.RemoveAll(p => OnlineQueue.Id(p).Equals(id, StringComparison.OrdinalIgnoreCase));
         Settings.OnlinePending.Add(OnlineQueue.Entry(id, DateTime.UtcNow));
         Settings.OnlineMine ??= [];
-        if (!Settings.OnlineMine.Contains(id, StringComparer.OrdinalIgnoreCase)) Settings.OnlineMine.Add(id);
-        Settings.Save();
+        bool added = !Settings.OnlineMine.Contains(id, StringComparer.OrdinalIgnoreCase);
+        if (added) Settings.OnlineMine.Add(id);
+        // nicht gespeichert: nach einem Neustart fehlte die Vormerkung, und ein Löschen nähme das Ergebnis nie mehr heraus
+        if (!Settings.Save())
+        {
+            Settings.OnlinePending.RemoveAll(p => OnlineQueue.Id(p).Equals(id, StringComparison.OrdinalIgnoreCase));
+            if (added) Settings.OnlineMine.RemoveAll(m => m.Equals(id, StringComparison.OrdinalIgnoreCase));
+            Notice = L.T("Teilen nicht möglich: Die Einstellungen lassen sich nicht speichern. Bitte Gimbo Bench neu starten.",
+                         "Cannot share: the settings cannot be saved. Please restart Gimbo Bench.");
+            NoticeIsError = true;
+            return;
+        }
         if (!await Send(() => OnlineResults.SubmitAsync(_onlineHttp!, api, shared, Settings.OnlineKey), ex =>
             {
                 Settings.OnlinePending.RemoveAll(p => OnlineQueue.Id(p).Equals(id, StringComparison.OrdinalIgnoreCase));
