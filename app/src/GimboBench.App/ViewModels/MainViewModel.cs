@@ -62,6 +62,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         foreach (var g in await Task.Run(m.Groups)) SystemGroups.Add(g);
         _systemShape = SystemShape(SystemGroups);
         LoadLowLevel();
+        RestartSystemLive(); // die Seite kann schon offen sein
         CpuName = m.CpuName;
         GpuName = m.GpuSummary;
         RamName = m.RamSummary;
@@ -186,6 +187,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 if (!Demo && !string.Equals(gpu, groups.FirstOrDefault(g => g.Key == "gpu")?.Headline, StringComparison.OrdinalIgnoreCase))
                     SystemDetails.PrefetchGpu(gpu);
             });
+            // ein laufender Live-Durchgang der Systemseite liefe sonst in die Messung hinein
+            if (_systemRead is { IsCompleted: false } read) await Task.WhenAny(read);
             _cts.Token.ThrowIfCancellationRequested(); // während des Wartens abgebrochen: gar nicht erst anfangen
             await work(_cts.Token);
             if (_warmupWarning is { } warn)
@@ -250,7 +253,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             StandardSettings = _standardKinds.Contains(kind),
             Tests = results,
         };
-        run.Setup = SystemDetails.Snapshot((Demo ? m.Groups() : SystemDetails.Fresh(m.Groups(), run.Gpu)).Concat(LowLevelForResults()));
+        var groups = m.Groups();
+        Core.LowLevel.LowLevelStore.MergeIntoRam(groups, CurrentLowLevel); // nach einem Live-Durchgang ohne Änderung fehlen dort Timings und FCLK
+        run.Setup = SystemDetails.Snapshot((Demo ? groups : SystemDetails.Fresh(groups, run.Gpu)).Concat(LowLevelForResults()));
         if (_clocks.ToGroup() is { } clock) run.Setup.Insert(0, clock);
         if (results.Count > 0 && !Demo)
         {

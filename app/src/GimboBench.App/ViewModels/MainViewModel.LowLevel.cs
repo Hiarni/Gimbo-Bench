@@ -45,20 +45,23 @@ public partial class MainViewModel
     public string LowLevelButtonText => HasLowLevel ? L.T("Neu auslesen", "Read again") : L.T("Auslesen", "Read now");
 
     /// <summary>Werte für die Ergebnisse: nur, wenn seit dem letzten Windows-Start gelesen (sonst könnten sie veraltet sein).</summary>
-    internal IEnumerable<InfoGroup> LowLevelForResults() =>
-        _lowLevel is { } r && (Demo || LowLevelStore.IsCurrent(r)) ? LowLevelStore.ToGroups(r) : [];
+    internal IEnumerable<InfoGroup> LowLevelForResults() => CurrentLowLevel is { } r ? LowLevelStore.ToGroups(r) : [];
+
+    /// <summary>Ausgelesene Werte, nur wenn sie noch gelten (kein Neustart, keine BIOS-Änderung seither).</summary>
+    private LowLevelReport? CurrentLowLevel => _lowLevel is { } r && (Demo || LowLevelStore.IsCurrent(r)) ? r : null;
 
     private void LoadLowLevel()
     {
         _lowLevel = Demo ? LowLevelStore.Demo() : LowLevelStore.Load();
         ApplyLowLevel();
+        ShowLowLevelTime();
     }
 
     private void ApplyLowLevel()
     {
         foreach (var old in SystemGroups.Where(g => LowLevelStore.IsLowLevelKey(g.Key)).ToList()) SystemGroups.Remove(old);
         // eingestellte Timings und FCLK auch beim Arbeitsspeicher (dieselbe Gruppe landet im Ergebnis), nur wenn aktuell
-        LowLevelStore.MergeIntoRam(SystemGroups, _lowLevel is { } cur && (Demo || LowLevelStore.IsCurrent(cur)) ? cur : null);
+        LowLevelStore.MergeIntoRam(SystemGroups, CurrentLowLevel);
         if (_lowLevel is { Groups.Count: > 0 } r)
         {
             int at = SystemGroups.IndexOf(SystemGroups.FirstOrDefault(g => g.Key == "ram")!) + 1;
@@ -71,6 +74,17 @@ public partial class MainViewModel
                 int d = SystemGroups.IndexOf(SystemGroups.FirstOrDefault(g => g.Key == "disk")!);
                 SystemGroups.Insert(d >= 0 ? d + 1 : SystemGroups.Count, smart);
             }
+        }
+        OnPropertyChanged(nameof(HasLowLevel));
+        OnPropertyChanged(nameof(LowLevelButtonText));
+        RefreshSystemShown();
+    }
+
+    /// <summary>Von wann die Werte sind. Nicht in ApplyLowLevel: die Live-Aktualisierung überschriebe damit die Meldung eines gescheiterten Auslesens.</summary>
+    private void ShowLowLevelTime()
+    {
+        if (_lowLevel is { Groups.Count: > 0 } r)
+        {
             bool current = Demo || LowLevelStore.IsCurrent(r);
             bool otherLang = !Demo && r.Lang != null && r.Lang != (L.German ? "de" : "en");
             LowLevelStatus = L.T("Stand: " + r.Time.ToString("dd.MM.yyyy · HH:mm", L.Culture), "As of " + r.Time.ToString("dd MMM yyyy · HH:mm", L.Culture)) +
@@ -78,9 +92,6 @@ public partial class MainViewModel
                              (current && otherLang ? L.T(" · in einer anderen Sprache gelesen, „Neu auslesen“ übersetzt die Werte", " · read in another language, “Read again” translates the values") : "");
             LowLevelStatusIsError = !current;
         }
-        OnPropertyChanged(nameof(HasLowLevel));
-        OnPropertyChanged(nameof(LowLevelButtonText));
-        RefreshSystemShown();
     }
 
     [RelayCommand]
@@ -128,6 +139,7 @@ public partial class MainViewModel
             _lowLevel = rep;
             LowLevelStore.Save(rep);
             ApplyLowLevel();
+            ShowLowLevelTime();
             if (rep.Error == "nopawnio")
                 LowLevelStatus += L.T(" · ohne PawnIO nur der Laufwerkszustand", " · without PawnIO only drive health");
             else if (rep.Error is { } partial && partial != "intel")

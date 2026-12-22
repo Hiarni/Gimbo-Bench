@@ -72,7 +72,8 @@ public static class SystemDetails
         return list;
     }
 
-    public static List<InfoGroup> Read(Machine m)
+    /// <param name="previous">letzter Stand: was sich diesmal nicht vollständig lesen ließ (WMI antwortet nicht rechtzeitig), bleibt daraus stehen</param>
+    public static List<InfoGroup> Read(Machine m, IReadOnlyList<InfoGroup>? previous = null)
     {
         var list = new List<InfoGroup>
         {
@@ -92,16 +93,24 @@ public static class SystemDetails
         }
         catch
         {
-            // ohne Bildschirmangaben weiter
+            // ohne neue Bildschirmangaben weiter
+            list.InsertRange(3, previous?.Where(g => g.Key.StartsWith("display", StringComparison.Ordinal)) ?? []);
         }
-        list.RemoveAll(g => g.Rows.Count == 0);
-        return list;
+        return KeepComplete(list, previous);
+    }
+
+    internal static List<InfoGroup> KeepComplete(List<InfoGroup> fresh, IReadOnlyList<InfoGroup>? previous)
+    {
+        for (int i = 0; i < fresh.Count; i++)
+            if (fresh[i].Incomplete && previous?.FirstOrDefault(p => p.Key == fresh[i].Key) is { } old) fresh[i] = old;
+        fresh.RemoveAll(g => g.Rows.Count == 0);
+        return fresh;
     }
 
     private static InfoGroup Safe(string key, string de, string en, string headline, Action<InfoGroup> fill)
     {
         var g = new InfoGroup { Key = key, De = de, En = en, Headline = headline };
-        try { fill(g); } catch { }
+        try { fill(g); } catch { g.Incomplete = true; }
         return g;
     }
 
@@ -391,15 +400,8 @@ public static class SystemDetails
         if (GetFirmwareType(out var fw)) g.Add("Startmodus", "Boot mode", fw == 2 ? "UEFI" : fw == 1 ? "Legacy (BIOS)" : null, true);
         if (Registry.GetValue(@"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\SecureBoot\State", "UEFISecureBootEnabled", null) is int sb)
             g.Add("Secure Boot", "Secure Boot", sb == 1 ? L.T("an", "on") : L.T("aus", "off"), true);
-        try
-        {
-            foreach (var o in Machine.Query("SELECT SpecVersion, IsEnabled_InitialValue FROM Win32_Tpm", @"root\cimv2\Security\MicrosoftTpm"))
-                g.Add("TPM", "TPM", Str(o["SpecVersion"]).Split(',').FirstOrDefault() is { Length: > 0 } v ? "TPM " + v.Trim() : L.T("vorhanden", "present"), true);
-        }
-        catch
-        {
-            // nur mit Administratorrechten lesbar
-        }
+        // nicht über WMI (Win32_Tpm): das wartet ohne Administratorrechte jedes Mal 5 s und scheitert dann
+        if (Tbsi_GetDeviceInfo(16, out var tpm) == 0) g.Add("TPM", "TPM", tpm.Version switch { 1 => "TPM 1.2", 2 => "TPM 2.0", _ => L.T("vorhanden", "present") }, true);
     }
 
     private static void Disks(InfoGroup g)
@@ -450,7 +452,9 @@ public static class SystemDetails
         catch
         {
             // ohne Angaben zu den Datenträgern weiter, die Partitionen kommen trotzdem
+            g.Incomplete = true;
         }
+        if (rows.Count > 0) g.Headline = L.T($"{rows.Count} Datenträger", $"{rows.Count} drives"); // auch seit dem Start angesteckte
         foreach (var (k, t) in rows.OrderBy(r => r.Key, StringComparer.Ordinal))
         {
             string nameDe = k[0] == '~' ? $"Datenträger {int.Parse(k[1..])}" : k, nameEn = k[0] == '~' ? $"Disk {int.Parse(k[1..])}" : k;
@@ -597,6 +601,16 @@ public static class SystemDetails
         public byte AcLineStatus, BatteryFlag, BatteryLifePercent, SystemStatusFlag;
         public int BatteryLifeTime, BatteryFullLifeTime;
     }
+
+    /// <summary>TPM_DEVICE_INFO: vier Felder zu 32 Bit.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    private readonly struct TpmInfo
+    {
+        public readonly uint StructVersion, Version, Interface, Revision;
+    }
+
+    [DllImport("tbs.dll")]
+    private static extern uint Tbsi_GetDeviceInfo(uint size, out TpmInfo info);
 
     [DllImport("kernel32.dll")]
     private static extern bool GetFirmwareType(out int type);

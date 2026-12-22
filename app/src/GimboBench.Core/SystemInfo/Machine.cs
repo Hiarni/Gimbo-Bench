@@ -37,6 +37,9 @@ public sealed class InfoGroup
     /// <summary>Hinweis unter der Überschrift (z. B. woher die Werte kommen).</summary>
     public string Note { get; set; } = "";
 
+    /// <summary>Beim Lesen scheiterte eine Abfrage, Zeilen können fehlen.</summary>
+    internal bool Incomplete { get; set; }
+
     /// <summary>Nur Zwischenüberschrift eines Bereichs auf der Systemseite (ohne Zeilen).</summary>
     public bool IsHeading { get; init; }
 
@@ -308,7 +311,9 @@ public sealed class Machine
     public List<InfoGroup> RefreshGroups()
     {
         if (_demo) return BasicGroups();
-        var fresh = SystemDetails.Read(this);
+        List<InfoGroup>? previous;
+        lock (GroupsGate) previous = _groups;
+        var fresh = SystemDetails.Read(this, previous);
         lock (GroupsGate) _groups = fresh;
         return fresh;
     }

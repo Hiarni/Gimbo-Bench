@@ -534,6 +534,35 @@ public class FixTests
         }
     }
 
+    [Fact]
+    public void FailedReadKeepsTheLastCompleteGroup()
+    {
+        static InfoGroup G(string key, string value, bool incomplete = false)
+        {
+            var g = new InfoGroup { Key = key, Incomplete = incomplete };
+            if (value.Length > 0) g.Rows.Add(new InfoRow("Name", "Name", value));
+            return g;
+        }
+        List<InfoGroup> before = [G("cpu", "alt"), G("disk", "alt"), G("battery", "alt")];
+        // Prozessor nur halb gelesen, Laufwerke neu, Akku wirklich weg
+        var now = SystemDetails.KeepComplete([G("cpu", "halb", true), G("disk", "neu"), G("battery", "")], before);
+        Assert.Equal(["cpu=alt", "disk=neu"], now.Select(g => g.Key + "=" + g.Rows[0].Value));
+        // ohne früheren Stand bleibt das Halbe
+        Assert.Equal("halb", Assert.Single(SystemDetails.KeepComplete([G("cpu", "halb", true)], null)).Rows[0].Value);
+    }
+
+    [Fact]
+    public void TimingsGoIntoFreshlyReadGroupsOnlyOnce()
+    {
+        var rep = LowLevelStore.Demo();
+        var ram = new InfoGroup { Key = "ram" };
+        ram.Rows.Add(new InfoRow("Speichertakt", "Memory speed", "6000 MT/s"));
+        for (int i = 0; i < 2; i++) LowLevelStore.MergeIntoRam([ram], rep);
+        Assert.Single(ram.Rows, r => r.De == "Timings (eingestellt)");
+        Assert.Single(ram.Rows, r => r.De == "Infinity Fabric (FCLK)");
+        Assert.Equal(3, ram.Rows.Count);
+    }
+
     /// <summary>Liefert eine feste Datei, wie GitHub das Update-Paket.</summary>
     private sealed class WholeFile(byte[] data) : HttpMessageHandler
     {

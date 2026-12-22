@@ -8,8 +8,22 @@ public partial class MainViewModel
 {
     private CancellationTokenSource? _systemLive;
     private string _systemShape = "";
+    private Task<List<InfoGroup>>? _systemRead;
+    private bool _windowShown;
 
-    /// <summary>Systemseite alle n Sekunden neu lesen, 0 = aus; nur solange die Seite offen ist.</summary>
+    /// <summary>Fenster sichtbar und nicht minimiert (setzt das Fenster).</summary>
+    public bool WindowShown
+    {
+        get => _windowShown;
+        set
+        {
+            if (_windowShown == value) return;
+            _windowShown = value;
+            RestartSystemLive();
+        }
+    }
+
+    /// <summary>Systemseite alle n Sekunden neu lesen, 0 = aus; nur solange die Seite zu sehen ist.</summary>
     public int SystemLiveSeconds
     {
         get => Settings.SystemLiveSeconds;
@@ -32,7 +46,7 @@ public partial class MainViewModel
     {
         _systemLive?.Cancel();
         _systemLive = null;
-        if (Page != "system" || SystemLiveSeconds <= 0 || SystemGroups.Count == 0)
+        if (!WindowShown || Page != "system" || SystemLiveSeconds <= 0 || SystemGroups.Count == 0)
         {
             SystemLiveText = "";
             return;
@@ -55,8 +69,9 @@ public partial class MainViewModel
             var started = DateTime.Now;
             SystemLiveText = L.T("wird gelesen …", "reading …");
             List<InfoGroup> fresh;
-            try { fresh = await Task.Run(Machine.Current.RefreshGroups, ct); }
-            catch (OperationCanceledException) { return; }
+            // ein begonnener Durchgang lässt sich nicht abbrechen: nach Seitenwechsel oder neuem Abstand auf ihn warten statt einen zweiten daneben zu starten
+            if (_systemRead is not { IsCompleted: false }) _systemRead = Task.Run(Machine.Current.RefreshGroups);
+            try { fresh = await _systemRead; }
             catch { SystemLiveText = L.T("Lesen fehlgeschlagen", "Reading failed"); continue; }
             if (ct.IsCancellationRequested) return;
             ApplySystemGroups(fresh);
