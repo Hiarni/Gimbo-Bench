@@ -159,6 +159,11 @@ public class SensorTests
     [Fact]
     public void HelperTaskRunsAsSystemAndNamesTheUser()
     {
+        Assert.True(SensorSetup.Older("2.0.0-beta.1", "2.0.0"));  // Helfer aus der Beta: nach dem fertigen Release auffrischen
+        Assert.False(SensorSetup.Older("2.0.0", "2.0.0-beta.1")); // eine Beta stuft die fertige Kopie nicht zurück
+        Assert.True(SensorSetup.Older("1.9.7", "1.9.8"));
+        Assert.False(SensorSetup.Older("1.9.8", "1.9.8"));
+        Assert.False(SensorSetup.Older(null, "1.9.8"));
         var xml = System.Xml.Linq.XDocument.Parse(SensorSetup.TaskXml(@"C:\Program Files\Gimbo Bench\Sensoren\x.exe", "S-1-5-21-1-2-3-1001"));
         System.Xml.Linq.XNamespace ns = "http://schemas.microsoft.com/windows/2004/02/mit/task";
         // als SYSTEM: Umgebungsvariablen aus dem Benutzerkonto dürfen den Helfer mit Adminrechten nicht erreichen

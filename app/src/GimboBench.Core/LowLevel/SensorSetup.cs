@@ -35,7 +35,12 @@ public static class SensorSetup
     /// <summary>Auffrischen nötig: Kopie älter als diese App oder Aufgabe noch im Benutzerkonto. Eine neuere Kopie (aus einem
     /// anderen Konto mit neuerer App) gilt nicht als veraltet, sonst stufte das Auffrischen sie zurück.</summary>
     public static bool Outdated(string appVersion) =>
-        OwnTaskIsOld || (Util.AppUpdate.ParseVersion(InstalledVersion()) is { } have && Util.AppUpdate.ParseVersion(appVersion) is { } mine && have < mine);
+        OwnTaskIsOld || Older(InstalledVersion(), appVersion);
+
+    /// <summary>Ist Version a älter als b? Mit Vorabstufe wie beim Update: 2.0.0-beta ist älter als 2.0.0.</summary>
+    internal static bool Older(string? a, string? b) =>
+        Util.AppUpdate.ParseVersion(a) is { } va && Util.AppUpdate.ParseVersion(b) is { } vb
+        && Util.AppUpdate.IsNewer(vb, Util.AppUpdate.ParseStage(b), va, Util.AppUpdate.ParseStage(a));
 
     /// <summary>Version der eingerichteten Kopie (z. B. „1.2.2“), sonst null.</summary>
     public static string? InstalledVersion()
@@ -52,7 +57,7 @@ public static class SensorSetup
         // landet im SDDL der Aufgabe: nur eine gültige SID
         userSid = new System.Security.Principal.SecurityIdentifier(userSid).Value;
         // eine neuere Kopie (andere App eines anderen Kontos) bleibt; nur die Aufgabe dieses Kontos zeigt auf sie
-        if (Util.AppUpdate.ParseVersion(InstalledVersion()) is { } have && Util.AppUpdate.ParseVersion(version) is { } mine && have > mine
+        if (Older(version, InstalledVersion())
             && new[] { "Gimbo Bench Sensoren.exe", "GimboBench.exe" }.Select(n => Path.Combine(Folder, n)).FirstOrDefault(File.Exists) is { } newer)
         {
             CreateTask(newer, userSid, userName);
