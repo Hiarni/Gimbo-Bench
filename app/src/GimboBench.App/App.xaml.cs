@@ -276,7 +276,7 @@ public partial class App : Application
     private async Task CheckUpdateIfDueAsync()
     {
         var since = DateTime.Now - _settings.LastUpdateCheck; // negativ: die Uhr stand bei der letzten Suche in der Zukunft, dann jetzt suchen
-        if (_vm is { IsBusy: false } && _settings.Updates != UpdateMode.Manual && (since > TimeSpan.FromHours(6) || since < TimeSpan.Zero))
+        if (_vm is { CanStart: true } && _settings.Updates != UpdateMode.Manual && (since > TimeSpan.FromHours(6) || since < TimeSpan.Zero))
             await CheckUpdateAsync(false);
     }
 
@@ -339,10 +339,10 @@ public partial class App : Application
     /// <summary>Ganz beenden; fragt, wenn noch ein Test läuft.</summary>
     public void Quit()
     {
-        if (_vm is { IsBusy: true })
+        if (_vm is { IsBusy: true } or { WorldInstalling: true })
         {
             ShowMainWindow();
-            if (!Dialog.Ask(L.T("Ein Test läuft noch. Abbrechen und beenden?", "A test is still running. Cancel it and exit?"))) return;
+            if (!Dialog.Ask(L.T("Ein Test oder Download läuft noch. Abbrechen und beenden?", "A test or download is still running. Cancel it and exit?"))) return;
         }
         ExitApp();
     }
@@ -356,6 +356,8 @@ public partial class App : Application
             _window.ReallyClose = true;
             if (_window.IsVisible) _window.Close();
         }
+        // bei verstecktem Fenster läuft OnClosing nicht: den Download hier sauber anhalten, damit der Stand gesichert ist
+        _vm?.StopWorldInstall();
         _vm?.Dispose();
         _tray?.Dispose();
         _single?.Dispose();
@@ -364,7 +366,8 @@ public partial class App : Application
 
     private async Task CheckUpdateAsync(bool manual)
     {
-        if (_vm == null || _vm.Demo) return;
+        // während ein Update lädt, brächte eine neue Suche die Anzeige durcheinander („verfügbar“ und „Lade …“ abwechselnd)
+        if (_vm == null || _vm.Demo || _installing) return;
         if (manual) _vm.UpdateStatus = L.T("Suche nach Updates …", "Checking for updates …");
         try
         {
@@ -386,7 +389,7 @@ public partial class App : Application
             _vm.UpdateNotesTitle = L.T($"Neuerungen in {_release.VersionText}", $"What's new in {_release.VersionText}");
             _vm.UpdatePoints = _release.Points ?? [];
             bool skipped = AppUpdate.SameRelease(_settings.SkippedUpdate, _release);
-            if (_settings.Updates == UpdateMode.Automatic && !manual && !_vm.IsBusy && !skipped && AppUpdate.CanWrite(ExePath))
+            if (_settings.Updates == UpdateMode.Automatic && !manual && _vm.CanStart && !skipped && AppUpdate.CanWrite(ExePath))
             {
                 await InstallUpdateAsync();
                 // gescheitert: sagen, warum, statt still auf der alten Version zu bleiben (verschoben wegen eines Tests ist kein Fehler)
@@ -415,9 +418,10 @@ public partial class App : Application
     {
         if (_vm == null || _installing || _exiting) return;
         _installFailed = false;
-        if (_vm.IsBusy)
+        // auch nicht während Wildwerk lädt oder entpackt: der Neustart bräche das still ab
+        if (!_vm.CanStart)
         {
-            _vm.UpdateStatus = L.T("Bitte erst den laufenden Test beenden.", "Please finish the running test first.");
+            _vm.UpdateStatus = L.T("Bitte erst den laufenden Test oder Download beenden.", "Please finish the running test or download first.");
             return;
         }
         if (_release == null) await CheckUpdateAsync(true);
@@ -440,9 +444,9 @@ public partial class App : Application
             using var http = AppUpdate.CreateClient();
             var progress = new Progress<double>(p => _vm.UpdateStatus = L.T($"Lade Version {release.VersionText} … {p:P0}", $"Downloading version {release.VersionText} … {p:P0}"));
             var newExe = await AppUpdate.PrepareAsync(http, release, exe, progress);
-            if (_vm.IsBusy || _exiting)
+            if (!_vm.CanStart || _exiting)
             {
-                // während des Ladens wurde ein Test gestartet: später noch einmal, sonst stünde hier „Lade … 100 %“
+                // während des Ladens wurde ein Test oder Download gestartet: später noch einmal, sonst stünde hier „Lade … 100 %“
                 try { File.Delete(newExe); } catch { }
                 _vm.UpdateAvailable = true;
                 _vm.UpdateStatus = L.T($"Neue Version {release.VersionText} verfügbar.", $"New version {release.VersionText} available.");

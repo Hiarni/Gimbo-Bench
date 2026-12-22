@@ -141,8 +141,8 @@ public sealed class Tray : IDisposable
         {
             _open();
             _vm.RunAllCommand.Execute(null);
-        }, !busy));
-        menu.Items.Add(Item(L.T("Stabilitätstest …", "Stability test …"), SymbolRegular.Temperature24, () => _openPage("stress"), !busy));
+        }, _vm.CanStart));
+        menu.Items.Add(Item(L.T("Stabilitätstest …", "Stability test …"), SymbolRegular.Temperature24, () => _openPage("stress"), _vm.CanStart));
         if (busy)
         {
             var cancel = Item(L.T("Laufenden Test abbrechen", "Cancel running test"), SymbolRegular.Dismiss24, () => _vm.CancelCommand.Execute(null));

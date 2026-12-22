@@ -169,7 +169,7 @@
                     </c:SettingCard>
                     <c:SettingCard Icon="Info24" Header="{Binding VersionText}" Description="{Binding UpdateStatus}">
                         <StackPanel Orientation="Horizontal">
-                            <Button Command="{Binding InstallUpdateCommand}" Content="{local:T 'Jetzt aktualisieren', 'Update now'}" Style="{StaticResource GoButton}" Height="34" Visibility="{Binding UpdateAvailable, Converter={StaticResource Vis}}" />
+                            <Button Command="{Binding InstallUpdateCommand}" IsEnabled="{Binding CanStart}" Content="{local:T 'Jetzt aktualisieren', 'Update now'}" Style="{StaticResource GoButton}" Height="34" Visibility="{Binding UpdateAvailable, Converter={StaticResource Vis}}" />
                             <Button Margin="8,0,0,0" Command="{Binding CheckUpdateCommand}" Content="{local:T 'Jetzt suchen', 'Check now'}" Style="{StaticResource Ghost}" />
                         </StackPanel>
                     </c:SettingCard>
