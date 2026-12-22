@@ -69,4 +69,18 @@ public class OnlineQueueTests
         Assert.Equal(new HashSet<string> { A, B, C }, known);
         Assert.Equal(new HashSet<string> { A, B }, github);
     }
+
+    [Fact]
+    public void TimesFromAClockRunningAheadExpire()
+    {
+        var now = new DateTime(2026, 12, 22, 12, 0, 0, DateTimeKind.Utc);
+        var ahead = OnlineQueue.Entry("a", now.AddYears(1));
+        // Uhr beim Teilen ein Jahr vor, inzwischen richtig gestellt: nicht ein Jahr lang „wird geprüft“
+        Assert.False(OnlineQueue.SentWithin([ahead], "a", OnlineQueue.PendingFor, now));
+        Assert.True(OnlineQueue.PendingDone(ahead, [], now));
+        // ein paar Minuten Abweichung bleiben gültig
+        var soon = OnlineQueue.Entry("a", now.AddMinutes(5));
+        Assert.True(OnlineQueue.SentWithin([soon], "a", OnlineQueue.PendingFor, now));
+        Assert.False(OnlineQueue.PendingDone(soon, [], now));
+    }
 }

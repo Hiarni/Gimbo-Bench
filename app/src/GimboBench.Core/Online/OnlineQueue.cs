@@ -29,8 +29,11 @@ public static class OnlineQueue
                                           DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var t) ? t : null;
     }
 
+    /// <summary>Zeitpunkte so weit in der Zukunft stammen von einer vorgehenden Uhr: sie gelten als abgelaufen, sonst hinge „wird geprüft“ bis dahin.</summary>
+    private static readonly TimeSpan Skew = TimeSpan.FromDays(1);
+
     public static bool SentWithin(IEnumerable<string> pending, string id, TimeSpan span, DateTime utcNow) =>
-        pending.Any(p => Id(p).Equals(id, StringComparison.OrdinalIgnoreCase) && Time(p) is { } t && utcNow - t < span);
+        pending.Any(p => Id(p).Equals(id, StringComparison.OrdinalIgnoreCase) && Time(p) is { } t && utcNow - t < span && t - utcNow < Skew);
 
     /// <summary>Herausnehmen gescheitert? Nur eine Liste, die deutlich nach dem Herausnehmen erneuert wurde, darf das entscheiden.</summary>
     public static bool GoneFailed(string entry, ISet<string> listed, DateTime listUpdatedUtc) =>
@@ -38,7 +41,7 @@ public static class OnlineQueue
 
     /// <summary>Aufgenommen (geteilt) oder seit <see cref="PendingKeep"/> nie aufgenommen: fällt aus der Warteliste.</summary>
     public static bool PendingDone(string entry, IEnumerable<string> shared, DateTime utcNow) =>
-        shared.Contains(Id(entry), StringComparer.OrdinalIgnoreCase) || Time(entry) is not { } t || utcNow - t >= PendingKeep;
+        shared.Contains(Id(entry), StringComparer.OrdinalIgnoreCase) || Time(entry) is not { } t || utcNow - t >= PendingKeep || t - utcNow >= Skew;
 
     /// <summary>
     /// Nach dem Laden der Online-Liste: welche eigenen Läufe geteilt sind, welche je geteilt waren (Schutz beim Löschen) und welche über GitHub kamen.
