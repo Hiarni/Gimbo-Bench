@@ -50,7 +50,7 @@ public partial class MainViewModel
         HelperStatus = !HelperInstalled ? ""
             : HelperConnected ? L.T("Freigegeben · Sensor-Helfer läuft", "Enabled · sensor helper running")
             : L.T("Freigegeben · Sensor-Helfer startet bei Bedarf", "Enabled · sensor helper starts when needed");
-        if (SensorSetup.OwnTaskIsOld)
+        if (SensorSetup.OwnTaskIsOld || SensorSetup.OwnTaskIsUnprotected)
             HelperStatus += L.T(" · bitte einmal auffrischen: schließt eine Sicherheitslücke der älteren Einrichtung",
                                 " · please refresh once: closes a security gap of the older setup");
         else if (HelperOutdated) HelperStatus += L.T($" · von Version {SensorSetup.InstalledVersion()}, einmal auffrischen für die neuesten Werte",

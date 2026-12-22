@@ -28,20 +28,25 @@ public static class SensorSetup
     /// Solche Aufgaben übernehmen die Umgebungsvariablen des Kontos und gehören aufgefrischt.</summary>
     public static bool OwnTaskIsOld { get; private set; }
 
+    /// <summary>Startet die eigene Aufgabe den Helfer noch ohne den geschützten Entpackordner (bis 2.1.0)? Je Konto: ein anderes Konto kann die
+    /// gemeinsame Kopie schon erneuert haben, die Version allein sagt es also nicht. Gesetzt von <see cref="IsInstalled"/>.</summary>
+    public static bool OwnTaskIsUnprotected { get; private set; }
+
     /// <summary>Eingerichtet? (Aufgabe vorhanden und Kopie da.) Fragt die Aufgabenplanung ab, daher nicht im UI-Thread aufrufen.</summary>
     public static bool IsInstalled()
     {
-        OwnTaskIsOld = false;
+        OwnTaskIsOld = OwnTaskIsUnprotected = false;
         if (!File.Exists(Marker)) return false;
         var (rc, xml) = Output("schtasks.exe", ["/query", "/tn", TaskName(Environment.UserName), "/xml"]);
         OwnTaskIsOld = rc == 0 && !xml.Contains("<UserId>S-1-5-18</UserId>", StringComparison.Ordinal);
+        OwnTaskIsUnprotected = rc == 0 && !xml.Contains(ExtractVar, StringComparison.Ordinal);
         return rc == 0;
     }
 
-    /// <summary>Auffrischen nötig: Kopie älter als diese App oder Aufgabe noch im Benutzerkonto. Eine neuere Kopie (aus einem
+    /// <summary>Auffrischen nötig: Kopie älter als diese App oder Aufgabe aus einer älteren Einrichtung. Eine neuere Kopie (aus einem
     /// anderen Konto mit neuerer App) gilt nicht als veraltet, sonst stufte das Auffrischen sie zurück.</summary>
     public static bool Outdated(string appVersion) =>
-        OwnTaskIsOld || Older(InstalledVersion(), appVersion);
+        OwnTaskIsOld || OwnTaskIsUnprotected || Older(InstalledVersion(), appVersion);
 
     /// <summary>Ist Version a älter als b? Mit Vorabstufe wie beim Update: 2.0.0-beta ist älter als 2.0.0.</summary>
     internal static bool Older(string? a, string? b) =>
