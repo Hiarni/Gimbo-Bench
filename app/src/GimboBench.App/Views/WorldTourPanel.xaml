@@ -141,7 +141,7 @@
                     <Border Style="{StaticResource Chip}" Background="#22000000"><TextBlock Style="{StaticResource Caps}" Foreground="{StaticResource Text1}" Text="Lumen" /></Border>
                     <Border Style="{StaticResource Chip}" Background="#22000000"><TextBlock Style="{StaticResource Caps}" Foreground="{StaticResource Text1}" Text="Nanite" /></Border>
                     <Border Style="{StaticResource Chip}" Background="#22000000"><TextBlock Style="{StaticResource Caps}" Foreground="{StaticResource Text1}" Text="{local:T 'Raytracing', 'Ray tracing'}" /></Border>
-                    <Border Style="{StaticResource Chip}" Background="#22000000"><TextBlock Style="{StaticResource Caps}" Foreground="{StaticResource Text1}" Text="DLSS · FSR · XeSS" /></Border>
+                    <Border Style="{StaticResource Chip}" Background="#22000000"><TextBlock Style="{StaticResource Caps}" Foreground="{StaticResource Text1}" Text="Niagara · Chaos" /></Border>
                 </WrapPanel>
                 <ItemsControl x:Name="ChapterList" Margin="0,12,0,0" DockPanel.Dock="Top" ItemsSource="{Binding TourChapters}" Focusable="False" Visibility="Collapsed">
                     <ItemsControl.ItemsPanel>
@@ -160,10 +160,17 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
                 <DockPanel Margin="0,14,0,0" VerticalAlignment="Bottom">
-                    <Button Height="40" IsEnabled="False" Style="{StaticResource Ghost}">
+                    <Button Height="40" IsEnabled="False" Style="{StaticResource Ghost}" Visibility="{Binding HasPlannedWorlds, Converter={StaticResource Vis}}">
                         <StackPanel Orientation="Horizontal">
                             <ui:SymbolIcon Margin="0,0,8,0" FontSize="15" Symbol="Clock24" />
                             <TextBlock Text="{local:T 'Bald verfügbar', 'Coming soon'}" />
+                        </StackPanel>
+                    </Button>
+                    <Button Height="40" Style="{StaticResource GoButton}" Command="{Binding RunWorldCommand}" CommandParameter="{Binding TourWorld}" IsEnabled="{Binding CanStart}"
+                            Visibility="{Binding HasTourWorld, Converter={StaticResource Vis}}">
+                        <StackPanel Orientation="Horizontal">
+                            <ui:SymbolIcon Margin="0,0,8,0" FontSize="15" Symbol="Play24" Filled="True" />
+                            <TextBlock Text="{local:T 'Weltenreise starten', 'Start world tour'}" />
                         </StackPanel>
                     </Button>
                     <TextBlock Margin="16,0,0,0" VerticalAlignment="Center" Style="{StaticResource Muted}" Foreground="{StaticResource Text3}" TextWrapping="Wrap" TextTrimming="None">
@@ -198,7 +205,8 @@
                 <ui:SymbolIcon Margin="0,0,12,0" VerticalAlignment="Top" FontSize="18" Foreground="#C4B5FD" Symbol="Sparkle24" />
                 <TextBlock Style="{StaticResource Muted}" Foreground="{StaticResource Text2}" TextWrapping="Wrap" TextTrimming="None" LineHeight="19">
                     <Run FontWeight="SemiBold" Foreground="{StaticResource Text1}" Text="{local:T 'Das ist erst der Anfang.', 'This is only the beginning.'}" />
-                    <Run Text="{local:T 'Später können weitere Welten, ein kurzer Schnelltest oder ganz andere 3D-Tests dazukommen. Bis die Welten fertig sind, misst „Grafik testen“ die reine Rechenleistung deiner Karte, siehe unten.', 'More worlds, a short quick test or entirely different 3D tests may follow later. Until the worlds are ready, “Test graphics” measures the raw compute power of your card, see below.'}" />
+                    <Run Text="{local:T 'Später können weitere Welten, ein kurzer Schnelltest oder ganz andere 3D-Tests dazukommen.', 'More worlds, a short quick test or entirely different 3D tests may follow later.'}" />
+                    <Run Text="{Binding TourOutlook, Mode=OneWay}" />
                 </TextBlock>
             </DockPanel>
         </Border>

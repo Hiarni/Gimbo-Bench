@@ -1,6 +1,7 @@
 using GimboBench.Core.Bench;
 using GimboBench.Core.Bench.Cpu;
 using GimboBench.Core.Bench.Disk;
+using GimboBench.Core.Bench.Worlds;
 using GimboBench.Core.Online;
 using GimboBench.Core.SystemInfo;
 using GimboBench.App.ViewModels;
@@ -251,24 +252,21 @@ internal static class DemoData
         return t;
     }
 
-    /// <summary>Beispiel einer Weltenreise auf dem Demo-PC (RTX 4080 SUPER, 1440p, Ultra, Raytracing an): Bildzeiten je Welt mit Einbrüchen und einzelnen Rucklern an festen Stellen.</summary>
+    /// <summary>Beispiel einer Weltenreise auf dem Demo-PC (RTX 4080 SUPER, 1440p, Ultra, Raytracing an): Bildzeiten je Zone mit Einbrüchen und einzelnen Rucklern an festen Stellen.</summary>
     public static ViewModels.TourResult Tour(IEnumerable<ViewModels.WorldCard> chapters)
     {
-        // je Welt: Referenz-FPS, Grund-FPS, Szenen, Einbrüche (Mitte s, Breite s, Anteil), Ruckler (s, ms)
-        var plan = new Dictionary<string, (double Ref, double Fps, (double, string, string)[] Scenes, (double, double, double)[] Dips, (double, double)[] Hitches)>
+        // je Zone: Referenz-FPS, Grund-FPS, Einbrüche (Mitte s, Breite s, Anteil), Ruckler (s, ms); die Szenen kommen aus der Zone
+        var plan = new Dictionary<string, (double Ref, double Fps, (double, double, double)[] Dips, (double, double)[] Hitches)>
         {
-            ["bergwald"] = (55, 82, [(0, "Bergbach", "Mountain stream"), (20, "Tiefer Wald", "Deep forest"), (40, "Lichtung", "Clearing")],
-                [(24, 5, 0.12), (36, 3.5, 0.30), (53, 4, 0.22)], [(13.4, 44), (52.8, 41)]),
-            ["halle"] = (60, 88, [(0, "Gießbahn", "Casting line"), (18, "Absturz", "Ladle drop"), (26, "Kurzschluss", "Short circuit"), (32, "Explosion", "Explosion"), (45, "Glasdach", "Glass roof")],
-                [(33, 5, 0.34), (47, 3, 0.15)], [(32.3, 47), (45.6, 38)]),
-            ["fell"] = (40, 61, [(0, "Dünen", "Dunes"), (14, "Gegenlicht", "Backlight"), (27, "Windwellen", "Wind waves")],
-                [(18, 4, 0.20), (31, 4, 0.32)], [(27.2, 52)]),
+            ["bergwald"] = (55, 82, [(24, 5, 0.12), (36, 3.5, 0.30), (53, 4, 0.22)], [(13.4, 44), (52.8, 41)]),
+            ["halle"] = (60, 88, [(33, 5, 0.34), (47, 3, 0.15)], [(32.3, 47), (45.6, 38)]),
+            ["fell"] = (40, 61, [(18, 4, 0.20), (31, 4, 0.32)], [(27.2, 52)]),
         };
         var inputs = new List<ViewModels.TourInput>();
         int seed = 7;
         foreach (var c in chapters)
         {
-            var p = plan[c.Info.Id];
+            if (!plan.TryGetValue(c.Info.Id, out var p)) continue;
             var rnd = new Random(seed++);
             var ms = new List<double>();
             double t = 0;
@@ -289,8 +287,8 @@ internal static class DemoData
                 ms.Add(frame);
                 t += frame / 1000;
             }
-            inputs.Add(new ViewModels.TourInput(c, p.Ref, [.. ms], [.. p.Scenes.Select(x => (x.Item1, L.T(x.Item2, x.Item3)))]));
+            inputs.Add(new ViewModels.TourInput(c, Scoring.PointsFor(p.Ref, WorldRunResult.AvgFpsOf(ms)), [.. ms], [.. c.Info.Scenes.Select(x => (x.T, L.T(x.De, x.En)))]));
         }
-        return ViewModels.TourMath.Build(inputs, L.T("2560 × 1440 · Ultra · Raytracing an · nativ", "2560 × 1440 · Ultra · ray tracing on · native"), new DateTime(2026, 12, 8, 20, 14, 0), true);
+        return ViewModels.TourMath.Build(inputs, L.T("Referenzeinstellung · 2560 × 1440 · Ultra · nativ · Raytracing an", "Reference settings · 2560 × 1440 · Ultra · native · ray tracing on"), new DateTime(2026, 12, 8, 20, 14, 0), true);
     }
 }

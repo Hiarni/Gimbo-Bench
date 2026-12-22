@@ -93,7 +93,7 @@ Processor · Graphics · Memory · Drive · Points for every test · Comparison 
 </tr>
 <tr>
 <td width="50%"><img src="docs/screenshots/en/tray-card.png" alt="Notification area"><br><sub><b>Notification area · live card</b></sub></td>
-<td width="50%"><img src="docs/screenshots/en/gpu-tour.png" alt="World tour"><br><sub><b>World tour · result per world (example)</b></sub></td>
+<td width="50%"><img src="docs/screenshots/en/gpu-tour.png" alt="Wildwerk"><br><sub><b>Wildwerk · result per zone (example)</b></sub></td>
 </tr>
 <tr>
 <td width="50%"><img src="docs/screenshots/en/system-smart.png" alt="Drive health"><br><sub><b>Drive health (SMART)</b></sub></td>

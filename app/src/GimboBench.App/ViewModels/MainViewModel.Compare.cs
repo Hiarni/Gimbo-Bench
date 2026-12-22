@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Media;
+using GimboBench.Core.Bench.Worlds;
 using System.Windows.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -156,7 +157,9 @@ public sealed partial class MainViewModel
         {
             double refValue;
             if (Scoring.Reference.TryGetValue(t.Id, out var r)) refValue = r;
-            else if (Worlds.FirstOrDefault(w => w.Info.TestId == t.Id) is { } w) refValue = w.Info.ReferenceFps;
+            // eine Reise hat keinen eigenen Bezug in Bildern/s (ihre Punkte sind das Mittel der Zonen), nur ihre Zonen
+            else if (Worlds.FirstOrDefault(w => w.Info.TestId == t.Id && !w.IsTour) is { } w) refValue = w.Info.ReferenceFps;
+            else if (Worlds.SelectMany(w => w.Info.Chapters.Select(c => (Id: WorldRunner.PartId(w.Info, c), c.ReferenceFps))).FirstOrDefault(c => c.Id == t.Id) is { Id: not null } c) refValue = c.ReferenceFps;
             else continue;
             var main = t.Metrics.FirstOrDefault();
             var rt = new TestResult { Id = t.Id, Category = t.Category, De = t.De, En = t.En, Score = Scoring.Base };

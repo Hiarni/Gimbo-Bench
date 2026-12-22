@@ -135,6 +135,7 @@ public sealed partial class MainViewModel
             else if (last == null && w.Fps > 0 && !IsBusy && !stored.Any(s => s.Id == w.Info.TestId)) w.Apply(new TestResult());
         }
         _stored = stored;
+        LoadTour();
     }
 
     private HashSet<(string Id, double Score)> _stored = [];
@@ -359,8 +360,8 @@ public sealed partial class MainViewModel
     public ObservableCollection<Choice> GpuChoices { get; } = [];
     private List<GpuAdapter> _adapters = [];
 
-    /// <summary>Noch keine Welt installiert: die Weltenreise steht als „in Entwicklung“ im Banner.</summary>
-    public bool HasPlannedWorlds => Worlds.Count == 0;
+    /// <summary>Die Weltenreise ist noch nicht installiert: sie steht als „in Entwicklung“ im Banner.</summary>
+    public bool HasPlannedWorlds => !HasTourWorld;
 
     private void LoadGpuAdapters()
     {
@@ -428,7 +429,7 @@ public sealed partial class MainViewModel
         Worlds.Clear();
         foreach (var w in WorldCatalog.Load()) Worlds.Add(new WorldCard(w));
         OnPropertyChanged(nameof(HasPlannedWorlds));
-        LoadTour();
+        LoadTourChapters();
         RefreshPrevious();
     }
 
@@ -447,11 +448,11 @@ public sealed partial class MainViewModel
         }
     }
 
-    public bool IsReferencePreset => Settings.GpuWidth == 2560 && Settings.GpuHeight == 1440 && Settings.GpuQuality == GpuQuality.Ultra && Settings.GpuScaling == 100
-                                     && Settings.GpuRayTracing && Settings.GpuUpscaler == 0;
+    /// <summary>Dieselbe Regel wie bei der Punktevergabe (WorldRunner.IsReference), nicht ein zweites Mal nachgebaut.</summary>
+    public bool IsReferencePreset => WorldRunner.IsReference(WorldOptions(false));
 
     public string PresetHint => IsReferencePreset
-        ? L.T("Referenzeinstellung: Ergebnisse geben Punkte und sind mit anderen PCs vergleichbar.", "Reference settings: results give points and compare with other PCs.")
+        ? L.T("Referenzeinstellung: Ergebnisse geben Punkte und sind mit anderen PCs vergleichbar. Vollbild nur mit einem 2560 × 1440-Bildschirm, sonst im Fenster.", "Reference settings: results give points and compare with other PCs. Full screen only with a 2560 × 1440 display, otherwise windowed.")
         : L.T("Eigene Einstellung: gemessen werden Bilder/s, Punkte gibt es nur in der Referenzeinstellung (2560 × 1440, Ultra, nativ).",
               "Custom settings: frames per second are measured, points are only given at reference settings (2560 × 1440, Ultra, native).");
 
@@ -464,6 +465,7 @@ public sealed partial class MainViewModel
         Settings.GpuScaling = 100;
         Settings.GpuRayTracing = true;
         Settings.GpuUpscaler = 0;
+        Settings.GpuFrameGen = false;
         SettingsChanged();
         OnPropertyChanged(nameof(GpuResolution));
         OnPropertyChanged(nameof(Settings));
@@ -476,46 +478,45 @@ public sealed partial class MainViewModel
         Quality = reference ? 2 : Settings.GpuQuality switch { GpuQuality.Medium => 0, GpuQuality.High => 1, GpuQuality.Extreme => 3, _ => 2 },
         Scaling = reference ? 100 : Settings.GpuScaling,
         Upscaler = reference ? 0 : Settings.GpuUpscaler,
+        FrameGen = !reference && Settings.GpuFrameGen && Settings.GpuUpscaler > 0,
         RayTracing = reference || Settings.GpuRayTracing,
         Fullscreen = Settings.GpuFullscreen,
         Hud = Settings.GpuShowHud,
         German = L.German,
+        Live = () => Latest,
     };
 
-    private async Task<TestResult> WorldCore(WorldCard card, bool reference, CancellationToken ct)
+    private async Task<List<TestResult>> WorldCore(WorldCard card, bool reference, CancellationToken ct)
     {
-        card.Running = true;
-        try
+        BusyStatus = card.Info.Name;
+        var o = WorldOptions(reference);
+        var r = await WorldRunner.RunAsync(card.Info, o, ct);
+        ct.ThrowIfCancellationRequested();
+        // Esc in der Welt beendet den ganzen Test wie der Abbrechen-Knopf: nichts speichern, sonst verdrängte ein leerer Lauf ältere
+        if (r.Aborted && r.Error is null) throw new OperationCanceledException();
+        var list = WorldRunner.ToResults(card.Info, r, o);
+        list.ForEach(ApplyResult);
+        if (list[0].Error is { } error)
         {
-            BusyStatus = card.Info.Name;
-            var o = WorldOptions(reference);
-            var r = await WorldRunner.RunAsync(card.Info, o, ct);
-            ct.ThrowIfCancellationRequested();
-            // Esc in der Welt beendet den ganzen Test wie der Abbrechen-Knopf: nichts speichern, sonst verdrängte ein leerer Lauf ältere
-            if (r.Aborted && r.Error is null) throw new OperationCanceledException();
-            var t = WorldRunner.ToResult(card.Info, r, o);
-            ApplyResult(t);
-            if (t.Error is not null)
-            {
-                Notice = card.Info.Name + ": " + t.Error;
-                NoticeIsError = true;
-            }
-            return t;
+            Notice = card.Info.Name + ": " + error;
+            NoticeIsError = true;
         }
-        finally
+        else if (WorldRunner.NoPointsReason(r, o) is { } why)
         {
-            card.Running = false;
+            Notice = why;
+            NoticeIsError = false;
         }
+        return list;
     }
 
     [RelayCommand]
     private Task RunWorld(WorldCard? card) => card == null || !card.Info.Installed ? Task.CompletedTask : Guard("gpu", card.Info.Name, async ct =>
     {
         await WarmUp(ct, cpu: false, gpu: true);
-        var t = await WorldCore(card, false, ct);
+        var list = await WorldCore(card, false, ct);
         // abgestürzt: Guard meldet den Grund, ein Lauf ohne Messwert wird nicht gespeichert
-        if (t.Error is not null) throw new InvalidOperationException(card.Info.Name + ": " + t.Error);
-        SaveRun("gpu", [t]);
+        if (list[0].Error is { } error) throw new InvalidOperationException(card.Info.Name + ": " + error);
+        SaveRun("gpu", list);
     });
 
     private Task<List<TestResult>> ComputeCore(CancellationToken ct, double from, double to)
@@ -604,7 +605,7 @@ public sealed partial class MainViewModel
         for (int i = 0; i < worlds.Count; i++)
         {
             BusyProgress = from + step * i;
-            list.Add(await WorldCore(worlds[i], true, ct));
+            list.AddRange(await WorldCore(worlds[i], true, ct));
         }
         list.AddRange(await ComputeCore(ct, from + step * worlds.Count, to));
         return list;

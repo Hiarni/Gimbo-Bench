@@ -93,7 +93,7 @@ Prozessor · Grafik · Arbeitsspeicher · Laufwerk · Punkte für jeden Test · 
 </tr>
 <tr>
 <td width="50%"><img src="docs/screenshots/tray-card.png" alt="Infobereich"><br><sub><b>Infobereich · Live-Karte</b></sub></td>
-<td width="50%"><img src="docs/screenshots/gpu-tour.png" alt="Weltenreise"><br><sub><b>Weltenreise · Ergebnis je Welt (Beispiel)</b></sub></td>
+<td width="50%"><img src="docs/screenshots/gpu-tour.png" alt="Wildwerk"><br><sub><b>Wildwerk · Ergebnis je Zone (Beispiel)</b></sub></td>
 </tr>
 <tr>
 <td width="50%"><img src="docs/screenshots/system-smart.png" alt="Laufwerkszustand"><br><sub><b>Laufwerkszustand (SMART)</b></sub></td>

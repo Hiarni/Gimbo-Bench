@@ -92,7 +92,7 @@ public sealed class BenchRun
     [JsonIgnore]
     public double MainScore => Kind == "all" ? Total
         : Categories.Select(CategoryScore).DefaultIfEmpty(0).Max() is > 0 and var best ? best
-        : Tests.Where(t => t.Ok).Select(t => t.Score).DefaultIfEmpty(0).Max();
+        : Tests.Where(t => t.Ok && !Worlds.WorldRunner.IsPart(t.Id)).Select(t => t.Score).DefaultIfEmpty(0).Max();
 
     [JsonIgnore]
     public IEnumerable<BenchCategory> Categories => Tests.Select(t => t.Category).Distinct().OrderBy(c => c);
