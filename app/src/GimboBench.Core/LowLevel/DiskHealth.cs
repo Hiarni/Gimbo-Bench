@@ -18,6 +18,8 @@ public sealed record DiskHealthInfo(string Model, string Bus)
     public long MediaErrors { get; init; } = -1;
     public long Reallocated { get; init; } = -1;
     public long Pending { get; init; } = -1;
+    /// <summary>Datenträger-Nummer in Windows.</summary>
+    public int Number { get; init; }
     public double WrittenBytes { get; init; } = double.NaN;
     public double ReadBytes { get; init; } = double.NaN;
     public int CriticalWarning { get; init; } = -1;
@@ -47,8 +49,8 @@ public static class DiskHealth
             {
                 var (model, bus) = Describe(h);
                 if (model.Length == 0) continue;
-                var info = bus == 17 ? Nvme(h, n, model) : bus is 11 or 3 or 1 ? Sata(h, n, model) : null;
-                if (info != null) list.Add(info);
+                var info = bus == 17 ? Nvme(h, model) : bus is 11 or 3 or 1 ? Sata(h, model) : null;
+                if (info != null) list.Add(info with { Number = n });
             }
             catch
             {
@@ -66,6 +68,8 @@ public static class DiskHealth
         foreach (var d in disks)
         {
             string sec = $"{d.Model} · {(d.Bus == "NVMe" ? "NVMe" : "SATA")}";
+            // zwei gleiche Laufwerke: ohne Nummer landeten beide in einem Abschnitt
+            if (disks.Count(o => o.Model == d.Model) > 1) sec += L.T($" · Datenträger {d.Number}", $" · disk {d.Number}");
             void A(string de, string en, string? v, bool adv = false)
             {
                 if (!string.IsNullOrEmpty(v)) g.Add(de, en, v, adv, sec);
@@ -124,7 +128,7 @@ public static class DiskHealth
         return (model.Trim(), bus);
     }
 
-    private static DiskHealthInfo? Nvme(SafeFileHandle h, int n, string model)
+    private static DiskHealthInfo? Nvme(SafeFileHandle h, string model)
     {
         foreach (int property in new[] { 50, 49 })
         {
@@ -160,7 +164,7 @@ public static class DiskHealth
         return null;
     }
 
-    private static DiskHealthInfo? Sata(SafeFileHandle h, int n, string model)
+    private static DiskHealthInfo? Sata(SafeFileHandle h, string model)
     {
         // SENDCMDINPARAMS (gepackt): Puffergröße, IDE-Register (READ ATTRIBUTES), Laufwerk, Reserve
         var q = new byte[33];
@@ -205,11 +209,13 @@ public static class DiskHealth
     }
 
     /// <summary>Lebensdauer einer SSD in Prozent, -1 = unbekannt. Bei Festplatten heißen dieselben Nummern Temperatur und Lesefehler.</summary>
-    private static int Life(string model, Dictionary<int, (int Current, long Raw)> attrs)
+    internal static int Life(string model, Dictionary<int, (int Current, long Raw)> attrs)
     {
         // 233 ist nur bei Intel die Abnutzung; bei WD/SanDisk ein Schreibzähler, dessen Normalwert immer bei 100 steht
         bool intel = model.Contains("INTEL", StringComparison.OrdinalIgnoreCase) || model.StartsWith("SSDSC", StringComparison.OrdinalIgnoreCase);
-        foreach (int id in intel ? new[] { 231, 202, 177, 233 } : new[] { 231, 202, 177 })
+        // 202 ist bei Samsung ein Ausnahmezustand, dessen Normalwert bei 100 steht (Server-SSDs wie PM863); die Abnutzung steht in 177
+        bool samsung = model.Contains("SAMSUNG", StringComparison.OrdinalIgnoreCase) || model.StartsWith("MZ", StringComparison.Ordinal);
+        foreach (int id in samsung ? new[] { 177 } : intel ? new[] { 231, 202, 177, 233 } : new[] { 231, 202, 177 })
             if (attrs.TryGetValue(id, out var w) && w.Current is > 0 and <= 100) return w.Current;
         return -1;
     }
