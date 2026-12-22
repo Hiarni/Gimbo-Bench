@@ -686,6 +686,7 @@ public sealed partial class MainViewModel
     private async Task WarmUp(CancellationToken ct, bool cpu, bool gpu)
     {
         int seconds = Settings.WarmupSeconds;
+        if (seconds < 15) _standardKinds.ExceptWith(["cpu", "gpu", "all"]); // erst jetzt gelesen: während des Laufs verkürzt = nicht teilbar
         if (seconds <= 0 || Demo) return;
         // im Komplett-Test kommt die Grafikkarte erst bei 72 %: dort stehen bleiben statt auf 0 zu springen
         double at = BusyProgress;
