@@ -634,17 +634,17 @@ public sealed partial class MainViewModel
     }
 
     /// <summary>Entfernen ohne Rückfrage (die stellt der Aufrufer); false, wenn es nicht ging (Meldung steht dann schon da).</summary>
-    private async Task<bool> RemoveFromOnline(BenchRun run)
+    private async Task RemoveFromOnline(BenchRun run)
     {
         if (!CanRemoveOnline(run)) // kennt auch die gemerkten GitHub-Einträge, wenn die Liste noch nicht geladen ist
         {
             Dialog.Info(L.T("Dieses Ergebnis lässt sich von hier aus nicht aus der Online-Liste nehmen (über GitHub oder von einer anderen Installation geteilt). Auf diesem PC bleibt es erhalten.",
                             "This result cannot be removed from the online list from here (shared via GitHub or from another installation). It stays on this PC."));
-            return false;
+            return;
         }
-        if (await OnlineApi() is not { } api) return false;
+        if (await OnlineApi() is not { } api) return;
         DateTimeOffset? at = null;
-        if (!await Send(async () => at = await OnlineResults.RemoveAsync(_onlineHttp!, api, run.Id, Settings.OnlineKey))) return false;
+        if (!await Send(async () => at = await OnlineResults.RemoveAsync(_onlineHttp!, api, run.Id, Settings.OnlineKey))) return;
         // sofort überall austragen, sonst hielte die dauerhafte Liste geteilter Ergebnisse es für immer als „geteilt“
         var id = run.Id.ToString("D");
         _sharedIds.Remove(id);
@@ -658,7 +658,6 @@ public sealed partial class MainViewModel
         Notice = L.T("Wird entfernt. Nach der nächsten Prüfung ist es aus der Online-Liste verschwunden.",
                      "Being removed. After the next check it is gone from the online list.");
         NoticeIsError = false;
-        return true;
     }
 
     /// <summary>Adresse des Eingangs aus der Online-Liste; ohne sie geht Teilen gerade nicht.</summary>
