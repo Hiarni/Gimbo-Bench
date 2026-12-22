@@ -55,7 +55,9 @@ public static class SensorService
         try { System.Diagnostics.Process.GetCurrentProcess().PriorityClass = System.Diagnostics.ProcessPriorityClass.High; } catch { }
         // SID des Kontos, das verbinden darf (aus der Aufgabe; ältere Aufgaben liefen im Konto selbst). Prüfen, denn sie landet im SDDL.
         var sid = new System.Security.Principal.SecurityIdentifier(userSid ?? CurrentSid).Value;
-        using var cpu = CpuSensors.TryOpen();
+        // nicht einmalig: PawnIO lässt sich nachinstallieren, während der Helfer läuft (er endet nicht, solange die App verbunden ist)
+        var cpu = CpuSensors.TryOpen();
+        var retryAt = DateTime.UtcNow;
         var latest = CpuReading.Empty;
         object gate = new();
         int clients = 0;
@@ -68,6 +70,11 @@ public static class SensorService
         {
             while (!stop.IsCancellationRequested)
             {
+                if (cpu == null && Volatile.Read(ref watchers) > 0 && DateTime.UtcNow >= retryAt)
+                {
+                    retryAt = DateTime.UtcNow.AddSeconds(10); // ohne PawnIO nur eine Registry-Abfrage
+                    cpu = CpuSensors.TryOpen();
+                }
                 if (cpu != null && Volatile.Read(ref watchers) > 0)
                 {
                     try
@@ -130,6 +137,7 @@ public static class SensorService
         }
         stop.Cancel();
         try { Task.WaitAll([.. serving, measure], 3000); } catch { }
+        cpu?.Dispose();
     }
 
     private static async Task Serve(NamedPipeServerStream pipe, Func<CpuReading> latest, Action watchOn, Action watchOff)
