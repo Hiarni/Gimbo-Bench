@@ -44,6 +44,8 @@ public partial class MainViewModel
         {
             long have = WorldInstaller.Resumable(TourPackage);
             if (TourWorld != null) return L.T($"Auf {TourPackage.Version} aktualisieren · {WorldInstaller.Gb(TourPackage.Size)}", $"Update to {TourPackage.Version} · {WorldInstaller.Gb(TourPackage.Size)}");
+            // ganz geladen, nur Prüfen oder Entpacken angehalten: nichts mehr zu laden
+            if (have >= TourPackage.Size) return L.T("Installation fortsetzen", "Resume installation");
             if (have > 0) return L.T($"Download fortsetzen · noch {WorldInstaller.Gb(TourPackage.Size - have)}", $"Resume download · {WorldInstaller.Gb(TourPackage.Size - have)} left");
             return L.T($"Wildwerk laden · {WorldInstaller.Gb(TourPackage.Size)}", $"Download Wildwerk · {WorldInstaller.Gb(TourPackage.Size)}");
         }
