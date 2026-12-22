@@ -155,7 +155,7 @@ public sealed partial class MainViewModel
         }
         catch (Exception ex)
         {
-            OnlineStatus = L.T("Online-Liste nicht erreichbar: ", "Online list not reachable: ") + ex.Message;
+            OnlineStatus = L.T("Online-Liste nicht erreichbar: ", "Online list not reachable: ") + AppUpdate.Describe(ex);
             OnlineError = true;
         }
         finally
@@ -371,7 +371,7 @@ public sealed partial class MainViewModel
         }
         catch (Exception ex)
         {
-            Notice = L.T("Ergebnis konnte nicht geladen werden: ", "Could not load the result: ") + ex.Message;
+            Notice = L.T("Ergebnis konnte nicht geladen werden: ", "Could not load the result: ") + AppUpdate.Describe(ex);
             NoticeIsError = true;
             return;
         }
@@ -475,7 +475,9 @@ public sealed partial class MainViewModel
 
     /// <summary>Geteilt oder gesendet: beim Kürzen des Verlaufs nicht wegfallen lassen, nur darüber lässt es sich online wieder entfernen.</summary>
     private bool IsProtected(BenchRun r) => !r.Imported && (_sharedIds.Contains(r.Id.ToString("D"))
-        || Settings.OnlineShared.Contains(r.Id.ToString("D"), StringComparer.OrdinalIgnoreCase) || WasSent(r.Id.ToString("D")));
+        || Settings.OnlineShared.Contains(r.Id.ToString("D"), StringComparer.OrdinalIgnoreCase) || WasSent(r.Id.ToString("D"))
+        // gerade herausgenommen, aber noch nicht bestätigt: scheitert das Herausnehmen, geht es nur über diesen Lauf noch einmal
+        || OnlineQueue.SentWithin(Settings.OnlineGone, r.Id.ToString("D"), TimeSpan.FromDays(1), DateTime.UtcNow));
 
     /// <summary>Wartet noch etwas sichtbar auf die Prüfung? (nur dann alle 2 Minuten die Liste neu holen)</summary>
     private bool AnyPending => Settings.OnlinePending.Any(p => IsPending(OnlineQueue.Id(p)));
@@ -512,8 +514,9 @@ public sealed partial class MainViewModel
         try
         {
             _onlineHttp ??= OnlineResults.CreateClient();
-            // normal laden (Zwischenspeicher bis 10 Minuten), nur nicht den Notfall-Stand: dessen Adresse kann alt sein, ein „nicht gefunden“ striche den Auftrag
-            var index = _online is { FromCache: false } o ? o : await OnlineResults.LoadIndexAsync(_onlineHttp, false);
+            // immer normal laden (Zwischenspeicher bis 10 Minuten): die Liste im Speicher kann Tage alt sein (Infobereich), und ein „nicht gefunden“
+            // von einer alten Worker-Adresse striche den Auftrag; den Notfall-Stand nicht nehmen, dessen Adresse kann ebenso alt sein
+            var index = await OnlineResults.LoadIndexAsync(_onlineHttp, false);
             if (!index.FromCache && index.Api is { Length: > 0 } api && Settings.OnlineKey.Length >= 32)
             foreach (var id in Settings.OnlineRemove.ToList())
             {
