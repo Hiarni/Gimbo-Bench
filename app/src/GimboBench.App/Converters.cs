@@ -68,6 +68,15 @@ public sealed class PercentConverter : IValueConverter
         throw new NotSupportedException();
 }
 
+/// <summary>Schmaler als der Parameter (Breite in Pixeln)? Für Anordnungen, die in kleinen Fenstern umschalten.</summary>
+public sealed class NarrowConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture) =>
+        value is double w && w > 0 && w < double.Parse((string)parameter, CultureInfo.InvariantCulture);
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => Binding.DoNothing;
+}
+
 public sealed class UpperConverter : IValueConverter
 {
     public object Convert(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture) =>

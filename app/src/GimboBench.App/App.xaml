@@ -391,6 +391,7 @@
             <local:EqualsConverter x:Key="Eq" />
             <local:PercentConverter x:Key="Pct" />
             <local:UpperConverter x:Key="Upper" />
+            <local:NarrowConverter x:Key="Narrow" />
 
             <DrawingBrush x:Key="DotGrid" TileMode="Tile" Viewport="0,0,24,24" ViewportUnits="Absolute" Stretch="None">
                 <DrawingBrush.Drawing>
@@ -420,9 +421,9 @@
                 <Setter Property="Foreground" Value="{StaticResource Text1}" />
             </Style>
 
-            <!-- Balkenmitte = Referenz-PC -->
+            <!-- Balkenmitte = Referenz-PC. In schmalen Fenstern stehen Balken und Abstand unter den Werten, nebeneinander passen sie nicht -->
             <DataTemplate x:Key="TestRowTemplate" DataType="{x:Type vm:TestRow}">
-                <Grid Margin="0,0,0,2" MinHeight="54" Background="Transparent" ToolTipService.InitialShowDelay="350" ToolTipService.ShowDuration="60000">
+                <Grid x:Name="Row" Margin="0,0,0,2" MinHeight="54" Background="Transparent" ToolTipService.InitialShowDelay="350" ToolTipService.ShowDuration="60000">
                     <Grid.ToolTip>
                         <StackPanel MaxWidth="380">
                             <TextBlock FontWeight="SemiBold" Text="{Binding Name}" />
@@ -434,14 +435,18 @@
                     </Grid.ToolTip>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="3" />
-                        <ColumnDefinition Width="2*" MinWidth="150" />
+                        <ColumnDefinition x:Name="NameCol" Width="2*" MinWidth="150" />
                         <ColumnDefinition Width="Auto" MinWidth="120" />
-                        <ColumnDefinition Width="3*" />
+                        <ColumnDefinition x:Name="BarCol" Width="3*" />
                         <ColumnDefinition Width="Auto" MinWidth="92" />
-                        <ColumnDefinition Width="Auto" MinWidth="58" />
+                        <ColumnDefinition x:Name="DeltaCol" Width="Auto" MinWidth="58" />
                     </Grid.ColumnDefinitions>
-                    <Border Grid.ColumnSpan="6" Background="#08FFFFFF" CornerRadius="10" />
-                    <Border Grid.Column="0" Margin="0,12" CornerRadius="1.5" Background="{Binding Color}" />
+                    <Grid.RowDefinitions>
+                        <RowDefinition />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Border Grid.RowSpan="2" Grid.ColumnSpan="6" Background="#08FFFFFF" CornerRadius="10" />
+                    <Border Grid.RowSpan="2" Grid.Column="0" Margin="0,12" CornerRadius="1.5" Background="{Binding Color}" />
                     <StackPanel Grid.Column="1" Margin="14,0,8,0" VerticalAlignment="Center">
                         <TextBlock Style="{StaticResource Body}" FontWeight="SemiBold"><Run Text="{Binding Name, Mode=OneWay}" /><InlineUIContainer BaselineAlignment="Center"><ui:SymbolIcon Margin="6,0,0,0" FontSize="13" Foreground="{StaticResource Text3}" Symbol="Info16" /></InlineUIContainer></TextBlock>
                         <TextBlock x:Name="Det" Style="{StaticResource Muted}" FontSize="11.5" Text="{Binding Detail}" Visibility="{Binding Detail, Converter={StaticResource Vis}}" />
@@ -451,7 +456,7 @@
                         <TextBlock Style="{StaticResource Num}" FontSize="22" Text="{Binding ValueText}" />
                         <TextBlock Margin="5,0,0,3" VerticalAlignment="Bottom" Style="{StaticResource Caps}" Text="{Binding Unit}" />
                     </StackPanel>
-                    <c:Meter Grid.Column="3" Height="8" Margin="0,0,16,0" VerticalAlignment="Center" Value="{Binding Fraction}" Fill="{Binding Color}" Mark="0.5" />
+                    <c:Meter x:Name="Bar" Grid.Column="3" Height="8" Margin="0,0,16,0" VerticalAlignment="Center" Value="{Binding Fraction}" Fill="{Binding Color}" Mark="0.5" />
                     <StackPanel Grid.Column="4" Margin="0,0,12,0" HorizontalAlignment="Right" VerticalAlignment="Center" Orientation="Horizontal">
                         <TextBlock Style="{StaticResource Num}" FontSize="18" Foreground="{StaticResource Text2}" Text="{Binding ScoreText}" />
                         <TextBlock Margin="4,0,0,2" VerticalAlignment="Bottom" Style="{StaticResource Caps}" Text="{local:T 'Pkt', 'pts'}" />
@@ -461,6 +466,18 @@
                 <DataTemplate.Triggers>
                     <DataTrigger Binding="{Binding DeltaUp}" Value="True">
                         <Setter TargetName="Delta" Property="Foreground" Value="{StaticResource OkBrush}" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding ActualWidth, ElementName=Row, Converter={StaticResource Narrow}, ConverterParameter=520}" Value="True">
+                        <Setter TargetName="NameCol" Property="MinWidth" Value="0" />
+                        <Setter TargetName="BarCol" Property="Width" Value="0" />
+                        <Setter TargetName="DeltaCol" Property="MinWidth" Value="0" />
+                        <Setter TargetName="Bar" Property="Grid.Row" Value="1" />
+                        <Setter TargetName="Bar" Property="Grid.Column" Value="1" />
+                        <Setter TargetName="Bar" Property="Grid.ColumnSpan" Value="3" />
+                        <Setter TargetName="Bar" Property="Margin" Value="14,0,16,10" />
+                        <Setter TargetName="Delta" Property="Grid.Row" Value="1" />
+                        <Setter TargetName="Delta" Property="Grid.Column" Value="4" />
+                        <Setter TargetName="Delta" Property="Margin" Value="0,0,12,10" />
                     </DataTrigger>
                 </DataTemplate.Triggers>
             </DataTemplate>

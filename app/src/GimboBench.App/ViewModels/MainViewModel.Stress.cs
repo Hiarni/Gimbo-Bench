@@ -42,11 +42,20 @@ public sealed partial class MainViewModel
 
     partial void OnBusyKindChanged(string value) => OnPropertyChanged(nameof(StressRunning));
 
-    partial void OnStressCpuChanged(bool value) => OnPropertyChanged(nameof(StressPreset));
-    partial void OnStressMemChanged(bool value) => OnPropertyChanged(nameof(StressPreset));
-    partial void OnStressGpuChanged(bool value) { OnPropertyChanged(nameof(StressPreset)); OnPropertyChanged(nameof(GpuTempMissing)); }
-    partial void OnStressVramChanged(bool value) { OnPropertyChanged(nameof(StressPreset)); OnPropertyChanged(nameof(GpuTempMissing)); }
-    partial void OnStressDiskChanged(bool value) => OnPropertyChanged(nameof(StressPreset));
+    /// <summary>Zahl der gewählten Bauteile (= Fehlerkarten nebeneinander).</summary>
+    public int StressParts => new[] { StressCpu, StressMem, StressGpu, StressVram, StressDisk }.Count(on => on);
+
+    private void StressPartsChanged()
+    {
+        OnPropertyChanged(nameof(StressPreset));
+        OnPropertyChanged(nameof(StressParts));
+    }
+
+    partial void OnStressCpuChanged(bool value) => StressPartsChanged();
+    partial void OnStressMemChanged(bool value) => StressPartsChanged();
+    partial void OnStressGpuChanged(bool value) { StressPartsChanged(); OnPropertyChanged(nameof(GpuTempMissing)); }
+    partial void OnStressVramChanged(bool value) { StressPartsChanged(); OnPropertyChanged(nameof(GpuTempMissing)); }
+    partial void OnStressDiskChanged(bool value) => StressPartsChanged();
 
     /// <summary>Dauer des Stabilitätstests in Minuten (0 = endlos); über das ViewModel, damit die markierte Vorgabe mitgeht.</summary>
     public int StressMinutes
