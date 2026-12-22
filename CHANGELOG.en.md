@@ -10,6 +10,75 @@
 
 </div>
 
+## 2.1.1
+
+- More reliable stress test: “Stable” only appears once everything selected was really checked, and the PC no longer falls asleep
+- System details load about 5 seconds faster, SMART values and sensors are right on more PCs
+- Small windows: test rows, stress test and comparison are no longer cut off
+- 52 bug fixes
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-en-52.svg" alt="52 bug fixes – Show list"></picture></summary>
+
+<br>
+
+| Area | What is better now |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Stability_test-EF4444?style=flat-square" alt="Stability test"></picture> | The PC no longer falls asleep during a test, sleep time does not count as test time |
+| <picture><img src="https://img.shields.io/badge/Stability_test-EF4444?style=flat-square" alt="Stability test"></picture> | “Core by core” only reports “Stable” once every core was tested, also with more than 64 threads |
+| <picture><img src="https://img.shields.io/badge/Stability_test-EF4444?style=flat-square" alt="Stability test"></picture> | The heat test detects even the smallest calculation errors |
+| <picture><img src="https://img.shields.io/badge/Stability_test-EF4444?style=flat-square" alt="Stability test"></picture> | The graphics load adapts to the card: weak graphics stop quickly and no longer trigger a driver reset |
+| <picture><img src="https://img.shields.io/badge/Stability_test-EF4444?style=flat-square" alt="Stability test"></picture> | A graphics driver crash just before the end or while stopping counts as an error instead of “Stable” |
+| <picture><img src="https://img.shields.io/badge/Stability_test-EF4444?style=flat-square" alt="Stability test"></picture> | No more “Stable” for a component that has not been checked yet |
+| <picture><img src="https://img.shields.io/badge/Stability_test-EF4444?style=flat-square" alt="Stability test"></picture> | If the stress test does not start, no old “Stable” remains |
+| <picture><img src="https://img.shields.io/badge/Stability_test-EF4444?style=flat-square" alt="Stability test"></picture> | A part that fails only at the end no longer counts as “Stable” |
+| <picture><img src="https://img.shields.io/badge/Stability_test-EF4444?style=flat-square" alt="Stability test"></picture> | “Whole system” and “Burn-in” also run on PCs with very little video memory |
+| <picture><img src="https://img.shields.io/badge/Benchmark-3B82F6?style=flat-square" alt="Benchmark"></picture> | The live refresh of the system page no longer runs into a measurement |
+| <picture><img src="https://img.shields.io/badge/Benchmark-3B82F6?style=flat-square" alt="Benchmark"></picture> | Wildwerk no longer saves a result under the name of a card it did not run on |
+| <picture><img src="https://img.shields.io/badge/Benchmark-3B82F6?style=flat-square" alt="Benchmark"></picture> | If the PC slept during a test, no value that is too low is saved any more |
+| <picture><img src="https://img.shields.io/badge/Benchmark-3B82F6?style=flat-square" alt="Benchmark"></picture> | Without a usable graphics card no empty result is saved |
+| <picture><img src="https://img.shields.io/badge/Benchmark-3B82F6?style=flat-square" alt="Benchmark"></picture> | Why the 3D world was skipped is also shown at the end of the test |
+| <picture><img src="https://img.shields.io/badge/Benchmark-3B82F6?style=flat-square" alt="Benchmark"></picture> | The PC does not go to sleep during the Wildwerk download |
+| <picture><img src="https://img.shields.io/badge/Benchmark-3B82F6?style=flat-square" alt="Benchmark"></picture> | If the full benchmark ends without a result, a sound and a balloon say so and why |
+| <picture><img src="https://img.shields.io/badge/Benchmark-3B82F6?style=flat-square" alt="Benchmark"></picture> | Windows 10 with more than 64 threads: benchmarks and stress test use all cores |
+| <picture><img src="https://img.shields.io/badge/Benchmark-3B82F6?style=flat-square" alt="Benchmark"></picture> | World tour report: the frame time chart reacts to the mouse everywhere |
+| <picture><img src="https://img.shields.io/badge/Benchmark-3B82F6?style=flat-square" alt="Benchmark"></picture> | The cache chart labels “RAM” at the right point |
+| <picture><img src="https://img.shields.io/badge/System_info-10B981?style=flat-square" alt="System info"></picture> | Live refresh also starts when the system page is opened right after launch, and pauses while minimised or in the tray |
+| <picture><img src="https://img.shields.io/badge/System_info-10B981?style=flat-square" alt="System info"></picture> | System details load about 5 seconds faster, the TPM version now shows without administrator rights |
+| <picture><img src="https://img.shields.io/badge/System_info-10B981?style=flat-square" alt="System info"></picture> | Failed queries no longer make details disappear during live refresh |
+| <picture><img src="https://img.shields.io/badge/System_info-10B981?style=flat-square" alt="System info"></picture> | The live clock of Intel efficiency cores uses their own base clock |
+| <picture><img src="https://img.shields.io/badge/System_info-10B981?style=flat-square" alt="System info"></picture> | Hard disks no longer show a made-up lifetime or a wrong amount written |
+| <picture><img src="https://img.shields.io/badge/System_info-10B981?style=flat-square" alt="System info"></picture> | A single failed query no longer leaves a gap in the system details |
+| <picture><img src="https://img.shields.io/badge/System_info-10B981?style=flat-square" alt="System info"></picture> | The sensor helper uses the protected folder right from the start (after one “Refresh”) |
+| <picture><img src="https://img.shields.io/badge/System_info-10B981?style=flat-square" alt="System info"></picture> | Two identical drives each have their own SMART section |
+| <picture><img src="https://img.shields.io/badge/System_info-10B981?style=flat-square" alt="System info"></picture> | Samsung data centre SSDs show their real remaining life |
+| <picture><img src="https://img.shields.io/badge/System_info-10B981?style=flat-square" alt="System info"></picture> | Memory timings no longer count as current after a Windows fast startup |
+| <picture><img src="https://img.shields.io/badge/System_info-10B981?style=flat-square" alt="System info"></picture> | After a new graphics driver the running app shows the right load again instead of 0 % |
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | Saved results keep memory timings and FCLK after a live refresh |
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | Comparisons only show a difference when both sides measured the same tests |
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | “Swap sides” also finds results hidden by the filter or search |
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | Results hidden by filter or search are no longer selected by accident |
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | “Delete all” keeps a result that only finished while the question was open |
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | Files with more than 200 results are imported completely |
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | Momentary values such as “now 76 W” no longer count as a difference when comparing |
+| <picture><img src="https://img.shields.io/badge/Results-8B5CF6?style=flat-square" alt="Results"></picture> | In narrow windows the area cards of a comparison show name, difference and points in full again |
+| <picture><img src="https://img.shields.io/badge/Online-D946EF?style=flat-square" alt="Online"></picture> | The share dialog lists all system details that are sent |
+| <picture><img src="https://img.shields.io/badge/Online-D946EF?style=flat-square" alt="Online"></picture> | Results deleted while sharing disappear from the online list even after a timeout |
+| <picture><img src="https://img.shields.io/badge/Online-D946EF?style=flat-square" alt="Online"></picture> | “Compare” uses your run from the chosen area |
+| <picture><img src="https://img.shields.io/badge/Online-D946EF?style=flat-square" alt="Online"></picture> | “Being checked” stays visible even if the check takes hours |
+| <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | The graphics banner no longer keeps jumping at certain window widths, start and download buttons are fully readable |
+| <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | World tour report: figures shrink in narrow windows instead of being cut off, shortened scene names show the full name on hover |
+| <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | Uninstalling asks whether to delete the downloaded world; partly unpacked files no longer stay behind |
+| <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | Autostart is kept when the settings cannot be read at startup |
+| <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | The frame time distribution labels classes below 1 ms correctly |
+| <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | In the tray a balloon announces a found update, and notices wait until the window is open |
+| <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | Live value on the processor page with unit, “±0 %” never green, “1 result” instead of “1 results” |
+| <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | In narrow windows the test rows show bar and change again, and the stress test cards are no longer cut off |
+| <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | Subtitles are no longer cut off in narrow windows |
+| <picture><img src="https://img.shields.io/badge/Start_and_update-0EA5E9?style=flat-square" alt="Start and update"></picture> | The full benchmark duration is right with Wildwerk too, and server errors while downloading are clearer |
+
+</details>
+
 ## 2.1.0
 
 - The system page can update itself: off, every 5 s, 10 s, 30 s or 1 min

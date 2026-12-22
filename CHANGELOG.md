@@ -10,6 +10,75 @@
 
 </div>
 
+## 2.1.1
+
+- Stresstest zuverlässiger: „Stabil“ steht nur noch da, wenn alles Gewählte wirklich geprüft wurde, und der PC schläft dabei nicht ein
+- Systemangaben laden rund 5 Sekunden schneller, SMART-Werte und Sensoren stimmen auf mehr PCs
+- Kleine Fenster: Testzeilen, Stresstest und Vergleich werden nicht mehr abgeschnitten
+- 52 Fehlerbehebungen
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-de-52.svg" alt="52 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Stabilit%C3%A4tstest-EF4444?style=flat-square" alt="Stabilitätstest"></picture> | Der PC schläft während eines Tests nicht mehr ein, Schlafzeit zählt nicht als Testdauer |
+| <picture><img src="https://img.shields.io/badge/Stabilit%C3%A4tstest-EF4444?style=flat-square" alt="Stabilitätstest"></picture> | „Kern für Kern“ meldet erst „Stabil“, wenn wirklich jeder Kern dran war, auch bei mehr als 64 Threads |
+| <picture><img src="https://img.shields.io/badge/Stabilit%C3%A4tstest-EF4444?style=flat-square" alt="Stabilitätstest"></picture> | Der Hitzetest erkennt auch kleinste Rechenfehler |
+| <picture><img src="https://img.shields.io/badge/Stabilit%C3%A4tstest-EF4444?style=flat-square" alt="Stabilitätstest"></picture> | Die Grafik-Last passt sich der Karte an: schwache Grafik lässt sich schnell beenden und löst keinen Treiber-Neustart aus |
+| <picture><img src="https://img.shields.io/badge/Stabilit%C3%A4tstest-EF4444?style=flat-square" alt="Stabilitätstest"></picture> | Ein Absturz des Grafiktreibers kurz vor Testende oder beim Beenden zählt als Fehler statt „Stabil“ |
+| <picture><img src="https://img.shields.io/badge/Stabilit%C3%A4tstest-EF4444?style=flat-square" alt="Stabilitätstest"></picture> | Kein „Stabil“ mehr für ein Bauteil, von dem noch nichts geprüft wurde |
+| <picture><img src="https://img.shields.io/badge/Stabilit%C3%A4tstest-EF4444?style=flat-square" alt="Stabilitätstest"></picture> | Startet der Stresstest nicht, bleibt kein altes „Stabil“ mehr stehen |
+| <picture><img src="https://img.shields.io/badge/Stabilit%C3%A4tstest-EF4444?style=flat-square" alt="Stabilitätstest"></picture> | Fällt ein Teil erst am Ende aus, heißt es nicht mehr „Stabil“ |
+| <picture><img src="https://img.shields.io/badge/Stabilit%C3%A4tstest-EF4444?style=flat-square" alt="Stabilitätstest"></picture> | „Ganzes System“ und „Burn-in“ laufen auch auf PCs mit sehr kleinem Grafikspeicher |
+| <picture><img src="https://img.shields.io/badge/Messung-3B82F6?style=flat-square" alt="Messung"></picture> | Die Live-Aktualisierung der Systemseite läuft nicht mehr in eine Messung hinein |
+| <picture><img src="https://img.shields.io/badge/Messung-3B82F6?style=flat-square" alt="Messung"></picture> | Wildwerk speichert kein Ergebnis mehr unter dem Namen einer Karte, auf der es nicht lief |
+| <picture><img src="https://img.shields.io/badge/Messung-3B82F6?style=flat-square" alt="Messung"></picture> | Hat der PC während eines Tests geschlafen, wird kein zu niedriger Wert mehr gespeichert |
+| <picture><img src="https://img.shields.io/badge/Messung-3B82F6?style=flat-square" alt="Messung"></picture> | Ohne nutzbare Grafikkarte wird kein leeres Ergebnis gespeichert |
+| <picture><img src="https://img.shields.io/badge/Messung-3B82F6?style=flat-square" alt="Messung"></picture> | Warum die 3D-Welt ausgelassen wurde, steht auch am Ende des Tests |
+| <picture><img src="https://img.shields.io/badge/Messung-3B82F6?style=flat-square" alt="Messung"></picture> | Der PC schläft während des Wildwerk-Downloads nicht ein |
+| <picture><img src="https://img.shields.io/badge/Messung-3B82F6?style=flat-square" alt="Messung"></picture> | Endet der Komplett-Test ohne Ergebnis, melden das Ton und Sprechblase samt Grund |
+| <picture><img src="https://img.shields.io/badge/Messung-3B82F6?style=flat-square" alt="Messung"></picture> | Windows 10 mit mehr als 64 Threads: Tests und Stresstest nutzen alle Kerne |
+| <picture><img src="https://img.shields.io/badge/Messung-3B82F6?style=flat-square" alt="Messung"></picture> | Weltenreise-Bericht: Die Bildzeit-Kurve reagiert überall auf die Maus |
+| <picture><img src="https://img.shields.io/badge/Messung-3B82F6?style=flat-square" alt="Messung"></picture> | Cache-Kurve beschriftet „RAM“ am richtigen Punkt |
+| <picture><img src="https://img.shields.io/badge/Systeminfo-10B981?style=flat-square" alt="Systeminfo"></picture> | Live-Aktualisierung startet auch, wenn die Systemseite sofort nach dem Start geöffnet wird, und pausiert minimiert und im Infobereich |
+| <picture><img src="https://img.shields.io/badge/Systeminfo-10B981?style=flat-square" alt="Systeminfo"></picture> | Systemangaben laden rund 5 Sekunden schneller, die TPM-Version erscheint jetzt auch ohne Adminrechte |
+| <picture><img src="https://img.shields.io/badge/Systeminfo-10B981?style=flat-square" alt="Systeminfo"></picture> | Gescheiterte Abfragen lassen bei der Live-Aktualisierung keine Angaben mehr verschwinden |
+| <picture><img src="https://img.shields.io/badge/Systeminfo-10B981?style=flat-square" alt="Systeminfo"></picture> | Der Live-Takt von Intel-Sparkernen wird mit ihrem eigenen Grundtakt berechnet |
+| <picture><img src="https://img.shields.io/badge/Systeminfo-10B981?style=flat-square" alt="Systeminfo"></picture> | Festplatten zeigen keine erfundene Lebensdauer und keine falsche Schreibmenge mehr |
+| <picture><img src="https://img.shields.io/badge/Systeminfo-10B981?style=flat-square" alt="Systeminfo"></picture> | Eine einzelne ausgebliebene Abfrage reißt keine Lücke mehr in die Systemangaben |
+| <picture><img src="https://img.shields.io/badge/Systeminfo-10B981?style=flat-square" alt="Systeminfo"></picture> | Der Sensor-Helfer nutzt den geschützten Ordner schon ab dem Start (nach einmal „Auffrischen“) |
+| <picture><img src="https://img.shields.io/badge/Systeminfo-10B981?style=flat-square" alt="Systeminfo"></picture> | Zwei gleiche Laufwerke haben je ihren eigenen SMART-Abschnitt |
+| <picture><img src="https://img.shields.io/badge/Systeminfo-10B981?style=flat-square" alt="Systeminfo"></picture> | Samsung-Server-SSDs zeigen ihre echte Restlebensdauer |
+| <picture><img src="https://img.shields.io/badge/Systeminfo-10B981?style=flat-square" alt="Systeminfo"></picture> | Speicher-Timings gelten nach dem Schnellstart von Windows nicht mehr als aktuell |
+| <picture><img src="https://img.shields.io/badge/Systeminfo-10B981?style=flat-square" alt="Systeminfo"></picture> | Nach einem neuen Grafiktreiber zeigt die laufende App wieder die richtige Last statt 0 % |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Gespeicherte Ergebnisse behalten Speicher-Timings und FCLK auch nach einer Live-Aktualisierung |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Vergleiche zeigen einen Abstand nur noch, wenn beide Seiten dasselbe gemessen haben |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | „Seiten tauschen“ findet auch Ergebnisse, die Filter oder Suche ausblenden |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Durch Filter oder Suche ausgeblendete Ergebnisse werden nicht mehr versehentlich ausgewählt |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | „Alle löschen“ lässt ein Ergebnis stehen, das erst während der Rückfrage fertig wurde |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Dateien mit mehr als 200 Ergebnissen werden vollständig eingelesen |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | Momentanwerte wie „gerade 76 W“ gelten im Vergleich nicht mehr als Unterschied |
+| <picture><img src="https://img.shields.io/badge/Ergebnisse-8B5CF6?style=flat-square" alt="Ergebnisse"></picture> | In schmalen Fenstern zeigen die Bereichskarten im Vergleich Name, Abstand und Punkte wieder ganz |
+| <picture><img src="https://img.shields.io/badge/Online-D946EF?style=flat-square" alt="Online"></picture> | Der Teilen-Dialog nennt alle Systemangaben, die gesendet werden |
+| <picture><img src="https://img.shields.io/badge/Online-D946EF?style=flat-square" alt="Online"></picture> | Während des Teilens gelöschte Ergebnisse verschwinden auch nach einer Zeitüberschreitung aus der Online-Liste |
+| <picture><img src="https://img.shields.io/badge/Online-D946EF?style=flat-square" alt="Online"></picture> | „Vergleichen“ nimmt deinen Lauf aus dem gewählten Bereich |
+| <picture><img src="https://img.shields.io/badge/Online-D946EF?style=flat-square" alt="Online"></picture> | „Wird geprüft“ bleibt stehen, auch wenn die Prüfung einmal Stunden braucht |
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Grafik-Banner springt bei bestimmten Fensterbreiten nicht mehr ständig hin und her, Start- und Download-Knopf sind ganz lesbar |
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Weltenreise-Bericht: Kennzahlen werden in schmalen Fenstern kleiner statt abgeschnitten, gekürzte Szenennamen zeigen den vollen Namen beim Darüberfahren |
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Beim Deinstallieren fragt das Setup, ob die heruntergeladene Welt mit gelöscht werden soll; halb Entpacktes bleibt nicht mehr liegen |
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Der Autostart bleibt erhalten, wenn die Einstellungen beim Start nicht lesbar sind |
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Verteilung der Bildzeiten beschriftet Klassen unter 1 ms richtig |
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Im Infobereich meldet eine Sprechblase das gefundene Update, Hinweise warten auf das offene Fenster |
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Live-Wert der Prozessorseite mit Einheit, „±0 %“ nie grün, „1 Ergebnis“ statt „1 Ergebnisse“ |
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | In schmalen Fenstern zeigen die Testzeilen wieder Balken und Veränderung, die Karten des Stresstests werden nicht mehr abgeschnitten |
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Untertitel werden in schmalen Fenstern nicht mehr abgeschnitten |
+| <picture><img src="https://img.shields.io/badge/Start_und_Update-0EA5E9?style=flat-square" alt="Start und Update"></picture> | Dauer des Komplett-Tests stimmt auch mit Wildwerk, Serverfehler beim Laden stehen auf Deutsch da |
+
+</details>
+
 ## 2.1.0
 
 - Systemseite aktualisiert sich auf Wunsch selbst: aus, alle 5 s, 10 s, 30 s oder 1 min
