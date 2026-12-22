@@ -79,14 +79,6 @@ public sealed record TourInput(WorldCard World, double Score, double[] Ms, (doub
 
 public static class TourMath
 {
-    /// <summary>Ruckler: ein Frame, der mehr als 2,5-mal so lang dauert wie der Median seiner Welt und über 20 ms liegt.</summary>
-    public static List<int> Stutters(double[] ms) => TourReport.StutterIndices(ms);
-
-    private static double Percentile(double[] ms, double p) => WorldRunResult.PercentileMs(ms, p);
-
-    /// <summary>Tiefstwert wie bei den einzelnen Welten: Schnitt der langsamsten Bilder (1 % bzw. 0,1 %), als Bilder/s.</summary>
-    private static double Low(double[] ms, double share) => WorldRunResult.LowFps(ms, share);
-
     private static string Fps(double v) => v <= 0 ? "–" : Fmt.N0(v);
 
     private static string Hex(Brush b)
@@ -94,8 +86,6 @@ public static class TourMath
         var c = Controls.Paint.ColorOf(b);
         return $"#{c.R:X2}{c.G:X2}{c.B:X2}";
     }
-
-    private static string Clock(double seconds) => $"{(int)(seconds / 60)}:{(int)(seconds % 60):00}";
 
     public static TourResult Build(IReadOnlyList<TourInput> inputs, string settings, DateTime when, bool example, string system = "", string version = "")
     {
@@ -108,10 +98,11 @@ public static class TourMath
         foreach (var (inp, idx) in inputs.Select((x, i) => (x, i)))
         {
             var ms = inp.Ms;
-            double seconds = ms.Sum() / 1000;
-            double avg = WorldRunResult.AvgFpsOf(ms);
-            double p99 = Percentile(ms, 0.99);
-            var st = Stutters(ms);
+            // Kennzahlen nur aus dem Bericht: so zeigen Übersicht, Bericht und Export immer dieselben Werte
+            var stats = report.Stats(idx);
+            double seconds = stats.Seconds;
+            double avg = stats.AvgFps;
+            var st = TourReport.StutterIndices(ms);
             double score = inp.Score;
 
             // Zeitstempel je Frame für „wann“ und „wo“
@@ -131,31 +122,29 @@ public static class TourMath
             {
                 while (a < t.Length && t[a] < w) a++;
                 while (b < t.Length && t[b] < w + 2) b++;
-                if (b < t.Length && b > a) windows.Add((w, (b - a) / 2.0));
+                // auch das letzte Fenster bis zum Ende der Zone zählt (b == t.Length)
+                if (b > a) windows.Add((w, (b - a) / 2.0));
             }
+            var taken = new List<double>();
             foreach (var w in windows.OrderBy(x => x.Fps))
             {
-                if (moments.Any(m => Math.Abs(double.Parse(m.Note.Split('|')[0]) - w.Start) < 6)) continue;
+                if (taken.Any(s => Math.Abs(s - w.Start) < 6)) continue;
+                taken.Add(w.Start);
                 double drop = avg > 0 ? (1 - w.Fps / avg) * 100 : 0;
                 moments.Add(new TourMoment
                 {
-                    Time = Clock(w.Start),
+                    Time = TourReport.Clock(w.Start),
                     Scene = SceneAt(w.Start + 1),
                     Value = $"{Fmt.N0(w.Fps)} FPS",
-                    Note = $"{w.Start}|" + L.T($"Einbruch · −{Fmt.N0(drop)} %", $"Dip · −{Fmt.N0(drop)} %"),
+                    Note = L.T($"Einbruch · −{Fmt.N0(drop)} %", $"Dip · −{Fmt.N0(drop)} %"),
                     Tip = L.T($"Die 2 Sekunden mit der niedrigsten Bildrate in dieser Welt: {Fmt.N0(drop)} % unter ihrem Schnitt.", $"The 2 seconds with the lowest frame rate in this world: {Fmt.N0(drop)} % below its average."),
                 });
                 if (moments.Count == 2) break;
             }
-            foreach (var m in moments.ToList())
-            {
-                int cut = m.Note.IndexOf('|');
-                moments[moments.IndexOf(m)] = new TourMoment { Time = m.Time, Scene = m.Scene, Value = m.Value, Note = m.Note[(cut + 1)..], Tip = m.Tip };
-            }
             foreach (var i in st.OrderByDescending(i => ms[i]).Take(2).OrderBy(i => i))
                 moments.Add(new TourMoment
                 {
-                    Time = Clock(t[i]),
+                    Time = TourReport.Clock(t[i]),
                     Scene = SceneAt(t[i]),
                     Value = $"{Fmt.N0(ms[i])} ms",
                     Note = L.T("Ruckler", "Stutter"),
@@ -180,26 +169,26 @@ public static class TourMath
                 Scenes = string.Join(" · ", inp.Scenes.Select(s => s.Name)),
                 Score = score,
                 AvgText = Fps(avg),
-                Low1Text = Fps(Low(ms, 0.01)),
-                Low01Text = Fps(Low(ms, 0.001)),
-                P99Text = $"{Fmt.N1(p99)} ms",
-                StutterText = Fmt.N0(st.Count),
-                DurationText = Clock(seconds),
+                Low1Text = Fps(stats.Low1Fps),
+                Low01Text = Fps(stats.Low01Fps),
+                P99Text = $"{Fmt.N1(stats.P99Ms)} ms",
+                StutterText = Fmt.N0(stats.Stutters),
+                DurationText = TourReport.Clock(seconds),
                 Chart = new TourChartData { Ms = ms, Segments = [new TourSegment(0, ms.Length, inp.World.Accent, inp.World.Name)], Spikes = st, Report = report, Offset = offset },
                 Moments = moments,
             });
         }
 
         var arr = all.ToArray();
-        double total = arr.Sum() / 1000;
+        var whole = report.Stats(-1);
         return new TourResult
         {
             Total = report.Total,
-            AvgText = Fps(WorldRunResult.AvgFpsOf(arr)),
-            Low1Text = Fps(Low(arr, 0.01)),
-            Low01Text = Fps(Low(arr, 0.001)),
-            StutterText = Fmt.N0(spikes.Count),
-            DurationText = Clock(total),
+            AvgText = Fps(whole.AvgFps),
+            Low1Text = Fps(whole.Low1Fps),
+            Low01Text = Fps(whole.Low01Fps),
+            StutterText = Fmt.N0(whole.Stutters),
+            DurationText = TourReport.Clock(whole.Seconds),
             SettingsText = settings,
             WhenText = when.ToString(L.T("dd.MM.yyyy · HH:mm", "dd MMM yyyy · HH:mm"), L.Culture),
             IsExample = example,

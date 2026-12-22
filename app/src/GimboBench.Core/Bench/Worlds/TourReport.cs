@@ -214,7 +214,8 @@ public sealed class TourReport
 
     private static string Ms(double v) => v <= 0 ? "–" : Fmt.N1(v) + " ms";
 
-    private static string Clock(double s) => $"{(int)(s / 60)}:{(int)(s % 60):00}";
+    /// <summary>Zeit als m:ss, für Bericht, Kurve und Übersicht.</summary>
+    public static string Clock(double s) => $"{(int)(s / 60)}:{(int)(s % 60):00}";
 
     /// <summary>Eigenständige HTML-Seite im Stil der App: Kennzahlen, Verlauf mit Positionslinie, Zonen, Szenen, Verteilung und alle Ruckler.</summary>
     public string ToHtml()

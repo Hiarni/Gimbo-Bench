@@ -68,7 +68,7 @@ public sealed partial class TourReportView : ObservableObject
             int z = Report.ZoneOf(Marker);
             double ms = Report.All[Marker];
             string scene = Report.SceneOf(Marker);
-            string text = $"{Clock(Report.Time[Marker])} · {Report.Zones[z].Name}{(scene.Length > 0 ? " · " + scene : "")} · {Fmt.N1(Report.ZoneTime(Marker))} s {L.T("in der Zone", "in zone")} · " +
+            string text = $"{TourReport.Clock(Report.Time[Marker])} · {Report.Zones[z].Name}{(scene.Length > 0 ? " · " + scene : "")} · {Fmt.N1(Report.ZoneTime(Marker))} s {L.T("in der Zone", "in zone")} · " +
                 L.T($"Bild {Fmt.N0(Marker + 1)}: {Fmt.N1(ms)} ms", $"frame {Fmt.N0(Marker + 1)}: {Fmt.N1(ms)} ms");
             if (TourReport.IsStutter(ms, Report.Median[z])) text += " · " + L.T($"Ruckler, {Fmt.N1(ms / Report.Median[z])} × so lang wie üblich", $"stutter, {Fmt.N1(ms / Report.Median[z])} × as long as usual");
             return text;
@@ -167,14 +167,14 @@ public sealed partial class TourReportView : ObservableObject
             new("P99", Ms(st.P99Ms), null, L.T("99 % der Bilder waren schneller fertig.", "99% of frames were done faster.")),
             new("MAX", Ms(st.MaxMs), null, L.T("Das langsamste Bild.", "The slowest frame.")),
             new(L.T("RUCKLER", "STUTTERS"), Fmt.N0(st.Stutters), warn, L.T("Bilder über 2,5-mal so lang wie üblich und über 20 ms.", "Frames over 2.5 times as long as usual and over 20 ms.")),
-            new(L.T("DAUER", "DURATION"), Clock(st.Seconds)),
+            new(L.T("DAUER", "DURATION"), TourReport.Clock(st.Seconds)),
             new(L.T("BILDER", "FRAMES"), Fmt.N0(st.Frames)),
         ];
 
-        Scenes = [.. r.Scenes(z).Select(s => new TourSceneLine(_brushes[s.Zone], z < 0 ? $"{r.Zones[s.Zone].Name} · {s.Scene}" : s.Scene, Clock(s.Start),
+        Scenes = [.. r.Scenes(z).Select(s => new TourSceneLine(_brushes[s.Zone], z < 0 ? $"{r.Zones[s.Zone].Name} · {s.Scene}" : s.Scene, TourReport.Clock(s.Start),
             Fps(s.Stats.AvgFps), Fps(s.Stats.Low1Fps), Ms(s.Stats.P99Ms), Ms(s.Stats.MaxMs), Fmt.N0(s.Stats.Stutters), s.Stats.Stutters > 0))];
 
-        Stutters = [.. r.Stutters(z).Select(s => new TourStutterLine(s.Frame, s.Zone, _brushes[s.Zone], Clock(s.Time), $"{r.Zones[s.Zone].Name}{(s.Scene.Length > 0 ? " · " + s.Scene : "")}",
+        Stutters = [.. r.Stutters(z).Select(s => new TourStutterLine(s.Frame, s.Zone, _brushes[s.Zone], TourReport.Clock(s.Time), $"{r.Zones[s.Zone].Name}{(s.Scene.Length > 0 ? " · " + s.Scene : "")}",
             Fmt.N1(s.ZoneTime) + " s", Ms(s.Ms), Ms(r.Median[s.Zone]), Fmt.N1(s.Factor) + " ×"))];
         StutterTitle = L.T($"ALLE RUCKLER ({Fmt.N0(Stutters.Count)})", $"ALL STUTTERS ({Fmt.N0(Stutters.Count)})");
         OnPropertyChanged(nameof(HasStutters));
@@ -201,7 +201,6 @@ public sealed partial class TourReportView : ObservableObject
 
     private static string Fps(double v) => v <= 0 ? "–" : Fmt.N0(v);
     private static string Ms(double v) => v <= 0 ? "–" : Fmt.N1(v) + " ms";
-    private static string Clock(double s) => $"{(int)(s / 60)}:{(int)(s % 60):00}";
 }
 
 public partial class MainViewModel

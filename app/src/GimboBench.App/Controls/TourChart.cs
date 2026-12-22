@@ -270,7 +270,7 @@ public sealed class TourChart : FrameworkElement
         bool hasReport = r != null && g < r.All.Length;
         int zone = hasReport ? r!.ZoneOf(g) : -1;
         string where = hasReport ? r!.Zones[zone].Name + (r.SceneOf(g) is { Length: > 0 } sc ? " · " + sc : "") : seg?.Label ?? "";
-        string when = hasReport ? $"{Clock(r!.Time[g])} · {Fmt.N1(r.ZoneTime(g))} s {L.T("in der Zone", "in zone")}" : "";
+        string when = hasReport ? $"{TourReport.Clock(r!.Time[g])} · {Fmt.N1(r.ZoneTime(g))} s {L.T("in der Zone", "in zone")}" : "";
         string value = count == 1
             ? L.T($"Bildzeit {Fmt.N1(avg)} ms · {Fmt.N0(1000 / avg)} FPS", $"Frame time {Fmt.N1(avg)} ms · {Fmt.N0(1000 / avg)} FPS")
             : L.T($"Ø {Fmt.N1(avg)} ms ({Fmt.N0(1000 / avg)} FPS) · Spitze {Fmt.N1(hi)} ms", $"Avg {Fmt.N1(avg)} ms ({Fmt.N0(1000 / avg)} FPS) · peak {Fmt.N1(hi)} ms");
@@ -290,7 +290,7 @@ public sealed class TourChart : FrameworkElement
         if (compact)
         {
             // kleine Verläufe: eine Zeile, damit die Karte nicht über den Rand ragt
-            string text = (hasReport ? Clock(r!.ZoneTime(g)) + " · " + (r.SceneOf(g) is { Length: > 0 } s ? s + " · " : "") : "") + Fmt.N1(hi) + " ms" + (stutter != null ? " · " + L.T("Ruckler", "stutter") : "");
+            string text = (hasReport ? TourReport.Clock(r!.ZoneTime(g)) + " · " + (r.SceneOf(g) is { Length: > 0 } s ? s + " · " : "") : "") + Fmt.N1(hi) + " ms" + (stutter != null ? " · " + L.T("Ruckler", "stutter") : "");
             lines.Add(Paint.Text(text, 11, stutter != null ? redText : t1, this));
         }
         else
@@ -325,7 +325,6 @@ public sealed class TourChart : FrameworkElement
         InvalidateVisual();
     }
 
-    private static string Clock(double seconds) => $"{(int)(seconds / 60)}:{(int)(seconds % 60):00}";
 
     protected override void OnMouseMove(MouseEventArgs e)
     {
