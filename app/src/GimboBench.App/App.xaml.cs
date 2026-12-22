@@ -514,7 +514,7 @@ public partial class App : Application
             await _vm!.StartAsync();
             _vm.ApplyDemoLive();
             string suffix = L.German ? "" : "-en";
-            foreach (var shot in new[] { "home", "cpu", "gpu", "gpu-tour", "gpu-worlds", "gpu-report", "gpu-report-zone", "mem", "disk", "stress", "results", "results-system", "results-compare", "results-similar", "online", "system", "system-adv", "system-ram", "system-oc", "system-gpu", "system-smart", "settings" })
+            foreach (var shot in new[] { "home", "cpu", "gpu", "gpu-tour", "gpu-worlds", "gpu-report", "gpu-report-zone", "mem", "disk", "stress", "results", "results-system", "results-compare", "results-similar", "online", "system", "system-adv", "system-ram", "system-oc", "system-gpu", "system-smart", "settings", "settings-update" })
             {
                 var page = shot.Split('-')[0];
                 w.ShowPageNow(page);
