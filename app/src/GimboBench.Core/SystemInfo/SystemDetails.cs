@@ -5,6 +5,7 @@ using System.Runtime.Intrinsics.X86;
 using GimboBench.Core.Bench;
 using GimboBench.Core.Util;
 using Microsoft.Win32;
+using static GimboBench.Core.SystemInfo.WmiValues;
 
 namespace GimboBench.Core.SystemInfo;
 
@@ -469,11 +470,9 @@ public static class SystemDetails
 
     private static void Windows(InfoGroup g)
     {
-        const string k = @"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion";
-        var name = Registry.GetValue(k, "ProductName", "") as string ?? "Windows";
-        var build = Registry.GetValue(k, "CurrentBuildNumber", "") as string ?? "";
+        const string k = WindowsKey;
+        var (name, build) = WindowsName();
         var ubr = Registry.GetValue(k, "UBR", null) is int u ? "." + u : "";
-        if (int.TryParse(build, out var b) && b >= 22000) name = name.Replace("Windows 10", "Windows 11");
         g.Add("Ausgabe", "Edition", name);
         g.Add("Version", "Version", Registry.GetValue(k, "DisplayVersion", "") as string);
         g.Add("Build", "Build", build + ubr);
@@ -591,12 +590,6 @@ public static class SystemDetails
             g.Add(kind.Length > 0 ? kind : n.Name, kind.Length > 0 ? kind : n.Name, $"{n.Description} · {speed}".TrimEnd(' ', '·'));
         }
     }
-
-    private static string Str(object? o) => o?.ToString()?.Trim() ?? "";
-
-    private static int Int(object? o) => o is null ? 0 : int.TryParse(o.ToString(), out var v) ? v : 0;
-
-    private static long Long(object? o) => o is null ? 0 : long.TryParse(o.ToString(), out var v) ? v : 0;
 
     [StructLayout(LayoutKind.Sequential)]
     private struct SystemPowerStatus

@@ -1,16 +1,16 @@
 namespace GimboBench.Core.Bench.Cpu;
 
 /// <summary>Ein CPU-Test, je einmal mit einem Kern und mit allen Kernen.</summary>
-public sealed record CpuTest(string Id, string De, string En, string Unit, string DescDe, string DescEn);
+public sealed record CpuTest(string Id, string De, string En, string Unit);
 
 public sealed class CpuBench
 {
     public static readonly CpuTest[] Tests =
     [
-        new("render", "Rendern", "Rendering", "MS/s", "Pfadverfolgung mit Glas, Metall und weichen Schatten", "Path tracing with glass, metal and soft shadows"),
-        new("lz", "Kompression", "Compression", "MB/s", "Packen und Entpacken mit Prüfung, viel Ganzzahl-Arbeit", "Pack and unpack with verification, integer heavy"),
-        new("nbody", "Vektor-Physik", "Vector physics", "GFLOPS", "Gravitation von 1 024 Körpern mit AVX", "Gravity of 1,024 bodies with AVX"),
-        new("crypto", "Verschlüsselung", "Encryption", "MB/s", "AES-256-GCM und SHA-256", "AES-256-GCM and SHA-256"),
+        new("render", "Rendern", "Rendering", "MS/s"),
+        new("lz", "Kompression", "Compression", "MB/s"),
+        new("nbody", "Vektor-Physik", "Vector physics", "GFLOPS"),
+        new("crypto", "Verschlüsselung", "Encryption", "MB/s"),
     ];
 
     public int Seconds { get; init; } = 10;

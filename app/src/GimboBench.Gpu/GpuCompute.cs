@@ -22,7 +22,6 @@ public sealed class GpuCompute : IDisposable
     private readonly ID3D11ComputeShader _flops, _copy, _chain, _compare, _fill, _verify;
     private ID3D11Buffer? _finish;
 
-    public string AdapterName { get; }
     public long VramBytes { get; }
 
     public GpuCompute(int adapter)
@@ -31,7 +30,6 @@ public sealed class GpuCompute : IDisposable
         try
         {
             var desc = _adapter.Description1;
-            AdapterName = desc.Description.Trim();
             VramBytes = (long)(ulong)(nuint)desc.DedicatedVideoMemory;
             _cb = Gfx.Constants<Params>(_d);
             ID3D11ComputeShader Cs(string entry) => _d.CreateComputeShader(Shaders.Compile("compute", entry, "cs_5_0").Span);

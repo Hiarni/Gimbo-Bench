@@ -360,9 +360,6 @@ public sealed partial class MainViewModel
     public ObservableCollection<Choice> GpuChoices { get; } = [];
     private List<GpuAdapter> _adapters = [];
 
-    /// <summary>Weder installiert noch ladbar: die Weltenreise steht als „in Entwicklung“ im Banner.</summary>
-    public bool HasPlannedWorlds => !HasTourWorld && !TourDownloadAvailable;
-
     private void LoadGpuAdapters()
     {
         try { _adapters = GpuDevice.Adapters(); } catch { _adapters = []; }
@@ -428,7 +425,6 @@ public sealed partial class MainViewModel
     {
         Worlds.Clear();
         foreach (var w in WorldCatalog.Load()) Worlds.Add(new WorldCard(w));
-        OnPropertyChanged(nameof(HasPlannedWorlds));
         LoadTourChapters();
         RefreshTourDownload();
         RefreshPrevious();

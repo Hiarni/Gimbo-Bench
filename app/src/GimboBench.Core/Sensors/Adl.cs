@@ -28,7 +28,6 @@ public sealed unsafe class Adl : IGpuSensors
     private readonly delegate* unmanaged<nint, int> _destroy;
     private double _load = double.NaN, _mhz = double.NaN;
 
-    public string Name { get; } = "";
 
     [StructLayout(LayoutKind.Sequential)]
     internal struct AdapterInfo
@@ -82,12 +81,11 @@ public sealed unsafe class Adl : IGpuSensors
         try { return size > 0 ? Marshal.AllocHGlobal(size) : 0; } catch { return 0; }
     }
 
-    private Adl(nint lib, nint ctx, int index, string name)
+    private Adl(nint lib, nint ctx, int index)
     {
         _lib = lib;
         _ctx = ctx;
         _index = index;
-        Name = name;
         _pmlog = (delegate* unmanaged<nint, int, PmLogOutput*, int>)Export("ADL2_New_QueryPMLogData_Get");
         _od5Temp = (delegate* unmanaged<nint, int, int, Temperature*, int>)Export("ADL2_Overdrive5_Temperature_Get");
         _od5Activity = (delegate* unmanaged<nint, int, PmActivity*, int>)Export("ADL2_Overdrive5_CurrentActivity_Get");
@@ -130,7 +128,7 @@ public sealed unsafe class Adl : IGpuSensors
             var pick = cards.FirstOrDefault(c => c.Name.Trim().Equals(name.Trim(), StringComparison.OrdinalIgnoreCase));
             if (pick.Name == null && cards.Count == 1) pick = cards[0];
             if (pick.Name == null) throw new InvalidOperationException();
-            return new Adl(lib, ctx, pick.Index, pick.Name.Trim());
+            return new Adl(lib, ctx, pick.Index);
         }
         catch
         {

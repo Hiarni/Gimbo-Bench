@@ -413,7 +413,6 @@ public readonly record struct GpuValues(double Load, double Temp, double Mhz, do
 /// <summary>Live-Sensoren einer Grafikkarte über die Schnittstelle ihres Herstellers.</summary>
 public interface IGpuSensors : IDisposable
 {
-    string Name { get; }
     GpuValues Read();
 }
 

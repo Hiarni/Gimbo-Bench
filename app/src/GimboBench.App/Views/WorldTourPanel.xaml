@@ -140,12 +140,6 @@
             <DockPanel x:Name="Copy" Width="440" Margin="34,30,0,28" HorizontalAlignment="Left" LastChildFill="False">
                 <StackPanel DockPanel.Dock="Top" Orientation="Horizontal">
                     <TextBlock VerticalAlignment="Center" Style="{StaticResource Caps}" Foreground="#C4B5FD" Text="{local:T '3D-BENCHMARK · WELTENREISE', '3D BENCHMARK · WORLD TOUR'}" />
-                    <Border Margin="12,0,0,0" Padding="8,3" VerticalAlignment="Center" CornerRadius="6" Background="#2EF5B83D" BorderBrush="#66F5B83D" BorderThickness="1" Visibility="{Binding HasPlannedWorlds, Converter={StaticResource Vis}}">
-                        <StackPanel Orientation="Horizontal">
-                            <Ellipse Width="6" Height="6" Margin="0,0,6,0" VerticalAlignment="Center" Fill="#F5B83D" />
-                            <TextBlock Style="{StaticResource Caps}" FontSize="10.5" Foreground="#FCD58A" Text="{local:T 'IN ENTWICKLUNG', 'IN DEVELOPMENT'}" />
-                        </StackPanel>
-                    </Border>
                 </StackPanel>
                 <TextBlock Margin="0,14,0,0" DockPanel.Dock="Top" FontFamily="{StaticResource HeadFont}" FontWeight="SemiBold" FontSize="36" Foreground="{StaticResource Text1}" TextWrapping="Wrap" Text="{Binding TourHeadline}" />
                 <TextBlock Margin="0,10,0,0" DockPanel.Dock="Top" Style="{StaticResource Muted}" FontSize="13.5" LineHeight="20" TextWrapping="Wrap" TextTrimming="None" Text="{local:T 'Ein Kameraflug ohne Ladepause: vom Bergbach durch den Bergwald in die Gießhalle eines Stahlwerks und zum Schluss übers Fellmeer. Danach siehst du eine Gesamtpunktzahl und für jede Welt, wie flüssig sie lief und an welchen Stellen es gehakt hat.', 'One camera flight with no loading breaks: from the mountain stream through the forest into the casting hall of a steelworks and finally across the fur sea. Afterwards you get one overall score and, for each world, how smoothly it ran and where it hitched.'}" />
@@ -198,12 +192,6 @@
                         <StackPanel Orientation="Horizontal">
                             <ui:SymbolIcon Margin="0,0,8,0" FontSize="15" Symbol="ArrowDownload24" />
                             <TextBlock Text="{Binding TourDownloadLabel}" />
-                        </StackPanel>
-                    </Button>
-                    <Button Height="40" IsEnabled="False" Style="{StaticResource Ghost}" Visibility="{Binding HasPlannedWorlds, Converter={StaticResource Vis}}">
-                        <StackPanel Orientation="Horizontal">
-                            <ui:SymbolIcon Margin="0,0,8,0" FontSize="15" Symbol="Clock24" />
-                            <TextBlock Text="{local:T 'Bald verfügbar', 'Coming soon'}" />
                         </StackPanel>
                     </Button>
                     <Button Height="40" Style="{StaticResource GoButton}" Command="{Binding RunWorldCommand}" CommandParameter="{Binding TourWorld}" IsEnabled="{Binding CanStart}"

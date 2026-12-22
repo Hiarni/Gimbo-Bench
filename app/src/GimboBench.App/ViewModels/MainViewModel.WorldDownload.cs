@@ -77,8 +77,7 @@ public partial class MainViewModel
             using var http = new HttpClient(new SocketsHttpHandler { ConnectTimeout = TimeSpan.FromSeconds(30) }) { Timeout = Timeout.InfiniteTimeSpan };
             http.DefaultRequestHeaders.UserAgent.ParseAdd("GimboBench/" + AppVersion);
             await WorldInstaller.InstallAsync(http, TourPackage, progress, _worldCts.Token);
-            LoadWorlds();
-            LoadTour();
+            LoadWorlds(); // lädt über RefreshPrevious auch die Weltenreise neu
             Notice = L.T("Wildwerk ist installiert. „Weltenreise starten“ misst jetzt alle drei Zonen.", "Wildwerk is installed. “Start world tour” now measures all three zones.");
             NoticeIsError = false;
             WorldInstallFinished?.Invoke(true, L.T("Wildwerk ist installiert und bereit.", "Wildwerk is installed and ready."));
@@ -129,7 +128,6 @@ public partial class MainViewModel
             NoticeIsError = true;
         }
         LoadWorlds();
-        LoadTour();
         RefreshTourDownload();
     }
 

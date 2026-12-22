@@ -26,14 +26,12 @@ public sealed unsafe class Igcl : IGpuSensors
     private double _lastTs = double.NaN, _lastGpuEnergy = double.NaN, _lastCardEnergy = double.NaN, _lastBusy = double.NaN;
     private GpuValues _last = new(double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN, double.NaN);
 
-    public string Name { get; }
 
-    private Igcl(nint lib, nint api, nint device, string name, nint telemetry)
+    private Igcl(nint lib, nint api, nint device, nint telemetry)
     {
         _lib = lib;
         _api = api;
         _device = device;
-        Name = name;
         _telemetry = (delegate* unmanaged<nint, byte*, int>)telemetry;
         _close = NativeLibrary.TryGetExport(lib, "ctlClose", out var c) ? (delegate* unmanaged<nint, int>)c : null;
     }
@@ -85,7 +83,7 @@ public sealed unsafe class Igcl : IGpuSensors
             if (pick.Handle == 0) pick = cards.FirstOrDefault(c => c.Name.Equals(name.Trim(), StringComparison.OrdinalIgnoreCase));
             if (pick.Handle == 0 && cards.Count == 1) pick = cards[0];
             if (pick.Handle == 0) throw new InvalidOperationException();
-            return new Igcl(lib, api, pick.Handle, pick.Name, telemetry);
+            return new Igcl(lib, api, pick.Handle, telemetry);
         }
         catch
         {

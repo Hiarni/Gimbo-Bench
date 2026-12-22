@@ -1,6 +1,7 @@
 using System.Management;
 using GimboBench.Core.Util;
 using Microsoft.Win32;
+using static GimboBench.Core.SystemInfo.WmiValues;
 
 namespace GimboBench.Core.SystemInfo;
 
@@ -213,11 +214,8 @@ public sealed class Machine
         });
         Try(() =>
         {
-            var k = @"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion";
-            var name = Registry.GetValue(k, "ProductName", "") as string ?? "Windows";
-            var build = Registry.GetValue(k, "CurrentBuildNumber", "") as string ?? "";
-            if (int.TryParse(build, out var b) && b >= 22000) name = name.Replace("Windows 10", "Windows 11");
-            var disp = Registry.GetValue(k, "DisplayVersion", "") as string ?? "";
+            var (name, build) = WindowsName();
+            var disp = Registry.GetValue(WindowsKey, "DisplayVersion", "") as string ?? "";
             m.Os = $"{name} {disp} ({build})".Replace("  ", " ");
         });
         Try(() => m.ReadDisks());
@@ -405,10 +403,4 @@ public sealed class Machine
         try { a(); }
         catch { }
     }
-
-    private static string Str(object? o) => o?.ToString()?.Trim() ?? "";
-
-    private static int Int(object? o) => o is null ? 0 : int.TryParse(o.ToString(), out var v) ? v : 0;
-
-    private static long Long(object? o) => o is null ? 0 : long.TryParse(o.ToString(), out var v) ? v : 0;
 }

@@ -44,7 +44,7 @@ public sealed class WorldInfo
     public List<WorldScene> Scenes { get; set; } = [];
 
     /// <summary>Adresse des Pakets (ZIP), wenn die Welt geladen werden kann; ohne sie gilt sie als geplant.
-    /// Herunterladen gibt es noch nicht: mit ihm auch eine Prüfsumme einführen und prüfen.</summary>
+    /// Geladen wird nur, was in <see cref="WorldInstaller"/> mit fester Prüfsumme steht, nicht diese Adresse.</summary>
     public string? DownloadUrl { get; set; }
 
     [JsonIgnore] public string Folder { get; set; } = "";
@@ -108,13 +108,13 @@ public static class WorldCatalog
         return [.. found.Values.OrderBy(w => w.Id, StringComparer.Ordinal)];
     }
 
+    /// <summary>Harmlose Kennung: nur Kleinbuchstaben, Ziffern und Bindestrich (landet in Pfaden und auf der Befehlszeile der Welt).</summary>
+    public static bool SafeId(string? id) => id is not null && System.Text.RegularExpressions.Regex.IsMatch(id, "^[a-z0-9-]{1,40}$");
+
     /// <summary>
     /// Nur Welten, deren Kennung harmlos ist (sie steht in den Startparametern) und deren Programm und Vorschaubild im eigenen Ordner liegen
     /// (sonst startete eine Beschreibung ein beliebiges Programm oder lüde ein Bild von einer Netzwerkadresse).
     /// </summary>
-    /// <summary>Harmlose Kennung: nur Kleinbuchstaben, Ziffern und Bindestrich (landet in Pfaden und auf der Befehlszeile der Welt).</summary>
-    public static bool SafeId(string? id) => id is not null && System.Text.RegularExpressions.Regex.IsMatch(id, "^[a-z0-9-]{1,40}$");
-
     internal static bool Valid(WorldInfo w, string dir)
     {
         bool Inside(string rel)
