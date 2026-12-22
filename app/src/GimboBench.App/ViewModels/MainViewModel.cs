@@ -519,15 +519,26 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _ => Res("DiskBrush"),
     };
 
+    /// <summary>Während <see cref="LoadHistory"/>: die Liste meldet beim Leeren „nichts gewählt“, das darf den gewählten Vergleich nicht verwerfen.</summary>
+    private bool _reloadingHistory;
+
     private void LoadHistory()
     {
         var keep = SelectedRun?.Run.Id;
-        History.Clear();
-        foreach (var r in Store.Runs)
+        _reloadingHistory = true;
+        try
         {
-            var id = r.Id.ToString("D");
-            bool shared = !r.Imported && _sharedIds.Contains(id);
-            History.Add(new RunItem(r) { IsShared = shared, IsPending = !r.Imported && !shared && IsPending(id) });
+            History.Clear();
+            foreach (var r in Store.Runs)
+            {
+                var id = r.Id.ToString("D");
+                bool shared = !r.Imported && _sharedIds.Contains(id);
+                History.Add(new RunItem(r) { IsShared = shared, IsPending = !r.Imported && !shared && IsPending(id) });
+            }
+        }
+        finally
+        {
+            _reloadingHistory = false;
         }
         SelectedRun = Visible().FirstOrDefault(h => h.Run.Id == keep) ?? Visible().FirstOrDefault();
         OnPropertyChanged(nameof(HasHistory));
@@ -565,8 +576,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                            "This result is shared online but cannot be removed from here (shared via GitHub or from another installation). It stays online."),
                      L.T("Löschen", "Delete"))) return;
         if (!CanSaveBeforeDelete()) return;
-        ForgetOnline(item.Run);
+        // erst lokal: ist results.json gesperrt, kommt der Lauf nach dem Neustart wieder und soll dann noch online stehen
         Store.Remove(item.Run);
+        if (Store.SaveError == null) ForgetOnline(item.Run);
         ReportDeleteError();
         _ = FlushRemovals(); // im Hintergrund: gelöscht ist schon, die Knöpfe sollen nicht auf das Netz warten
     }
@@ -615,8 +627,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             text += L.T($" {stays} lassen sich von hier aus nicht entfernen und bleiben online (über GitHub oder von einer anderen Installation geteilt).",
                         $" {stays} cannot be removed from here and stay online (shared via GitHub or from another installation).");
         if (!Dialog.Ask(text) || !CanSaveBeforeDelete()) return;
-        foreach (var h in History) ForgetOnline(h.Run); // auch gesendete ohne Abzeichen
+        var runs = History.Select(h => h.Run).ToList();
         Store.Clear();
+        if (Store.SaveError == null)
+            foreach (var r in runs) ForgetOnline(r); // auch gesendete ohne Abzeichen
         ReportDeleteError();
         _ = FlushRemovals();
     }

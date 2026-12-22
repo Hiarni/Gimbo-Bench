@@ -110,7 +110,7 @@ public sealed partial class MainViewModel
     private void RefreshCompareChoices()
     {
         // beim Neuladen der Liste ist kurz nichts gewählt: dann die Wahl der Gegenseite nicht verwerfen
-        if (SelectedRun == null && History.Count > 0) return;
+        if (_reloadingHistory || SelectedRun == null && History.Count > 0) return;
         var keep = CompareRun?.Run.Id;
         bool keptRef = CompareRun?.Run.Kind == "ref";
         CompareChoices.Clear();
