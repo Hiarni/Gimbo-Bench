@@ -162,6 +162,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         BusyStatus = L.T("Vorbereiten …", "Preparing …");
         BusyProgress = 0;
         Notice = "";
+        _warmupWarning = null;
         _cts = new CancellationTokenSource();
         var proc = Process.GetCurrentProcess();
         var prio = proc.PriorityClass;
@@ -183,6 +184,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             });
             _cts.Token.ThrowIfCancellationRequested(); // während des Wartens abgebrochen: gar nicht erst anfangen
             await work(_cts.Token);
+            if (_warmupWarning is { } warn)
+            {
+                Notice = Notice.Length > 0 ? warn + " " + Notice : warn;
+                NoticeIsError = true;
+            }
         }
         catch (OperationCanceledException)
         {

@@ -706,9 +706,16 @@ public sealed partial class MainViewModel
             cts.Cancel();
             try { await Task.WhenAll(tasks); } catch { }
         }
+        // Rechenfehler unter Last heißen: der PC ist nicht stabil, dann taugen auch die Punkte nichts
+        if (state.Errors > 0)
+            _warmupWarning = L.T($"Beim Aufwärmen gab es {Fmt.N0(state.Errors)} Rechenfehler ({state.FirstError}). Der PC läuft unter Last nicht stabil (Übertaktung, Spannung, Temperatur); die Ergebnisse sind nicht verlässlich.",
+                                 $"Warming up found {Fmt.N0(state.Errors)} calculation errors ({state.FirstError}). The PC is not stable under load (overclock, voltage, temperature); the results are not reliable.");
         // Takt und Temperaturen der Messung ohne die Aufwärmlast
         _clocks = new RunClocks();
     }
+
+    /// <summary>Warnung aus dem Aufwärmen: bleibt nach der Messung stehen, auch wenn diese ihre eigene Meldung setzt.</summary>
+    private string? _warmupWarning;
 
     [RelayCommand]
     private Task RunAll() => Guard("all", L.T("Komplett-Test", "Full benchmark"), async ct =>
