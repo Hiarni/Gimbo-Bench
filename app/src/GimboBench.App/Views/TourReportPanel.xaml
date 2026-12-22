@@ -79,8 +79,13 @@
                                 <DataTemplate>
                                     <Border x:Name="Box" Margin="0,0,10,0" Padding="12,10" Style="{StaticResource Inset}" ToolTip="{Binding Tip}" ToolTipService.InitialShowDelay="300">
                                         <StackPanel>
-                                            <TextBlock Style="{StaticResource Caps}" FontSize="10.5" Text="{Binding Caption}" />
-                                            <TextBlock x:Name="Val" Margin="0,2,0,0" Style="{StaticResource Num}" FontSize="22" Text="{Binding Value}" />
+                                            <!-- in schmalen Fenstern kleiner statt abgeschnitten (sonst fehlte die Einheit oder die letzte Stelle) -->
+                                            <Viewbox HorizontalAlignment="Left" StretchDirection="DownOnly">
+                                                <TextBlock Style="{StaticResource Caps}" FontSize="10.5" TextTrimming="None" Text="{Binding Caption}" />
+                                            </Viewbox>
+                                            <Viewbox Margin="0,2,0,0" HorizontalAlignment="Left" StretchDirection="DownOnly">
+                                                <TextBlock x:Name="Val" Style="{StaticResource Num}" FontSize="22" TextTrimming="None" Text="{Binding Value}" />
+                                            </Viewbox>
                                         </StackPanel>
                                     </Border>
                                     <DataTemplate.Triggers>
@@ -157,10 +162,10 @@
                                                             <ColumnDefinition Width="78" />
                                                             <ColumnDefinition Width="62" />
                                                         </Grid.ColumnDefinitions>
-                                                        <StackPanel Orientation="Horizontal">
+                                                        <DockPanel>
                                                             <Ellipse Width="7" Height="7" Margin="0,0,8,0" VerticalAlignment="Center" Fill="{Binding Color}" />
                                                             <TextBlock Style="{StaticResource Body}" FontSize="12.5" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
-                                                        </StackPanel>
+                                                        </DockPanel>
                                                         <TextBlock Grid.Column="1" HorizontalAlignment="Right" Style="{StaticResource Num}" FontSize="12.5" Foreground="{StaticResource Text2}" Text="{Binding From}" />
                                                         <TextBlock Grid.Column="2" HorizontalAlignment="Right" Style="{StaticResource Num}" FontSize="12.5" Text="{Binding Fps}" />
                                                         <TextBlock Grid.Column="3" HorizontalAlignment="Right" Style="{StaticResource Num}" FontSize="12.5" Foreground="{StaticResource Text2}" Text="{Binding Low1}" />
@@ -243,10 +248,10 @@
                                                         <ColumnDefinition Width="70" />
                                                     </Grid.ColumnDefinitions>
                                                     <TextBlock Style="{StaticResource Num}" FontSize="12.5" Foreground="{StaticResource Text2}" Text="{Binding Time}" />
-                                                    <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                                    <DockPanel Grid.Column="1">
                                                         <Ellipse Width="7" Height="7" Margin="0,0,8,0" VerticalAlignment="Center" Fill="{Binding Color}" />
                                                         <TextBlock Style="{StaticResource Body}" FontSize="12.5" Text="{Binding Where}" TextTrimming="CharacterEllipsis" />
-                                                    </StackPanel>
+                                                    </DockPanel>
                                                     <TextBlock Grid.Column="2" HorizontalAlignment="Right" Style="{StaticResource Num}" FontSize="12.5" Foreground="{StaticResource Text2}" Text="{Binding ZoneTime}" />
                                                     <TextBlock Grid.Column="3" HorizontalAlignment="Right" Style="{StaticResource Num}" FontSize="12.5" Foreground="#F87171" Text="{Binding Ms}" />
                                                     <TextBlock Grid.Column="4" HorizontalAlignment="Right" Style="{StaticResource Num}" FontSize="12.5" Foreground="{StaticResource Text3}" Text="{Binding Usual}" />
