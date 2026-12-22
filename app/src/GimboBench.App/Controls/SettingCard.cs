@@ -24,9 +24,6 @@ public sealed class SettingCard : ContentControl
     public static readonly DependencyProperty SubProperty =
         DependencyProperty.Register(nameof(Sub), typeof(bool), typeof(SettingCard), new PropertyMetadata(false));
 
-    public static readonly DependencyProperty HelpProperty =
-        DependencyProperty.Register(nameof(Help), typeof(string), typeof(SettingCard), new PropertyMetadata("", OnHelpChanged));
-
     /// <summary>Bildschirmleser: Schalter und Auswahl tragen den Titel der Zeile als Namen, sonst hieße es nur „Umschalter, an“.</summary>
     protected override void OnContentChanged(object oldContent, object newContent)
     {
@@ -67,24 +64,5 @@ public sealed class SettingCard : ContentControl
     {
         get => (bool)GetValue(SubProperty);
         set => SetValue(SubProperty, value);
-    }
-
-    /// <summary>Ausführliche Erklärung: Hinweis über der ganzen Zeile, ein kleines Info-Symbol zeigt, dass es ihn gibt.</summary>
-    public string Help
-    {
-        get => (string)GetValue(HelpProperty);
-        set => SetValue(HelpProperty, value);
-    }
-
-    private static void OnHelpChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
-    {
-        var card = (SettingCard)d;
-        if (e.NewValue is string { Length: > 0 } text)
-        {
-            card.ToolTip = text;
-            ToolTipService.SetShowDuration(card, 60000);
-            ToolTipService.SetInitialShowDelay(card, 350);
-        }
-        else card.ClearValue(ToolTipProperty);
     }
 }

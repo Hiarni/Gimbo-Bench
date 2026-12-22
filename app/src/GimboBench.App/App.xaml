@@ -779,7 +779,7 @@
                                     </Grid.RowDefinitions>
                                     <ui:SymbolIcon x:Name="Ico" Width="20" Margin="0,0,16,0" VerticalAlignment="Center" FontSize="20" Foreground="{StaticResource Text2}" Symbol="{TemplateBinding Icon}" />
                                     <StackPanel Grid.Column="1" Margin="0,0,16,0" VerticalAlignment="Center">
-                                        <TextBlock FontFamily="{StaticResource UiFont}" FontSize="13.5" Foreground="{StaticResource Text1}" TextWrapping="Wrap"><Run Text="{Binding Header, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}" /><InlineUIContainer BaselineAlignment="Center"><ui:SymbolIcon x:Name="HelpIco" Margin="6,0,0,0" FontSize="13" Foreground="{StaticResource Text3}" Symbol="Info16" /></InlineUIContainer></TextBlock>
+                                        <TextBlock FontFamily="{StaticResource UiFont}" FontSize="13.5" Foreground="{StaticResource Text1}" TextWrapping="Wrap"><Run Text="{Binding Header, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}" /></TextBlock>
                                         <TextBlock x:Name="Desc" Margin="0,2,0,0" FontFamily="{StaticResource UiFont}" FontSize="12" Foreground="{StaticResource Text2}" Text="{TemplateBinding Description}" TextWrapping="Wrap" />
                                     </StackPanel>
                                     <ContentPresenter x:Name="Part" Grid.Column="2" VerticalAlignment="Center" />
@@ -791,9 +791,6 @@
                                 </Trigger>
                                 <Trigger Property="Description" Value="{x:Null}">
                                     <Setter TargetName="Desc" Property="Visibility" Value="Collapsed" />
-                                </Trigger>
-                                <Trigger Property="Help" Value="">
-                                    <Setter TargetName="HelpIco" Property="Visibility" Value="Collapsed" />
                                 </Trigger>
                                 <Trigger Property="Icon" Value="Empty">
                                     <Setter TargetName="Ico" Property="Visibility" Value="Collapsed" />
