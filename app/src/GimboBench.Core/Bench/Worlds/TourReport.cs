@@ -79,16 +79,6 @@ public sealed class TourReport
     /// <summary>Ruckler: mehr als 2,5-mal so lang wie der Median der Zone und über 20 ms.</summary>
     public static bool IsStutter(double ms, double median) => ms > Math.Max(20, median * 2.5);
 
-    /// <summary>Alle Ruckler einer Reihe (Index in der Reihe), gemessen am eigenen Median.</summary>
-    public static List<int> StutterIndices(IReadOnlyList<double> ms)
-    {
-        double med = MedianOf(ms);
-        var list = new List<int>();
-        for (int i = 0; i < ms.Count; i++)
-            if (IsStutter(ms[i], med)) list.Add(i);
-        return list;
-    }
-
     public static TourStats StatsOf(IReadOnlyList<double> ms, double median)
     {
         if (ms.Count == 0) return new TourStats(0, 0, 0, 0, 0, 0, 0, 0, 0, 0);

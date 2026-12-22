@@ -147,7 +147,7 @@ public sealed partial class TourReportView : ObservableObject
         else
         {
             var ms = r.Zones[z].Ms;
-            Chart = new TourChartData { Ms = ms, Segments = [new TourSegment(0, ms.Length, _brushes[z], r.Zones[z].Name)], Spikes = TourReport.StutterIndices(ms), Report = r, Offset = r.ZoneStart[z] };
+            Chart = new TourChartData { Ms = ms, Segments = [new TourSegment(0, ms.Length, _brushes[z], r.Zones[z].Name)], Spikes = [.. r.Stutters(z).Select(s => s.Frame - r.ZoneStart[z])], Report = r, Offset = r.ZoneStart[z] };
         }
 
         double score = z < 0 ? r.Total : r.Zones[z].Score;

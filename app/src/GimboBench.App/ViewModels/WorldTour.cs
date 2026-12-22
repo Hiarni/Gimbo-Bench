@@ -26,7 +26,7 @@ public sealed class TourChartData
     {
         Ms = r.All,
         Segments = [.. r.Zones.Select((z, i) => new TourSegment(r.ZoneStart[i], r.ZoneStart[i + 1], brushes[i], z.Name))],
-        Spikes = [.. r.Zones.SelectMany((z, i) => TourReport.StutterIndices(z.Ms).Select(k => k + r.ZoneStart[i]))],
+        Spikes = [.. r.Stutters().Select(s => s.Frame)],
         Report = r,
     };
 }
@@ -108,17 +108,11 @@ public static class TourMath
             var stats = report.Stats(idx);
             double seconds = stats.Seconds;
             double avg = stats.AvgFps;
-            var st = TourReport.StutterIndices(ms);
+            int offset = report.ZoneStart[idx];
+            // Ruckler und Zeit je Bild aus dem Bericht: Übersicht und Bericht nennen so dieselbe Stelle
+            var st = report.Stutters(idx).Select(s => s.Frame - offset).ToList();
+            double T(int i) => report.ZoneTime(offset + i);
             double score = inp.Score;
-
-            // Zeitstempel je Frame für „wann“ und „wo“
-            var t = new double[ms.Length];
-            double acc = 0;
-            for (int i = 0; i < ms.Length; i++)
-            {
-                t[i] = acc / 1000;
-                acc += ms[i];
-            }
             string SceneAt(double sec) => TourReport.SceneAt(inp.Scenes, sec);
 
             var moments = new List<TourMoment>();
@@ -137,16 +131,14 @@ public static class TourMath
             foreach (var i in st.OrderByDescending(i => ms[i]).Take(2).OrderBy(i => i))
                 moments.Add(new TourMoment
                 {
-                    Time = TourReport.Clock(t[i]),
-                    Scene = SceneAt(t[i]),
+                    Time = TourReport.Clock(T(i)),
+                    Scene = SceneAt(T(i)),
                     Value = $"{Fmt.N0(ms[i])} ms",
                     Note = L.T("Ruckler", "Stutter"),
                     Tip = L.T($"Ein einzelnes Bild brauchte {Fmt.N0(ms[i])} ms, sonst sind es hier etwa {Fmt.N0(report.Median[idx])} ms. So etwas spürt man als kurzes Hängen.", $"A single frame took {Fmt.N0(ms[i])} ms, usually it is about {Fmt.N0(report.Median[idx])} ms here. You feel this as a short hitch."),
                     Stutter = true,
                 });
             moments = moments.OrderBy(m => m.Time.PadLeft(5, '0'), StringComparer.Ordinal).ToList();
-
-            int offset = report.ZoneStart[idx];
 
             parts.Add(new TourPart
             {
