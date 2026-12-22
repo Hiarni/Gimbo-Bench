@@ -48,7 +48,7 @@ public sealed class SimilarItem
 
 public static class OnlineText
 {
-    public static string Short(string s) => OnlineResults.Short(s.Replace("NVIDIA GeForce ", "").Replace("AMD Radeon ", "Radeon "));
+    public static string Short(string s) => OnlineResults.Short(s).Replace("NVIDIA GeForce ", "").Replace("AMD Radeon ", "Radeon ");
 
     /// <summary>„32 GB DDR5-6000 · 2 Module“ in der Sprache der Oberfläche.</summary>
     public static string Ram(string s) => L.German ? s.Replace(" modules", " Module") : s.Replace(" Module", " modules");

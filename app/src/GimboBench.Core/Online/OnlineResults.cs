@@ -477,5 +477,5 @@ public static class OnlineResults
     }
 
     /// <summary>Prozessor- und Grafikname ohne Markenzeichen und Zusätze.</summary>
-    public static string Short(string name) => Regex.Replace(name, @"\((R|TM)\)|®|™|\s+\d+-Core Processor|\s+Processor|\s+CPU\b.*$", "").Trim();
+    public static string Short(string name) => Regex.Replace(name, @"\((R|TM)\)|®|™|\s+\d+-Core Processor|\s+Processor|\s+CPU(?=\s*@)|\s*@\s*[\d.]+\s*GHz$", "").Trim();
 }

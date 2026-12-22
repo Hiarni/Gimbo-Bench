@@ -358,4 +358,13 @@ public class FixTests
             File.Delete(file);
         }
     }
+
+    [Theory]
+    [InlineData("Intel(R) Xeon(R) CPU E5-2680 v4 @ 2.40GHz", "Intel Xeon CPU E5-2680 v4")]
+    [InlineData("Intel(R) Core(TM)2 Quad CPU Q9550 @ 2.83GHz", "Intel Core2 Quad CPU Q9550")]
+    [InlineData("Intel(R) Core(TM) i7-8700K CPU @ 3.70GHz", "Intel Core i7-8700K")]
+    [InlineData("AMD Ryzen 7 5700X 8-Core Processor", "AMD Ryzen 7 5700X")]
+    [InlineData("AMD Radeon(TM) Graphics", "AMD Radeon Graphics")]
+    public void ShortNamesKeepTheModelNumber(string raw, string expected) =>
+        Assert.Equal(expected, Online.OnlineResults.Short(raw));
 }
