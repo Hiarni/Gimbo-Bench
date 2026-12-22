@@ -179,14 +179,18 @@
                 <!-- eigene Bildeinstellungen gelten nur für „Weltenreise starten“ und kosten dort die Punkte -->
                 <Border Margin="0,14,0,0" Padding="12,6,6,6" DockPanel.Dock="Top" HorizontalAlignment="Left" CornerRadius="8" Background="#1AF5B83D" BorderBrush="#40F5B83D" BorderThickness="1"
                         Visibility="{Binding ShowCustomHint, Converter={StaticResource Vis}}" ToolTip="{Binding PresetHint}">
-                    <StackPanel Orientation="Horizontal">
-                        <Ellipse Width="6" Height="6" Margin="0,0,8,0" VerticalAlignment="Center" Fill="#F5B83D" />
-                        <TextBlock VerticalAlignment="Center" Style="{StaticResource Muted}" Foreground="#FCD58A" Text="{local:T 'Eigene Einstellung · ohne Punkte', 'Custom settings · no points'}" />
-                        <Button Margin="12,0,0,0" Height="26" Padding="10,0" Style="{StaticResource Ghost}" Command="{Binding UseReferencePresetCommand}" IsEnabled="{Binding CanStart}"
+                    <!-- bricht in schmalen Fenstern um, statt in die Bilder zu ragen -->
+                    <WrapPanel>
+                        <StackPanel Margin="0,0,12,0" Orientation="Horizontal">
+                            <Ellipse Width="6" Height="6" Margin="0,0,8,0" VerticalAlignment="Center" Fill="#F5B83D" />
+                            <TextBlock VerticalAlignment="Center" Style="{StaticResource Muted}" Foreground="#FCD58A" Text="{local:T 'Eigene Einstellung · ohne Punkte', 'Custom settings · no points'}" />
+                        </StackPanel>
+                        <Button Height="26" Padding="10,0" Style="{StaticResource Ghost}" Command="{Binding UseReferencePresetCommand}" IsEnabled="{Binding CanStart}"
                                 Content="{local:T 'Auf Referenz zurücksetzen', 'Reset to reference'}" />
-                    </StackPanel>
+                    </WrapPanel>
                 </Border>
-                <DockPanel x:Name="Actions" Margin="0,14,0,0" VerticalAlignment="Bottom">
+                <!-- Knöpfe und Dauer brechen als Ganzes um: neben einem schmalen Rest umbrechender Text machte das Banner immer höher -->
+                <WrapPanel x:Name="Actions" Margin="0,14,0,0" VerticalAlignment="Bottom">
                     <Button Height="40" Margin="0,0,10,0" Style="{StaticResource GoButton}" Command="{Binding DownloadTourCommand}" IsEnabled="{Binding CanStart}"
                             Visibility="{Binding CanDownloadTour, Converter={StaticResource Vis}}" ToolTip="{Binding TourDownloadHint}">
                         <StackPanel Orientation="Horizontal">
@@ -194,22 +198,22 @@
                             <TextBlock Text="{Binding TourDownloadLabel}" />
                         </StackPanel>
                     </Button>
-                    <Button Height="40" Style="{StaticResource GoButton}" Command="{Binding RunWorldCommand}" CommandParameter="{Binding TourWorld}" IsEnabled="{Binding CanStart}"
+                    <Button Height="40" Margin="0,0,10,0" Style="{StaticResource GoButton}" Command="{Binding RunWorldCommand}" CommandParameter="{Binding TourWorld}" IsEnabled="{Binding CanStart}"
                             Visibility="{Binding HasTourWorld, Converter={StaticResource Vis}}">
                         <StackPanel Orientation="Horizontal">
                             <ui:SymbolIcon Margin="0,0,8,0" FontSize="15" Symbol="Play24" Filled="True" />
                             <TextBlock Text="{local:T 'Weltenreise starten', 'Start world tour'}" />
                         </StackPanel>
                     </Button>
-                    <Button Height="40" Margin="10,0,0,0" Padding="12,0" Style="{StaticResource Ghost}" Command="{Binding RemoveTourCommand}" IsEnabled="{Binding CanStart}"
+                    <Button Height="40" Margin="0,0,10,0" Padding="12,0" Style="{StaticResource Ghost}" Command="{Binding RemoveTourCommand}" IsEnabled="{Binding CanStart}"
                             Visibility="{Binding CanRemoveTour, Converter={StaticResource Vis}}" ToolTip="{local:T 'Wildwerk entfernen und Platz freigeben', 'Remove Wildwerk and free the space'}"
                             AutomationProperties.Name="{local:T 'Wildwerk entfernen', 'Remove Wildwerk'}">
                         <ui:SymbolIcon FontSize="15" Symbol="Delete24" />
                     </Button>
-                    <TextBlock Margin="16,0,0,0" VerticalAlignment="Center" Style="{StaticResource Muted}" Foreground="{StaticResource Text3}" TextWrapping="Wrap" TextTrimming="None">
+                    <TextBlock Margin="6,4,0,4" VerticalAlignment="Center" Style="{StaticResource Muted}" Foreground="{StaticResource Text3}" TextWrapping="Wrap" TextTrimming="None">
                         <Run Text="{Binding TourDuration, Mode=OneWay}" /><Run Text="{local:T ' · ein Lauf · ein Gesamtergebnis', ' · one run · one overall result'}" />
                     </TextBlock>
-                </DockPanel>
+                </WrapPanel>
             </DockPanel>
 
             <ItemsControl Height="4" VerticalAlignment="Bottom" ItemsSource="{Binding TourChapters}" Focusable="False" IsHitTestVisible="False">
