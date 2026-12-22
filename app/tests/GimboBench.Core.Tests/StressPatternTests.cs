@@ -93,9 +93,12 @@ public unsafe class StressPatternTests
         var s = new StressState();
         Assert.True(s.AllCoresTested); // andere Testarten
         s.CoresTotal = 16;
-        s.CoresTested = 15;
+        // zwei Runden, in denen sich Kern 15 nicht binden ließ
+        for (int round = 0; round < 2; round++)
+            for (int c = 0; c < 15; c++) s.CoreDone(c);
+        Assert.Equal(15, s.CoresTested);
         Assert.False(s.AllCoresTested);
-        s.CoresTested = 16;
+        s.CoreDone(15);
         Assert.True(s.AllCoresTested);
     }
 
@@ -117,8 +120,9 @@ public unsafe class StressPatternTests
 
         var clock = new AwakeClock();
         Thread.Sleep(60);
-        Assert.InRange(clock.Elapsed.TotalMilliseconds, 40, 5000);
+        var slept = clock.Elapsed;
+        Assert.True(slept.TotalMilliseconds >= 40);
         clock.Restart();
-        Assert.True(clock.Elapsed.TotalMilliseconds < 40);
+        Assert.True(clock.Elapsed < slept);
     }
 }

@@ -188,7 +188,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                     SystemDetails.PrefetchGpu(gpu);
             });
             // ein laufender Live-Durchgang der Systemseite liefe sonst in die Messung hinein
-            if (_systemRead is { IsCompleted: false } read) await Task.WhenAny(read);
+            if (_systemRead is { IsCompleted: false } read) await Task.WhenAny(read, Task.Delay(Timeout.Infinite, _cts.Token));
             _cts.Token.ThrowIfCancellationRequested(); // während des Wartens abgebrochen: gar nicht erst anfangen
             await work(_cts.Token);
             if (_warmupWarning is { } warn)

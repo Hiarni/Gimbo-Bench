@@ -548,6 +548,8 @@ public class FixTests
         // Prozessor nur halb gelesen, Laufwerke neu, Akku wirklich weg
         var now = SystemDetails.KeepComplete([G("cpu", "halb", true), G("disk", "neu"), G("battery", "")], before);
         Assert.Equal(["cpu=alt", "disk=neu"], now.Select(g => g.Key + "=" + g.Rows[0].Value));
+        // scheitert eine Abfrage immer, zählt der neue Stand: sonst fröre die Gruppe auf dem allerersten ein
+        Assert.Equal("neu", Assert.Single(SystemDetails.KeepComplete([G("disk", "neu", true)], [G("disk", "alt", true)])).Rows[0].Value);
         // ohne früheren Stand bleibt das Halbe
         Assert.Equal("halb", Assert.Single(SystemDetails.KeepComplete([G("cpu", "halb", true)], null)).Rows[0].Value);
     }

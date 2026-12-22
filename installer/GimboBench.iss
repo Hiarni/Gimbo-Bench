@@ -102,6 +102,7 @@ var
 begin
   if Step <> usPostUninstall then Exit;
   Worlds := ExpandConstant('{localappdata}\Gimbo Bench\worlds');
+  RemoveDir(Worlds + '\.download'); { bleibt nach dem Entfernen der Welt leer zurück }
   { RemoveDir löscht nur einen leeren Ordner. Still (Update-Werkzeuge) nie ungefragt löschen. }
   if not DirExists(Worlds) or RemoveDir(Worlds) or UninstallSilent then Exit;
   if MsgBox(FmtMessage(CustomMessage('RemoveWorlds'), [Worlds]), mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES then

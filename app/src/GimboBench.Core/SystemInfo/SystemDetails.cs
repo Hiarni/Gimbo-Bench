@@ -102,7 +102,7 @@ public static class SystemDetails
     internal static List<InfoGroup> KeepComplete(List<InfoGroup> fresh, IReadOnlyList<InfoGroup>? previous)
     {
         for (int i = 0; i < fresh.Count; i++)
-            if (fresh[i].Incomplete && previous?.FirstOrDefault(p => p.Key == fresh[i].Key) is { } old) fresh[i] = old;
+            if (fresh[i].Incomplete && previous?.FirstOrDefault(p => p.Key == fresh[i].Key) is { Incomplete: false } old) fresh[i] = old;
         fresh.RemoveAll(g => g.Rows.Count == 0);
         return fresh;
     }

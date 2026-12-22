@@ -563,7 +563,7 @@ public sealed partial class MainViewModel
     {
         BusyStatus = card.Info.Name;
         var o = WorldOptions(reference);
-        var r = WorldCardMismatch() is { } wrong ? new WorldRunResult { Error = wrong } : await WorldRunner.RunAsync(card.Info, o, ct);
+        var r = await WorldRunner.RunAsync(card.Info, o, ct);
         ct.ThrowIfCancellationRequested();
         // Esc in der Welt beendet den ganzen Test wie der Abbrechen-Knopf: nichts speichern, sonst verdrängte ein leerer Lauf ältere
         if (r.Aborted && r.Error is null) throw new OperationCanceledException();
@@ -670,11 +670,22 @@ public sealed partial class MainViewModel
         SaveRun("gpu", results);
     });
 
+    /// <summary>Warum der letzte Grafiktest die 3D-Welt ausließ; null = lief mit.</summary>
+    private string? _worldSkipped;
+
     /// <summary>Alle Grafiktests: installierte Welten in der Referenzeinstellung, dann die Rechentests.</summary>
     private async Task<List<TestResult>> GpuAllCore(CancellationToken ct, double from, double to)
     {
         var list = new List<TestResult>();
         var worlds = Worlds.Where(w => w.Info.Installed).ToList();
+        // ausgelassen statt als gescheitert gespeichert: sonst verdrängte dieser Lauf den Bericht der letzten gelungenen Reise
+        _worldSkipped = worlds.Count > 0 ? WorldCardMismatch() : null;
+        if (_worldSkipped is { } why)
+        {
+            worlds.Clear();
+            Notice = why;
+            NoticeIsError = false;
+        }
         double span = to - from, step = span / (worlds.Count + 1);
         for (int i = 0; i < worlds.Count; i++)
         {
@@ -783,6 +794,7 @@ public sealed partial class MainViewModel
         await Phase(BenchCategory.Disk, () => DiskCore(ct, 0.52, 0.72));
         ResetLive("");
         // in der Phase: scheitert schon das Aufwärmen (Treiber), fehlt nur die Grafik, die übrigen Ergebnisse bleiben
+        _worldSkipped = null;
         await Phase(BenchCategory.Gpu, async () =>
         {
             await WarmUp(ct, cpu: false, gpu: true);
@@ -797,6 +809,7 @@ public sealed partial class MainViewModel
             ? L.T($"Fertig: {Fmt.Score(run.Total)} Punkte.", $"Done: {Fmt.Score(run.Total)} points.")
             : L.T($"Fertig, ohne Gesamtwert: {string.Join(", ", partial)} unvollständig (Tests in den Einstellungen aus oder nicht gemessen).",
                   $"Done, no total score: {string.Join(", ", partial)} incomplete (tests turned off in the settings or not measured).");
+        if (_worldSkipped is { } skipped) done += " " + skipped;
         // nicht gespeichert: die rote Meldung aus SaveRun stehen lassen, sonst sähe der Nutzer nur „Fertig“
         if (!Demo && all.Count > 0 && Store.SaveError != null) { }
         else if (failed.Count == 0)

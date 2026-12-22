@@ -33,7 +33,11 @@ public sealed class StressState
 
     /// <summary>„Kern für Kern“: Zahl der Kerne und wie viele davon ihre volle Zeit dran waren.</summary>
     public int CoresTotal { get; set; }
-    public int CoresTested { get; set; }
+    public int CoresTested => _coresTested.Count;
+    private readonly HashSet<int> _coresTested = [];
+
+    /// <summary>Jeder Kern zählt einmal, auch wenn er mehrmals dran war und andere sich nicht binden ließen.</summary>
+    public void CoreDone(int core) => _coresTested.Add(core);
 
     /// <summary>Außer bei „Kern für Kern“ laufen immer alle Kerne.</summary>
     public bool AllCoresTested => CoresTested >= CoresTotal;
@@ -209,7 +213,7 @@ public static class CpuStress
                         state.CpuRound();
                     }
                     // eine Sekunde Spielraum: die Dauer kann genau mit dem letzten Kern enden
-                    if (bound && state.CoresTested < cores && clock.Elapsed.TotalSeconds >= SecondsPerCore - 1) state.CoresTested++;
+                    if (bound && clock.Elapsed.TotalSeconds >= SecondsPerCore - 1) state.CoreDone(core);
                     core = (core + 1) % cores;
                 }
             }
