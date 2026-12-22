@@ -632,4 +632,17 @@ public class FixTests
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage req, CancellationToken ct) =>
             Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(data) });
     }
+
+    [Fact]
+    public void CacheCurveNamesLevelsNotTransitions()
+    {
+        static string Names(bool complete, params double[] lat) => string.Join(" ", CacheLevels.Find(lat, complete).Select(l => $"{l.Name}:{l.From}-{l.To}"));
+        Assert.Equal("L1:0-1 L2:2-3 L3:4-5 RAM:6-7", Names(true, 1, 1, 3, 3, 11, 12, 80, 85));
+        // ein Punkt zwischen L3 und RAM: gehört zu keiner Stufe
+        Assert.Equal("L1:0-1 L2:2-3 L3:4-5 RAM:7-8", Names(true, 1, 1, 3, 3, 11, 12, 35, 80, 85));
+        Assert.Equal("L1:0-1 L2:2-3 RAM:4-4", Names(true, 1, 1, 3, 3, 80)); // ohne L3
+        Assert.Equal("L1:0-1 L2:2-3 L3:4-4", Names(false, 1, 1, 3, 3, 11)); // misst noch
+        Assert.Equal("L1:0-1", Names(true, 1, 1));
+        Assert.Equal("", Names(false));
+    }
 }

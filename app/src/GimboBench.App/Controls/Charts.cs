@@ -582,20 +582,12 @@ public sealed class CacheChart : FrameworkElement
             dc.DrawText(t1, new Point(bx + 8, by + 4));
             dc.DrawText(t2, new Point(bx + 8, by + 19));
         }
-        // Stufen beschriften: wo die Latenz springt
-        string[] names = ["L1", "L2", "L3", "RAM"];
-        int level = 0;
-        int startIdx = 0;
-        for (int i = 1; i <= n && level < names.Length; i++)
+        foreach (var (name, from, to) in Core.Bench.CacheLevels.Find([.. lat.Take(n)], n == sizes.Count))
         {
-            bool jump = i == n || lat[i] > lat[i - 1] * 1.7;
-            if (!jump) continue;
-            var a = P(startIdx);
-            var b = P(i - 1);
-            var t = Paint.Text(names[level], 12, Brushes.White, this, Paint.Num);
+            var a = P(from);
+            var b = P(to);
+            var t = Paint.Text(name, 12, Brushes.White, this, Paint.Num);
             dc.DrawText(t, new Point((a.X + b.X) / 2 - t.Width / 2, Math.Min(a.Y, b.Y) - 22));
-            level++;
-            startIdx = i;
         }
     }
 }
