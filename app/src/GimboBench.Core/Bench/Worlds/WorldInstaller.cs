@@ -137,10 +137,7 @@ public static class WorldInstaller
 
     public static bool IsUserWorld(WorldInfo w)
     {
-        if (w.Folder.Length == 0) return false;
-        var root = Path.GetFullPath(WorldCatalog.UserRoot).TrimEnd('\\') + "\\";
-        var dir = Path.GetFullPath(w.Folder).TrimEnd('\\');
-        return dir.StartsWith(root, StringComparison.OrdinalIgnoreCase) && dir.Length > root.Length;
+        return w.Folder.Length > 0 && WorldCatalog.IsInside(WorldCatalog.UserRoot, w.Folder.TrimEnd('\\'));
     }
 
     /// <summary>Geladenen Teil, Fortschritt und Reste des Entpackens löschen.</summary>
@@ -354,7 +351,6 @@ public static class WorldInstaller
     private static void Extract(string zip, string dir, IProgress<WorldInstallStatus>? progress, CancellationToken ct)
     {
         using var archive = ZipFile.OpenRead(zip);
-        var root = Path.GetFullPath(dir).TrimEnd('\\') + "\\";
         long total = archive.Entries.Sum(e => e.Length), done = 0;
         var sw = System.Diagnostics.Stopwatch.StartNew();
         long last = 0;
@@ -364,7 +360,7 @@ public static class WorldInstaller
             ct.ThrowIfCancellationRequested();
             var path = Path.GetFullPath(Path.Combine(dir, e.FullName));
             // nur innerhalb des Zielordners (ein Eintrag „..\\..\\x.exe“ schriebe sonst irgendwohin)
-            if (!path.StartsWith(root, StringComparison.OrdinalIgnoreCase))
+            if (!WorldCatalog.IsInside(dir, path))
                 throw new InvalidDataException(L.T("Das Paket enthält einen ungültigen Pfad.", "The package contains an invalid path."));
             if (e.FullName.EndsWith('/') || e.FullName.EndsWith('\\'))
             {

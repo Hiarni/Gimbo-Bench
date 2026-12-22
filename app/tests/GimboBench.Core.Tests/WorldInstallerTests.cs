@@ -302,6 +302,11 @@ public class WorldInstallerTests : IDisposable
     {
         Assert.False(WorldInstaller.IsUserWorld(new WorldInfo { Folder = Path.Combine(AppContext.BaseDirectory, "worlds", "x") }));
         Assert.False(WorldInstaller.IsUserWorld(new WorldInfo { Folder = WorldCatalog.UserRoot }));
+        // eine Regel für Programm, Entpacken und Entfernen: nur echt darunter, kein Nachbarordner mit gleichem Anfang
+        Assert.True(WorldCatalog.IsInside(@"C:\w\a", @"C:\w\a\b.exe"));
+        Assert.False(WorldCatalog.IsInside(@"C:\w\a", @"C:\w\ab\b.exe"));
+        Assert.False(WorldCatalog.IsInside(@"C:\w\a", @"C:\w\a\..\b.exe"));
+        Assert.False(WorldCatalog.IsInside(@"C:\w\a", @"C:\w\a"));
     }
 
     [Fact]

@@ -111,15 +111,13 @@ public static class WorldCatalog
     /// Nur Welten, deren Kennung harmlos ist (sie steht in den Startparametern) und deren Programm und Vorschaubild im eigenen Ordner liegen
     /// (sonst startete eine Beschreibung ein beliebiges Programm oder lüde ein Bild von einer Netzwerkadresse).
     /// </summary>
+    /// <summary>Liegt path in dir (nicht dir selbst)? Eine Regel für Programm, Entpacken und Entfernen.</summary>
+    internal static bool IsInside(string dir, string path) =>
+        Path.GetFullPath(path).StartsWith(Path.GetFullPath(dir).TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase);
+
     internal static bool Valid(WorldInfo w, string dir)
     {
-        bool Inside(string rel)
-        {
-            if (rel.Length == 0) return true;
-            if (Path.IsPathRooted(rel)) return false;
-            var root = Path.GetFullPath(dir).TrimEnd('\\') + "\\";
-            return Path.GetFullPath(Path.Combine(dir, rel)).StartsWith(root, StringComparison.OrdinalIgnoreCase);
-        }
+        bool Inside(string rel) => rel.Length == 0 || !Path.IsPathRooted(rel) && IsInside(dir, Path.Combine(dir, rel));
         w.Chapters ??= [];
         w.Version ??= "1.0.0";
         // Zonen: harmlose, eindeutige Kennung, eigener Referenzwert, keine Zonen in Zonen
