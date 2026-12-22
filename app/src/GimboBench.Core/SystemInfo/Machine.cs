@@ -79,7 +79,7 @@ public sealed class InfoGroup
 
 public sealed record InfoSection(string Title, List<InfoRow> Rows);
 
-public sealed record RamModule(string Slot, long Bytes, int Speed, string Maker, string Part, string Type);
+public sealed record RamModule(long Bytes, int Speed, string Type);
 
 public sealed record DiskDevice(string Model, long Bytes, string Media, string Bus, string Letters);
 
@@ -150,8 +150,8 @@ public sealed class Machine
         Os = "Windows 11 Pro 25H2 (26200)",
         RamModules =
         {
-            new("DIMM A2", 16L << 30, 6000, "G.Skill", "F5-6000J3038F16G", "DDR5"),
-            new("DIMM B2", 16L << 30, 6000, "G.Skill", "F5-6000J3038F16G", "DDR5"),
+            new(16L << 30, 6000, "DDR5"),
+            new(16L << 30, 6000, "DDR5"),
         },
         Gpus = { "NVIDIA GeForce RTX 4080 SUPER" },
         Disks =
@@ -181,16 +181,11 @@ public sealed class Machine
         Try(() =>
         {
             foreach (var o in Query("SELECT TotalPhysicalMemory FROM Win32_ComputerSystem")) m.RamBytes = Long(o["TotalPhysicalMemory"]);
-            foreach (var o in Query("SELECT BankLabel, DeviceLocator, Capacity, ConfiguredClockSpeed, Speed, Manufacturer, PartNumber, SMBIOSMemoryType FROM Win32_PhysicalMemory"))
+            foreach (var o in Query("SELECT Capacity, ConfiguredClockSpeed, Speed, SMBIOSMemoryType FROM Win32_PhysicalMemory"))
             {
                 int speed = MtPerSec(Int(o["ConfiguredClockSpeed"]), Int(o["Speed"]), Int(o["SMBIOSMemoryType"]));
                 if (speed <= 0) speed = Int(o["Speed"]);
-                var slot = (Str(o["BankLabel"]).Replace("P0 ", "").Replace("CHANNEL", "Kanal/Channel") + " " + Str(o["DeviceLocator"])).Trim();
-                if (slot.StartsWith("Kanal/Channel", StringComparison.Ordinal)) slot = L.T("Kanal", "Channel") + slot["Kanal/Channel".Length..];
-                var maker = Str(o["Manufacturer"]);
-                if (maker.Equals("Unknown", StringComparison.OrdinalIgnoreCase) || maker.StartsWith("0000", StringComparison.Ordinal)) maker = "";
-                m.RamModules.Add(new RamModule(slot, Long(o["Capacity"]), speed, maker, Str(o["PartNumber"]),
-                    MemoryTypeName(Int(o["SMBIOSMemoryType"]))));
+                m.RamModules.Add(new RamModule(Long(o["Capacity"]), speed, MemoryTypeName(Int(o["SMBIOSMemoryType"]))));
             }
             // Windows zählt den Teil nicht mit, den die Grafik im Prozessor fest belegt (16 GB stünden sonst als 14 GB da)
             long installed = m.RamModules.Sum(x => x.Bytes);
