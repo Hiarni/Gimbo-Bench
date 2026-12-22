@@ -38,7 +38,7 @@ Processor · Graphics · 3D test Wildwerk in Unreal Engine 5.9 · Memory · Driv
 |---|---|
 | **Processor** | Four real workloads on one and all cores: path tracing, compression, vector physics, encryption |
 | **Graphics** | Compute power and video memory bandwidth via DirectX 11 |
-| **Wildwerk** | 3D test in Unreal Engine 5.9: mountain forest, steelworks and fur sea in one run, with Lumen, Nanite and ray tracing; report with frame times, stutters and export as HTML or CSV; upscaler, zones and techniques selectable one by one |
+| **Wildwerk** | 3D test in Unreal Engine 5.9: mountain forest, steelworks and fur sea in one run, with Lumen, Nanite, ray tracing, MegaLights, volumetric clouds and strand fur; DLSS, FSR and XeSS including frame generation; report with frame times, stutters and export as HTML or CSV; zones and techniques switchable one by one |
 | **Memory** | Read, write, copy and latency across all cache levels |
 | **Drive** | Large files and 4 KB blocks, bypassing the Windows cache |
 | **Stability** | Processor, graphics, video memory and drive alone or together; detects calculation errors, stops at the temperature limit; live charts for load, clock, temperature and power |
@@ -55,7 +55,7 @@ Processor · Graphics · 3D test Wildwerk in Unreal Engine 5.9 · Memory · Driv
 - **Graphics card sensors** (temperature, hotspot, clock, power) from NVIDIA, AMD and Intel through their drivers; other graphics only show load and memory.
 - **Processor temperature, voltage and SMART** need a one-time permission for the sensor helper; Windows 11 provides processor power in watts without it.
 - **Overclocking values** are complete only on AMD Ryzen; on Intel only power limits and the throttle limit. You install PawnIO yourself.
-- **Wildwerk** is downloaded by the app on first use (7.6 GB, about 16 GB free while installing). Points are only given at reference settings: 2560 × 1440, Ultra, native, ray tracing on. “Test graphics” and the full benchmark always measure that way.
+- **Wildwerk** is downloaded by the app on first use (7.6 GB, about 16 GB free while installing); the download can be paused and resumed later. Points are only given at reference settings: 2560 × 1440, Ultra, native, ray tracing on. “Test graphics” and the full benchmark always measure that way. Custom settings measure without points, one button resets to reference. If the graphics card lacks DLSS, FSR or XeSS, the app says what was used instead.
 
 ## Reliability
 

@@ -38,7 +38,7 @@ Prozessor · Grafik · 3D-Test Wildwerk in Unreal Engine 5.9 · Arbeitsspeicher 
 |---|---|
 | **Prozessor** | Vier echte Arbeitslasten mit einem und allen Kernen: Pfadverfolgung, Packen, Vektor-Physik, Verschlüsselung |
 | **Grafik** | Rechenleistung und Bandbreite des Grafikspeichers über DirectX 11 |
-| **Wildwerk** | 3D-Test in Unreal Engine 5.9: Bergwald, Gießhalle und Fellmeer in einem Lauf, mit Lumen, Nanite und Raytracing; Bericht mit Bildzeiten, Rucklern und Export als HTML oder CSV; Hochskalierer, Zonen und Techniken einzeln wählbar |
+| **Wildwerk** | 3D-Test in Unreal Engine 5.9: Bergwald, Gießhalle und Fellmeer in einem Lauf, mit Lumen, Nanite, Raytracing, MegaLights, Volumenwolken und Strähnenfell; DLSS, FSR und XeSS samt Bildgenerierung; Bericht mit Bildzeiten, Rucklern und Export als HTML oder CSV; Zonen und Techniken einzeln schaltbar |
 | **Arbeitsspeicher** | Lesen, Schreiben, Kopieren und Latenz über alle Cache-Stufen |
 | **Laufwerk** | Große Dateien und 4-KB-Blöcke, am Windows-Zwischenspeicher vorbei |
 | **Stabilität** | Prozessor, Grafik, Grafikspeicher und Laufwerk einzeln oder zusammen; erkennt Rechenfehler, stoppt an der Temperaturgrenze; Live-Kurven für Last, Takt, Temperatur und Leistung |
@@ -55,7 +55,7 @@ Prozessor · Grafik · 3D-Test Wildwerk in Unreal Engine 5.9 · Arbeitsspeicher 
 - **Grafikkarten-Sensoren** (Temperatur, Hotspot, Takt, Leistung) von NVIDIA, AMD und Intel über deren Treiber; andere Grafik zeigt nur Last und Speicher.
 - **Prozessor-Temperatur, Spannung und SMART** brauchen eine einmalige Freigabe für den Sensor-Helfer; die Prozessor-Leistung in Watt liefert Windows 11 auch ohne.
 - **Werte für Übertakter** vollständig nur auf AMD Ryzen; bei Intel nur Leistungsgrenzen und Drosselgrenze. PawnIO installierst du selbst.
-- **Wildwerk** lädt die App beim ersten Start nach (7,6 GB, beim Installieren rund 16 GB frei). Punkte gibt es nur in der Referenzeinstellung: 2560 × 1440, Ultra, nativ, Raytracing an. „Grafik testen“ und der Komplett-Test messen immer so.
+- **Wildwerk** lädt die App beim ersten Start nach (7,6 GB, beim Installieren rund 16 GB frei); der Download lässt sich anhalten und später fortsetzen. Punkte gibt es nur in der Referenzeinstellung: 2560 × 1440, Ultra, nativ, Raytracing an. „Grafik testen“ und der Komplett-Test messen immer so. Eigene Einstellungen messen ohne Punkte, ein Knopf setzt auf die Referenz zurück. Fehlt DLSS, FSR oder XeSS auf der Grafikkarte, sagt die App, womit gemessen wurde.
 
 ## Darauf ist Verlass
 
