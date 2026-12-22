@@ -686,6 +686,9 @@ public sealed partial class MainViewModel
     {
         int seconds = Settings.WarmupSeconds;
         if (seconds <= 0 || Demo) return;
+        // im Komplett-Test kommt die Grafikkarte erst bei 72 %: dort stehen bleiben statt auf 0 zu springen
+        double at = BusyProgress;
+        _warmingUp = true;
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         var state = new StressState();
         var tasks = new List<Task>();
@@ -700,7 +703,7 @@ public sealed partial class MainViewModel
             for (int left = seconds; left > 0; left--)
             {
                 BusyStatus = L.T($"Aufwärmen, damit die Messung unter Betriebstemperatur läuft … {left} s", $"Warming up so the test runs at operating temperature … {left} s");
-                BusyProgress = 0;
+                BusyProgress = at;
                 await Task.Delay(1000, ct);
                 // Grafikkarte fehlt oder Treiber streikt: dann eben ohne Aufwärmen, die Messung selbst meldet den Fehler
                 if (tasks.All(t => t.IsCompleted)) break;
@@ -710,14 +713,15 @@ public sealed partial class MainViewModel
         {
             cts.Cancel();
             try { await Task.WhenAll(tasks); } catch { }
+            _warmingUp = false;
         }
         // Rechenfehler unter Last heißen: der PC ist nicht stabil, dann taugen auch die Punkte nichts
         if (state.Errors > 0)
-            _warmupWarning = L.T($"Beim Aufwärmen gab es {Fmt.N0(state.Errors)} Rechenfehler ({state.FirstError}). Der PC läuft unter Last nicht stabil (Übertaktung, Spannung, Temperatur); die Ergebnisse sind nicht verlässlich.",
+            _warmupWarning ??= L.T($"Beim Aufwärmen gab es {Fmt.N0(state.Errors)} Rechenfehler ({state.FirstError}). Der PC läuft unter Last nicht stabil (Übertaktung, Spannung, Temperatur); die Ergebnisse sind nicht verlässlich.",
                                  $"Warming up found {Fmt.N0(state.Errors)} calculation errors ({state.FirstError}). The PC is not stable under load (overclock, voltage, temperature); the results are not reliable.");
-        // Takt und Temperaturen der Messung ohne die Aufwärmlast
-        _clocks = new RunClocks();
     }
+
+    private bool _warmingUp;
 
     /// <summary>Warnung aus dem Aufwärmen: bleibt nach der Messung stehen, auch wenn diese ihre eigene Meldung setzt.</summary>
     private string? _warmupWarning;
@@ -754,13 +758,15 @@ public sealed partial class MainViewModel
             }
         }
         ResetLive("");
-        await WarmUp(ct, cpu: true, gpu: true);
+        // jede Hälfte direkt vor ihrer Messung: sonst stünde die Grafikkarte nach dem Aufwärmen drei Minuten still und würde kalt gemessen
+        await WarmUp(ct, cpu: true, gpu: false);
         await Phase(BenchCategory.Cpu, () => CpuCore(ct, 0.00, 0.40));
         ResetLive("GB/s");
         await Phase(BenchCategory.Memory, () => MemCore(ct, 0.40, 0.52));
         ResetLive("MB/s");
         await Phase(BenchCategory.Disk, () => DiskCore(ct, 0.52, 0.72));
         ResetLive("");
+        await WarmUp(ct, cpu: false, gpu: true);
         await Phase(BenchCategory.Gpu, () => GpuAllCore(ct, 0.72, 1.00));
         var run = SaveRun("all", all);
         // einzelne Tests mit Fehler brechen ihren Bereich nicht mehr ab: auch sie nennen, sonst hieße es nur „Fertig: – Punkte.“

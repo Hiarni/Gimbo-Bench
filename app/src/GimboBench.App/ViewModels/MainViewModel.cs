@@ -407,7 +407,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             HistoryGpuHotspot = h.Select(x => x.GpuHotspot).ToArray();
         }
         if (s.CoreLoad != null) UpdateCores(s.CoreLoad, s.CoreMhz);
-        if (IsBusy) _clocks.Add(s);
+        // Takt und Temperaturen der Messung ohne die Aufwärmlast
+        if (IsBusy && !_warmingUp) _clocks.Add(s);
         StressTick(s);
     }
 
