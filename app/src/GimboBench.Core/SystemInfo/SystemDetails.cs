@@ -84,7 +84,7 @@ public static class SystemDetails
             Safe("battery", "Akku", "Battery", "", Battery),
             Safe("disk", "Laufwerke", "Drives", m.Disks.Count > 0 ? L.T($"{m.Disks.Count} Datenträger", $"{m.Disks.Count} drives") : "", Disks),
             Safe("os", "Windows", "Windows", m.Os, Windows),
-            Safe("perf", "Leistungsrelevante Einstellungen", "Performance-relevant settings", "", Performance),
+            Safe("perf", "Leistungsrelevante Einstellungen", "Performance-relevant settings", "", g => Performance(g, previous?.FirstOrDefault(p => p.Key == "perf"))),
             Safe("net", "Netzwerk", "Network", "", Network),
         };
         try
@@ -409,6 +409,8 @@ public static class SystemDetails
         const string ns = Machine.StorageNs;
         // jede Abfrage für sich: fällt der Speicher-Anbieter aus, bleiben die übrigen Angaben
         var letters = Machine.DriveLetters(30);
+        if (letters == null) g.Incomplete = true;
+        letters ??= [];
         var styles = new Dictionary<int, string>();
         try
         {
@@ -416,6 +418,7 @@ public static class SystemDetails
         }
         catch
         {
+            g.Incomplete = true;
         }
         // Temperatur und Abnutzung: nur auf manchen Systemen ohne Administratorrechte lesbar
         var reliability = new Dictionary<string, (int Temp, int Wear)>();
@@ -490,8 +493,6 @@ public static class SystemDetails
         g.Add(".NET", ".NET", RuntimeInformation.FrameworkDescription, true);
     }
 
-    private static void Performance(InfoGroup g) => Performance(g, null);
-
     private static void Performance(InfoGroup g, InfoGroup? old)
     {
         g.Add("Energiesparplan", "Power plan", PowerPlan());
@@ -544,9 +545,15 @@ public static class SystemDetails
     private static void Battery(InfoGroup g)
     {
         // einzelne Klassen fehlen je nach Gerät; Desktop-PCs haben keine, dann bleibt die Gruppe leer und verschwindet
-        static List<ManagementBaseObject> Wmi(string wql)
+        List<ManagementBaseObject> Wmi(string wql)
         {
-            try { return Machine.Query(wql, @"root\wmi").ToList(); } catch { return []; }
+            try { return Machine.Query(wql, @"root\wmi").ToList(); }
+            catch (ManagementException e) when (e.ErrorCode == ManagementStatus.Timedout)
+            {
+                g.Incomplete = true;
+                return [];
+            }
+            catch { return []; }
         }
         var info = Wmi("SELECT InstanceName, DesignedCapacity, DeviceName, ManufactureName FROM BatteryStaticData");
         if (info.Count == 0) return;

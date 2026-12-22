@@ -245,8 +245,8 @@ public sealed class Machine
 
     internal const string StorageNs = @"root\Microsoft\Windows\Storage";
 
-    /// <summary>Laufwerksbuchstaben je Datenträger-Nummer; leer, wenn der Speicher-Anbieter fehlt.</summary>
-    internal static Dictionary<int, List<string>> DriveLetters(int seconds = 5)
+    /// <summary>Laufwerksbuchstaben je Datenträger-Nummer; null, wenn die Abfrage scheitert (Speicher-Anbieter fehlt oder antwortet nicht).</summary>
+    internal static Dictionary<int, List<string>>? DriveLetters(int seconds = 5)
     {
         var letters = new Dictionary<int, List<string>>();
         try
@@ -263,6 +263,7 @@ public sealed class Machine
         }
         catch
         {
+            return null;
         }
         return letters;
     }
@@ -280,7 +281,7 @@ public sealed class Machine
     {
         // läuft beim Start im Hintergrund (wie SystemDetails.Disks): der Speicher-Anbieter braucht nach dem Hochfahren oder mit
         // schlafender Festplatte länger, sonst blieben die Laufwerke die ganze Sitzung leer; alle übrigen Abfragen bleiben bei 5 s
-        var letters = DriveLetters(30);
+        var letters = DriveLetters(30) ?? [];
         foreach (var o in Query("SELECT DeviceId, FriendlyName, Size, MediaType, BusType FROM MSFT_PhysicalDisk", StorageNs, 30))
         {
             if (DiskKind(Int(o["MediaType"]), Int(o["BusType"])) is not var (media, bus)) continue;
