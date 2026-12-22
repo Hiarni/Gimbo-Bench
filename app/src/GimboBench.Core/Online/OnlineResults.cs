@@ -318,6 +318,7 @@ public static class OnlineResults
         foreach (var g in copy.Setup)
         {
             g.Rows = g.Rows.Where(r => !SystemDetails.SkipRow(r.De)).ToList();
+            foreach (var r in g.Rows) r.Value = SetupRow.Steady(r.Value);
             // ein selbst benannter Energiesparplan ist eigener Text: nur die Pläne von Windows mit Namen
             foreach (var r in g.Rows.Where(r => r.De == "Energiesparplan" && !StandardPlans.Contains(r.Value)))
                 r.Value = L.T("eigener Plan", "custom plan");

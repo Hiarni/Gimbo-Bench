@@ -38,7 +38,7 @@ public static class SystemDetails
                 De = g.De,
                 En = g.En,
                 Headline = g.Headline,
-                Rows = g.Rows.Where(r => !SkipRow(r.De)).Select(r => new SetupRow { De = r.De, En = r.En, Value = r.Value, Advanced = r.Advanced || g.Advanced, Section = r.Section }).ToList(),
+                Rows = g.Rows.Where(r => !SkipRow(r.De)).Select(r => new SetupRow { De = r.De, En = r.En, Value = SetupRow.Steady(r.Value), Advanced = r.Advanced || g.Advanced, Section = r.Section }).ToList(),
             })
             .Where(g => g.Rows.Count > 0)
             .ToList();

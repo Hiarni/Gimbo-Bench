@@ -135,6 +135,9 @@ public sealed class SetupRow
         _ => de,
     };
 
+    /// <summary>Ohne den Momentanwert („76 W (gerade 60 W)“): er ist bei jedem Lauf anders und gälte im Vergleich als Unterschied.</summary>
+    public static string Steady(string value) => System.Text.RegularExpressions.Regex.Replace(value, @" \((?:gerade|now) [^)]*\)", "");
+
     /// <summary>Spitzentakt ab 10 GHz stammt aus einem früheren Messfehler (einzelner Kern) und wird als „–“ gezeigt.</summary>
     public static string CleanClock(string value)
     {
