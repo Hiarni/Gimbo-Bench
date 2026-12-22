@@ -157,11 +157,16 @@ public static class CpuStress
     /// Ein einzelner Thread, je 20 Sekunden fest auf einem Kern: Nur so erreicht jeder Kern seinen höchsten Einzelkern-Takt,
     /// und gerade dort zeigen sich zu knappe Spannungseinstellungen (Kurvenoptimierung, Untervolten).
     /// </summary>
+    /// <summary>Erster Thread je Kern der ersten Prozessorgruppe: die Maske von SetThreadAffinityMask gilt nur in ihr.
+    /// Nach Nummer (&lt; 64) gefiltert, kämen bei kleineren Gruppen (2 × 48 Threads) Threads der zweiten Gruppe dazu, und das Binden scheiterte.</summary>
+    internal static List<int> SingleCoreTargets(IEnumerable<SystemInfo.CpuDetails.LogicalCpu> topo) =>
+        [.. topo.Where(c => c.Core >> 8 == 0 && c.Index < 64).GroupBy(c => c.Core).Select(g => g.Min(c => c.Index)).Order()];
+
     private static void RunSingleCore(StressState state, CancellationToken ct)
     {
         // je Kern nur sein erster Thread, so wie Windows die Kerne zählt: Intel mit P- und E-Kernen mischt Kerne mit zwei und mit einem Thread
         int logical = Math.Min(Environment.ProcessorCount, 64);
-        var firsts = SystemInfo.CpuDetails.Topology().Where(c => c.Index < 64).GroupBy(c => c.Core).Select(g => g.Min(c => c.Index)).Order().ToList();
+        var firsts = SingleCoreTargets(SystemInfo.CpuDetails.Topology());
         if (firsts.Count == 0) firsts = Enumerable.Range(0, logical).ToList();
         int cores = firsts.Count;
         var t = new Thread(() =>
@@ -339,12 +344,12 @@ public static unsafe class MemStress
         return x;
     }
 
-    private static void Fill(ulong* p, long n, ulong start, ulong key, int kind)
+    internal static void Fill(ulong* p, long n, ulong start, ulong key, int kind)
     {
         for (long i = 0; i < n; i++) p[i] = Value(start + (ulong)i, key, kind);
     }
 
-    private static long Check(ulong* p, long n, ulong start, ulong key, int kind)
+    internal static long Check(ulong* p, long n, ulong start, ulong key, int kind)
     {
         long e = 0;
         for (long i = 0; i < n; i++)
@@ -448,7 +453,7 @@ public static unsafe class DiskStress
         }
     }
 
-    private static void Fill(Span<byte> span, long pos, ulong key, int kind)
+    internal static void Fill(Span<byte> span, long pos, ulong key, int kind)
     {
         var u = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, ulong>(span);
         ulong start = (ulong)pos / 8;
@@ -464,7 +469,7 @@ public static unsafe class DiskStress
         }
     }
 
-    private static long Compare(ReadOnlySpan<byte> a, ReadOnlySpan<byte> b)
+    internal static long Compare(ReadOnlySpan<byte> a, ReadOnlySpan<byte> b)
     {
         if (a.SequenceEqual(b)) return 0;
         var ua = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, ulong>(a);
