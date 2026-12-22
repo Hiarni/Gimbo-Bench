@@ -158,6 +158,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         if (!CanStart) return;
         _clocks = new RunClocks();
+        _runClock.Restart();
         // Einstellungen beim Start festhalten: wer sie während des Laufs ändert, macht ihn nicht nachträglich teilbar
         _standardKinds = new[] { "cpu", "gpu", "mem", "disk", "all" }.Where(Settings.StandardMeasuring).ToHashSet();
         BusyKind = kind;
@@ -237,9 +238,17 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         ChosenAdapter?.Name ?? (_adaptersChanged && _adapters.FirstOrDefault(a => a.Index == AdapterIndex && !a.Software) is { } used
                                 && !string.Equals(used.Name, m.GpuSummary, StringComparison.OrdinalIgnoreCase) ? used.Name : m.GpuSummary);
 
-    /// <summary>Lauf in den Verlauf schreiben und die Übersicht auffrischen.</summary>
+    private readonly AwakeClock _runClock = new();
+
+    /// <summary>Lauf in den Verlauf schreiben und die Übersicht auffrischen. Wirft (Guard meldet den Grund), wenn der Lauf nichts taugt.</summary>
     private BenchRun SaveRun(string kind, List<TestResult> results)
     {
+        // Deckel zu oder von Hand schlafen gelegt: die Schlafzeit zählte als Messzeit, die Werte wären viel zu niedrig
+        if (_runClock.Slept > TimeSpan.FromSeconds(2))
+            throw new InvalidOperationException(L.T("Der PC hat währenddessen geschlafen, die Werte stimmen nicht und wurden nicht gespeichert. Bitte noch einmal messen.",
+                                                    "The PC was asleep in the meantime, the values are wrong and were not saved. Please run it again."));
+        // ganz ohne Messwert (kein Grafiktreiber): ein leerer Eintrag verdrängte nur echte Läufe
+        if (results.Count > 0 && results.All(r => r.Error != null && !r.Metrics.Any(m => m.Value > 0))) throw new InvalidOperationException(results[0].Error);
         var m = Machine.Current;
         var run = new BenchRun
         {

@@ -134,6 +134,7 @@ public unsafe class StressPatternTests
         Thread.Sleep(60);
         var slept = clock.Elapsed;
         Assert.True(slept.TotalMilliseconds >= 40);
+        Assert.InRange(clock.Slept.TotalSeconds, -1, 1); // wach gewartet ist nicht geschlafen
         clock.Restart();
         Assert.True(clock.Elapsed < slept);
     }

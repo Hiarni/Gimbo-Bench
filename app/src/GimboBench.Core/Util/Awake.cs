@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 
 namespace GimboBench.Core.Util;
@@ -18,10 +19,18 @@ public static class KeepAwake
 public sealed class AwakeClock
 {
     private ulong _start = Now();
+    private readonly Stopwatch _wall = Stopwatch.StartNew();
 
-    public void Restart() => _start = Now();
+    public void Restart()
+    {
+        _start = Now();
+        _wall.Restart();
+    }
 
     public TimeSpan Elapsed => TimeSpan.FromTicks((long)(Now() - _start));
+
+    /// <summary>Seit dem Start verschlafene Zeit; darunter bis zu einigen hundertstel Sekunden Unterschied der beiden Uhren.</summary>
+    public TimeSpan Slept => _wall.Elapsed - Elapsed;
 
     private static ulong Now()
     {
