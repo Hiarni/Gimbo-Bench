@@ -175,13 +175,35 @@ public sealed class GpuCompute : IDisposable
         return n * bytes / sw.Elapsed.TotalSeconds / 1e9;
     }
 
+    /// <summary>Runden je Kette, sodass ein Auftrag 0,1–0,2 s dauert: höchstens 2048 (kürzere Aufträge lassen eine schnelle Karte beim Zurücklesen halb leer
+    /// laufen); schwache Grafik bräuchte dafür Sekunden, „Beenden“ hinge, und ab 2 s startet Windows den Treiber neu.</summary>
+    private uint CalibrateChain(uint count, ID3D11Buffer buf, ID3D11UnorderedAccessView uav)
+    {
+        _c.CSSetShader(_chain);
+        _c.CSSetUnorderedAccessView(2, uav);
+        // ein Auftrag zum Wegwerfen: der erste trägt das Einrichten des Shaders im Treiber
+        Set(count, 16, 1);
+        _c.Dispatch(count / 256, 1, 1);
+        Finish(buf);
+        uint rounds = 64;
+        while (true)
+        {
+            Set(count, rounds, 1);
+            var sw = Stopwatch.StartNew();
+            _c.Dispatch(count / 256, 1, 1);
+            Finish(buf);
+            if (sw.Elapsed.TotalMilliseconds > 100 || rounds >= 2048) break;
+            rounds *= 2;
+        }
+        _c.CSSetUnorderedAccessView(2, null!);
+        return rounds;
+    }
+
     /// <summary>Bis zum Abbruch: je Runde 4 Mio. Ketten zweimal rechnen und vergleichen, Stichproben vom Prozessor nachrechnen; alle 8 Runden ein Grafikspeicher-Durchgang.</summary>
     /// <param name="core">false: nur Grafikspeicher-Durchgänge.</param>
     public void ScanLoop(StressState state, double vramFraction, CancellationToken ct, bool core = true)
     {
-        // 2048 Runden je Kette: kürzere Durchgänge lassen die Karte beim Zurücklesen halb leer laufen;
-        // schwache Chips bleiben trotzdem weit unter der 2-s-Grenze, ab der Windows den Treiber neu startet
-        const uint count = 4 * 1024 * 1024, rounds = 2048;
+        const uint count = 4 * 1024 * 1024;
         using var a = Structured(count, 4, true, true);
         using var b = Structured(count, 4, true, false);
         using var errors = Structured(1, 4, true, false);
@@ -189,6 +211,7 @@ public sealed class GpuCompute : IDisposable
         using var aSrv = _d.CreateShaderResourceView(a);
         using var bUav = _d.CreateUnorderedAccessView(b);
         using var eUav = _d.CreateUnorderedAccessView(errors);
+        uint rounds = core ? CalibrateChain(count, a, aUav) : 0;
 
         // Blöcke je 64 MB bis zum gewünschten Anteil des freien Speichers. Frei = Windows-Budget der App minus Belegtes:
         // mit dem ganzen Grafikspeicher lagert Windows den Rest in den Arbeitsspeicher aus
