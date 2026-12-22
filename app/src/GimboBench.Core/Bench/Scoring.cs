@@ -56,13 +56,16 @@ public static class Scoring
     public static bool Complete(BenchRun run, BenchCategory c) =>
         Reference.Keys.Where(k => CategoryOf(k) == c).All(id => run.Tests.Any(t => t.Id == id && t.Ok));
 
-    /// <summary>Punkte eines Bereichs für einen Vergleich: nur vollständig gemessen oder mit genau denselben Tests wie das Gegenüber.
-    /// Ein Lauf nur mit „Ein Kern“ stünde sonst mit großem Minus gegen einen vollen, obwohl kein Test langsamer war.</summary>
+    /// <summary>Punkte eines Bereichs für einen Vergleich: nur vollständig gemessen, gegen den Referenz-PC (er spiegelt die Tests des Laufs)
+    /// oder mit genau denselben bewerteten Tests wie das Gegenüber. Ein Lauf nur mit „Ein Kern“ stünde sonst mit großem Minus gegen einen vollen,
+    /// obwohl kein Test langsamer war.</summary>
     public static double ComparableScore(BenchRun run, BenchRun other, BenchCategory c)
     {
-        if (Complete(run, c)) return run.CategoryScore(c);
-        static HashSet<string> Ok(BenchRun r, BenchCategory c) => [.. r.Tests.Where(t => t.Category == c && t.Ok).Select(t => t.Id)];
-        return Ok(run, c).SetEquals(Ok(other, c)) ? run.CategoryScore(c) : 0;
+        if (Complete(run, c) || run.Kind == "ref" || other.Kind == "ref") return run.CategoryScore(c);
+        // dieselbe Auswahl wie Category: Welten zählen in keinen Bereich
+        static HashSet<string> Rated(BenchRun r, BenchCategory c) =>
+            [.. r.Tests.Where(t => t.Category == c && t.Ok && !t.Id.StartsWith("gpu.world.", StringComparison.Ordinal)).Select(t => t.Id)];
+        return Rated(run, c).SetEquals(Rated(other, c)) ? run.CategoryScore(c) : 0;
     }
 
     private static BenchCategory? CategoryOf(string id) =>

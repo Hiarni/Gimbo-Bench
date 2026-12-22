@@ -105,6 +105,13 @@ public class FixTests
         // dieselben Tests auf beiden Seiten (Referenz-PC spiegelt den Lauf): vergleichbar
         var mirror = new BenchRun { Tests = [.. single.Tests.Select(t => T(t.Id, 10000))] };
         Assert.Equal(single.CategoryScore(BenchCategory.Cpu), Scoring.ComparableScore(single, mirror, BenchCategory.Cpu));
+        // eine Welt zählt in keinen Bereich: sie allein macht zwei Läufe nicht unvergleichbar
+        var withWorld = new BenchRun { Tests = [.. single.Tests, new TestResult { Id = "gpu.world.x", Category = BenchCategory.Cpu, Score = 5000 }] };
+        Assert.True(Scoring.ComparableScore(withWorld, single, BenchCategory.Cpu) > 0);
+        // gegen den Referenz-PC immer, auch wenn ein Test des Laufs scheiterte
+        var failed = new BenchRun { Tests = [.. single.Tests, new TestResult { Id = "cpu.lz.n", Category = BenchCategory.Cpu, Error = "x" }] };
+        var refRun = new BenchRun { Kind = "ref", Tests = [.. failed.Tests.Select(t => T(t.Id, 10000))] };
+        Assert.True(Scoring.ComparableScore(failed, refRun, BenchCategory.Cpu) > 0);
     }
 
     [Fact]
