@@ -47,6 +47,8 @@ public sealed class CpuBench
                     De = t.De + (multi ? " · alle Kerne" : " · ein Kern"),
                     En = t.En + (multi ? " · all cores" : " · single core"),
                 };
+                // neue Kurve je Test: MS/s, MB/s und GFLOPS in einer Kurve machten das Rendern zur Nulllinie
+                ctx.Live("cpu.test", Array.IndexOf(Tests, t));
                 try
                 {
                     double rate = RunOne(t.Id, threads, ctx, from, to, out var unitScale);

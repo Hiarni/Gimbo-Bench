@@ -165,6 +165,9 @@ public sealed partial class MainViewModel
                 _curve.Add(s.Value);
                 CacheLatency = _curve.ToArray();
                 return;
+            case "cpu.test":
+                ResetLive(CpuBench.Tests[(int)s.Value].Unit);
+                return;
             case "cpu.rate":
             case "mem.rate":
             case "disk.rate":
