@@ -10,6 +10,7 @@ public partial class MainViewModel
     private string _systemShape = "";
     private Task<List<InfoGroup>>? _systemRead;
     private bool _windowShown;
+    private TaskCompletionSource _windowSeen = new();
 
     /// <summary>Fenster sichtbar und nicht minimiert (setzt das Fenster).</summary>
     public bool WindowShown
@@ -19,6 +20,8 @@ public partial class MainViewModel
         {
             if (_windowShown == value) return;
             _windowShown = value;
+            if (value) _windowSeen.TrySetResult();
+            else _windowSeen = new();
             RestartSystemLive();
         }
     }

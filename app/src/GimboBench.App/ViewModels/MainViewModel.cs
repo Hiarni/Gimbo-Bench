@@ -133,8 +133,13 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     private async void HideNoticeLater(int id)
     {
-        await Task.Delay(TimeSpan.FromSeconds(10));
-        if (id == _noticeId && NoticeIsError) await Task.Delay(TimeSpan.FromSeconds(10));
+        // nur bei sichtbarem Fenster zählen: im Infobereich verschwände die Meldung ungesehen
+        do
+        {
+            await _windowSeen.Task;
+            await Task.Delay(TimeSpan.FromSeconds(10));
+            if (id == _noticeId && NoticeIsError) await Task.Delay(TimeSpan.FromSeconds(10));
+        } while (id == _noticeId && !WindowShown);
         if (id == _noticeId) Notice = "";
     }
 

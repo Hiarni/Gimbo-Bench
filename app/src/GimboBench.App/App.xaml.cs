@@ -526,11 +526,15 @@ public partial class App : Application
     }
 
     private bool _installing;
+    private string? _announced;
 
     /// <summary>Update-Hinweis zeigen, ohne eine stehende Warnung (results.json gesperrt, Einstellungen unlesbar) zu verdrängen.</summary>
     private void Announce(string text, bool error)
     {
-        if (_vm!.NoticeIsError && _vm.Notice.Length > 0)
+        // im Infobereich sähe niemand die Meldung im Fenster; dieselbe nur einmal, gesucht wird alle paar Stunden
+        if (!_vm!.WindowShown && text != _announced) _tray?.Balloon("Gimbo Bench", text);
+        _announced = text;
+        if (_vm.NoticeIsError && _vm.Notice.Length > 0)
         {
             // der Setter von Notice macht jede Meldung erst zum Hinweis: rot bleibt sie nur, wenn es danach wieder gesetzt wird
             if (!_vm.Notice.Contains(text)) _vm.Notice += " " + text;
