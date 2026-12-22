@@ -39,14 +39,16 @@ public static class LowLevelStore
 
     /// <summary>
     /// Gelten die Werte noch? Nur wenn seit dem letzten Windows-Start gelesen und BIOS sowie Speicher-Bestückung gleich sind.
-    /// Der Vergleich der Kennung fängt den Schnellstart von Windows ab: dort läuft die Betriebszeit über das Ausschalten weiter.
+    /// Beim Schnellstart läuft die Betriebszeit über das Ausschalten weiter, darum zählt auch der letzte Start im Systemprotokoll.
     /// </summary>
     public static bool IsCurrent(LowLevelReport rep)
     {
         var boot = DateTime.UtcNow - TimeSpan.FromMilliseconds(Environment.TickCount64);
-        if (rep.Time.ToUniversalTime() < boot) return false;
-        return rep.Fingerprint is null || rep.Fingerprint == Fingerprint();
+        return ReadSince(rep.Time, boot, WindowsStart.Last.Value) && (rep.Fingerprint is null || rep.Fingerprint == Fingerprint());
     }
+
+    internal static bool ReadSince(DateTime read, DateTime boot, DateTime? lastStart) =>
+        read.ToUniversalTime() >= boot && !(read.ToUniversalTime() < lastStart);
 
     private static string? _fingerprint;
 
