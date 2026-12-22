@@ -209,6 +209,9 @@ public partial class App : Application
         if (_settings.RecoveredFromBadFile)
             startProblems.Add(L.T("Die Einstellungen waren unlesbar und wurden zurückgesetzt (die alte Datei liegt als „settings.json.kaputt-…“ daneben).",
                                   "The settings were unreadable and have been reset (the old file was kept as “settings.json.kaputt-…”)."));
+        if (_settings.LoadFailed)
+            startProblems.Add(L.T("Die Einstellungen sind gesperrt oder nicht lesbar: Änderungen werden in dieser Sitzung nicht gespeichert, Löschen geht erst wieder nach einem Neustart. Bitte Gimbo Bench neu starten.",
+                                  "The settings are locked or unreadable: changes are not saved in this session, deleting works again only after a restart. Please restart Gimbo Bench."));
         if (store.RecoveredFromBadFile)
             startProblems.Add(L.T("Die Ergebnisdatei war unlesbar und wurde beiseitegelegt (als „results.json.kaputt-…“ im selben Ordner). Der Verlauf beginnt neu.",
                                   "The results file was unreadable and was set aside (as “results.json.kaputt-…” in the same folder). The history starts over."));
@@ -241,6 +244,11 @@ public partial class App : Application
             if (_window is not { IsVisible: true })
                 _tray?.Balloon(L.T("Komplett-Test fertig", "Full benchmark done"), run.Total > 0 ? L.T($"{Fmt.Score(run.Total)} Punkte", $"{Fmt.Score(run.Total)} points") : L.T("Ohne Gesamtwert, Details in der App", "No total score, details in the app"));
         };
+        _vm.StressFinished += verdict =>
+        {
+            if (_window is not { IsVisible: true })
+                _tray?.Balloon(L.T("Stabilitätstest beendet", "Stability test finished"), verdict);
+        };
 
         // Schalter (WPF-UI) folgen sonst der Windows-Akzentfarbe
         Wpf.Ui.Appearance.ApplicationAccentColorManager.Apply(System.Windows.Media.Color.FromRgb(0x8E, 0x99, 0xB0), Wpf.Ui.Appearance.ApplicationTheme.Dark);
@@ -257,7 +265,8 @@ public partial class App : Application
 
         _tray = new Tray(_vm, ShowMainWindow, page => { ShowMainWindow(); _vm.Page = page; }, Quit);
         ApplySettings();
-        if (!(tray && _settings.ShowTrayIcon)) _window.Show();
+        // Startprobleme (Verlauf weg, nichts wird gespeichert) nicht ungesehen im versteckten Fenster ausblenden lassen
+        if (!(tray && _settings.ShowTrayIcon) || startProblems.Count > 0) _window.Show();
         _ = StartAsync();
     }
 

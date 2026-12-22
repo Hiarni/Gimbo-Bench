@@ -104,17 +104,25 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private string _busyTitle = "";
     [ObservableProperty] private string _busyStatus = "";
     [ObservableProperty] private double _busyProgress;
-    [ObservableProperty] private string _notice = "";
+    private string _notice = "";
     [ObservableProperty] private bool _noticeIsError;
     private int _noticeId;
 
-    /// <summary>Hinweise schließen sich nach 10 Sekunden selbst, Fehler nach 20; ein neuer Hinweis startet die Zeit neu.</summary>
-    partial void OnNoticeChanged(string value)
+    /// <summary>Hinweise schließen sich nach 10 Sekunden selbst, Fehler nach 20; ein neuer Hinweis startet die Zeit neu, auch derselbe Text noch einmal.</summary>
+    public string Notice
     {
-        // jede neue Meldung ist erst einmal ein Hinweis; Fehler setzen NoticeIsError danach (sonst erbte ein Hinweis den roten Punkt des vorigen Fehlers)
-        NoticeIsError = false;
-        if (value.Length > 0) HideNoticeLater(++_noticeId);
+        get => _notice;
+        set
+        {
+            // jede neue Meldung ist erst einmal ein Hinweis; Fehler setzen NoticeIsError danach (sonst erbte ein Hinweis den roten Punkt des vorigen Fehlers)
+            NoticeIsError = false;
+            if (value.Length > 0) HideNoticeLater(++_noticeId);
+            SetProperty(ref _notice, value);
+        }
     }
+
+    /// <summary>Ein Stabilitätstest endete von selbst (Zeit um, Fehler, Schutz); Text ist das Urteil.</summary>
+    public event Action<string>? StressFinished;
 
     private async void HideNoticeLater(int id)
     {
@@ -233,7 +241,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         if (results.Count > 0 && !Demo)
         {
             // geteilte Läufe nicht wegkürzen: nur über sie lassen sie sich wieder aus der Online-Liste nehmen
-            Store.Add(run, Settings.HistoryKeep, IsProtected);
+            // Einstellungen unlesbar: welche Läufe geteilt sind, ist unbekannt, also nichts wegkürzen
+            Store.Add(run, Settings.HistoryKeep, Settings.LoadFailed ? _ => true : IsProtected);
             // neue Messung: ähnliche Systeme dazu suchen (die Liste wird bei Bedarf neu geladen)
             _ = EnsureOnline();
             if (Store.SaveError != null)
@@ -544,7 +553,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private void DeleteRun(RunItem? item)
     {
         item ??= SelectedRun;
-        if (item == null) return;
+        if (item == null || RefuseDeleteWithoutSettings()) return;
         // der Text richtet sich nach dem sichtbaren Abzeichen; mitentfernt wird jedes gesendete (ForgetOnline)
         if (!(item.IsShared || item.IsPending))
         {
@@ -561,10 +570,20 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _ = FlushRemovals(); // im Hintergrund: gelöscht ist schon, die Knöpfe sollen nicht auf das Netz warten
     }
 
+    /// <summary>Ohne lesbare Einstellungen fehlt der Schlüssel zum Entfernen: ein gelöschter geteilter Lauf bliebe für immer online.</summary>
+    private bool RefuseDeleteWithoutSettings()
+    {
+        if (!Settings.LoadFailed) return false;
+        Notice = L.T("Löschen geht erst nach einem Neustart: die Einstellungen sind gesperrt, und ohne sie ließen sich geteilte Ergebnisse nicht mehr aus der Online-Liste nehmen.",
+                     "Deleting works only after a restart: the settings are locked, and without them shared results could no longer be removed from the online list.");
+        NoticeIsError = true;
+        return true;
+    }
+
     [RelayCommand]
     private void ClearHistory()
     {
-        if (History.Count == 0) return;
+        if (History.Count == 0 || RefuseDeleteWithoutSettings()) return;
         var shared = History.Where(h => h.IsShared || h.IsPending).Select(h => h.Run).ToList();
         int stays = shared.Count(r => !CanRemoveOnline(r));
         var text = L.T($"Alle {History.Count} Ergebnisse löschen? Das lässt sich nicht rückgängig machen.", $"Delete all {History.Count} results? This cannot be undone.");
@@ -631,9 +650,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private void CopyGroup(InfoGroup? g)
     {
         if (g == null) return;
-        try { Clipboard.SetText(GroupText(g)); } catch { }
-        Notice = L.T($"„{g.Title}“ in die Zwischenablage kopiert.", $"“{g.Title}” copied to the clipboard.");
-        NoticeIsError = false;
+        if (CopyText(GroupText(g)))
+            Notice = L.T($"„{g.Title}“ in die Zwischenablage kopiert.", $"“{g.Title}” copied to the clipboard.");
     }
 
     private static string GroupText(InfoGroup g)
@@ -724,9 +742,24 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         // mit Filter oder Suche nur das Gezeigte, sonst alles (auch die erweiterten Angaben)
         bool filtered = SystemArea.Length > 0 || SystemSearch.Trim().Length > 0;
         foreach (var g in filtered ? SystemGroupsShown.Where(g => !g.IsHeading) : SystemGroups) sb.Append(GroupText(g));
-        try { Clipboard.SetText(sb.ToString()); } catch { }
-        Notice = L.T("Systemangaben in die Zwischenablage kopiert.", "System details copied to the clipboard.");
-        NoticeIsError = false;
+        if (CopyText(sb.ToString()))
+            Notice = L.T("Systemangaben in die Zwischenablage kopiert.", "System details copied to the clipboard.");
+    }
+
+    /// <summary>In die Zwischenablage; hält ein anderes Programm sie gerade, sagen, dass es nicht ging (statt „kopiert“).</summary>
+    private bool CopyText(string text)
+    {
+        try
+        {
+            Clipboard.SetText(text);
+            return true;
+        }
+        catch (System.Runtime.InteropServices.ExternalException)
+        {
+            Notice = L.T("Die Zwischenablage ist gerade belegt. Bitte noch einmal versuchen.", "The clipboard is busy right now. Please try again.");
+            NoticeIsError = true;
+            return false;
+        }
     }
 
     [ObservableProperty] private string _updateStatus = "";

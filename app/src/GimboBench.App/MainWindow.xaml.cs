@@ -114,8 +114,16 @@ public partial class MainWindow : Window
             Directory.CreateDirectory(dir);
             var file = Path.Combine(dir, $"Gimbo Bench {DateTime.Now:yyyy-MM-dd HH-mm-ss}.png");
             MainViewModel.SavePng(bmp, file);
-            Clipboard.SetImage(bmp);
-            _vm.Notice = Core.Util.L.T($"Bildschirmfoto kopiert und gespeichert: {file}", $"Screenshot copied and saved: {file}");
+            try
+            {
+                Clipboard.SetImage(bmp);
+                _vm.Notice = Core.Util.L.T($"Bildschirmfoto kopiert und gespeichert: {file}", $"Screenshot copied and saved: {file}");
+            }
+            catch (System.Runtime.InteropServices.ExternalException)
+            {
+                // gespeichert ist es; nur die Zwischenablage hielt gerade ein anderes Programm
+                _vm.Notice = Core.Util.L.T($"Bildschirmfoto gespeichert: {file} (Zwischenablage war belegt)", $"Screenshot saved: {file} (clipboard was busy)");
+            }
             _vm.NoticeIsError = false;
         }
         catch (Exception ex)
