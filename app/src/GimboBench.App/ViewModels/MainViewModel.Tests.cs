@@ -549,11 +549,21 @@ public sealed partial class MainViewModel
         return chosen.Count == 0 || chosen.Count == all.Count ? [] : chosen;
     }
 
+    /// <summary>Die Welt sucht sich die stärkste Karte selbst: bei einer anderen von Hand gewählten stünde das Ergebnis unter dem falschen Namen. null = passt.</summary>
+    private string? WorldCardMismatch()
+    {
+        FreshAdapterIndex();
+        return ChosenAdapter is { } chosen && _adapters.FirstOrDefault(a => a.Index == GpuDevice.Best(_adapters)) is { } best && best.Name != chosen.Name
+            ? L.T($"Die 3D-Welt läuft immer auf der stärksten Grafikkarte ({best.Name}), gewählt ist {chosen.Name}. Zum Messen dort „Automatisch“ oder die stärkste Karte wählen.",
+                  $"The 3D world always runs on the fastest graphics card ({best.Name}), but {chosen.Name} is selected. Choose “Automatic” or the fastest card to measure it.")
+            : null;
+    }
+
     private async Task<List<TestResult>> WorldCore(WorldCard card, bool reference, CancellationToken ct)
     {
         BusyStatus = card.Info.Name;
         var o = WorldOptions(reference);
-        var r = await WorldRunner.RunAsync(card.Info, o, ct);
+        var r = WorldCardMismatch() is { } wrong ? new WorldRunResult { Error = wrong } : await WorldRunner.RunAsync(card.Info, o, ct);
         ct.ThrowIfCancellationRequested();
         // Esc in der Welt beendet den ganzen Test wie der Abbrechen-Knopf: nichts speichern, sonst verdrängte ein leerer Lauf ältere
         if (r.Aborted && r.Error is null) throw new OperationCanceledException();
@@ -575,6 +585,7 @@ public sealed partial class MainViewModel
     [RelayCommand]
     private Task RunWorld(WorldCard? card) => card == null || !card.Info.Installed ? Task.CompletedTask : Guard("gpu", card.Info.Name, async ct =>
     {
+        if (WorldCardMismatch() is { } wrong) throw new InvalidOperationException(wrong);
         await WarmUp(ct, cpu: false, gpu: true);
         var list = await WorldCore(card, false, ct);
         // abgestürzt: Guard meldet den Grund, ein Lauf ohne Messwert wird nicht gespeichert
