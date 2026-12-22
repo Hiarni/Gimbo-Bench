@@ -68,8 +68,7 @@ Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags
 [UninstallRun]
 ; laufendes Gimbo Bench beenden und den Autostart-Eintrag entfernen. Ergebnisse und Einstellungen bleiben.
 Filename: "{app}\{#AppExe}"; Parameters: "--deinstallieren"; Flags: runhidden waituntilterminated skipifdoesntexist; RunOnceId: "GimboAufraeumen"
-; Sensor-Helfer entfernen, nur wenn eingerichtet: fragt einmal nach Adminrechten
-Filename: "{app}\{#AppExe}"; Parameters: "--uninstall-sensors --user ""{username}"""; Verb: "runas"; Flags: shellexec waituntilterminated skipifdoesntexist; Check: SensorHelperInstalled; RunOnceId: "GimboSensoren"
+; Sensor-Helfer: in CurUninstallStepChanged, denn ein Check hier würde schon beim Installieren ausgewertet (Helfer kommt meist erst später)
 
 [Code]
 // Name der Aufgabe wie SensorSetup.TaskName: Zeichen ausser Buchstaben, Ziffern, - _ . werden zu _ (Nicht-ASCII bleibt, wie char.IsLetter)
@@ -97,6 +96,16 @@ begin
     and Exec(ExpandConstant('{sys}\schtasks.exe'), '/query /tn "\Gimbo Bench\Sensoren (' + SafeName(ExpandConstant('{username}')) + ')"',
              '', SW_HIDE, ewWaitUntilTerminated, Rc)
     and (Rc = 0);
+end;
+
+// Sensor-Helfer entfernen, nur wenn eingerichtet: fragt einmal nach Adminrechten
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  Rc: Integer;
+begin
+  if (CurUninstallStep = usUninstall) and SensorHelperInstalled then
+    ShellExec('runas', ExpandConstant('{app}\{#AppExe}'), '--uninstall-sensors --user "' + ExpandConstant('{username}') + '"',
+              '', SW_SHOWNORMAL, ewWaitUntilTerminated, Rc);
 end;
 
 [InstallDelete]
