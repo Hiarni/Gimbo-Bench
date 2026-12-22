@@ -103,12 +103,15 @@ public class ScoringTests
         {
             Directory.CreateDirectory(AppSettings.Folder);
             var id = Guid.NewGuid().ToString("D");
-            File.WriteAllText(AppSettings.FilePath, $"{{ \"OnlineKey\": \"{new string('k', 40)}\", \"OnlineRemove\": [ \"{id}\" ], \"OnlinePending\": [ \"{id}|2026-12-15T10:00:00Z\" ], \"CpuSeconds\": kaputt");
+            var other = Guid.NewGuid().ToString("D");
+            File.WriteAllText(AppSettings.FilePath, $"{{ \"OnlineKey\": \"{new string('k', 40)}\", \"OnlineRemove\": [ \"{id}\" ], \"OnlinePending\": [ \"{id}|2026-12-15T10:00:00Z\" ], \"OnlineShared\": [ \"{other}\" ], \"OnlineMine\": [ \"{id}\" ], \"CpuSeconds\": kaputt");
             var s = AppSettings.Load();
             Assert.True(s.RecoveredFromBadFile);
             Assert.Equal(new string('k', 40), s.OnlineKey);
             Assert.Equal([id], s.OnlineRemove);
             Assert.Equal([id + "|2026-12-15T10:00:00Z"], s.OnlinePending);
+            // „other“ war mit anderem Schlüssel geteilt und darum nicht in OnlineMine: bleibt draußen
+            Assert.Equal([id], s.OnlineMine);
         }
         finally
         {

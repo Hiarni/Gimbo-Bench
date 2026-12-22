@@ -199,6 +199,8 @@ public sealed class AppSettings
                     RecoveredFromBadFile = true, CpuLimitRaised = true, OnlineKey = RescueKey(text),
                     OnlineShared = RescueIds(text, nameof(OnlineShared)), OnlineRemove = RescueIds(text, nameof(OnlineRemove)), OnlineViaGithub = RescueIds(text, nameof(OnlineViaGithub)),
                     OnlinePending = RescueIds(text, nameof(OnlinePending)), OnlineGone = RescueIds(text, nameof(OnlineGone)),
+                    // schon übernommen: retten, sonst nähme die Übernahme mit anderem Schlüssel Geteiltes wieder auf
+                    OnlineMine = text.Contains($"\"{nameof(OnlineMine)}\"") ? RescueIds(text, nameof(OnlineMine)) : null,
                 });
             }
             catch
