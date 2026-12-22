@@ -453,7 +453,8 @@ public sealed partial class MainViewModel
     public void LoadWorlds()
     {
         Worlds.Clear();
-        foreach (var w in WorldCatalog.Load()) Worlds.Add(new WorldCard(w));
+        // ohne Programm (halb entfernt, vom Virenscanner genommen): keine Karte mit wirkungslosem Starten, die Reise bietet den Download wieder an
+        foreach (var w in WorldCatalog.Load().Where(w => w.Installed)) Worlds.Add(new WorldCard(w));
         LoadTourChapters();
         RefreshTourDownload();
         RefreshPrevious();
