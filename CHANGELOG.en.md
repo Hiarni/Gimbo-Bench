@@ -10,6 +10,22 @@
 
 </div>
 
+## 2.1.0
+
+- The system page can update itself: off, every 5 s, 10 s, 30 s or 1 min
+- 1 bug fix in the graphics banner
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-en-1.svg" alt="1 bug fix – Show list"></picture></summary>
+
+<br>
+
+| Area | What is better now |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Benchmark-3B82F6?style=flat-square" alt="Benchmark"></picture> | With Wildwerk installed, the graphics banner no longer stretches in narrower windows, the hint and buttons wrap |
+
+</details>
+
 ## 2.0.0
 
 - New 3D test **Wildwerk** in Unreal Engine 5.9: mountain forest, foundry and fur sea in one run, with Lumen, Nanite, ray tracing, MegaLights, volumetric clouds and strand fur

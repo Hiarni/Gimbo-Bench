@@ -10,6 +10,22 @@
 
 </div>
 
+## 2.1.0
+
+- Systemseite aktualisiert sich auf Wunsch selbst: aus, alle 5 s, 10 s, 30 s oder 1 min
+- 1 Fehlerbehebung beim Grafik-Banner
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Bench@main/docs/badges/fix-de-1.svg" alt="1 Fehlerbehebung – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Messung-3B82F6?style=flat-square" alt="Messung"></picture> | Mit installiertem Wildwerk verzieht sich das Grafik-Banner in schmaleren Fenstern nicht mehr, Hinweis und Knöpfe brechen um |
+
+</details>
+
 ## 2.0.0
 
 - Neuer 3D-Test **Wildwerk** in Unreal Engine 5.9: Bergwald, Gießhalle und Fellmeer in einem Lauf, mit Lumen, Nanite, Raytracing, MegaLights, Volumenwolken und Strähnenfell
