@@ -228,8 +228,9 @@ jobs:
           gh release view "$env:VERSION" --json tagName 2>&1 | Out-Null
           if ($LASTEXITCODE -eq 0) {
             "Release $env:VERSION gibt es schon: ersetze $setup und $zip"
-            gh release upload "$env:VERSION" $setup $zip --clobber
-            if ($LASTEXITCODE -eq 0) { gh release edit "$env:VERSION" --notes-file notes.md --draft=true }
+            # erst zurück auf Entwurf: sonst hinge ein veröffentlichtes Release mit neuer ZIP und alter Signatur da
+            gh release edit "$env:VERSION" --notes-file notes.md --draft=true
+            if ($LASTEXITCODE -eq 0) { gh release upload "$env:VERSION" $setup $zip --clobber }
           } else {
             $extra = @()
             if ($env:PRERELEASE -eq 'true') { $extra += '--prerelease' }

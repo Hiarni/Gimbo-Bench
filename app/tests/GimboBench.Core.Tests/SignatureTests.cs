@@ -41,6 +41,8 @@ public class SignatureTests
             Release("v2.0.0", zip, Sha.Replace('a', 'c'), Block($"{zip} {Sign(key, zip, Sha)}")),
             Release("v2.0.0", "Gimbo-Bench-v1.9.0.zip", Sha, Block($"Gimbo-Bench-v1.9.0.zip {Sign(key, "Gimbo-Bench-v1.9.0.zip", Sha)}")),
             Release("v2.0.0", zip, Sha, Block($"{zip} kaputt!")),
+            // echt signierte Beta unter dem Tag der fertigen Version
+            Release("v2.0.0", "Gimbo-Bench-v2.0.0-beta.1.zip", Sha, Block($"Gimbo-Bench-v2.0.0-beta.1.zip {Sign(key, "Gimbo-Bench-v2.0.0-beta.1.zip", Sha)}")),
         ];
         foreach (var json in bad)
         {

@@ -196,9 +196,10 @@ public static partial class AppUpdate
             if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps) continue;
             var digest = a.TryGetProperty("digest", out var g) ? g.GetString() : null;
             var sha = digest is not null && digest.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase) ? digest[7..].ToLowerInvariant() : null;
-            // Die Prüfsumme zählt nur mit gültiger Signatur darüber und nur für ein Paket genau dieser Version.
+            // Die Prüfsumme zählt nur mit gültiger Signatur darüber und nur für das Paket genau dieses Tags
+            // (ein „enthält“ ließe eine signierte Beta „…-v2.0.0-beta.1.zip“ unter dem Tag v2.0.0 als fertige Version durch).
             var notes = root.TryGetProperty("body", out var b) ? b.GetString() : null;
-            bool signed = sha is not null && name.Contains("-" + tagName, StringComparison.OrdinalIgnoreCase) && IsSigned(notes, name, sha, publicKey);
+            bool signed = sha is not null && name.Equals($"Gimbo-Bench-{tagName}.zip", StringComparison.OrdinalIgnoreCase) && IsSigned(notes, name, sha, publicKey);
             return new AppRelease(version, ZipUrl: uri, Sha256: signed ? sha : null, Stage: ParseStage(tagName), Unsigned: !signed,
                 Points: Changelog.ReleasePoints(notes, L.German));
         }
