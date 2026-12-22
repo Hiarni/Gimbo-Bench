@@ -69,10 +69,16 @@ public class SensorTests
     {
         var boot = new DateTime(2026, 12, 1, 8, 0, 0, DateTimeKind.Utc);
         var read = boot.AddHours(2);
-        Assert.True(LowLevelStore.ReadSince(read, boot, null));
-        Assert.True(LowLevelStore.ReadSince(read, boot, boot));
-        Assert.False(LowLevelStore.ReadSince(read, boot, boot.AddDays(1))); // Schnellstart: Betriebszeit läuft weiter
-        Assert.False(LowLevelStore.ReadSince(read, boot.AddHours(3), null));
+        Assert.True(LowLevelStore.ReadSince(read, boot, null, null));
+        Assert.True(LowLevelStore.ReadSince(read, boot, null, boot));
+        Assert.True(LowLevelStore.ReadSince(read, boot, boot, boot));
+        Assert.False(LowLevelStore.ReadSince(read, boot, null, boot.AddDays(1))); // Schnellstart: Betriebszeit läuft weiter
+        Assert.False(LowLevelStore.ReadSince(read, boot, boot, boot.AddDays(1)));
+        Assert.False(LowLevelStore.ReadSince(read, boot.AddHours(3), null, null));
+        // Uhr ging beim Start 5 Stunden vor (Linux daneben) und wurde danach gestellt
+        Assert.True(LowLevelStore.ReadSince(read, boot, boot.AddHours(5), boot.AddHours(5)));
+        // so gespeichert und wieder gelesen
+        Assert.Equal(boot.AddTicks(1234567), System.Text.Json.JsonSerializer.Deserialize<LowLevelReport>(System.Text.Json.JsonSerializer.Serialize(new LowLevelReport { Start = boot.AddTicks(1234567) }))!.Start);
         // auf diesem PC: liegt der Eintrag vor, ist er nicht älter als die Betriebszeit (Protokoll kann geleert sein)
         if (WindowsStart.Last.Value is { } last)
             Assert.InRange(last, DateTime.UtcNow.AddMilliseconds(-Environment.TickCount64).AddMinutes(-5), DateTime.UtcNow);

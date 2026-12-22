@@ -16,6 +16,9 @@ public sealed class LowLevelReport
     /// <summary>Kennung von BIOS und Speicher-Bestückung beim Auslesen (siehe <see cref="LowLevelStore.Fingerprint"/>).</summary>
     public string? Fingerprint { get; set; }
 
+    /// <summary>Letzter Windows-Start beim Speichern (siehe <see cref="WindowsStart"/>).</summary>
+    public DateTime? Start { get; set; }
+
     public string? Error { get; set; }
     public List<SetupGroup> Groups { get; set; } = [];
 

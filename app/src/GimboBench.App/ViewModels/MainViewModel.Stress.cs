@@ -261,19 +261,21 @@ public sealed partial class MainViewModel
             StressDetail = st.FirstError ?? "";
             if (Settings.StressStopOnError) _stressCts?.Cancel();
         }
+        // endet der Test schon (Zeit um, Fehler, von Hand), ist eine Temperatur danach nicht mehr der Grund
+        if (_stressCts is not { IsCancellationRequested: false } cts) return;
         // erst über der Grenze in ganzen Grad: Prozessoren regeln unter Last auf ihre Höchsttemperatur, Ryzen meldet 0,125-°C-Schritte (95,125 bei 95 °C)
         if (!double.IsNaN(s.CpuTemp) && Math.Floor(s.CpuTemp) > Settings.StressCpuTempLimit)
         {
             _stressAbortReason = L.T($"Prozessor erreichte {Math.Floor(s.CpuTemp):0} °C (Grenze {Settings.StressCpuTempLimit} °C).", $"Processor reached {Math.Floor(s.CpuTemp):0} °C (limit {Settings.StressCpuTempLimit} °C).")
                 + L.T(" Viele Prozessoren regeln absichtlich bis 95–110 °C; die Grenze lässt sich in den Einstellungen anheben.",
                       " Many processors regulate up to 95–110 °C on purpose; the limit can be raised in the settings.");
-            _stressCts?.Cancel();
+            cts.Cancel();
         }
         if ((StressGpu || StressVram) && !double.IsNaN(s.GpuTemp) && Math.Floor(s.GpuTemp) > Settings.StressGpuTempLimit)
         {
             _stressAbortReason = L.T($"Grafikkarte erreichte {Math.Floor(s.GpuTemp):0} °C (Grenze {Settings.StressGpuTempLimit} °C).",
                                      $"Graphics card reached {Math.Floor(s.GpuTemp):0} °C (limit {Settings.StressGpuTempLimit} °C).");
-            _stressCts?.Cancel();
+            cts.Cancel();
         }
     }
 }

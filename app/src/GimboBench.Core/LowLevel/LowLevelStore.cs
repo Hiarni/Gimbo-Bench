@@ -29,6 +29,7 @@ public static class LowLevelStore
         {
             Directory.CreateDirectory(AppSettings.Folder);
             rep.PmDump = null;
+            rep.Start = WindowsStart.Last.Value;
             Files.ReplaceDurably(FilePath, JsonSerializer.Serialize(rep, LowLevelReport.Json));
         }
         catch
@@ -44,11 +45,12 @@ public static class LowLevelStore
     public static bool IsCurrent(LowLevelReport rep)
     {
         var boot = DateTime.UtcNow - TimeSpan.FromMilliseconds(Environment.TickCount64);
-        return ReadSince(rep.Time, boot, WindowsStart.Last.Value) && (rep.Fingerprint is null || rep.Fingerprint == Fingerprint());
+        return ReadSince(rep.Time, boot, rep.Start, WindowsStart.Last.Value) && (rep.Fingerprint is null || rep.Fingerprint == Fingerprint());
     }
 
-    internal static bool ReadSince(DateTime read, DateTime boot, DateTime? lastStart) =>
-        read.ToUniversalTime() >= boot && !(read.ToUniversalTime() < lastStart);
+    /// <param name="startThen">letzter Start beim Auslesen: derselbe Eintrag zählt, auch wenn die Uhr beim Start noch vorging; fehlt bei älteren Dateien</param>
+    internal static bool ReadSince(DateTime read, DateTime boot, DateTime? startThen, DateTime? lastStart) =>
+        read.ToUniversalTime() >= boot && (startThen is { } then && lastStart is { } last ? then == last : !(read.ToUniversalTime() < lastStart));
 
     private static string? _fingerprint;
 
