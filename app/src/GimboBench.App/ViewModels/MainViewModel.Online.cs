@@ -447,7 +447,10 @@ public sealed partial class MainViewModel
         var updated = DateTime.TryParse(_online?.Updated, inv, utc, out var u) ? u : DateTime.MinValue;
         int before = Settings.OnlineGone.Count;
         bool Own(string g) => Store.Own.Any(r => r.Id.ToString("D").Equals(OnlineQueue.Id(g), StringComparison.OrdinalIgnoreCase));
-        int failed = Settings.OnlineGone.Count(g => Own(g) && OnlineQueue.GoneFailed(g, listed, updated));
+        var failedIds = Settings.OnlineGone.Where(g => Own(g) && OnlineQueue.GoneFailed(g, listed, updated)).Select(OnlineQueue.Id).ToList();
+        int failed = failedIds.Count;
+        // der Dienst kennt den Schlüssel nicht: später beim Löschen nicht noch einmal „wird online entfernt“ versprechen
+        Settings.OnlineMine?.RemoveAll(m => failedIds.Contains(m, StringComparer.OrdinalIgnoreCase));
         Settings.OnlineGone.RemoveAll(g => !Own(g) || OnlineQueue.GoneFailed(g, listed, updated));
         if (Settings.OnlineGone.Count != before) Settings.Save();
         // sonst stünde still wieder „GETEILT“ da, obwohl die App „wird entfernt“ gesagt hat
@@ -604,7 +607,8 @@ public sealed partial class MainViewModel
         // vormerken, bevor gesendet wird: speichert der Dienst und bricht dann die Verbindung ab, fände ein Löschen es sonst nicht mehr
         Settings.OnlinePending.RemoveAll(p => OnlineQueue.Id(p).Equals(id, StringComparison.OrdinalIgnoreCase));
         Settings.OnlinePending.Add(OnlineQueue.Entry(id, DateTime.UtcNow));
-        if (Settings.OnlineMine?.Contains(id, StringComparer.OrdinalIgnoreCase) == false) Settings.OnlineMine.Add(id);
+        Settings.OnlineMine ??= [];
+        if (!Settings.OnlineMine.Contains(id, StringComparer.OrdinalIgnoreCase)) Settings.OnlineMine.Add(id);
         Settings.Save();
         if (!await Send(() => OnlineResults.SubmitAsync(_onlineHttp!, api, shared, Settings.OnlineKey), ex =>
             {

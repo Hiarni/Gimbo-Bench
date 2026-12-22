@@ -90,8 +90,11 @@ public sealed class ResultStore
     {
         lock (_gate)
         {
-            Runs.Remove(run);
+            int i = Runs.IndexOf(run);
+            if (i >= 0) Runs.RemoveAt(i);
             Save();
+            // nicht gespeichert: zurück, sonst schriebe das nächste Speichern das Löschen doch noch, ohne dass es online entfernt wurde
+            if (SaveError != null && i >= 0) Runs.Insert(i, run);
         }
         Changed?.Invoke();
     }
@@ -100,8 +103,10 @@ public sealed class ResultStore
     {
         lock (_gate)
         {
+            var old = Runs.ToList();
             Runs.Clear();
             Save();
+            if (SaveError != null) Runs.AddRange(old);
         }
         Changed?.Invoke();
     }

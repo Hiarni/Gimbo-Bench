@@ -406,4 +406,45 @@ public class FixTests
         Bench.Disk.DiskBench.RemoveAllLeftovers();
         Assert.False(File.Exists(file));
     }
+
+    [Fact]
+    public void FirstStartCanRemoveWhatItShares()
+    {
+        var folder = Settings.AppSettings.Folder;
+        Settings.AppSettings.Folder = Path.Combine(Path.GetTempPath(), $"gimbo-test-{Guid.NewGuid():N}");
+        try
+        {
+            // ohne settings.json: die Liste muss es geben, sonst kommt das erste geteilte Ergebnis nie hinein
+            Assert.NotNull(Settings.AppSettings.Load().OnlineMine);
+        }
+        finally
+        {
+            Settings.AppSettings.Folder = folder;
+        }
+    }
+
+    [Fact]
+    public void FailedDeleteKeepsTheRun()
+    {
+        var file = Path.Combine(Path.GetTempPath(), $"gimbo-test-{Guid.NewGuid():N}.json");
+        try
+        {
+            var store = new ResultStore(file);
+            store.Import("[" + ResultStore.Export(new BenchRun { Kind = "cpu", Tests = [new TestResult { Id = "cpu.lz.1", Category = BenchCategory.Cpu, Score = 1000 }] }) + "]");
+            var run = Assert.Single(store.Runs);
+            using (new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.None))
+            {
+                store.Remove(run);
+                Assert.NotNull(store.SaveError);
+                store.Clear();
+                Assert.NotNull(store.SaveError);
+            }
+            // nicht gespeichert heißt: nicht gelöscht, auch nicht beim nächsten gelungenen Speichern
+            Assert.Same(run, Assert.Single(store.Runs));
+        }
+        finally
+        {
+            try { File.Delete(file); } catch { }
+        }
+    }
 }

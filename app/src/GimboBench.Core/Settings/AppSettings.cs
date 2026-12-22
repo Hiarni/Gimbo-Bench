@@ -173,13 +173,13 @@ public sealed class AppSettings
         string text;
         try
         {
-            if (!File.Exists(FilePath)) return new AppSettings { CpuLimitRaised = true };
+            if (!File.Exists(FilePath)) return Clamped(new AppSettings { CpuLimitRaised = true });
             text = ReadWithRetry(FilePath);
         }
         catch
         {
             // gesperrt oder keine Rechte: Standardwerte, aber die Datei nicht überschreiben
-            return new AppSettings { LoadFailed = true, CpuLimitRaised = true };
+            return Clamped(new AppSettings { LoadFailed = true, CpuLimitRaised = true });
         }
         try
         {
@@ -194,18 +194,25 @@ public sealed class AppSettings
             {
                 File.Move(FilePath, FilePath + ".kaputt-" + DateTime.Now.ToString("yyyyMMdd-HHmmss"), true);
                 // ohne Schlüssel und Listen ließen sich geteilte Ergebnisse nie mehr entfernen
-                return new AppSettings
+                return Clamped(new AppSettings
                 {
                     RecoveredFromBadFile = true, CpuLimitRaised = true, OnlineKey = RescueKey(text),
                     OnlineShared = RescueIds(text, nameof(OnlineShared)), OnlineRemove = RescueIds(text, nameof(OnlineRemove)), OnlineViaGithub = RescueIds(text, nameof(OnlineViaGithub)),
                     OnlinePending = RescueIds(text, nameof(OnlinePending)), OnlineGone = RescueIds(text, nameof(OnlineGone)),
-                };
+                });
             }
             catch
             {
-                return new AppSettings { LoadFailed = true, CpuLimitRaised = true };
+                return Clamped(new AppSettings { LoadFailed = true, CpuLimitRaised = true });
             }
         }
+    }
+
+    /// <summary>Auch ohne lesbare Datei: Listen anlegen und eigene geteilte Läufe übernehmen, sonst wäre nach dem ersten Teilen nichts entfernbar.</summary>
+    private static AppSettings Clamped(AppSettings s)
+    {
+        s.Clamp();
+        return s;
     }
 
     /// <summary>Sicherung oder Virenscanner halten die Datei oft nur kurz: sonst bliebe die ganze Sitzung bei Standardwerten, ohne zu speichern.</summary>

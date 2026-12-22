@@ -619,7 +619,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private void ReportDeleteError()
     {
         if (Store.SaveError is not { } error) return;
-        Notice = L.T("Das Löschen konnte nicht gespeichert werden, nach dem Neustart ist es wieder da: ", "The deletion could not be saved, it will be back after a restart: ") + error;
+        Notice = L.T("Das Löschen konnte nicht gespeichert werden, das Ergebnis bleibt: ", "The deletion could not be saved, the result stays: ") + error;
         NoticeIsError = true;
     }
 
