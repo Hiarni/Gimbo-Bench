@@ -200,11 +200,11 @@ public sealed partial class MainViewModel
         OnPropertyChanged(nameof(Settings));
     }
 
-    /// <summary>Rangliste neu: Testversion wie diese App, Bereich, Suche; Platz nach Punkten.</summary>
     /// <summary>Rangliste und bester eigener Wert eines Bereichs: die Suche filtert nur, statt bei jedem Tastendruck alles neu zu rechnen.
     /// Neu bei anderem Bereich, neuer Online-Liste oder geändertem Verlauf (<see cref="LoadHistory"/>).</summary>
     private (string Area, object Online, List<(OnlineEntry Entry, double Score)> Ranked, HashSet<string> Mine, double Best)? _onlineRank;
 
+    /// <summary>Rangliste neu: Testversion wie diese App, Bereich, Suche; Platz nach Punkten.</summary>
     private void RefreshOnlineList()
     {
         OnlineItems.Clear();
@@ -603,8 +603,8 @@ public sealed partial class MainViewModel
         var shared = OnlineResults.ForSharing(run);
         var groups = string.Join(", ", shared.Setup.Select(g => g.Title).Distinct());
         var text = L.T(
-            $"Online teilen\n\nGesendet wird:\n• {OnlineResults.Summary(shared)}\n• {shared.Tests.Count} Tests mit Messwerten und Punkten, Testversion {shared.TestVersion}\n• System-Setup: {groups}\n\nNicht gesendet: deine Notiz, PC-Name, Seriennummern, Netzwerk und Pfade.\n\nOhne Anmeldung und ohne Namen: In der Liste stehen nur Hardware und Punkte. Eine automatische Prüfung rechnet die Punkte nach und nimmt das Ergebnis auf, meist innerhalb von 10 Minuten. Entfernen kannst du es jederzeit wieder hier.",
-            $"Share online\n\nWhat is sent:\n• {OnlineResults.Summary(shared)}\n• {shared.Tests.Count} tests with measurements and points, test version {shared.TestVersion}\n• System setup: {groups}\n\nNot sent: your note, PC name, serial numbers, network and paths.\n\nNo sign-in and no name: the list only shows hardware and points. An automatic check recalculates the points and adds the result, usually within 10 minutes. You can remove it again here at any time.");
+            $"Online teilen\n\nGesendet wird:\n• {OnlineResults.Summary(shared)}\n• {shared.Tests.Count} Tests mit Messwerten und Punkten, Testversion {shared.TestVersion}\n• System-Setup: {groups}\n\nNicht gesendet: PC-Name, Seriennummern, Netzwerk und Pfade.\n\nOhne Anmeldung und ohne Namen: In der Liste stehen nur Hardware und Punkte. Eine automatische Prüfung rechnet die Punkte nach und nimmt das Ergebnis auf, meist innerhalb von 10 Minuten. Entfernen kannst du es jederzeit wieder hier.",
+            $"Share online\n\nWhat is sent:\n• {OnlineResults.Summary(shared)}\n• {shared.Tests.Count} tests with measurements and points, test version {shared.TestVersion}\n• System setup: {groups}\n\nNot sent: PC name, serial numbers, network and paths.\n\nNo sign-in and no name: the list only shows hardware and points. An automatic check recalculates the points and adds the result, usually within 10 minutes. You can remove it again here at any time.");
         if (!Dialog.Confirm(text, L.T("Teilen", "Share"))) return;
         if (Settings.OnlineKey.Length < 32)
         {

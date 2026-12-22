@@ -59,7 +59,7 @@ public sealed partial class TestRow : ObservableObject
         }
     }
 
-    public bool DeltaUp => Previous > 0 && Score > Previous;
+    public bool DeltaUp => Fmt.Tone(Score, Previous) > 0; // dieselbe Grenze wie „±0 %“
 
     partial void OnValueChanged(double value)
     {

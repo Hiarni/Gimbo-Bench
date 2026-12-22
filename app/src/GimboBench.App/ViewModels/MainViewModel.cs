@@ -480,7 +480,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     public ObservableCollection<RunItem> History { get; } = [];
 
-    /// <summary>Suchtext für die Ergebnisliste (Prozessor, Grafikkarte, Speicher, Notiz, Datum).</summary>
+    /// <summary>Suchtext für die Ergebnisliste (Prozessor, Grafikkarte, Speicher, Datum).</summary>
     [ObservableProperty] private string _historySearch = "";
 
     /// <summary>Art-Filter: "" alle, "all" Komplett-Tests, "cpu", "gpu", "mem", "disk", "own" auf diesem PC gemessen, "imported" aus Datei, "shared" online geteilt.</summary>
@@ -497,7 +497,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         get
         {
             int shown = System.Windows.Data.CollectionViewSource.GetDefaultView(History).Cast<object>().Count();
-            return shown == History.Count ? L.T($"{History.Count} Ergebnisse", $"{History.Count} results") : L.T($"{shown} von {History.Count}", $"{shown} of {History.Count}");
+            return shown == 1 && History.Count == 1 ? L.T("1 Ergebnis", "1 result") : shown == History.Count ? L.T($"{History.Count} Ergebnisse", $"{History.Count} results") : L.T($"{shown} von {History.Count}", $"{shown} of {History.Count}");
         }
     }
 
@@ -518,7 +518,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 _ => r.Kind == kind,
             };
             if (!kindOk) return false;
-            var text = string.Join(" ", r.Run.Cpu, r.Run.Gpu, r.Run.Ram, r.Run.Os, r.Run.Note, r.KindName, r.When, r.Total);
+            var text = string.Join(" ", r.Run.Cpu, r.Run.Gpu, r.Run.Ram, r.Run.Os, r.KindName, r.When, r.Total);
             return words.All(w => text.Contains(w, StringComparison.CurrentCultureIgnoreCase));
         };
         // die Auswahl fällt weg, wenn der Filter sie ausblendet: dann den ersten sichtbaren Lauf zeigen
@@ -662,7 +662,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         if (History.Count == 0 || RefuseDeleteWithoutSettings()) return;
         var shared = History.Where(h => h.IsShared || h.IsPending).Select(h => h.Run).ToList();
         int stays = shared.Count(r => !CanRemoveOnline(r));
-        var text = L.T($"Alle {History.Count} Ergebnisse löschen? Das lässt sich nicht rückgängig machen.", $"Delete all {History.Count} results? This cannot be undone.");
+        var text = (History.Count == 1 ? L.T("Das eine Ergebnis löschen?", "Delete the only result?") : L.T($"Alle {History.Count} Ergebnisse löschen?", $"Delete all {History.Count} results?"))
+                   + L.T(" Das lässt sich nicht rückgängig machen.", " This cannot be undone.");
         if (shared.Count > stays)
             text += L.T($" {shared.Count - stays} davon sind online geteilt und werden auch dort entfernt.", $" {shared.Count - stays} of them are shared online and will be removed there too.");
         if (stays > 0)
@@ -911,8 +912,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             if (Settings.HistoryKeep == value) return;
             int drop = Store.Own.Count(r => !IsProtected(r)) + 1 - value; // der nächste Test kommt dazu
             if (value < Settings.HistoryKeep && drop > 0
-                && !Dialog.Ask(L.T($"Beim nächsten Test werden die ältesten {drop} Ergebnisse endgültig gelöscht (online geteilte bleiben). Fortfahren?",
-                                   $"At the next test the oldest {drop} results will be deleted for good (results shared online stay). Continue?")))
+                && !Dialog.Ask(drop == 1
+                    ? L.T("Beim nächsten Test wird das älteste Ergebnis endgültig gelöscht (online geteilte bleiben). Fortfahren?",
+                          "At the next test the oldest result will be deleted for good (results shared online stay). Continue?")
+                    : L.T($"Beim nächsten Test werden die ältesten {drop} Ergebnisse endgültig gelöscht (online geteilte bleiben). Fortfahren?",
+                          $"At the next test the oldest {drop} results will be deleted for good (results shared online stay). Continue?")))
             {
                 _ui.BeginInvoke(() => OnPropertyChanged()); // Auswahl zurückstellen
                 return;

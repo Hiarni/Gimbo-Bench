@@ -69,7 +69,7 @@ public partial class MainViewModel
             wait = TimeSpan.FromSeconds(SystemLiveSeconds);
             // nicht während eines Tests: die Abfragen kosten Rechenzeit und verfälschten die Messung
             if (!CanStart) continue;
-            var started = DateTime.Now;
+            var took = System.Diagnostics.Stopwatch.StartNew();
             SystemLiveText = L.T("wird gelesen …", "reading …");
             List<InfoGroup> fresh;
             // ein begonnener Durchgang lässt sich nicht abbrechen: nach Seitenwechsel oder neuem Abstand auf ihn warten statt einen zweiten daneben zu starten
@@ -80,7 +80,7 @@ public partial class MainViewModel
             ApplySystemGroups(fresh);
             SystemLiveText = L.T("aktualisiert ", "updated ") + DateTime.Now.ToString("HH:mm:ss", L.Culture);
             // Abstand von Beginn zu Beginn; ein Durchgang dauert einige Sekunden
-            wait = wait - (DateTime.Now - started) is { Ticks: > 0 } rest ? rest : TimeSpan.Zero;
+            wait = wait - took.Elapsed is { Ticks: > 0 } rest ? rest : TimeSpan.Zero;
         }
     }
 

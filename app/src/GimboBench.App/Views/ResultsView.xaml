@@ -52,7 +52,7 @@
             <Border Style="{StaticResource Card}" Padding="8">
                 <DockPanel>
                     <StackPanel Margin="6,6,6,4" DockPanel.Dock="Top" Visibility="{Binding HasHistory, Converter={StaticResource Vis}}">
-                        <ui:TextBox AutomationProperties.Name="{local:T 'Suchen', 'Search'}" Icon="{ui:SymbolIcon Search24}" PlaceholderText="{local:T 'Suchen … (Prozessor, Grafikkarte, Notiz)', 'Search … (processor, graphics card, note)'}" Text="{Binding HistorySearch, UpdateSourceTrigger=PropertyChanged}" />
+                        <ui:TextBox AutomationProperties.Name="{local:T 'Suchen', 'Search'}" Icon="{ui:SymbolIcon Search24}" PlaceholderText="{local:T 'Suchen … (Prozessor, Grafikkarte, Datum)', 'Search … (processor, graphics card, date)'}" Text="{Binding HistorySearch, UpdateSourceTrigger=PropertyChanged}" />
                         <WrapPanel Margin="0,8,0,0">
                             <RadioButton Margin="0,0,4,4" Padding="10,4" FontSize="12" Content="{local:T 'Alle', 'All'}" Style="{StaticResource Segment}" GroupName="hf" IsChecked="{Binding HistoryFilter, Converter={StaticResource Eq}, ConverterParameter=''}" />
                             <RadioButton Margin="0,0,4,4" Padding="10,4" FontSize="12" Content="{local:T 'Komplett', 'Full'}" Style="{StaticResource Segment}" GroupName="hf" IsChecked="{Binding HistoryFilter, Converter={StaticResource Eq}, ConverterParameter=all}" />

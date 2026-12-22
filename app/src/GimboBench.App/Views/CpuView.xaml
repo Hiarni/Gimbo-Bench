@@ -74,6 +74,7 @@
                                 <TextBlock Style="{StaticResource Caps}" Text="{local:T 'LIVE', 'LIVE'}" />
                                 <StackPanel Margin="0,4,0,0" Orientation="Horizontal">
                                     <TextBlock Style="{StaticResource Num}" Text="{Binding LiveRateText}" />
+                                    <TextBlock Margin="5,0,0,4" VerticalAlignment="Bottom" Style="{StaticResource Caps}" Text="{Binding LiveRateUnit}" />
                                 </StackPanel>
                                 <c:LineChart Height="70" Margin="0,8,0,0" Values="{Binding LiveRate}" Unit="{Binding LiveRateUnit}" Label="Live" Stroke="{StaticResource CpuBrush}" />
                             </StackPanel>
