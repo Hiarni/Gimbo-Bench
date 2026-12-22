@@ -102,7 +102,8 @@ public sealed class Machine
         get
         {
             if (RamBytes <= 0) return "";
-            var speed = RamModules.Count > 0 ? RamModules.Max(m => m.Speed) : 0;
+            // der Speicher läuft mit dem Takt des langsamsten Moduls (wie in den Systemangaben)
+            var speed = RamModules.Select(m => m.Speed).Where(s => s > 0).DefaultIfEmpty(0).Min();
             var type = RamModules.FirstOrDefault()?.Type ?? "";
             var text = $"{Math.Round(RamBytes / 1024.0 / 1024 / 1024)} GB";
             if (type.Length > 0) text += " " + type;
