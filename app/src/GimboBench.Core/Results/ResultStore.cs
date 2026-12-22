@@ -94,7 +94,8 @@ public sealed class ResultStore
     private void DropOldFrameTimes()
     {
         static bool HasFrames(BenchRun r) => r.Tests.Any(t => t.Id.StartsWith(WorldPrefix, StringComparison.Ordinal) && t.Series != null);
-        foreach (var r in Runs.Where(HasFrames).Skip(FrameTimesKept))
+        // nur eigene: eingelesene Reisen anderer PCs nähmen sonst der eigenen letzten Reise die Bildzeiten
+        foreach (var r in Own.Where(HasFrames).Skip(FrameTimesKept))
             foreach (var t in r.Tests.Where(t => t.Id.StartsWith(WorldPrefix, StringComparison.Ordinal)))
             {
                 t.Series = null;
