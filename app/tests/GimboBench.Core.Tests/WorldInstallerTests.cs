@@ -219,6 +219,25 @@ public class WorldInstallerTests : IDisposable
     }
 
     [Fact]
+    public async Task AppUpdateDownloadRetriesASilentServer()
+    {
+        // gleiche Sammlung wie die Welt-Tests: IdleTimeout ist global
+        var data = new byte[Util.Download.SplitFrom + 1024];
+        new Random(7).NextBytes(data);
+        var file = Path.Combine(_root, "update.bin");
+        var idle = Util.Download.IdleTimeout;
+        Util.Download.IdleTimeout = TimeSpan.FromMilliseconds(300);
+        try
+        {
+            int n = 0;
+            using var http = new HttpClient(new RangeServer(data, hang: r => r.Headers.Range!.Ranges.Single().From > 0 && Interlocked.Increment(ref n) == 1));
+            await Util.Download.DownloadAsync(http, new Uri("https://example.invalid/u.zip"), file).WaitAsync(TimeSpan.FromSeconds(20));
+            Assert.Equal(data, File.ReadAllBytes(file));
+        }
+        finally { Util.Download.IdleTimeout = idle; }
+    }
+
+    [Fact]
     public void NewerPackageIsOfferedOnlyWhenNewer()
     {
         var installed = new WorldInfo { Id = "weltenreise", Exe = "x.exe", Version = "1.0.0", Folder = _root };

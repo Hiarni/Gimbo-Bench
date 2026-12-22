@@ -25,7 +25,7 @@ public static class Download
         using (var probe = new HttpRequestMessage(HttpMethod.Get, url))
         {
             probe.Headers.Range = new RangeHeaderValue(0, 0);
-            using var resp = await http.SendAsync(probe, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
+            using var resp = await SendAsync(http, probe, ct).ConfigureAwait(false);
             if (resp.StatusCode == System.Net.HttpStatusCode.PartialContent && resp.Content.Headers.ContentRange is { Length: long len })
             {
                 total = len;
@@ -85,7 +85,8 @@ public static class Download
 
     private static async Task SingleAsync(HttpClient http, Uri url, string file, Meter meter, CancellationToken ct)
     {
-        using var resp = await http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
+        using var req = new HttpRequestMessage(HttpMethod.Get, url);
+        using var resp = await SendAsync(http, req, ct).ConfigureAwait(false);
         resp.EnsureSuccessStatusCode();
         var expected = resp.Content.Headers.ContentLength;
         if (expected is long len) meter.SetTotal(len);
@@ -146,7 +147,7 @@ public static class Download
                 // Wiederholungen gehen über die ursprüngliche Adresse: die signierte Weiterleitung kann inzwischen abgelaufen sein.
                 using var req = new HttpRequestMessage(HttpMethod.Get, attempt == 0 ? url : originalUrl);
                 req.Headers.Range = new RangeHeaderValue(pos, to);
-                using var resp = await http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
+                using var resp = await SendAsync(http, req, ct).ConfigureAwait(false);
                 if (resp.StatusCode != System.Net.HttpStatusCode.PartialContent)
                     throw new IOException(L.T("Der Server liefert keine Teilbereiche.", "The server does not deliver partial ranges."));
                 await using var src = await resp.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
