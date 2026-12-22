@@ -187,6 +187,9 @@ public sealed class WorldRunResult
     public int ResY { get; set; }
     public string? Upscaler { get; set; }
 
+    /// <summary>Gezeigte je berechnete Bilder (2 mit Bildgenerierung); die Bildzeiten zählen die berechneten.</summary>
+    public int FrameGen { get; set; }
+
     /// <summary>Wirklich in der Referenzgröße und nativ gerechnet: ein Fenster größer als der Bildschirm verkleinert die Welt, dann gäbe es Punkte für weniger Pixel.</summary>
     public bool RenderedAtReference => ResX == 2560 && ResY == 1440 && Upscaler is null or "" or "TSR";
 
@@ -389,6 +392,22 @@ public static class WorldRunner
         string up = r.Upscaler is null or "" or "TSR" ? "" : " " + r.Upscaler;
         return L.T($"Keine Punkte: die Welt lief in {r.ResX} × {r.ResY}{up} statt 2560 × 1440 nativ (Vollbild nur mit einem 2560 × 1440-Bildschirm).",
                    $"No points: the world ran at {r.ResX} × {r.ResY}{up} instead of 2560 × 1440 native (full screen only with a 2560 × 1440 display).");
+    }
+
+    /// <summary>Was die Welt anders machte als gewählt (Verfahren fehlt auf dieser Karte) und was bei Bildgenerierung zu den FPS zu wissen ist; null, wenn nichts.</summary>
+    public static string? SettingsNote(WorldRunResult r, WorldRunOptions o)
+    {
+        if (r.Error is not null || r.Aborted || string.IsNullOrEmpty(r.Upscaler)) return null; // alte Welt ohne diese Angabe
+        string wanted = o.Upscaler switch { 1 => "DLSS", 2 => "FSR", 3 => "XeSS", _ => "TSR" };
+        string ran = r.Upscaler == "DLAA" ? "DLSS" : r.Upscaler;
+        if (wanted != ran)
+            return L.T($"{wanted} läuft auf dieser Grafikkarte nicht, gemessen wurde mit {r.Upscaler}{(o.FrameGen ? " und ohne Bildgenerierung" : "")}.",
+                       $"{wanted} is not available on this graphics card, measured with {r.Upscaler}{(o.FrameGen ? " and without frame generation" : "")}.");
+        if (!o.FrameGen || o.Upscaler == 0) return null;
+        return r.FrameGen > 1
+            ? L.T($"Mit Bildgenerierung zeigt der Bildschirm {r.FrameGen}-mal so viele Bilder; die FPS hier zählen die berechneten.",
+                  $"With frame generation the display shows {r.FrameGen} times as many frames; the FPS here count the rendered ones.")
+            : L.T($"Bildgenerierung von {wanted} läuft auf dieser Grafikkarte nicht, gemessen wurde ohne.", $"{wanted} frame generation is not available on this graphics card, measured without it.");
     }
 
     /// <summary>Referenzeinstellung. FrameGen zählt nicht: Bildgenerierung braucht einen Hochskalierer, ohne ihn schaltet die Welt sie ab.</summary>

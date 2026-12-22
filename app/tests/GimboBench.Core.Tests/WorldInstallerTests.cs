@@ -116,4 +116,19 @@ public class WorldInstallerTests : IDisposable
         Assert.False(WorldRunner.IsReference(o));
         Assert.False(WorldRunner.IsReference(new WorldRunOptions { Off = ["fell"] }));
     }
+
+    [Theory]
+    [InlineData(1, false, "DLSS", 1, null)]
+    [InlineData(1, false, "DLAA", 1, null)]
+    [InlineData(1, false, "TSR", 1, "DLSS")]
+    [InlineData(3, true, "TSR", 1, "XeSS")]
+    [InlineData(2, true, "FSR", 2, "2")]
+    [InlineData(2, true, "FSR", 1, "FSR")]
+    [InlineData(0, false, "TSR", 1, null)]
+    public void SettingsNoteSaysWhatRanInstead(int upscaler, bool frameGen, string ran, int factor, string? contains)
+    {
+        var note = WorldRunner.SettingsNote(new WorldRunResult { Upscaler = ran, FrameGen = factor }, new WorldRunOptions { Upscaler = upscaler, FrameGen = frameGen });
+        if (contains is null) Assert.Null(note);
+        else Assert.Contains(contains, note);
+    }
 }
