@@ -56,6 +56,10 @@ public class WorldInstallerTests : IDisposable
         Assert.Single(WorldCatalog.Load());
         WorldInstaller.Remove(w);
         Assert.Empty(WorldCatalog.Load());
+        // nur beiseitegeschoben: gelöscht wird danach im Hintergrund
+        Assert.NotEmpty(Directory.GetDirectories(WorldInstaller.TempDir, "alt-*"));
+        WorldInstaller.DeleteOld();
+        Assert.Empty(Directory.GetDirectories(WorldInstaller.TempDir, "alt-*"));
     }
 
     [Fact]

@@ -62,16 +62,21 @@ public partial class MainViewModel
         OnPropertyChanged(nameof(TourDownloadLabel));
         OnPropertyChanged(nameof(TourDownloadHint));
         // Welt aktuell: ein liegengebliebener Download oder eine alte Welt (Absturz zwischen Tausch und Aufräumen) belegt sonst Gigabytes für immer
+        // im Hintergrund: alte Welten sind Gigabytes, das Fenster stünde sonst still
         if (!Demo && !TourDownloadAvailable && !WorldInstalling)
         {
-            try
+            var p = TourPackage;
+            _ = Task.Run(() =>
             {
-                WorldInstaller.Cleanup(TourPackage);
-            }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-            {
-                // nur Aufräumen: ein gesperrter Ordner darf weder den Start noch das Entfernen aufhalten
-            }
+                try
+                {
+                    WorldInstaller.Cleanup(p);
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+                {
+                    // nur Aufräumen: ein gesperrter Ordner darf weder den Start noch das Entfernen aufhalten
+                }
+            });
         }
     }
 
@@ -88,7 +93,10 @@ public partial class MainViewModel
         {
             using var http = new HttpClient(new SocketsHttpHandler { ConnectTimeout = TimeSpan.FromSeconds(30) }) { Timeout = Timeout.InfiniteTimeSpan };
             http.DefaultRequestHeaders.UserAgent.ParseAdd("GimboBench/" + AppVersion);
-            await WorldInstaller.InstallAsync(http, TourPackage, progress, _worldCts.Token);
+            // ganz im Hintergrund: schon das Aufräumen alter Reste vor dem ersten Laden kann Gigabytes löschen
+            var pkg = TourPackage;
+            var token = _worldCts.Token;
+            await Task.Run(() => WorldInstaller.InstallAsync(http, pkg, progress, token));
             LoadWorlds(); // lädt über RefreshPrevious auch die Weltenreise neu
             Notice = L.T("Wildwerk ist installiert. „Weltenreise starten“ misst jetzt alle drei Zonen.", "Wildwerk is installed. “Start world tour” now measures all three zones.");
             NoticeIsError = false;
@@ -131,6 +139,7 @@ public partial class MainViewModel
         try
         {
             WorldInstaller.Remove(w.Info);
+            _ = Task.Run(WorldInstaller.DeleteOld);
             Notice = L.T("Wildwerk entfernt.", "Wildwerk removed.");
             NoticeIsError = false;
         }

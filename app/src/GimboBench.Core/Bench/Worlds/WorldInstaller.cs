@@ -123,7 +123,16 @@ public static class WorldInstaller
     public static void Remove(WorldInfo w)
     {
         if (!IsUserWorld(w)) throw new InvalidOperationException(L.T("Diese Welt liegt nicht im Benutzerordner.", "This world is not in the user folder."));
-        Directory.Delete(w.Folder, true);
+        // nur beiseiteschieben (sofort, gleiches Laufwerk): die Gigabytes löscht DeleteOld im Hintergrund oder der nächste Start
+        Directory.CreateDirectory(TempDir);
+        Directory.Move(w.Folder, Path.Combine(TempDir, "alt-" + Path.GetFileName(w.Folder.TrimEnd('\\')) + "-" + DateTime.UtcNow.Ticks));
+    }
+
+    /// <summary>Beiseitegeschobene alte Welten löschen. Dauert bei Gigabytes: nicht im Fenster-Thread aufrufen.</summary>
+    public static void DeleteOld()
+    {
+        if (!Directory.Exists(TempDir)) return;
+        foreach (var d in Directory.GetDirectories(TempDir, "alt-*")) TryDelete(d);
     }
 
     public static bool IsUserWorld(WorldInfo w)
@@ -146,8 +155,8 @@ public static class WorldInstaller
     internal static void ClearLeftovers(WorldPackage p)
     {
         TryDelete(Path.Combine(TempDir, "entpacken-" + p.Id));
+        DeleteOld();
         if (!Directory.Exists(TempDir)) return;
-        foreach (var d in Directory.GetDirectories(TempDir, "alt-*")) TryDelete(d);
         foreach (var f in Directory.GetFiles(TempDir, "*.zip.part").Concat(Directory.GetFiles(TempDir, "*.zip.part.json")))
             if (!string.Equals(f, PartFile(p), StringComparison.OrdinalIgnoreCase) && !string.Equals(f, StateFile(p), StringComparison.OrdinalIgnoreCase))
                 TryDeleteFile(f);
