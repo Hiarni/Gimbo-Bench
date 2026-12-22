@@ -640,7 +640,9 @@ public sealed partial class MainViewModel
             })) return;
         if (!Store.Own.Any(r => r.Id == run.Id))
         {
-            // während des Sendens gelöscht: gleich wieder entfernen, sonst bliebe es online stehen
+            // während des Sendens gelöscht: gleich wieder entfernen, sonst bliebe es online stehen. Ein schon laufendes Entfernen kann vor dem
+            // Ergebnis beim Server angekommen sein und gilt dort als „unbekannt“: abwarten und danach noch einmal senden (doppelt schadet nicht)
+            await FlushRemovals();
             if (!Settings.OnlineRemove.Contains(id, StringComparer.OrdinalIgnoreCase)) Settings.OnlineRemove.Add(id);
             Settings.Save();
             _ = FlushRemovals();
