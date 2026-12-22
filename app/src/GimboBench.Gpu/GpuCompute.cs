@@ -353,8 +353,9 @@ public sealed class GpuCompute : IDisposable
             }
             if (pending) Check(round % 2 == 1 ? errStage0 : errStage1);
         }
-        catch (SharpGen.Runtime.SharpGenException ex) when (DeviceLost(ex.ResultCode.Code) && !ct.IsCancellationRequested)
+        catch (SharpGen.Runtime.SharpGenException ex) when (DeviceLost(ex.ResultCode.Code))
         {
+            // auch nach dem Abbruch: Windows meldet den Absturz erst Sekunden später, oft ist die Testzeit dann schon um
             // Windows hat den Grafiktreiber neu gestartet (Absturz unter Last): das ist ein Stabilitätsfehler, kein Abbruch
             string why;
             try { why = $"0x{_d.DeviceRemovedReason.Code:X8}"; } catch { why = $"0x{ex.ResultCode.Code:X8}"; }
