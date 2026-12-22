@@ -110,25 +110,40 @@ public sealed partial class MainViewModel
             Notice = L.T("Bitte mindestens ein Bauteil wählen.", "Please pick at least one component.");
             return;
         }
+        // vor allem anderen: scheitert schon der Start, bliebe sonst das „Stabil“ des vorigen Tests stehen
+        _stress = null;
+        _stressAbortReason = "";
+        StressElapsed = "00:00:00";
+        StressRemaining = "";
+        StressCpuErrors = StressMemErrors = StressGpuErrors = StressVramErrors = StressDiskErrors = 0;
+        StressCpuRounds = StressMemRounds = StressGpuRounds = StressVramRounds = StressDiskRounds = "–";
+        StressCpuWhere = "";
+        StressVerdict = L.T("Läuft …", "Running …");
+        StressVerdictTone = 0;
+        StressDetail = "";
         string? drive = null;
         long diskSize = 0;
         if (StressDisk)
         {
             drive = ChosenDrive;
             // zu wenig Platz: gleich melden, nicht erst im Lauf; nicht im Fenster-Thread, eine schlafende USB-Platte braucht Sekunden
-            diskSize = await Task.Run(() => DiskStress.SizeFor(drive));
+            try
+            {
+                diskSize = await Task.Run(() => DiskStress.SizeFor(drive));
+            }
+            catch (Exception ex)
+            {
+                StressVerdict = L.T("Nicht gestartet", "Not started");
+                StressVerdictTone = 3;
+                StressDetail = ex.Message;
+                throw;
+            }
         }
         var mode = (CpuStressMode)Settings.StressCpuMode;
         var state = new StressState();
         _stress = state;
         _stressClock.Restart();
         _stressLength = Settings.StressMinutes > 0 ? TimeSpan.FromMinutes(Settings.StressMinutes) : Timeout.InfiniteTimeSpan;
-        _stressAbortReason = "";
-        StressCpuErrors = StressMemErrors = StressGpuErrors = StressVramErrors = StressDiskErrors = 0;
-        StressCpuWhere = "";
-        StressVerdict = L.T("Läuft …", "Running …");
-        StressVerdictTone = 0;
-        StressDetail = "";
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct);
         _stressCts = linked;
         var token = linked.Token;
@@ -149,6 +164,7 @@ public sealed partial class MainViewModel
         if (StressCpu)
         {
             int cpuThreads = Math.Max(1, threads);
+            if (mode != CpuStressMode.SingleCore) (state.ThreadsUsed, state.ThreadsTotal) = (Environment.ProcessorCount, Core.Bench.Stress.StressVerdict.AllThreads());
             tasks.Add(Long(() => CpuStress.Run(cpuThreads, state, token, mode)));
         }
         if (StressGpu || StressVram)
@@ -184,6 +200,9 @@ public sealed partial class MainViewModel
             }
             linked.Cancel();
             try { await Task.WhenAll(tasks); } catch { }
+            // auch ein Teil, der erst beim Beenden ausfällt, darf nicht als „Stabil“ durchgehen
+            if (failure.Length == 0 && tasks.Select(t => t.Exception?.InnerException).FirstOrDefault(e => e is not (null or OperationCanceledException)) is { } late)
+                failure = late.Message;
         }
         finally
         {
@@ -192,50 +211,9 @@ public sealed partial class MainViewModel
         }
         bool userStop = ct.IsCancellationRequested;
         bool early = userStop && _stressLength != Timeout.InfiniteTimeSpan;
-        var ran = _stressClock.Elapsed;
-        string open = state.NotChecked(StressCpu, StressMem, StressGpu, StressVram, StressDisk);
-        if (state.Errors > 0)
-        {
-            StressVerdict = L.T($"Fehler gefunden ({state.Errors:N0})", $"Errors found ({state.Errors:N0})");
-            StressVerdictTone = 3;
-            StressDetail = state.FirstError ?? "";
-        }
-        else if (failure.Length > 0)
-        {
-            StressVerdict = L.T("Test abgebrochen", "Test aborted");
-            StressVerdictTone = 3;
-            StressDetail = failure;
-        }
-        else if (_stressAbortReason.Length > 0)
-        {
-            StressVerdict = L.T("Zum Schutz beendet", "Stopped for protection");
-            StressVerdictTone = 2;
-            StressDetail = _stressAbortReason;
-        }
-        else if (!userStop && !state.AllCoresTested)
-        {
-            // Dauer zu kurz für eine volle Runde: über die übrigen Kerne sagt der Test nichts
-            StressVerdict = L.T($"Keine Fehler, aber nur {state.CoresTested} von {state.CoresTotal} Kernen geprüft", $"No errors, but only {state.CoresTested} of {state.CoresTotal} cores tested");
-            StressVerdictTone = 2;
-            int minutes = (int)Math.Ceiling(state.CoresTotal * CpuStress.SecondsPerCore / 60.0);
-            StressDetail = state.CoresTested == 0 && ran.TotalSeconds > CpuStress.SecondsPerCore + 5 ? state.CpuWhere
-                : L.T($"Für alle Kerne braucht „Kern für Kern“ hier mindestens {minutes} Minuten.", $"“Core by core” needs at least {minutes} minutes here for all cores.");
-        }
-        else if (!userStop && open.Length > 0)
-        {
-            StressVerdict = L.T($"Keine Fehler, aber nicht geprüft: {open}", $"No errors, but not checked: {open}");
-            StressVerdictTone = 2;
-            StressDetail = L.T("Zu langsam für die gewählte Dauer. Bitte länger testen.", "Too slow for the chosen duration. Please test longer.");
-        }
-        else
-        {
-            // „stabil“ nur, wenn die gewählte Dauer durchlief; von Hand beendet (auch endlos) ist es nur „keine Fehler“
-            StressVerdict = early ? L.T($"Keine Fehler in {Fmt.Duration(ran)} (vorzeitig beendet)", $"No errors in {Fmt.Duration(ran)} (stopped early)")
-                : userStop ? L.T($"Keine Fehler in {Fmt.Duration(ran)}", $"No errors in {Fmt.Duration(ran)}")
-                : L.T($"Stabil: keine Fehler in {Fmt.Duration(ran)}", $"Stable: no errors in {Fmt.Duration(ran)}");
-            StressVerdictTone = userStop ? 0 : 1;
-            if (open.Length > 0) StressDetail = L.T($"Noch nicht geprüft: {open}", $"Not checked yet: {open}");
-        }
+        var verdict = Core.Bench.Stress.StressVerdict.Of(state, new StressEnd(_stressClock.Elapsed, userStop, !early, failure, _stressAbortReason,
+            state.NotChecked(StressCpu, StressMem, StressGpu, StressVram, StressDisk)));
+        (StressVerdict, StressVerdictTone, StressDetail) = verdict;
         // ein langer Test, der von selbst endet (Zeit um, Fehler, Schutz), meldet sich wie der Komplett-Test
         if (!userStop)
         {

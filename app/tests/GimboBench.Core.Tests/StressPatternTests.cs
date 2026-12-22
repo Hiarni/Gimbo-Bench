@@ -100,6 +100,33 @@ public unsafe class StressPatternTests
     }
 
     [Fact]
+    public void StableOnlyWhenEverythingRanAndWasChecked()
+    {
+        L.Set(UiLanguage.German);
+        var hour = new StressEnd(TimeSpan.FromHours(1), UserStop: false, Endless: false, Failure: "", Protection: "", NotChecked: "");
+        static StressState S(Action<StressState>? change = null)
+        {
+            var s = new StressState { ThreadsUsed = 16, ThreadsTotal = 16 };
+            change?.Invoke(s);
+            return s;
+        }
+        Assert.Equal(new StressVerdict("Stabil: keine Fehler in 1:00:00", 1, ""), StressVerdict.Of(S(), hour));
+        // ein Teil fiel erst beim Beenden aus
+        Assert.Equal(new StressVerdict("Test abgebrochen", 3, "Treiber weg"), StressVerdict.Of(S(), hour with { Failure = "Treiber weg" }));
+        Assert.Equal(2, StressVerdict.Of(S(), hour with { Failure = "x", Protection = "zu heiß" }).Tone);
+        Assert.Equal(3, StressVerdict.Of(S(s => s.CpuError("falsch")), hour with { Protection = "zu heiß" }).Tone);
+        // Windows 10 mit 128 Threads: nur eine Prozessorgruppe belastet
+        Assert.Equal("Keine Fehler, aber nur 64 von 128 Threads belastet", StressVerdict.Of(S(s => (s.ThreadsUsed, s.ThreadsTotal) = (64, 128)), hour).Text);
+        Assert.Contains("Grafikspeicher frei", StressVerdict.Of(S(s => s.NoVramFree = true), hour with { NotChecked = "Grafikspeicher" }).Detail);
+        Assert.StartsWith("Zu langsam", StressVerdict.Of(S(), hour with { NotChecked = "Laufwerk" }).Detail);
+        Assert.Equal(2, StressVerdict.Of(S(s => s.CoresTotal = 8), hour).Tone);
+        // von Hand beendet: nie „Stabil“, Offenes wird genannt
+        Assert.Equal(new StressVerdict("Keine Fehler in 1:00:00 (vorzeitig beendet)", 0, "Noch nicht geprüft: Laufwerk"), StressVerdict.Of(S(), hour with { UserStop = true, NotChecked = "Laufwerk" }));
+        Assert.Equal("Keine Fehler in 1:00:00", StressVerdict.Of(S(), hour with { UserStop = true, Endless = true }).Text);
+        Assert.Equal(Environment.ProcessorCount, StressVerdict.AllThreads());
+    }
+
+    [Fact]
     public void CoreByCoreIsOnlyCompleteAfterEveryCore()
     {
         var s = new StressState();

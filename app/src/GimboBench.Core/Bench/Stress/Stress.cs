@@ -42,6 +42,13 @@ public sealed class StressState
     /// <summary>Außer bei „Kern für Kern“ laufen immer alle Kerne.</summary>
     public bool AllCoresTested => CoresTested >= CoresTotal;
 
+    /// <summary>Volllast auf allen Kernen: belastete Threads und alle des PCs (bleibt 0 bei „Kern für Kern“).</summary>
+    public int ThreadsUsed { get; set; }
+    public int ThreadsTotal { get; set; }
+
+    /// <summary>Der Grafikspeicher-Test lief nicht mit, weil kein Block frei war (Laptop mit sehr kleinem eigenem Grafikspeicher).</summary>
+    public bool NoVramFree { get; set; }
+
     /// <summary>Gewählte Bauteile, von denen noch nichts fertig geprüft ist (z. B. ein sehr langsames Laufwerk): über sie sagt der Test nichts.</summary>
     public string NotChecked(bool cpu, bool mem, bool gpu, bool vram, bool disk) => string.Join(", ", new[]
     {

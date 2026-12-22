@@ -347,7 +347,9 @@ public sealed class GpuCompute : IDisposable
                 }
                 else if (vramFraction > 0) // gewählt, aber nichts frei: sonst hieße es am Ende „stabil“, ohne geprüft zu haben
                 {
-                    throw new InvalidOperationException(Core.Util.L.T("Kein Grafikspeicher für den Test frei.", "No graphics memory free for the test."));
+                    state.NoVramFree = true;
+                    // mit dem Rechenkern zusammen läuft der weiter, das Urteil nennt den ausgelassenen Speicher
+                    if (!core) throw new InvalidOperationException(Core.Util.L.T("Kein Grafikspeicher für den Test frei.", "No graphics memory free for the test."));
                 }
                 round++;
             }

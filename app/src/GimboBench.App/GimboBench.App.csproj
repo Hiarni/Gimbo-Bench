@@ -30,6 +30,13 @@
     <TieredPGO>true</TieredPGO>
   </PropertyGroup>
 
+  <!-- Windows 10 gibt .NET bei mehr als 64 Threads sonst nur eine Prozessorgruppe (ab Windows 11 von selbst alle) -->
+  <ItemGroup>
+    <RuntimeHostConfigurationOption Include="System.GC.CpuGroup" Value="true" />
+    <RuntimeHostConfigurationOption Include="System.Threading.Thread.UseAllCpuGroups" Value="true" />
+    <RuntimeHostConfigurationOption Include="System.Threading.Thread.AssignCpuGroups" Value="true" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="WPF-UI" Version="4.3.0" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
