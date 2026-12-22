@@ -376,10 +376,10 @@ public static unsafe class DiskStress
         return size / Block * Block;
     }
 
-    public static void Run(string drive, StressState state, CancellationToken ct)
+    /// <param name="size">aus <see cref="SizeFor"/>, schon vor dem Start geprüft</param>
+    public static void Run(string drive, long size, StressState state, CancellationToken ct)
     {
         var dir = Disk.DiskBench.TestFolder(drive);
-        long size = SizeFor(drive);
         Directory.CreateDirectory(dir);
         var file = Path.Combine(dir, $"gimbo-bench-stress-{Guid.NewGuid():N}.tmp");
         try

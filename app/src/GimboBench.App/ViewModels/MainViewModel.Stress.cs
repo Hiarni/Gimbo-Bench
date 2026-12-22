@@ -102,10 +102,12 @@ public sealed partial class MainViewModel
             return;
         }
         string? drive = null;
+        long diskSize = 0;
         if (StressDisk)
         {
             drive = ChosenDrive;
-            DiskStress.SizeFor(drive); // zu wenig Platz: gleich melden, nicht erst im Lauf
+            // zu wenig Platz: gleich melden, nicht erst im Lauf; nicht im Fenster-Thread, eine schlafende USB-Platte braucht Sekunden
+            diskSize = await Task.Run(() => DiskStress.SizeFor(drive));
         }
         var mode = (CpuStressMode)Settings.StressCpuMode;
         var state = new StressState();
@@ -151,7 +153,7 @@ public sealed partial class MainViewModel
                 gc.ScanLoop(state, vram, token, core);
             }));
         }
-        if (drive != null) tasks.Add(Long(() => DiskStress.Run(drive, state, token)));
+        if (drive != null) tasks.Add(Long(() => DiskStress.Run(drive, diskSize, state, token)));
 
         BusyStatus = L.T("Volle Last auf den gewählten Bauteilen", "Full load on the selected components");
         string failure = "";
