@@ -282,7 +282,8 @@ public partial class MainViewModel
             if (inputs.Count == 0) return null;
             string settings = main.Score > 0
                 ? L.T("Referenzeinstellung · 2560 × 1440 · Ultra · nativ · Raytracing an", "Reference settings · 2560 × 1440 · Ultra · native · ray tracing on")
-                : L.T("Eigene Einstellung · ohne Punkte", "Custom settings · no points");
+                // ohne Punkte heißt nur: nicht in der Referenz gerechnet; das kann auch Vollbild auf einem kleineren Bildschirm sein, keine eigene Einstellung
+                : L.T("Ohne Punkte · nicht in der Referenzeinstellung gerechnet", "No points · not rendered at reference settings");
             string system = string.Join(" · ", new[] { run.Gpu, run.Cpu, run.Ram, run.Os }.Where(x => !string.IsNullOrWhiteSpace(x)));
             return TourMath.Build(inputs, settings, run.When, false, system, run.AppVersion);
         }
