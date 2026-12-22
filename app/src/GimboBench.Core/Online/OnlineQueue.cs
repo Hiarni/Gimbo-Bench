@@ -9,8 +9,8 @@ namespace GimboBench.Core.Online;
 /// </summary>
 public static class OnlineQueue
 {
-    /// <summary>So lange zeigt ein gesendetes Ergebnis „wird geprüft“.</summary>
-    public static readonly TimeSpan PendingFor = TimeSpan.FromHours(6);
+    /// <summary>So lange zeigt ein gesendetes Ergebnis „wird geprüft“. Fällt der Anstoß des Servers aus, nimmt es erst der Zeitplan auf, gemessen bis zu 10 Stunden später.</summary>
+    public static readonly TimeSpan PendingFor = TimeSpan.FromHours(24);
 
     /// <summary>Nie aufgenommene Sendungen fallen danach aus der Liste.</summary>
     public static readonly TimeSpan PendingKeep = TimeSpan.FromDays(14);

@@ -26,8 +26,8 @@ public class OnlineQueueTests
     public void PendingShowsAndExpires()
     {
         var pending = new List<string> { OnlineQueue.Entry(Id, Now) };
-        Assert.True(OnlineQueue.SentWithin(pending, Id, OnlineQueue.PendingFor, Now.AddHours(1)));
-        Assert.False(OnlineQueue.SentWithin(pending, Id, OnlineQueue.PendingFor, Now.AddHours(7)));
+        Assert.True(OnlineQueue.SentWithin(pending, Id, OnlineQueue.PendingFor, Now.AddHours(10)));
+        Assert.False(OnlineQueue.SentWithin(pending, Id, OnlineQueue.PendingFor, Now.AddHours(25)));
         Assert.False(OnlineQueue.SentWithin(pending, "andere", OnlineQueue.PendingFor, Now));
         // aufgenommen oder nach 14 Tagen nie aufgenommen: fällt aus der Liste
         Assert.True(OnlineQueue.PendingDone(pending[0], [Id], Now));
