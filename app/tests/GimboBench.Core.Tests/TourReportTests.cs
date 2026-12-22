@@ -88,4 +88,26 @@ public class TourReportTests
         Assert.Equal(0, empty.Stats(-1).Frames);
         Assert.Empty(empty.Stutters());
     }
+
+    [Fact]
+    public void DipsCheckTheEndOfTheZoneAndOnlyRealDrops()
+    {
+        // 60,7 s: bis 58,7 s 100 Bilder/s, danach 2 s mit 20 Bildern/s; Fenster nur ab ganzen Sekunden sähen den Einbruch kaum
+        var ms = Enumerable.Repeat(10.0, 5870).Concat(Enumerable.Repeat(50.0, 40)).ToArray();
+        double seconds = ms.Sum() / 1000, avg = ms.Length / seconds;
+        var dips = GimboBench.Core.Bench.Worlds.TourReport.Dips(ms, seconds, avg);
+        Assert.Equal(58.7, dips[0].Start, 1);
+        Assert.Equal(20, dips[0].Fps, 0);
+        Assert.True(dips[0].Drop > 70);
+        // gleichmäßig: kein Einbruch, also auch kein „−-1 %“
+        Assert.Empty(GimboBench.Core.Bench.Worlds.TourReport.Dips(Enumerable.Repeat(10.0, 3000).ToArray(), 30, 100));
+    }
+
+    [Fact]
+    public void HistogramBinsFollowTheFrameRate()
+    {
+        // 12 Bilder/s (P99 um 90 ms) und 250 Bilder/s (P99 um 5 ms): beide über die Fächer verteilt, nicht in einem einzigen
+        Assert.Equal(4.5, GimboBench.Core.Bench.Worlds.TourReport.BinFor(90, 30));
+        Assert.Equal(0.25, GimboBench.Core.Bench.Worlds.TourReport.BinFor(5, 30));
+    }
 }

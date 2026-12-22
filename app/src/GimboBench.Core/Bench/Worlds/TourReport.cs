@@ -171,6 +171,46 @@ public sealed class TourReport
         return list;
     }
 
+    /// <summary>
+    /// Tiefste Stellen einer Zone: 2-Sekunden-Fenster mit der niedrigsten Bildrate, mindestens 6 s auseinander, nur echte Einbrüche
+    /// (mindestens 1 % unter dem Schnitt). Fenster ab jeder ganzen Sekunde und zusätzlich bündig am Ende, sonst bliebe der Rest ungeprüft.
+    /// </summary>
+    public static List<(double Start, double Fps, double Drop)> Dips(IReadOnlyList<double> ms, double seconds, double avgFps, int count = 2)
+    {
+        var t = new double[ms.Count];
+        double acc = 0;
+        for (int i = 0; i < ms.Count; i++)
+        {
+            t[i] = acc / 1000;
+            acc += ms[i];
+        }
+        var starts = new List<double>();
+        for (int w = 0; w + 2 <= seconds; w++) starts.Add(w);
+        if (seconds >= 2 && (starts.Count == 0 || starts[^1] < seconds - 2)) starts.Add(seconds - 2);
+        var windows = new List<(double Start, double Fps)>();
+        for (int k = 0, a = 0, b = 0; k < starts.Count; k++)
+        {
+            double s = starts[k];
+            while (a < t.Length && t[a] < s) a++;
+            while (b < t.Length && t[b] < s + 2) b++;
+            if (b > a) windows.Add((s, (b - a) / 2.0));
+        }
+        var found = new List<(double Start, double Fps, double Drop)>();
+        if (avgFps <= 0) return found;
+        foreach (var w in windows.OrderBy(x => x.Fps))
+        {
+            double drop = (1 - w.Fps / avgFps) * 100;
+            if (drop < 1 || found.Count == count) break;
+            if (found.Any(f => Math.Abs(f.Start - w.Start) < 6)) continue;
+            found.Add((w.Start, w.Fps, drop));
+        }
+        return found;
+    }
+
+    /// <summary>Fachbreite der Verteilung: <paramref name="bins"/> Fächer bis etwa zum 1,5-fachen von P99, in Viertel-Millisekunden.
+    /// Fest 2 ms passten weder zu 12 noch zu 250 Bildern/s.</summary>
+    public static double BinFor(double p99Ms, int bins) => Math.Max(0.25, Math.Ceiling(p99Ms * 1.5 / bins * 4) / 4);
+
     /// <summary>Häufigkeit der Bildzeiten in Stufen von binMs; das letzte Fach nimmt alles darüber auf.</summary>
     public int[] Histogram(int zone, double binMs, int bins)
     {
@@ -333,17 +373,18 @@ public sealed class TourReport
             sb.Append($"<tr><td><span class=\"dot\" style=\"background:{H(Zones[r.Zone].Color)}\"></span>{H(Zones[r.Zone].Name)} · {H(r.Scene)}</td><td class=\"n\">{Clock(r.Start)}</td><td class=\"n\">{Fps(r.Stats.AvgFps)}</td><td class=\"n\">{Fps(r.Stats.Low1Fps)}</td><td class=\"n\">{Ms(r.Stats.P99Ms)}</td><td class=\"n\">{Ms(r.Stats.MaxMs)}</td><td class=\"n{(r.Stats.Stutters > 0 ? " warn" : "")}\">{Fmt.N0(r.Stats.Stutters)}</td></tr>");
         sb.Append("</table></div></div>");
 
-        const double Bin = 2;
         const int Bins = 30;
+        double Bin = BinFor(all.P99Ms, Bins);
+        string BinMs(double v) => v.ToString("0.##", L.Culture);
         var hist = Histogram(-1, Bin, Bins);
         int hmax = Math.Max(1, hist.Max());
         sb.Append($"<div><h2>{H(L.T("Verteilung der Bildzeiten", "Frame time distribution"))}</h2><div class=\"card\"><svg viewBox=\"0 0 300 130\" style=\"height:170px\">");
         for (int b = 0; b < Bins; b++)
         {
             double hgt = (double)hist[b] / hmax * 100;
-            sb.Append($"<rect x=\"{(b * 10 + 1).ToString(inv)}\" y=\"{(110 - hgt).ToString("0.#", inv)}\" width=\"8\" height=\"{hgt.ToString("0.#", inv)}\" rx=\"1.5\" fill=\"#8b5cf6\"><title>{Fmt.N0(b * Bin)}–{(b == Bins - 1 ? "∞" : Fmt.N0((b + 1) * Bin))} ms: {Fmt.N0(hist[b])} {H(L.T("Bilder", "frames"))}</title></rect>");
+            sb.Append($"<rect x=\"{(b * 10 + 1).ToString(inv)}\" y=\"{(110 - hgt).ToString("0.#", inv)}\" width=\"8\" height=\"{hgt.ToString("0.#", inv)}\" rx=\"1.5\" fill=\"#8b5cf6\"><title>{BinMs(b * Bin)}–{(b == Bins - 1 ? "∞" : BinMs((b + 1) * Bin))} ms: {Fmt.N0(hist[b])} {H(L.T("Bilder", "frames"))}</title></rect>");
         }
-        sb.Append($"<text x=\"0\" y=\"126\" fill=\"#717a92\" font-size=\"10\">0 ms</text><text x=\"150\" y=\"126\" fill=\"#717a92\" font-size=\"10\" text-anchor=\"middle\">{Fmt.N0(Bins * Bin / 2)} ms</text><text x=\"300\" y=\"126\" fill=\"#717a92\" font-size=\"10\" text-anchor=\"end\">≥ {Fmt.N0((Bins - 1) * Bin)} ms</text></svg>");
+        sb.Append($"<text x=\"0\" y=\"126\" fill=\"#717a92\" font-size=\"10\">0 ms</text><text x=\"150\" y=\"126\" fill=\"#717a92\" font-size=\"10\" text-anchor=\"middle\">{BinMs(Bins * Bin / 2)} ms</text><text x=\"300\" y=\"126\" fill=\"#717a92\" font-size=\"10\" text-anchor=\"end\">≥ {BinMs((Bins - 1) * Bin)} ms</text></svg>");
         sb.Append($"<dl style=\"margin-top:10px\"><dt>P50</dt><dd>{Ms(all.P50Ms)}</dd><dt>P90</dt><dd>{Ms(all.P90Ms)}</dd><dt>P99</dt><dd>{Ms(all.P99Ms)}</dd><dt>Max</dt><dd>{Ms(all.MaxMs)}</dd></dl></div></div></div>");
 
         // Ruckler

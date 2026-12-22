@@ -115,22 +115,10 @@ public static class TourMath
             }
             string SceneAt(double sec) => TourReport.SceneAt(inp.Scenes, sec);
 
-            // tiefste Stellen: Fenster von 2 Sekunden mit der niedrigsten Bildrate, nicht überlappend
             var moments = new List<TourMoment>();
-            var windows = new List<(double Start, double Fps)>();
-            for (int a = 0, b = 0, w = 0; w + 2 <= seconds; w++)
+            foreach (var w in TourReport.Dips(ms, seconds, avg))
             {
-                while (a < t.Length && t[a] < w) a++;
-                while (b < t.Length && t[b] < w + 2) b++;
-                // auch das letzte Fenster bis zum Ende der Zone zählt (b == t.Length)
-                if (b > a) windows.Add((w, (b - a) / 2.0));
-            }
-            var taken = new List<double>();
-            foreach (var w in windows.OrderBy(x => x.Fps))
-            {
-                if (taken.Any(s => Math.Abs(s - w.Start) < 6)) continue;
-                taken.Add(w.Start);
-                double drop = avg > 0 ? (1 - w.Fps / avg) * 100 : 0;
+                double drop = w.Drop;
                 moments.Add(new TourMoment
                 {
                     Time = TourReport.Clock(w.Start),
@@ -139,7 +127,6 @@ public static class TourMath
                     Note = L.T($"Einbruch · −{Fmt.N0(drop)} %", $"Dip · −{Fmt.N0(drop)} %"),
                     Tip = L.T($"Die 2 Sekunden mit der niedrigsten Bildrate in dieser Welt: {Fmt.N0(drop)} % unter ihrem Schnitt.", $"The 2 seconds with the lowest frame rate in this world: {Fmt.N0(drop)} % below its average."),
                 });
-                if (moments.Count == 2) break;
             }
             foreach (var i in st.OrderByDescending(i => ms[i]).Take(2).OrderBy(i => i))
                 moments.Add(new TourMoment
@@ -148,7 +135,7 @@ public static class TourMath
                     Scene = SceneAt(t[i]),
                     Value = $"{Fmt.N0(ms[i])} ms",
                     Note = L.T("Ruckler", "Stutter"),
-                    Tip = L.T($"Ein einzelnes Bild brauchte {Fmt.N0(ms[i])} ms, sonst sind es hier etwa {Fmt.N0(1000 / avg)} ms. So etwas spürt man als kurzes Hängen.", $"A single frame took {Fmt.N0(ms[i])} ms, usually it is about {Fmt.N0(1000 / avg)} ms here. You feel this as a short hitch."),
+                    Tip = L.T($"Ein einzelnes Bild brauchte {Fmt.N0(ms[i])} ms, sonst sind es hier etwa {Fmt.N0(report.Median[idx])} ms. So etwas spürt man als kurzes Hängen.", $"A single frame took {Fmt.N0(ms[i])} ms, usually it is about {Fmt.N0(report.Median[idx])} ms here. You feel this as a short hitch."),
                     Stutter = true,
                 });
             moments = moments.OrderBy(m => m.Time.PadLeft(5, '0'), StringComparer.Ordinal).ToList();
@@ -161,7 +148,7 @@ public static class TourMath
 
             parts.Add(new TourPart
             {
-                Number = (idx + 1).ToString("00"),
+                Number = inp.World.Number,
                 Name = inp.World.Name,
                 Color = inp.World.Accent,
                 Art = inp.World.Art,

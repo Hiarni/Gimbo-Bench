@@ -179,8 +179,7 @@ public sealed partial class TourReportView : ObservableObject
         StutterTitle = L.T($"ALLE RUCKLER ({Fmt.N0(Stutters.Count)})", $"ALL STUTTERS ({Fmt.N0(Stutters.Count)})");
         OnPropertyChanged(nameof(HasStutters));
 
-        // Verteilung: 40 Fächer bis etwa zum 1,5-fachen von P99, in Viertel-Millisekunden
-        double bin = Math.Max(0.25, Math.Ceiling(st.P99Ms * 1.5 / 40 * 4) / 4);
+        double bin = TourReport.BinFor(st.P99Ms, 40);
         Histogram = new TourHistogramData(r.Histogram(z, bin, 40), bin, z < 0 ? gpu : _brushes[z], st.P50Ms, st.P90Ms, st.P99Ms);
         Percentiles = $"P50 {Ms(st.P50Ms)} · P90 {Ms(st.P90Ms)} · P99 {Ms(st.P99Ms)} · Max {Ms(st.MaxMs)}";
     }
