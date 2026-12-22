@@ -226,7 +226,7 @@ public partial class App : Application
             _vm.NoticeIsError = true;
         }
         _vm.CheckUpdateHandler = manual => CheckUpdateAsync(manual);
-        _vm.InstallUpdateHandler = InstallUpdateAsync;
+        _vm.InstallUpdateHandler = () => InstallUpdateAsync(fresh: true);
         _vm.SettingsApplied += ApplySettings;
         _vm.BusyChanged += () => _tray?.SetStatus(_vm.IsBusy ? _vm.BusyTitle : "");
         _vm.PropertyChanged += (_, e) =>
@@ -282,7 +282,9 @@ public partial class App : Application
         catch (Exception ex)
         {
             // trotzdem weiter zur Update-Suche: sonst käme auf diesem PC nie die Version, die den Fehler behebt
-            _vm.Notice = L.T("Hardware und Sensoren ließen sich nicht ganz lesen: ", "Hardware and sensors could not be read completely: ") + ex.Message;
+            // anhängen: eine Warnung vom Start (results.json gesperrt) soll nicht verschwinden
+            _vm.Notice = (_vm.Notice.Length > 0 ? _vm.Notice + " " : "")
+                         + L.T("Hardware und Sensoren ließen sich nicht ganz lesen: ", "Hardware and sensors could not be read completely: ") + ex.Message;
             _vm.NoticeIsError = true;
         }
         await Task.Delay(TimeSpan.FromSeconds(4));
@@ -411,7 +413,7 @@ public partial class App : Application
             bool skipped = AppUpdate.SameRelease(_settings.SkippedUpdate, _release);
             if (_settings.Updates == UpdateMode.Automatic && !manual && _vm.CanStart && !skipped && AppUpdate.CanWrite(ExePath))
             {
-                await InstallUpdateAsync();
+                await InstallUpdateAsync(fresh: false); // eben gesucht: kein zweiter Abruf, der still scheitern könnte
                 // gescheitert: sagen, warum, statt still auf der alten Version zu bleiben (verschoben wegen eines Tests ist kein Fehler)
                 if (_installFailed && !_exiting)
                 {
@@ -435,7 +437,8 @@ public partial class App : Application
 
     private bool _installing;
 
-    private async Task InstallUpdateAsync()
+    /// <param name="fresh">Vorher neu suchen (Knopf „Jetzt aktualisieren“: das letzte Ergebnis kann Stunden alt sein).</param>
+    private async Task InstallUpdateAsync(bool fresh)
     {
         if (_vm == null || _installing || _exiting) return;
         _installFailed = false;
@@ -445,9 +448,12 @@ public partial class App : Application
             _vm.UpdateStatus = L.T("Bitte erst den laufenden Test oder Download beenden.", "Please finish the running test or download first.");
             return;
         }
-        // immer frisch: das letzte Ergebnis kann Stunden alt sein (Vorabversionen inzwischen abgeschaltet, Release neu signiert)
-        _release = null;
-        await CheckUpdateAsync(true);
+        // von Hand: frisch suchen, das letzte Ergebnis kann Stunden alt sein (Vorabversionen inzwischen abgeschaltet, Release neu signiert)
+        if (fresh)
+        {
+            _release = null;
+            await CheckUpdateAsync(true);
+        }
         var release = _release;
         if (release == null) return;
         var exe = ExePath;

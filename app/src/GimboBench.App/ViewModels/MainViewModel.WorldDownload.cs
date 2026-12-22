@@ -62,7 +62,17 @@ public partial class MainViewModel
         OnPropertyChanged(nameof(TourDownloadLabel));
         OnPropertyChanged(nameof(TourDownloadHint));
         // Welt aktuell: ein liegengebliebener Download oder eine alte Welt (Absturz zwischen Tausch und Aufräumen) belegt sonst Gigabytes für immer
-        if (!Demo && !TourDownloadAvailable && !WorldInstalling) WorldInstaller.Cleanup(TourPackage);
+        if (!Demo && !TourDownloadAvailable && !WorldInstalling)
+        {
+            try
+            {
+                WorldInstaller.Cleanup(TourPackage);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                // nur Aufräumen: ein gesperrter Ordner darf weder den Start noch das Entfernen aufhalten
+            }
+        }
     }
 
     [RelayCommand]
