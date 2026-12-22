@@ -265,16 +265,17 @@ public partial class MainViewModel
     /// <summary>Der letzte vollständige Lauf der Weltenreise mit der aktuellen Testversion (Bildzeiten je Zone stehen in den Kapitel-Tests).</summary>
     private TourResult? LastTour()
     {
-        if (TourWorld is not { } tour) return null;
+        // auch ohne installierte Welt (entfernt, um Platz zu schaffen): die Ergebnisse stehen im Verlauf, nur die Kennungen kommen aus dem Paket
+        var tour = TourWorld?.Info ?? new WorldInfo { Id = WorldInstaller.Wildwerk.Id, Version = WorldInstaller.Wildwerk.Version };
         foreach (var run in Store.Own.Where(r => r.TestVersion == Scoring.TestVersion).OrderByDescending(r => r.When))
         {
-            var main = run.Tests.FirstOrDefault(t => t.Id == tour.Info.TestId);
+            var main = run.Tests.FirstOrDefault(t => t.Id == tour.TestId);
             if (main is null) continue;
             if (main.Error is not null) return null; // der letzte Versuch scheiterte: kein älteres Ergebnis als aktuell zeigen
             var inputs = new List<TourInput>();
             foreach (var c in TourChapters)
             {
-                var t = run.Tests.FirstOrDefault(x => x.Id == WorldRunner.PartId(tour.Info, c.Info));
+                var t = run.Tests.FirstOrDefault(x => x.Id == WorldRunner.PartId(tour, c.Info));
                 if (t?.Series is not { Count: > 0 } ms) continue; // Einzeltest mit abgewählten Zonen
                 // gespeicherte Punkte (eigene Einstellung: 0), nicht aus der gekürzten Reihe neu gerechnet
                 inputs.Add(new TourInput(c, t.Score, [.. ms], [.. c.Info.Scenes.Select(x => (x.T, L.T(x.De, x.En)))]));

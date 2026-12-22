@@ -145,7 +145,8 @@ public partial class MainWindow : Window
             HideToTray?.Invoke();
             return;
         }
-        if (!ReallyClose && _vm.IsBusy && !Dialog.Ask(Core.Util.L.T("Ein Test läuft noch. Abbrechen und beenden?", "A test is still running. Cancel it and exit?")))
+        if (!ReallyClose && (_vm.IsBusy || _vm.WorldInstalling)
+            && !Dialog.Ask(Core.Util.L.T("Ein Test oder Download läuft noch. Abbrechen und beenden?", "A test or download is still running. Cancel it and exit?")))
         {
             e.Cancel = true;
             return;
