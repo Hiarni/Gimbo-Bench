@@ -275,7 +275,16 @@ public partial class App : Application
     private async Task StartAsync()
     {
         if (_vm == null) return;
-        await _vm.StartAsync();
+        try
+        {
+            await _vm.StartAsync();
+        }
+        catch (Exception ex)
+        {
+            // trotzdem weiter zur Update-Suche: sonst käme auf diesem PC nie die Version, die den Fehler behebt
+            _vm.Notice = L.T("Hardware und Sensoren ließen sich nicht ganz lesen: ", "Hardware and sensors could not be read completely: ") + ex.Message;
+            _vm.NoticeIsError = true;
+        }
         await Task.Delay(TimeSpan.FromSeconds(4));
         await CheckUpdateIfDueAsync();
         // läuft die App tagelang im Infobereich (Autostart), alle 6 Stunden erneut, nur wenn gerade kein Test läuft
@@ -411,7 +420,8 @@ public partial class App : Application
                 }
                 return;
             }
-            if (!manual)
+            // eine zurückgenommene Version nicht wieder anpreisen: wer dem Hinweis folgt, landet in derselben Rücknahme
+            if (!manual && !skipped)
             {
                 _vm.Notice = L.T($"Gimbo Bench {_release.VersionText} ist da. Einstellungen → Update.", $"Gimbo Bench {_release.VersionText} is available. Settings → Update.");
                 _vm.NoticeIsError = false;
@@ -435,7 +445,9 @@ public partial class App : Application
             _vm.UpdateStatus = L.T("Bitte erst den laufenden Test oder Download beenden.", "Please finish the running test or download first.");
             return;
         }
-        if (_release == null) await CheckUpdateAsync(true);
+        // immer frisch: das letzte Ergebnis kann Stunden alt sein (Vorabversionen inzwischen abgeschaltet, Release neu signiert)
+        _release = null;
+        await CheckUpdateAsync(true);
         var release = _release;
         if (release == null) return;
         var exe = ExePath;

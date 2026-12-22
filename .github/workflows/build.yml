@@ -83,6 +83,9 @@ jobs:
         shell: pwsh
         run: |
           Rename-Item 'publish\GimboBench.exe' 'Gimbo Bench.exe'
+          # portabel heißt eine einzige EXE: was ein Paket daneben legt, fehlte in ZIP und Setup, liefe aber in den Screenshots
+          $extra = @(Get-ChildItem publish -Exclude 'Gimbo Bench.exe')
+          if ($extra) { throw "Neben der EXE liegt: $($extra.Name -join ', ')" }
           Copy-Item 'LICENSE' 'publish\LICENSE.txt'
           Copy-Item 'THIRD-PARTY-NOTICES.md' 'publish\THIRD-PARTY-NOTICES.txt'
           Copy-Item 'app\src\GimboBench.Core\LowLevel\Modules\COPYING' 'publish\LGPL-2.1.txt'
