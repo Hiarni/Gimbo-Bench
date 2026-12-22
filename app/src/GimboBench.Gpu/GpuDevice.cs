@@ -10,7 +10,8 @@ namespace GimboBench.Gpu;
 
 /// <param name="Luid">Kennung von Windows, gilt nur bis zum nächsten Neustart (für die Sensoren zur Laufzeit).</param>
 /// <param name="Key">Bleibt über Neustarts gleich: Hersteller, Gerät, Untersystem, Revision und bei gleichen Karten die Nummer.</param>
-public sealed record GpuAdapter(int Index, string Name, long VramBytes, uint VendorId, bool Software, long Luid = 0, string Key = "")
+/// <param name="Rank">Platz in der Hochleistungs-Rangfolge von Windows (0 = stärkste); int.MaxValue, wenn Windows sie nicht kennt.</param>
+public sealed record GpuAdapter(int Index, string Name, long VramBytes, uint VendorId, bool Software, long Luid = 0, string Key = "", int Rank = int.MaxValue)
 ;
 
 /// <summary>Direct3D-11-Gerät mit BGRA-Unterstützung, damit Direct2D die Anzeige ins Bild zeichnen kann.</summary>
@@ -31,12 +32,36 @@ public static class GpuDevice
                                         (long)d.Luid.HighPart << 32 | d.Luid.LowPart, $"{id}#{list.Count(x => x.Key.StartsWith(id + "#"))}"));
             }
         }
+        // Rangfolge „Hochleistung“ von Windows: AMD-APUs melden den im BIOS reservierten Speicher (UMA, bis 16 GB) als eigenen Grafikspeicher
+        // und gewannen sonst gegen die Grafikkarte daneben
+        try
+        {
+            using var f6 = f.QueryInterfaceOrNull<IDXGIFactory6>();
+            for (uint r = 0; f6 != null && f6.EnumAdapterByGpuPreference(r, GpuPreference.HighPerformance, out IDXGIAdapter1? a).Success; r++)
+            {
+                using (a)
+                {
+                    var l = a!.Description1.Luid;
+                    long luid = (long)l.HighPart << 32 | l.LowPart;
+                    int i = list.FindIndex(x => x.Luid == luid);
+                    if (i >= 0 && list[i].Rank == int.MaxValue) list[i] = list[i] with { Rank = (int)r };
+                }
+            }
+        }
+        catch
+        {
+            // vor Windows 10 1803 gibt es die Rangfolge nicht: dann zählt der Grafikspeicher
+        }
         return list;
     }
 
-    /// <summary>Als stärkste gilt die mit dem meisten eigenen Grafikspeicher.</summary>
+    /// <summary>Namen der echten Karten, stärkste zuerst (für die Reihenfolge in den Systemangaben).</summary>
+    public static IReadOnlyList<string> NamesByRank() =>
+        [.. Adapters().Where(a => !a.Software).OrderBy(a => a.Rank).ThenByDescending(a => a.VramBytes).Select(a => a.Name)];
+
+    /// <summary>Als stärkste gilt die erste in der Hochleistungs-Rangfolge von Windows, ohne sie die mit dem meisten eigenen Grafikspeicher.</summary>
     public static int Best(List<GpuAdapter> list) =>
-        list.Where(a => !a.Software).OrderByDescending(a => a.VramBytes).Select(a => a.Index).DefaultIfEmpty(0).First();
+        list.Where(a => !a.Software).OrderBy(a => a.Rank).ThenByDescending(a => a.VramBytes).Select(a => a.Index).DefaultIfEmpty(0).First();
 
     public static (ID3D11Device Device, ID3D11DeviceContext Context, IDXGIAdapter1 Adapter, IDXGIFactory2 Factory) Create(int adapterIndex)
     {

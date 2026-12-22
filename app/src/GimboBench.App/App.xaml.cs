@@ -47,6 +47,8 @@ public partial class App : Application
         bool tray = args.Contains("--tray");
         _afterUpdate = args.Contains("--nach-update");
         _rolledBackFrom = Arg(args, "--update-zurueck");
+        // Grafikkarten in den Systemangaben in derselben Reihenfolge wie die automatische Wahl im Grafiktest
+        GimboBench.Core.SystemInfo.Machine.GpuOrder = GimboBench.Gpu.GpuDevice.NamesByRank;
 
         // Hilfsprozess mit Administratorrechten: Werte für Übertakter per PawnIO lesen, als JSON ablegen, sofort beenden
         if (Arg(args, "--lowlevel") is { } lowOut)

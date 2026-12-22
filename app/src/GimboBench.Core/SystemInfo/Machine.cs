@@ -115,6 +115,9 @@ public sealed class Machine
     public string GpuSummary => Gpus.FirstOrDefault() ?? "";
 
     private static Machine? _current;
+
+    /// <summary>Namen der Grafikkarten, stärkste zuerst (Direct3D kennt die Hochleistungs-Rangfolge von Windows, der Kern nicht); vor dem ersten Lesen setzen.</summary>
+    public static Func<IReadOnlyList<string>>? GpuOrder { get; set; }
     private static readonly object Gate = new();
     private readonly object GroupsGate = new();
 
@@ -199,11 +202,15 @@ public sealed class Machine
                 var n = Str(o["Name"]);
                 if (RealGpu(n)) m.Gpus.Add(n);
             }
-            // die Karte mit dem meisten eigenen Speicher zuerst: sonst stünde oft die Grafik im Prozessor vor der Grafikkarte
+            // die stärkste zuerst, wie die automatische Wahl im Grafiktest: Rangfolge von Windows, ohne sie der meiste eigene Speicher
+            // (nach Speicher allein stünde eine AMD-APU mit 16 GB UMA vor der Grafikkarte daneben)
             if (m.Gpus.Count > 1)
             {
                 var vram = SystemDetails.VideoMemory().GroupBy(v => v.Name).ToDictionary(x => x.Key, x => x.Max(v => v.Bytes));
-                var sorted = m.Gpus.OrderByDescending(g => vram.GetValueOrDefault(g)).ToList();
+                List<string> order = [];
+                try { order = [.. GpuOrder?.Invoke() ?? []]; } catch { }
+                int Rank(string g) => order.IndexOf(g) is >= 0 and var i ? i : int.MaxValue;
+                var sorted = m.Gpus.OrderBy(Rank).ThenByDescending(g => vram.GetValueOrDefault(g)).ToList();
                 m.Gpus.Clear();
                 m.Gpus.AddRange(sorted);
             }
