@@ -18,7 +18,7 @@
                 <StackPanel>
                     <TextBlock Style="{StaticResource Caps}" Foreground="{StaticResource MemBrush}" Text="{local:T 'ARBEITSSPEICHER', 'MEMORY'}" />
                     <TextBlock Style="{StaticResource PageTitle}" TextWrapping="Wrap" TextTrimming="None" Text="{Binding RamName}" />
-                    <TextBlock Margin="0,4,0,0" Style="{StaticResource Muted}" Text="{local:T 'Durchsatz mit allen Kernen und die Wartezeit bis zum ersten Byte, vom L1-Cache bis zum RAM.', 'Throughput with all cores and the wait until the first byte, from L1 cache to RAM.'}" />
+                    <TextBlock Margin="0,4,0,0" Style="{StaticResource Muted}" TextWrapping="Wrap" TextTrimming="None" Text="{local:T 'Durchsatz mit allen Kernen und die Wartezeit bis zum ersten Byte, vom L1-Cache bis zum RAM.', 'Throughput with all cores and the wait until the first byte, from L1 cache to RAM.'}" />
                 </StackPanel>
             </DockPanel>
             <Grid>
@@ -30,7 +30,7 @@
                 <Border Style="{StaticResource Card}">
                     <StackPanel>
                         <TextBlock Style="{StaticResource H2}" Text="{local:T 'Durchsatz und Latenz', 'Throughput and latency'}" />
-                        <TextBlock Margin="0,2,0,14" Style="{StaticResource Muted}" Text="{local:T 'Lesen, Schreiben und Kopieren an großen Blöcken, Latenz über zufällige Sprünge', 'Read, write and copy on large blocks, latency via random jumps'}" />
+                        <TextBlock Margin="0,2,0,14" Style="{StaticResource Muted}" TextWrapping="Wrap" TextTrimming="None" Text="{local:T 'Lesen, Schreiben und Kopieren an großen Blöcken, Latenz über zufällige Sprünge', 'Read, write and copy on large blocks, latency via random jumps'}" />
                         <ItemsControl ItemTemplate="{StaticResource TestRowTemplate}" ItemsSource="{Binding MemRows}" />
                         <ContentControl Style="{StaticResource RefLegend}" />
                         <Border Margin="0,14,0,0" Style="{StaticResource Inset}">

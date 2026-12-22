@@ -18,7 +18,7 @@
                 <StackPanel>
                     <TextBlock Style="{StaticResource Caps}" Foreground="{StaticResource DiskBrush}" Text="{local:T 'LAUFWERK', 'STORAGE'}" />
                     <TextBlock Style="{StaticResource PageTitle}" TextWrapping="Wrap" TextTrimming="None" Text="{Binding DriveDevice}" />
-                    <TextBlock Margin="0,4,0,0" Style="{StaticResource Muted}" Text="{local:T 'Direkt am Datenträger vorbei am Windows-Zwischenspeicher, mit nicht komprimierbaren Daten. Die Testdatei wird danach gelöscht.', 'Straight to the drive past the Windows cache, with incompressible data. The test file is deleted afterwards.'}" />
+                    <TextBlock Margin="0,4,0,0" Style="{StaticResource Muted}" TextWrapping="Wrap" TextTrimming="None" Text="{local:T 'Direkt am Datenträger vorbei am Windows-Zwischenspeicher, mit nicht komprimierbaren Daten. Die Testdatei wird danach gelöscht.', 'Straight to the drive past the Windows cache, with incompressible data. The test file is deleted afterwards.'}" />
                 </StackPanel>
             </DockPanel>
             <Grid>
