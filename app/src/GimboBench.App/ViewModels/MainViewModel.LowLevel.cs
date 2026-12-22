@@ -103,6 +103,8 @@ public partial class MainViewModel
             if (HelperInstalled)
             {
                 try { rep = await SensorClient.ReadLowLevelAsync(); } catch { rep = null; }
+                // ein Helfer von vor 1.9.8 bricht ohne PawnIO ganz ab: dann einmal mit Adminrechten (liest den Laufwerkszustand)
+                if (rep is { Error: "nopawnio", Groups.Count: 0 } && HelperOutdated) rep = null;
             }
             if (rep == null)
             {
