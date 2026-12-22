@@ -13,6 +13,12 @@ public sealed class TourChartData
     public required double[] Ms { get; init; }
     public List<TourSegment> Segments { get; init; } = [];
     public List<int> Spikes { get; init; } = [];
+
+    /// <summary>Der ganze Lauf: Zeit, Zone und Szene je Bild für die Detailkarte unter der Maus (fehlt im Beispiel ohne Bericht).</summary>
+    public TourReport? Report { get; init; }
+
+    /// <summary>Erstes Bild dieser Reihe in <see cref="TourReport.All"/> (bei einer einzelnen Zone deren Beginn).</summary>
+    public int Offset { get; init; }
 }
 
 /// <summary>Auffällige Stelle: wann, wo (Szene) und was passiert ist.</summary>
@@ -63,6 +69,9 @@ public sealed class TourResult
     public bool IsExample { get; init; }
     public TourChartData Chart { get; init; } = new() { Ms = [] };
     public List<TourPart> Parts { get; init; } = [];
+
+    /// <summary>Alles für den genauen Bericht und den Export.</summary>
+    public TourReport? Report { get; init; }
 }
 
 /// <summary>Eingabe je Welt: Punkte (0 = ohne Punkte), Bildzeiten in ms und die Szenen mit ihrer Startzeit in Sekunden.</summary>
@@ -71,15 +80,7 @@ public sealed record TourInput(WorldCard World, double Score, double[] Ms, (doub
 public static class TourMath
 {
     /// <summary>Ruckler: ein Frame, der mehr als 2,5-mal so lang dauert wie der Median seiner Welt und über 20 ms liegt.</summary>
-    public static List<int> Stutters(double[] ms)
-    {
-        if (ms.Length == 0) return [];
-        double med = ms.OrderBy(x => x).ElementAt(ms.Length / 2);
-        var list = new List<int>();
-        for (int i = 0; i < ms.Length; i++)
-            if (ms[i] > Math.Max(20, med * 2.5)) list.Add(i);
-        return list;
-    }
+    public static List<int> Stutters(double[] ms) => TourReport.StutterIndices(ms);
 
     private static double Percentile(double[] ms, double p) => WorldRunResult.PercentileMs(ms, p);
 
@@ -88,16 +89,22 @@ public static class TourMath
 
     private static string Fps(double v) => v <= 0 ? "–" : Fmt.N0(v);
 
+    private static string Hex(Brush b)
+    {
+        var c = Controls.Paint.ColorOf(b);
+        return $"#{c.R:X2}{c.G:X2}{c.B:X2}";
+    }
+
     private static string Clock(double seconds) => $"{(int)(seconds / 60)}:{(int)(seconds % 60):00}";
 
-    public static TourResult Build(IReadOnlyList<TourInput> inputs, string settings, DateTime when, bool example)
+    public static TourResult Build(IReadOnlyList<TourInput> inputs, string settings, DateTime when, bool example, string system = "", string version = "")
     {
+        double geo = inputs.Any(x => x.Score > 0) ? Math.Exp(inputs.Where(x => x.Score > 0).Average(x => Math.Log(x.Score))) : 0;
+        var report = new TourReport([.. inputs.Select(x => new TourZone(x.World.Name, Hex(x.World.Accent), x.Score, x.Ms, x.Scenes))], settings, when, geo, system, version);
         var parts = new List<TourPart>();
         var all = new List<double>();
         var segments = new List<TourSegment>();
         var spikes = new List<int>();
-        double logSum = 0;
-        int n = 0;
         foreach (var (inp, idx) in inputs.Select((x, i) => (x, i)))
         {
             var ms = inp.Ms;
@@ -106,11 +113,6 @@ public static class TourMath
             double p99 = Percentile(ms, 0.99);
             var st = Stutters(ms);
             double score = inp.Score;
-            if (score > 0)
-            {
-                logSum += Math.Log(score);
-                n++;
-            }
 
             // Zeitstempel je Frame für „wann“ und „wo“
             var t = new double[ms.Length];
@@ -120,7 +122,7 @@ public static class TourMath
                 t[i] = acc / 1000;
                 acc += ms[i];
             }
-            string SceneAt(double sec) => inp.Scenes.LastOrDefault(s => s.Start <= sec).Name ?? "";
+            string SceneAt(double sec) => TourReport.SceneAt(inp.Scenes, sec);
 
             // tiefste Stellen: Fenster von 2 Sekunden mit der niedrigsten Bildrate, nicht überlappend
             var moments = new List<TourMoment>();
@@ -162,6 +164,7 @@ public static class TourMath
                 });
             moments = moments.OrderBy(m => m.Time.PadLeft(5, '0'), StringComparer.Ordinal).ToList();
 
+            int offset = all.Count;
             var seg = new TourSegment(all.Count, all.Count + ms.Length, inp.World.Accent, inp.World.Name);
             segments.Add(seg);
             spikes.AddRange(st.Select(i => i + all.Count));
@@ -182,7 +185,7 @@ public static class TourMath
                 P99Text = $"{Fmt.N1(p99)} ms",
                 StutterText = Fmt.N0(st.Count),
                 DurationText = Clock(seconds),
-                Chart = new TourChartData { Ms = ms, Segments = [new TourSegment(0, ms.Length, inp.World.Accent, "")], Spikes = st },
+                Chart = new TourChartData { Ms = ms, Segments = [new TourSegment(0, ms.Length, inp.World.Accent, inp.World.Name)], Spikes = st, Report = report, Offset = offset },
                 Moments = moments,
             });
         }
@@ -191,7 +194,7 @@ public static class TourMath
         double total = arr.Sum() / 1000;
         return new TourResult
         {
-            Total = n > 0 ? Math.Exp(logSum / n) : 0,
+            Total = report.Total,
             AvgText = Fps(WorldRunResult.AvgFpsOf(arr)),
             Low1Text = Fps(Low(arr, 0.01)),
             Low01Text = Fps(Low(arr, 0.001)),
@@ -200,8 +203,9 @@ public static class TourMath
             SettingsText = settings,
             WhenText = when.ToString(L.T("dd.MM.yyyy · HH:mm", "dd MMM yyyy · HH:mm"), L.Culture),
             IsExample = example,
-            Chart = new TourChartData { Ms = arr, Segments = segments, Spikes = spikes },
+            Chart = new TourChartData { Ms = arr, Segments = segments, Spikes = spikes, Report = report },
             Parts = parts,
+            Report = report,
         };
     }
 }
@@ -221,6 +225,17 @@ public partial class MainViewModel
         ? L.T("„Grafik testen“ misst die Weltenreise und danach die reine Rechenleistung deiner Karte.", "“Test graphics” runs the world tour and then measures the raw compute power of your card.")
         : L.T("Bis die Welten fertig sind, misst „Grafik testen“ die reine Rechenleistung deiner Karte, siehe unten.", "Until the worlds are ready, “Test graphics” measures the raw compute power of your card, see below.");
 
+    /// <summary>Überschrift im Banner nach der Zahl der Zonen, etwa „Ein Lauf. Sechs Welten.“</summary>
+    public string TourHeadline
+    {
+        get
+        {
+            int n = TourChapters.Count;
+            string[] de = ["Null", "Eine", "Zwei", "Drei", "Vier", "Fünf", "Sechs", "Sieben", "Acht", "Neun", "Zehn"], en = ["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
+            return n < de.Length ? L.T($"Ein Lauf. {de[n]} Welt{(n == 1 ? "" : "en")}.", $"One run. {en[n]} world{(n == 1 ? "" : "s")}.") : L.T($"Ein Lauf. {n} Welten.", $"One run. {n} worlds.");
+        }
+    }
+
     /// <summary>Gesamtdauer der Weltenreise, etwa „≈ 5 min“.</summary>
     public string TourDuration => $"≈ {Math.Round(TourChapters.Sum(c => c.Info.Seconds) / 60.0)} min";
 
@@ -239,6 +254,7 @@ public partial class MainViewModel
         OnPropertyChanged(nameof(HasTourWorld));
         OnPropertyChanged(nameof(TourOutlook));
         OnPropertyChanged(nameof(TourDuration));
+        OnPropertyChanged(nameof(TourHeadline));
     }
 
     public void LoadTour()
@@ -268,7 +284,8 @@ public partial class MainViewModel
             string settings = main.Score > 0
                 ? L.T("Referenzeinstellung · 2560 × 1440 · Ultra · nativ · Raytracing an", "Reference settings · 2560 × 1440 · Ultra · native · ray tracing on")
                 : L.T("Eigene Einstellung · ohne Punkte", "Custom settings · no points");
-            return TourMath.Build(inputs, settings, run.When, false);
+            string system = string.Join(" · ", new[] { run.Gpu, run.Cpu, run.Ram, run.Os }.Where(x => !string.IsNullOrWhiteSpace(x)));
+            return TourMath.Build(inputs, settings, run.When, false, system, run.AppVersion);
         }
         return null;
     }

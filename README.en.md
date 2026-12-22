@@ -99,6 +99,10 @@ Processor · Graphics · Memory · Drive · Points for every test · Comparison 
 <td width="50%"><img src="docs/screenshots/en/system-smart.png" alt="Drive health"><br><sub><b>Drive health (SMART)</b></sub></td>
 <td width="50%"><img src="docs/screenshots/en/settings-update.png" alt="Update and changelog"><br><sub><b>Settings · update and changelog</b></sub></td>
 </tr>
+<tr>
+<td width="50%"><img src="docs/screenshots/en/gpu-report.png" alt="World tour report"><br><sub><b>World tour · detailed report with zoom and export (example)</b></sub></td>
+<td width="50%"><img src="docs/screenshots/en/gpu-report-zone.png" alt="Report of one zone"><br><sub><b>Report of one zone · scenes and distribution (example)</b></sub></td>
+</tr>
 </table>
 
 <sub>Screenshots with sample data.</sub>

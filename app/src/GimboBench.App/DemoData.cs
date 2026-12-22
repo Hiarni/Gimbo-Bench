@@ -289,6 +289,7 @@ internal static class DemoData
             }
             inputs.Add(new ViewModels.TourInput(c, Scoring.PointsFor(p.Ref, WorldRunResult.AvgFpsOf(ms)), [.. ms], [.. c.Info.Scenes.Select(x => (x.T, L.T(x.De, x.En)))]));
         }
-        return ViewModels.TourMath.Build(inputs, L.T("Referenzeinstellung · 2560 × 1440 · Ultra · nativ · Raytracing an", "Reference settings · 2560 × 1440 · Ultra · native · ray tracing on"), new DateTime(2026, 12, 8, 20, 14, 0), true);
+        return ViewModels.TourMath.Build(inputs, L.T("Referenzeinstellung · 2560 × 1440 · Ultra · nativ · Raytracing an", "Reference settings · 2560 × 1440 · Ultra · native · ray tracing on"), new DateTime(2026, 12, 8, 20, 14, 0), true,
+            "NVIDIA GeForce RTX 4080 SUPER · AMD Ryzen 7 7800X3D 8-Core Processor · 32 GB DDR5-6000", "1.9.0");
     }
 }

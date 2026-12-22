@@ -88,6 +88,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     partial void OnPageChanged(string value)
     {
+        TourReport = null; // der Bericht gehört zur Grafikseite
         if (value == "results" && SelectedRun == null && History.Count > 0) SelectedRun = History[0];
         if (value == "online") _ = EnsureOnline();
     }

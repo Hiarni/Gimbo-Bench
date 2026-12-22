@@ -99,6 +99,10 @@ Prozessor · Grafik · Arbeitsspeicher · Laufwerk · Punkte für jeden Test · 
 <td width="50%"><img src="docs/screenshots/system-smart.png" alt="Laufwerkszustand"><br><sub><b>Laufwerkszustand (SMART)</b></sub></td>
 <td width="50%"><img src="docs/screenshots/settings-update.png" alt="Update und Changelog"><br><sub><b>Einstellungen · Update und Changelog</b></sub></td>
 </tr>
+<tr>
+<td width="50%"><img src="docs/screenshots/gpu-report.png" alt="Bericht der Weltenreise"><br><sub><b>Weltenreise · genauer Bericht mit Zoom und Export (Beispiel)</b></sub></td>
+<td width="50%"><img src="docs/screenshots/gpu-report-zone.png" alt="Bericht einer Zone"><br><sub><b>Bericht einer Zone · Szenen und Verteilung (Beispiel)</b></sub></td>
+</tr>
 </table>
 
 <sub>Bildschirmfotos mit Beispieldaten.</sub>
